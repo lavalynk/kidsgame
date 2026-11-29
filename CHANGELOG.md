@@ -2,6 +2,26 @@
 
 Newest first. Written for humans.
 
+## 2026-11-29 (Sunday, Keith live) — Nicer music: every song sounds richer
+Keith: "lets work on nicer music now" (he picked "better sound": the same songs, a richer sound, in every game at once,
+no downloads).
+- **A real-sounding room.** The echo that makes the music sound like it's in a room was just fading noise. Now it's built
+  like a real room: a tiny moment of quiet, a few clear bounces off the walls, then a soft tail that gets darker as it fades,
+  and different on the left and right, so the sound is all around you instead of in the middle.
+- **Stereo.** Pads, tunes and the plinky arpeggios get a gentle "chorus": two copies that wobble a tiny bit, one on the
+  left and one on the right, so one synth sounds like a few players on a stage. Before, the music was almost mono.
+- **Warmer pads** (3 slightly out-of-tune voices plus a soft low one, opening up slowly as each chord swells in) and a
+  **bass you can hear on phones** (its filter stays a bit more open, so small speakers play its overtones).
+- **The pump.** On every kick drum the pads and bass dip for a moment and swell back, so the beat breathes and the kick
+  comes through clearly, like in real dance music.
+- **Better drums**: the kick has a cleaner thump, the snare has its wire "sizzle", and claps are 3 quick slaps like real hands.
+- **A mixing desk on the music**: cuts the deep rumble phones can't play, a little less boom, a little more clarity in the
+  middle (where the tunes live), and softer fizz at the very top (square waves and hi-hats were a bit harsh).
+- Loudness stays the same as before, nothing near crackling. On a slow device (lite drawing or "Fast" in the Parent corner)
+  the music skips the extra layers, so it never stutters.
+- For listening without opening the games: `python3 tools/listen_music.py <name> arcade-1 rc-2 ...` makes mp3s in
+  `tests/out/music/`. New test: `test_music_sound` (the room, stereo, loudness, the pump, slow devices); the other music tests pass.
+
 ## 2026-11-29 (Sunday, Keith live) — Hoop Heroes easier + honest aim dots, taps that always count, tidy title screens
 Keith (live, with screenshots): "Hoop Heroes sucks now. The competition is too good, and the ball doesn't go the way the help
 line is saying it's going to go. Way too hard now." / "I had to hit the home button 5 times on Hoop Heroes" / "same thing with

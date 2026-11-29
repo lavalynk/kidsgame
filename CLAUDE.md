@@ -358,6 +358,13 @@ them alone unless Keith asks to bring traced art back.
 - **Music**: songs are recipes with hand-written tunes (`tune: { A, B, C }`, `prog: [verse, chorus, bridge]`);
   see the comment above `songs:` in `arcade/shared.js` and the Music section of `arcade/README.md`.
   Games steer it with `g.music.mood({...})` and `g.music.stinger(name)`. Every new song needs a tune.
+  **Nicer sound** (Nov 29, Keith: "nicer music", he picked "better sound"): `makeRoom()` = a real room (pre-delay, early bounces,
+  a tail that darkens, different L/R); `musicBus()` adds an EQ chain (rumble cut, less boom, presence, softer fizz) and `bus.wide`
+  = a stereo chorus (2 wobbling delays, L + R) that pads / leads / arps send to (`WIDE` in `voice()`); pads + bass go through
+  `pumpOf(dest)`, which every kick dips (the "pump"); warmer `pad` (3 saws + a low sine), `bass` filter stays more open, snare sizzle,
+  3-slap claps. `isLite()` (lite drawing or Parent "Fast") skips the chorus sends, the pad's extra voices and the sizzle (CPU).
+  Keep a new instrument cheap: no per-note panners or waveshapers (measured ~15% each). Listen: `python3 tools/listen_music.py
+  <name> arcade-1 rc-2` (mp3s + numbers in tests/out/music/). Test `tests/test_music_sound.py`.
 - **Space Defender** is three files: `space/data.js` (sectors, mini/big bosses, songs), `space/art.js`
   (every drawing: your ship `drawShip()` (Nov 22), enemies, bosses, the Chimera, weapon icons; `part()` = fill + shade + shine + outline;
   `tools/preview_space.py` shows ships + enemies; the menus' ship pictures are `shipSVG()` in space.js) and `space/space.js` (rules, the 20 WEAPONS list,

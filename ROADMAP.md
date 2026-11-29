@@ -7,6 +7,11 @@ things off anytime — or leave notes below.
 
 _(Add requests here, e.g. "make the dragon bigger" — the next run handles these first.)_
 
+**Keith, Nov 29 (live): "lets work on nicer music now"** (he picked "better sound": the same songs, richer). [x] Done: a real
+room reverb, a stereo chorus, warmer pads, a bass phones can hear, the kick "pump", better drums, a mixing-desk EQ; lite devices
+skip the extras (`test_music_sound`, `tools/listen_music.py`). Ideas for later (Keith to pick): new catchier tunes game by game,
+recorded instruments (Tone.js, like Piano Star's piano) for a few songs.
+
 **Keith, Nov 29 (live):** [x] "Hoop Heroes ... competition is too good, the ball doesn't go the way the help line says, way too
 hard" (slower, weaker rivals, bigger hoop, more aim help; the aim dots are now the ball's real flight with a green/yellow landing
 ring). [x] "Had to hit the home button 5 times" / "maze: have to hit all the buttons multiple times" (forgiving taps; buttons no

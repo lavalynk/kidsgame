@@ -376,13 +376,34 @@
       this.musicGain.gain.value = s.musicOn === false ? 0 : s.music * 0.7;   // each player can switch music off
     },
     resume() { const c = this.ensure(); if (c && c.state === 'suspended') c.resume(); },
-    // The "room" for the reverb: stereo noise that fades out over `secs` seconds.
+    // The "room" for the reverb (Nov 29, Keith: "nicer music": made more like a real room).
+    // A real room: a tiny wait before the first echo (pre-delay), a few clear early bounces off the walls,
+    // then a soft tail that gets darker as it fades (walls soak up the high sounds first). Left and right
+    // get different bounces, so the echo spreads out around you instead of sitting in the middle.
     makeRoom(secs, decay) {
-      const c = this.ctx, n = Math.floor(c.sampleRate * secs), b = c.createBuffer(2, n, c.sampleRate);
+      const c = this.ctx, sr = c.sampleRate, n = Math.floor(sr * secs), b = c.createBuffer(2, n, sr);
+      const pre = Math.floor(sr * 0.018);
+      let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 * 2 - 1; };
       for (let ch = 0; ch < 2; ch++) {
         const d = b.getChannelData(ch);
-        for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, decay);
+        // the tail: noise that fades, run through a "lowpass" whose cutoff falls as the tail goes on
+        let lp = 0;
+        for (let i = pre; i < n; i++) {
+          const k = (i - pre) / (n - pre);
+          const cut = 0.55 * Math.pow(1 - k, 1.5) + 0.04;             // bright at first, dark at the end
+          lp += cut * (rnd() - lp);
+          d[i] = lp * Math.pow(1 - k, decay) * (1.6 - cut);
+        }
+        // early bounces: 7 clear taps in the first ~80 ms, different on each side
+        for (let j = 0; j < 7; j++) {
+          const at = pre + Math.floor(sr * (0.006 + j * 0.011 + (ch ? 0.004 : 0) + Math.abs(rnd()) * 0.006));
+          if (at < n) d[at] += (0.55 - j * 0.06) * (rnd() > 0 ? 1 : -1);
+        }
       }
+      // even it out so the room is as loud as the old one
+      let e = 0; for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < n; i++) e += d[i] * d[i]; }
+      const want = 2 * n / (2 * decay + 1) / 3, k = Math.sqrt(want / (e || 1));
+      for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < n; i++) d[i] *= k; }
       return b;
     },
     // Make a sound "node" go left or right (-1 .. 1). Old browsers without panners just skip it.
@@ -575,16 +596,37 @@
       const c = this.ensure(); if (!c) return null;
       if (this.bus) return this.bus;
       const comp = c.createDynamicsCompressor();
-      comp.threshold.value = -18; comp.ratio.value = 4;
+      comp.threshold.value = -20; comp.ratio.value = 3; comp.knee.value = 12; comp.attack.value = 0.012; comp.release.value = 0.2;
       const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 20000; lp.Q.value = 0.5;
       const duck = c.createGain();
-      comp.connect(lp).connect(duck).connect(this.musicGain);
+      // Tone shaping (Nov 29, "nicer music"), like the knobs on a mixing desk:
+      //  - cut the deep rumble phones and tablets can't play anyway (it only makes them buzz)
+      //  - a little less of the low boom, a little more "presence" (where voices and tunes live), so the
+      //    tune sounds clear on small speakers
+      //  - soften the fizz at the very top (square waves and hi-hats can get harsh)
+      const eq = (type, f, gain, q) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; if (gain != null) b.gain.value = gain; if (q) b.Q.value = q; return b; };
+      const rumble = eq('highpass', 38, null, 0.7), boom = eq('lowshelf', 140, -2.5), warm = eq('peaking', 320, 1.5, 0.9),
+        presence = eq('peaking', 2600, 2, 0.8), fizz = eq('highshelf', 7500, -3.5);
+      comp.connect(rumble).connect(boom).connect(warm).connect(presence).connect(fizz).connect(lp).connect(duck).connect(this.musicGain);
+      // Stereo chorus ("wide"): pads, leads and the arpeggio send a copy here. Two short echoes that
+      // gently wobble, one on the left and one on the right, make a single synth sound like a few
+      // players spread out on a stage instead of one beep in the middle.
+      const wide = c.createGain(); wide.gain.value = 1;
+      const mkSide = (ms, rate, side) => {
+        const d = c.createDelay(0.05), lfo = c.createOscillator(), depth = c.createGain(), out = c.createGain();
+        d.delayTime.value = ms / 1000; lfo.frequency.value = rate; depth.gain.value = 0.0022;
+        lfo.connect(depth).connect(d.delayTime); lfo.start();
+        out.gain.value = 0.7;
+        wide.connect(d).connect(out);
+        this.pan(out, side).connect(comp);
+      };
+      if (c.createStereoPanner) { mkSide(11, 0.31, -0.85); mkSide(17, 0.23, 0.85); }
       const echo = c.createDelay(1); const fb = c.createGain(); const tone = c.createBiquadFilter(); const wet = c.createGain();
       tone.type = 'lowpass'; tone.frequency.value = 2400; fb.gain.value = 0.32; wet.gain.value = 0.35;
       echo.connect(tone).connect(fb).connect(echo); tone.connect(wet).connect(comp);
       const verb = c.createGain(); verb.gain.value = 0.6; verb.connect(this.verb);   // music shares the room reverb
       const sting = c.createGain(); sting.connect(comp);                            // stingers (little jingles) play here
-      this.bus = { comp, echo, verb, lp, duck, sting };
+      this.bus = { comp, echo, verb, lp, duck, sting, wide };
       return this.bus;
     },
 
@@ -598,12 +640,22 @@
       const PANS = { hat: 0.3, open: 0.35, shaker: -0.4, bells: 0.25, pad: 0, pluck: (Math.round(freq) % 3 - 1) * 0.45, clap: -0.1,
         'arp-marimba': (Math.round(freq) % 3 - 1) * 0.4, 'arp-uke': -0.25, 'arp-steel': 0.3 };
       const out = PANS[kind] ? this.pan(g, PANS[kind]) : g;
-      out.connect(dest);
+      // The "pump" (Nov 29): pads and bass go through a knob that dips a little on every kick and swells
+      // back, so the beat breathes and the kick comes through clearly (how dance music gets its bounce).
+      const pumped = kind === 'pad' || kind === 'pad-choir' || kind === 'bass';
+      out.connect(pumped ? this.pumpOf(dest) : dest);
       if (send) { const s = c.createGain(); s.gain.value = send; g.connect(s).connect(bus.echo); }
       const REVERB = { pad: 0.5, 'pad-choir': 0.7, pluck: 0.4, snare: 0.25, clap: 0.3, bells: 0.3, 'lead-bell': 0.5, 'lead-flute': 0.4,
         'lead-choir': 0.6, 'lead-steel': 0.45, 'lead-marimba': 0.35, 'lead-whistle': 0.4 };
       const rv = REVERB[kind] != null ? REVERB[kind] : kind.startsWith('lead') || kind.startsWith('arp') ? 0.3 : 0;
       if (rv) { const s = c.createGain(); s.gain.value = rv; g.connect(s).connect(bus.verb); }
+      // the stereo chorus (see musicBus): held and tuneful sounds get a copy, drums and bass don't
+      const WIDE = { pad: 0.7, 'pad-choir': 0.5, pluck: 0.35, 'lead-square': 0.4, 'lead-saw': 0.45, 'lead-triangle': 0.35,
+        'lead-brass': 0.3, 'lead-flute': 0.3, 'lead-bell': 0.3, 'lead-choir': 0.4, 'lead-uke': 0.55, 'lead-kazoo': 0.25,
+        'lead-whistle': 0.3, 'lead-marimba': 0.35, 'lead-steel': 0.35 };
+      const lite = this.isLite();
+      const wk = WIDE[kind] != null ? WIDE[kind] : kind.startsWith('arp') ? 0.3 : 0;
+      if (wk && bus.wide && !lite) { const s = c.createGain(); s.gain.value = wk; g.connect(s).connect(bus.wide); }
       const env = (a, d, s, r) => {        // attack, decay, sustain level, release
         g.gain.setValueAtTime(0.0001, t);
         g.gain.linearRampToValueAtTime(vol, t + a);
@@ -708,22 +760,31 @@
         const o1 = osc(type, freq, -6), o2 = osc(type, freq, 7);
         const vib = osc('sine', 5.5), vg = c.createGain(); vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(len > 0.25 ? freq * 0.012 : 0, t + 0.25);
         vib.connect(vg); vg.connect(o1.frequency); vg.connect(o2.frequency);
-        o1.connect(f); o2.connect(f); f.connect(g);
+        o1.connect(f); o2.connect(f); f.connect(g);       // (its width comes from the stereo chorus, see musicBus)
         end = env(0.012, 0.12, 0.7, 0.12);
         [o1, o2, vib].forEach(o => { o.start(t); o.stop(end); });
       } else if (kind === 'bass') {
-        const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(260, t + 0.18);
+        // a round bass: a saw with a filter "wow" on each note that stays a bit open, so the bass line can be
+        // heard on small phone speakers (they can't play the deep notes, but they do play the saw's overtones),
+        // and a sine underneath for the deep part
+        const f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 3;
+        f.frequency.setValueAtTime(1400, t); f.frequency.exponentialRampToValueAtTime(480, t + 0.2);
         const o1 = osc('sawtooth', freq), o2 = osc('sine', freq / 2);
-        const sub = c.createGain(); sub.gain.value = 0.8;
+        const sub = c.createGain(); sub.gain.value = 0.55;
         o1.connect(f).connect(g); o2.connect(sub).connect(g);
         end = env(0.006, 0.08, 0.6, 0.06);
         [o1, o2].forEach(o => { o.start(t); o.stop(end); });
       } else if (kind === 'pad') {
-        const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1100;
-        const o1 = osc('sawtooth', freq, -9), o2 = osc('sawtooth', freq, 9);
-        o1.connect(f); o2.connect(f); f.connect(g);
-        end = env(0.25, 0.3, 0.8, 0.4);
-        [o1, o2].forEach(o => { o.start(t); o.stop(end); });
+        // a warm string-pad: 3 slightly out-of-tune saws behind a soft filter that opens slowly as the chord
+        // swells in, plus a quiet sine an octave down for body (the stereo chorus spreads it out, see musicBus)
+        const f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.6;
+        f.frequency.setValueAtTime(500, t); f.frequency.linearRampToValueAtTime(1500, t + 0.5); f.frequency.linearRampToValueAtTime(1100, t + Math.max(0.6, len));
+        const mix = c.createGain(); mix.gain.value = 0.7; mix.connect(f);
+        const sides = (lite ? [-9, 9] : [-13, 1, 12]).map(det => { const o = osc('sawtooth', freq, det); o.connect(mix); return o; });
+        if (!lite) { const sub = osc('sine', freq / 2), sg = c.createGain(); sg.gain.value = 0.35; sub.connect(sg).connect(g); sides.push(sub); }
+        f.connect(g);
+        end = env(0.35, 0.3, 0.8, 0.5);
+        sides.forEach(o => { o.start(t); o.stop(end); });
       } else if (kind === 'pluck' || kind === 'lead-pluck') {       // arpeggio / music box
         const o = osc('triangle', freq), o2 = osc('sine', freq * 2);
         const g2 = c.createGain(); g2.gain.value = 0.3;
@@ -731,14 +792,17 @@
         end = env(0.003, 0.15, 0.15, 0.1);
         [o, o2].forEach(x => { x.start(t); x.stop(end); });
       } else if (kind === 'kick') {         // a thump that drops in pitch, plus a tiny click so it's heard on phones
-        const o = osc('sine', 160);
-        o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+        const o = osc('sine', 170);
+        o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(52, t + 0.09); o.frequency.exponentialRampToValueAtTime(42, t + 0.3);
         o.connect(g);
-        g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
-        const k = osc('triangle', 1200), kg = c.createGain();
-        kg.gain.setValueAtTime(vol * 0.25, t); kg.gain.exponentialRampToValueAtTime(0.0001, t + 0.012);
+        g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+        const k = osc('triangle', 1400), kg = c.createGain();
+        kg.gain.setValueAtTime(vol * 0.22, t); kg.gain.exponentialRampToValueAtTime(0.0001, t + 0.01);
         k.connect(kg).connect(dest);
-        o.start(t); o.stop(t + 0.34); k.start(t); k.stop(t + 0.02);
+        o.start(t); o.stop(t + 0.36); k.start(t); k.stop(t + 0.02);
+        // the pads + bass on this track dip and swell back (the "pump", see pumpOf)
+        const pump = this._pumps && this._pumps.ctx === c && this._pumps.map.get(dest);
+        if (pump) { pump.gain.cancelScheduledValues(t); pump.gain.setValueAtTime(0.62, t); pump.gain.setTargetAtTime(1, t + 0.02, 0.07); }
       } else if (kind === 'tom') {          // drum fill toms (freq = how high)
         const o = osc('sine', freq * 1.6);
         o.frequency.setValueAtTime(freq * 1.6, t); o.frequency.exponentialRampToValueAtTime(freq, t + 0.15);
@@ -752,14 +816,26 @@
         const src = c.createBufferSource(); src.buffer = n;
         const f = c.createBiquadFilter();
         const set = {
-          snare: ['bandpass', 1800, 0.16], clap: ['bandpass', 1300, 0.12], hat: ['highpass', 7500, 0.035],
+          snare: ['bandpass', 1900, 0.17], clap: ['bandpass', 1250, 0.13], hat: ['highpass', 8500, 0.032],
           open: ['highpass', 7000, 0.16], shaker: ['highpass', 5500, 0.05], bells: ['bandpass', 6500, 0.09],
           crash: ['highpass', 4500, 1.4],
         }[kind] || ['highpass', 7000, 0.04];
         f.type = set[0]; f.frequency.value = set[1]; if (kind === 'bells') f.Q.value = 6;
         src.connect(f).connect(g);
-        g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + set[2]);
-        src.start(t, Math.random() * 0.5); src.stop(t + set[2] + 0.02);
+        if (kind === 'clap') {              // a real clap is a few hands a hair apart: 3 quick slaps, then the ring
+          g.gain.setValueAtTime(0.0001, t);
+          [0, 0.011, 0.022].forEach(d => { g.gain.setValueAtTime(vol, t + d); g.gain.exponentialRampToValueAtTime(vol * 0.25, t + d + 0.009); });
+          g.gain.setValueAtTime(vol * 0.9, t + 0.033); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.033 + set[2]);
+          src.start(t, Math.random() * 0.5); src.stop(t + 0.033 + set[2] + 0.02);
+        } else {
+          g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + set[2]);
+          src.start(t, Math.random() * 0.5); src.stop(t + set[2] + 0.02);
+        }
+        if (kind === 'snare' && !lite) {    // the snare's wires: a short bright sizzle on top
+          const s2 = c.createBufferSource(); s2.buffer = n; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 5200;
+          const sg = c.createGain(); sg.gain.setValueAtTime(vol * 0.45, t); sg.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+          s2.connect(hp).connect(sg).connect(dest); s2.start(t, Math.random() * 0.5); s2.stop(t + 0.13);
+        }
         if (kind === 'snare') {             // a little body under the snare
           const o = osc('triangle', 190); const og = c.createGain();
           og.gain.setValueAtTime(vol * 0.6, t); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
@@ -769,6 +845,24 @@
           for (const fr of [2637, 3520]) { const o = osc('sine', fr); const og = c.createGain(); og.gain.setValueAtTime(vol * 0.25, t); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.12); o.connect(og).connect(dest); o.start(t); o.stop(t + 0.14); }
         }
       }
+    },
+    // A slow device (lite drawing, or "Fast" in the Parent corner): the music skips its extra layers
+    // (the chorus copies, the pad's 3rd voice, the snare sizzle) so the sound never stutters. Checked
+    // at most twice a second (reading the Parent corner's settings for every note would be wasteful).
+    isLite() {
+      const now = Date.now();
+      if (this._liteAt && now - this._liteAt < 500) return this._lite;
+      this._liteAt = now;
+      try { this._lite = !!(window.Arcade && ((Arcade.Particles && Arcade.Particles.lite) || (Arcade.parent && Arcade.parent.lite()))); }
+      catch (e) { this._lite = false; }
+      return this._lite;
+    },
+    // One "pump" knob per place the music goes (each song's own track), made the first time it's needed.
+    pumpOf(dest) {
+      if (!this._pumps || this._pumps.ctx !== this.ctx) this._pumps = { ctx: this.ctx, map: new Map() };
+      let p = this._pumps.map.get(dest);
+      if (!p) { p = this.ctx.createGain(); p.connect(dest); this._pumps.map.set(dest, p); }
+      return p;
     },
     // A plucked string, made the old-school way ("Karplus-Strong"): start with a
     // burst of noise, then keep averaging it with itself one string-length later.
