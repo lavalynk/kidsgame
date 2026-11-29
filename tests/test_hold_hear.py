@@ -100,7 +100,7 @@ with sync_playwright() as pw:
     cm.tap(pg, 'daily'); cm.wait_screen(pg, 'hub-daily'); all_say('daily surprise')
     # (Nov 27, a later run: every game's title menu, not just three)
     pages = [(g + '/index.html', None) for g in ['hoops', 'golf', 'archery', 'jungle', 'trail', 'quest', 'space', 'abc', 'bike', 'rc',
-             'fishing', 'piano', 'claw']] + [('coloring/index.html', 'coloring-pick'),
+             'fishing', 'piano', 'claw', 'feed']] + [('coloring/index.html', 'coloring-pick'),
              ('stickers/index.html', 'stickers-book'), ('house/index.html', 'house'), ('jukebox/index.html', 'jukebox')]
     for page, sid in pages:
         pg.goto(url(page))

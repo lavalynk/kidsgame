@@ -25,7 +25,7 @@ def check(ok, what):
     print(('PASS ' if ok else 'FAIL ') + what)
     if not ok: fails.append(what)
 
-KIT = ['bike', 'rc', 'hoops', 'golf', 'archery', 'jungle', 'trail', 'quest', 'space', 'abc', 'fishing', 'piano']
+KIT = ['bike', 'rc', 'hoops', 'golf', 'archery', 'jungle', 'trail', 'quest', 'space', 'abc', 'fishing', 'piano', 'feed']
 PAGES = ['coloring', 'maze']
 only = sys.argv[1:]
 if only: KIT = [g for g in KIT if g in only]; PAGES = [g for g in PAGES if g in only]

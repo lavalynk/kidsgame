@@ -78,8 +78,15 @@ still want React, e.g. for a grown-ups page, and a run will try it there.)
   when a part is right. Little kids keep free coloring.
 - [ ] 8. **Letter tracing in Bubble School:** trace big letters and numbers with a finger, dotted guide + arrows, stars for neat
   tracing (very forgiving).
-- [ ] 9. **A new game for the youngest: Feed the Animals.** Drag the food each animal asks for (a picture in its speech
+- [x] 9. **A new game for the youngest: Feed the Animals.** Drag the food each animal asks for (a picture in its speech
   bubble) into its mouth; happy animals dance. No reading, no losing.
+  (Nov 29: done, the 16th game. `feed/art.js` (12 original animals with 5 faces each, 13 snacks, all SVG) + `feed/feed.js`.
+  4 places (Farm, Jungle, Woods, Pond), each opens the next. Drag or tap-tap; the mouth opens as the right snack comes near;
+  wrong = a head shake + the snack hops back; a glowing hint after a few seconds; hearts at the top, a party at the end.
+  Little kids: 2 animals, 3 snacks, a drop anywhere on the animal counts. Pond: sometimes "two, please". Hats on every animal,
+  a trail behind the snack, Show me, stickers, trophies, songs, hub tile + preview. Test `tests/test_feed.py`. Ideas for
+  later: the animal says the food's name when tapped (hear the words), more places (the sea, the snow), feed your pet in
+  My House (point 11).)
 - [ ] 10. **A 3D game: Bowling Buddies (library: three.js, MIT, only on that page).** Swipe to roll, pins tumble in real 3D,
   bumpers for little kids, silly pins (penguins, ducks).
 - [ ] 11. **A pet in My House:** pick a pet, feed it, pat it, it plays with your toys and is happy to see you each day (never

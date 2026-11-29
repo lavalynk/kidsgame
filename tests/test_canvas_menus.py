@@ -40,6 +40,8 @@ GAMES = {
     'piano':   {'prize': None, 'end': '__game.finish({ win: true, stars: 2, score: 120, next: true })'},
     # (Nov 26: Claw Catch; its Prize Shelf is walked in test_claw)
     'claw':    {'prize': None, 'end': '__game.finish({ win: true, stars: 2, score: 120, next: true })'},
+    # (Nov 29: Feed the Animals)
+    'feed':    {'prize': None, 'end': '__game.finish({ win: true, stars: 3, next: true })'},
 }
 only = sys.argv[1:]
 

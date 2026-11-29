@@ -12,11 +12,11 @@
   <meta name="apple-mobile-web-app-title" content="Kids Arcade">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <title>Kids Arcade</title>
-  <link rel="stylesheet" href="css/style.css?v=202611281154">
+  <link rel="stylesheet" href="css/style.css?v=202611290945">
   <!-- (Nov 24, plan point 9: start fetching the two menu fonts right away, not after the big scripts;
        only from a web address: a page opened from the disk can't preload fonts) -->
   <script>if (/^http/.test(location.protocol)) for (const f of ['LilitaOne', 'Fredoka-600']) document.write('<link rel="preload" href="arcade/fonts/' + f + '.woff2" as="font" type="font/woff2" crossorigin>');</script>
-  <link rel="stylesheet" href="arcade/shared.css?v=202611281154">
+  <link rel="stylesheet" href="arcade/shared.css?v=202611290945">
   <style>
     /* The arcade hub: a dark arcade room, the Kids Arcade logo, and a game box for each game */
     html, body { height: auto; min-height: 100%; overflow-x: hidden; overflow-y: auto; }
@@ -322,19 +322,19 @@
   <footer class="grownups" id="grownups"></footer>   <!-- the door to the Parent corner: hold for 3 seconds -->
   <div class="pl-overlay" id="howadd" hidden><div class="pl-panel" id="howaddpanel"></div></div>
 
-  <script src="arcade/gsap.min.js?v=202611281154"></script>  <!-- GSAP: bouncy menu animations (arcade/LIBRARIES.md) -->
+  <script src="arcade/gsap.min.js?v=202611290945"></script>  <!-- GSAP: bouncy menu animations (arcade/LIBRARIES.md) -->
 
-  <script src="arcade/shared.js?v=202611281154"></script>
+  <script src="arcade/shared.js?v=202611290945"></script>
 
-  <script src="arcade/stickers.js?v=202611281154"></script>  <!-- the sticker book -->
-  <script src="arcade/daily.js?v=202611281154"></script>  <!-- the daily surprise -->
-  <script src="arcade/parent.js?v=202611281154"></script>  <!-- play time + time limit (the Parent corner) -->
-  <script src="arcade/badges.js?v=202611281154"></script>
-  <script src="arcade/mascot.js?v=202611281154"></script>  <!-- Bop, the arcade's mascot (waves on the hub) -->
-  <script src="arcade/previews.js?v=202611281154"></script>  <!-- the tiny moving previews on the game tiles -->
-  <script src="arcade/phaser.min.js?v=202611281154"></script>  <!-- Phaser 3: draws the hub's menus -->
-  <script src="arcade/rexui.min.js?v=202611281154"></script>  <!-- Rex UI: buttons, grids and scrolling panels for Phaser -->
-  <script src="arcade/canvasmenu.js?v=202611281154"></script>  <!-- the menus, drawn by Phaser (arcade/canvasmenu.js) -->
+  <script src="arcade/stickers.js?v=202611290945"></script>  <!-- the sticker book -->
+  <script src="arcade/daily.js?v=202611290945"></script>  <!-- the daily surprise -->
+  <script src="arcade/parent.js?v=202611290945"></script>  <!-- play time + time limit (the Parent corner) -->
+  <script src="arcade/badges.js?v=202611290945"></script>
+  <script src="arcade/mascot.js?v=202611290945"></script>  <!-- Bop, the arcade's mascot (waves on the hub) -->
+  <script src="arcade/previews.js?v=202611290945"></script>  <!-- the tiny moving previews on the game tiles -->
+  <script src="arcade/phaser.min.js?v=202611290945"></script>  <!-- Phaser 3: draws the hub's menus -->
+  <script src="arcade/rexui.min.js?v=202611290945"></script>  <!-- Rex UI: buttons, grids and scrolling panels for Phaser -->
+  <script src="arcade/canvasmenu.js?v=202611290945"></script>  <!-- the menus, drawn by Phaser (arcade/canvasmenu.js) -->
   <script>
     // The games. Each card: picture, name, one line, Play, and progress.
     // "dir" is the game's folder; "id" is its save name (see arcade/shared.js).
@@ -429,6 +429,14 @@
               <circle cx="96" cy="100" r="16" fill="#7bd389" ${INK}/><circle cx="146" cy="100" r="16" fill="#4cc9f0" ${INK}/>
               <g class="wobble"><path d="M120 22 V44" ${INK}/><rect x="108" y="42" width="24" height="12" rx="5" fill="#ffd166" ${INK}/><path d="M112 54 L104 66 L110 76 M128 54 L136 66 L130 76" fill="none" ${INK}/></g>
               <rect x="70" y="122" width="40" height="18" rx="5" fill="#2b2b2b"/><circle cx="150" cy="131" r="10" fill="#ef476f" ${INK}/>`},
+
+      { id: 'feed', dir: 'feed', name: 'Feed the Animals', color: '#7bd389',
+        text: 'Give each hungry animal the snack it wants!',
+        art: `<path d="M0 130 Q120 110 240 130 V160 H0 Z" fill="#7bd389" ${INK}/>
+              <ellipse cx="96" cy="40" rx="11" ry="30" fill="#fff" ${INK}/><ellipse cx="134" cy="40" rx="11" ry="30" fill="#fff" ${INK}/>
+              <circle cx="115" cy="88" r="40" fill="#fff" ${INK}/><circle cx="101" cy="82" r="6" fill="#2b2b2b"/><circle cx="129" cy="82" r="6" fill="#2b2b2b"/>
+              <ellipse cx="115" cy="104" rx="10" ry="9" fill="#6b2737" ${INK}/>
+              <g class="wobble"><path d="M30 70 L60 92 L52 64 Z" fill="#ff8c42" ${INK}/><path d="M188 52 c-12 -9 -12 -21 0 -18 c12 -3 12 9 0 18z" fill="#ef476f" ${INK}/></g>`},
     ];
 
     // Phaser + Rex UI draw the hub when they're on the page (Nov 21: see "Canvas hub" near the end);

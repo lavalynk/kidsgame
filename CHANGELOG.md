@@ -2,6 +2,27 @@
 
 Newest first. Written for humans.
 
+## 2026-11-29 (Sunday) — New game: Feed the Animals
+Point 9 of the 20-point plan (Keith, Nov 28: "a new game first").
+
+- **A 16th game for the youngest players: Feed the Animals.** Hungry animals sit in a row on the grass. Each one shows
+  what it wants in a speech bubble, as a PICTURE (no reading at all). Drag that snack off the picnic blanket into its mouth:
+  the mouth opens wide as the food gets close, then munch munch, little hearts, and a happy dance with its own happy sound.
+- **Nobody ever loses.** The wrong snack just gets a gentle head shake ("mm-mm") and hops back to its plate. When every heart
+  at the top is full, all the animals throw a party with confetti.
+- **For little fingers:** a child who can't drag yet can tap a snack (it hops up) and then tap the animal. After a few
+  seconds the right snack starts to glow and bounce. Little kids always get 2 animals and 3 snacks, and dropping the food
+  anywhere on the animal counts. Tapping an animal with nothing in hand tickles it (it giggles and wiggles).
+- **4 places, 12 animals, 13 snacks:** the Farm (bunny, puppy, piggy), the Jungle (monkey, elephant, giraffe), the Woods
+  (squirrel, hedgehog, raccoon) and the Pond (duck, kitty, turtle). Finishing a place opens the next one. All new, original
+  drawings.
+- Farm + Jungle are easy (2 animals); the Woods has 3 animals and 5 snacks to choose from; at the Pond an animal sometimes
+  asks for **two** of something (count them!).
+- Like every game: its own songs, Show me (a hand feeds the first animals), 4 stickers, 7 trophies, and the Star Road:
+  your hats sit on every animal's head and your trail follows the snack you're carrying. A moving preview on its hub tile
+  (the carrot flies into the bunny's mouth). Works offline.
+- Next: point 10, Bowling Buddies (a 3D bowling game).
+
 ## 2026-11-28 (Saturday, later) — Winter Wonderland: snowy places
 Point 6 of the 20-point plan, part 2 (the last part).
 

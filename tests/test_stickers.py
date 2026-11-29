@@ -47,7 +47,7 @@ with sync_playwright() as pw:
     pg.goto((ROOT / 'stickers' / 'index.html').as_uri())
     cm.wait_screen(pg, 'stickers-book')
     st = pg.evaluate('__bookState()')
-    check(st['pages'] == 17 and st['total'] == 72, f"book: 17 pages, 72 stickers ({st})")
+    check(st['pages'] == 18 and st['total'] == 76, f"book: 18 pages, 76 stickers ({st})")
     check(st['got'] >= 3 and st['fresh'] >= 3, f"book: the new stickers are there and marked new ({st['got']}, {st['fresh']})")
     check(st.get('canvas') and not pg.locator('#book').is_visible(), 'book: drawn by Phaser (the HTML book is hidden)')
     pg.screenshot(path=str(OUT / 'stickers-book.png'))
