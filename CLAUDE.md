@@ -680,6 +680,12 @@ them alone unless Keith asks to bring traced art back.
   Upright, the kit covers wide games with a big "turn me" picture while playing (`ar-turnshow`; the game waits);
   a small button plays upright anyway (on-screen buttons then stack 2 across).
 - Title screens and title menus are pictures only (big Play button, round icon buttons): no reading needed.
+  **Title menu = Play + at most 3** (Keith, Nov 29: "less crowded"): `levels`, `more` (the Prizes box, `boxScreen()` /
+  `boxItems()` in shared.js: unlocks, looks, trophies, a game's `menuExtras`, help, new + the chips) and `friends`. No Arcade
+  button (the corner home does it). `tests/cmenu.py` `find`/`tap` open the box by themselves for those attrs (`BOX`).
+- **Forgiving taps** (Nov 29, Keith: "had to hit the home button 5 times"): top of shared.js; buttons have `touch-action: none`
+  (css/style.css) and never move when pressed; the home button is z 46 (above the "turn me" picture). Test `tests/test_taps.py`.
+- **Hoops' aim dots** = `flightPath()` (the real flight via `helped()`, the same numbers `shoot()` uses); hook `__hoopsGuide`.
 - **Playtest robot** (Nov 23, plan point 5): `python3 tools/playtest.py [game] [runs] [big|little] [stage]` plays a game many
   times as a pretend child and prints a table (also `tests/out/playtest_<game>.json`). Golf: `__golfPlaytest(id, little, runs, seed)`
   (all pretend putts with `sim()`: `kidHole()`, `KID` wobble, `cupFor()`); Potion Quest: `__questBot('kid', speed)` (`kidControls()`),

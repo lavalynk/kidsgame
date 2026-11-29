@@ -44,7 +44,7 @@ body.ar-game {
 .ar-back  { left: 10px; }
 .ar-pause { right: 10px; }
 /* the home button stays on top of every menu (HTML overlay z 30, canvas menu z 32), so it always works (Keith, Nov 20) */
-.ar-corner.ar-back { z-index: 36; }
+.ar-corner.ar-back { z-index: 46; }   /* above every menu AND the "turn me" picture (z 45), so home always works */
 /* keep the corner buttons and touch buttons out of the notch / rounded corners / home bar (0 on most screens) */
 .ar-corner { top: calc(10px + var(--safe-t, 0px)); }
 .ar-back  { left: calc(10px + var(--safe-l, 0px)); }

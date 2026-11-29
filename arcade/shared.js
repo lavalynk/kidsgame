@@ -85,6 +85,28 @@
   // (Nov 20, Keith: "the buttons don't seem to be responding too well". The first version shrank the whole
   //  button, so a tap near its edge ended OUTSIDE the shrunken button and didn't count. Now the button itself
   //  never changes size: only what's inside it squishes, plus a "pressed" look (.ar-pressed in shared.css).)
+  // Forgiving taps (Keith, Nov 22: "had to hit the home button 5 times", "the maze buttons too"): a click only
+  // counts when the finger goes down AND up on the same button. If the button moved a little under the finger
+  // (a pressed look, a page that shifted) or the finger slid a bit, the browser drops the click. So: when a press
+  // starts on a button and ends within 20 px of it but the browser won't click it, we click it ourselves.
+  const TAPPABLE = 'button, a[href], [role=button]';
+  let pressed = null;
+  addEventListener('pointerdown', (e) => {
+    const b = e.target.closest && e.target.closest(TAPPABLE);
+    pressed = b && !b.closest('.ar-pad, .ar-controls') && !b.disabled ? { b, t: performance.now() } : null;
+  }, true);
+  addEventListener('pointerup', (e) => {
+    const p = pressed; pressed = null;
+    if (!p || !p.b.isConnected || performance.now() - p.t > 1500) return;
+    const r = p.b.getBoundingClientRect(), pad = 20;
+    if (e.clientX < r.left - pad || e.clientX > r.right + pad || e.clientY < r.top - pad || e.clientY > r.bottom + pad) return;
+    // wait a moment: if the browser clicked the button itself, good; if not, we do
+    waiting.push(p);
+    setTimeout(() => { waiting = waiting.filter(q => q !== p); if (p.b.isConnected && !p.clicked) p.b.click(); }, 80);
+  }, true);
+  addEventListener('pointercancel', () => { pressed = null; }, true);
+  let waiting = [];                         // presses that ended just outside their button: did the browser click it?
+  addEventListener('click', (e) => { for (const q of waiting) if (q.b === e.target || q.b.contains(e.target)) q.clicked = true; }, true);
   const SQUISH = '.ar-tile, .ar-btn, .round-btn, .ar-nesitem .ic, .ar-corner, .ar-tapstart, .tab, .item, .slot, .rm, .card';
   if (GS) {
     addEventListener('pointerdown', (e) => {
@@ -2492,6 +2514,37 @@
     // Each picture has one short word under it. Pick with a tap, or with the
     // arrow keys + Enter/Space. Nothing pops up by itself.
     let menuKeys = null;
+    // The Prizes box (Nov 29): everything that used to crowd the title menu, as big picture tiles with the
+    // game's stars / medals / trophies on top. Each tile's attr is the old title button's, so
+    // ArcadeMenus.tap('trophies') etc. still work once the box is open (tests/cmenu.py opens it by itself).
+    function boxItems(pg, played, list) {
+      const items = [];
+      if (config.extraMenu || config.extraRows) items.push({ pic: icons.gift, name: 'Unlocks', label: 'Unlocks', attr: 'unlocks', onTap: pg(unlockPanel) });
+      if (config.looks) items.push({ pic: looks.ICON, name: 'Looks', label: 'Looks', attr: 'looks', badge: lookSave().fresh.length ? looks.NEW : null, onTap: pg(() => looksScreen(shellMenu)) });
+      if ((config.trophies || []).length) items.push({ pic: icons.trophy, name: 'Trophies', label: 'Trophies', attr: 'trophies', onTap: pg(trophyPanel) });
+      if (config.menuExtras) for (const x of config.menuExtras(g)) items.push({ pic: x.icon, name: x.label, label: x.label, attr: (x.attr || '').replace(/^data-/, ''), onTap: pg(x.onClick) });
+      if (config.howTo) items.push({ pic: icons.help, name: 'Help', label: 'Help', attr: 'help', onTap: pg(() => showHowTo(() => shellMenu(), 'Got it!', true)) });
+      if (played) items.push({ pic: icons.again, name: 'New', label: 'New', attr: 'new', onTap: pg(() => newGamePanel(list[0])) });
+      return items;
+    }
+    function boxScreen(played, list) {
+      const pg = (fn) => () => { audio.resume(); audio.sfx('click'); fn(); };
+      const trophies = config.trophies || [], sm = summary(config.id), got = trophies.filter(t => save.achievements.includes(t.id)).length;
+      const chips = [];
+      if (sm.gold + sm.silver + sm.bronze) chips.push({ svg: icons.medal(sm.gold ? 'gold' : sm.silver ? 'silver' : 'bronze'), text: String(sm.gold + sm.silver + sm.bronze) });
+      if (sm.stars) chips.push({ svg: icons.star(true), text: String(sm.stars) });
+      const nl = config.looks && nextLook();
+      if (nl) chips.push({ svg: nl.svg, text: (lookSave().best || 0) + '/' + nl.stars });
+      if (trophies.length) chips.push({ svg: icons.trophy, text: got + '/' + trophies.length });
+      if (profiles.list().length > 1 || profiles.little()) chips.push({ svg: profiles.avatar(profiles.active()), text: profiles.active().name || '' });
+      if (profiles.little()) chips.push({ svg: icons.little, text: '', little: true });     // (grown-ups can tell the gentle preset is on)
+      const rows = [];
+      if (chips.length) rows.push({ t: 'chips', items: chips });
+      rows.push({ t: 'tiles', w: 150, h: 132, items: boxItems(pg, played, list) });
+      showScreen({ id: 'more', title: 'Prizes', rows,
+        footer: { t: 'buttons', items: [{ icon: icons.left, label: 'Back', color: 'white', attr: 'back', onTap: () => { audio.sfx('click'); shellMenu(); } }] },
+        onKey: (c) => { if (c === 'Escape') shellMenu(); } });
+    }
     function shellMenu() {
       g.state = 'title';
       if (menuKeys) removeEventListener('keydown', menuKeys);
@@ -2501,28 +2554,15 @@
         const played = list.some(l => save.levels[l.id]);
         const go = () => { audio.resume(); audio.sfx('go'); startLevel(played ? nx.lv : list[0]); };
         const pg = (fn) => () => { audio.resume(); audio.sfx('click'); fn(); };
-        const small = [];
-        if (played) small.push({ icon: icons.again, label: 'New', attr: 'new', onTap: pg(() => newGamePanel(list[0])) });
-        small.push({ icon: icons.menu, label: config.levelsWord || 'Levels', attr: 'levels', onTap: pg(() => levelGrid(shellMenu)) });
-        if (config.menuExtras) for (const x of config.menuExtras(g)) small.push({ icon: x.icon, label: x.label, attr: (x.attr || '').replace(/^data-/, ''), onTap: pg(x.onClick) });
-        if (config.extraMenu || config.extraRows) small.push({ icon: icons.gift, label: 'Prizes', attr: 'unlocks', onTap: pg(unlockPanel) });
-        if (config.looks) small.push({ icon: looks.ICON, label: 'Looks', attr: 'looks', badge: lookSave().fresh.length ? looks.NEW : null, onTap: pg(() => looksScreen(shellMenu)) });
-        const trophies = config.trophies || [];
-        if (trophies.length) small.push({ icon: icons.trophy, label: 'Trophies', attr: 'trophies', onTap: pg(trophyPanel) });
+        // Keith, Nov 29: "all of the title screens need major work ... less crowded". The title now has the logo, a big
+        // Play and at most 3 round buttons: Levels, Prizes (a box with everything else) and Friends. The corner home
+        // button already goes to the arcade, so there's no Arcade button any more.
+        const box = boxItems(pg, played, list);
+        const fresh = config.looks && lookSave().fresh.length;
+        const small = [{ icon: icons.menu, label: config.levelsWord || 'Levels', attr: 'levels', onTap: pg(() => levelGrid(shellMenu)) }];
+        if (box.length) small.push({ icon: icons.gift, label: 'Prizes', attr: 'more', badge: fresh ? looks.NEW : null, onTap: pg(() => boxScreen(played, list)) });
         if (config.friends && Arcade.net && Arcade.net.ready()) small.push({ icon: Arcade.net.FRIENDS_PIC, label: 'Friends', attr: 'friends', onTap: pg(() => config.friends(g)) });
-        if (config.howTo) small.push({ icon: icons.help, label: 'Help', attr: 'help', onTap: pg(() => showHowTo(() => shellMenu(), 'Got it!', true)) });
-        small.push({ icon: icons.home, label: 'Arcade', attr: 'arcade', onTap: toArcade });
-        const sm = summary(config.id), got = trophies.filter(t => save.achievements.includes(t.id)).length;
-        const chips = [];
-        if (sm.gold + sm.silver + sm.bronze) chips.push({ svg: icons.medal(sm.gold ? 'gold' : sm.silver ? 'silver' : 'bronze'), text: String(sm.gold + sm.silver + sm.bronze) });
-        if (sm.stars) chips.push({ svg: icons.star(true), text: String(sm.stars) });
-        const nl = config.looks && nextLook();
-        if (nl) chips.push({ svg: nl.svg, text: (lookSave().best || 0) + '/' + nl.stars });
-        if (trophies.length) chips.push({ svg: icons.trophy, text: got + '/' + trophies.length });
-        if (profiles.list().length > 1 || profiles.little()) chips.push({ svg: profiles.avatar(profiles.active()), text: profiles.active().name || '' });
-        if (profiles.little()) chips.push({ svg: icons.little, text: '', little: true });     // (grown-ups can tell the gentle preset is on)
         const rows = [{ t: 'round', items: [{ icon: icons.play, label: 'Play', big: true, attr: 'start', onTap: go }] }, { t: 'round', items: small }];
-        if (chips.length) rows.push({ t: 'chips', items: chips });
         if (config.menuMusic) menuMusic();
         showScreen({ id: 'title', look: 'title', bg: config.background, logo: config.logo, rows,
           onKey: (c) => { if (c === 'Enter' || c === 'Space') go(); } });

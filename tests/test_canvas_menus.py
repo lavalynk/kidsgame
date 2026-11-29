@@ -56,7 +56,10 @@ with sync_playwright() as pw:
         check(len(cm.items(pg)) == 1, f'{game}: tap-to-start shows one big Play picture')
         cm.to_title(pg)
         its = cm.items(pg)
-        check(its[0]['attr'] == 'start' and {'levels', 'help', 'arcade'} <= {i['attr'] for i in its}, f"{game}: picture menu = Play + {[i['attr'] for i in its[1:]]}")
+        # (Keith, Nov 29: "less crowded": Play + at most 3 round buttons (Levels, Prizes box, Friends); the rest is in the box)
+        small = [i['attr'] for i in its[1:]]
+        check(its[0]['attr'] == 'start' and 'levels' in small and 'more' in small and len(small) <= 3 and set(small) <= {'levels', 'more', 'friends'},
+              f"{game}: picture menu = Play + {small}")
         pg.screenshot(path=str(OUT / f'cmenu-{game}-title.png'))
         # levels
         cm.tap(pg, 'levels'); cm.wait_screen(pg, 'levels')

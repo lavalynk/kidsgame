@@ -27,6 +27,7 @@ with sync_playwright() as pw:
             else: pg.mouse.click(640, 360)
             pg.wait_for_timeout(800)                              # (past the half-second tap guard)
             if how == 'menu Arcade button':
+                if canvas and not cm.find(pg, 'arcade'): ctx.close(); continue     # (Nov 29: the title has no Arcade button any more, the corner home is it)
                 if canvas: cm.tap(pg, 'arcade', touch=True)
                 else:
                     el = pg.locator('.ar-nesitem[aria-label="Arcade"], .ar-btn[aria-label="Arcade"]').first

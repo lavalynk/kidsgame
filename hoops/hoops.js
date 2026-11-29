@@ -47,21 +47,22 @@
   //   time   = seconds on the clock (the last 10 are the 3-point bonus)
   //   rival  = their name, how many shots a second, how many go in (0..1)
   //            (Keith, Nov 21: "computer is scoring way too fast and making all the shots": rivals used to shoot
-  //             0.9-1.5 times a second and score 50-140 points; now about one shot every 1.5-2 s, under half go in)
+  //             0.9-1.5 times a second and score 50-140 points; now about one shot every 1.5-2 s, under half go in.
+  //             Nov 22, Keith: "the competition is too good, way too hard": slower again, and only 3-4 in 10 go in)
   //   move   = the hoop slides: x = how far left/right (m), speed
   //   stars  = your points for 2 and 3 stars (1 star = beat the rival)
   // ---------------------------------------------------------------
   //   diff   = which difficulty it plays on (Nov 24: written down per level, so adding the challenge courts
   //            never changes the old rivals' difficulty; it used to come from the place in the list)
   const LEVELS = [
-    { id: 'r1', diff: 'easy', name: 'Ruby Rookie',   time: 30, rival: { name: 'Ruby',  color: '#ef476f', rate: 0.45, acc: 0.4 }, stars: [16, 24] },
-    { id: 'r2', diff: 'easy', name: 'Dash the Dog',  time: 30, rival: { name: 'Dash',  color: '#ff8c42', rate: 0.5, acc: 0.42 }, stars: [18, 28] },
-    { id: 'r3', diff: 'easy', name: 'Slidey Sid',    time: 40, rival: { name: 'Sid',   color: '#06d6a0', rate: 0.5, acc: 0.45 }, stars: [24, 34], move: { x: 0.35, speed: 0.6 } },
-    { id: 'r4', diff: 'normal', sky: 'sunset', name: 'Speedy Sam',    time: 40, rival: { name: 'Sam',   color: '#118ab2', rate: 0.6, acc: 0.45 }, stars: [28, 40] },
-    { id: 'r5', diff: 'normal', sky: 'sunset', name: 'Bounce Bella',  time: 45, rival: { name: 'Bella', color: '#9b5de5', rate: 0.6, acc: 0.48 }, stars: [32, 46], move: { x: 0.45, speed: 0.8 } },
-    { id: 'r6', diff: 'normal', sky: 'evening', name: 'Tall Tia',      time: 45, rival: { name: 'Tia',   color: '#f15bb5', rate: 0.65, acc: 0.5 }, stars: [36, 52] },
-    { id: 'r7', diff: 'challenge', sky: 'evening', name: 'Wiggle Wes',    time: 50, rival: { name: 'Wes',   color: '#ffd166', rate: 0.65, acc: 0.5 }, stars: [46, 62], move: { x: 0.55, speed: 0.9 } },
-    { id: 'r8', diff: 'challenge', sky: 'night', show: 'finals', name: 'The Champ',     time: 60, rival: { name: 'Champ', color: '#2b2b2b', rate: 0.7, acc: 0.55 }, stars: [62, 84], move: { x: 0.4, speed: 0.9 } },
+    { id: 'r1', diff: 'easy', name: 'Ruby Rookie',   time: 30, rival: { name: 'Ruby',  color: '#ef476f', rate: 0.4, acc: 0.3 }, stars: [16, 24] },
+    { id: 'r2', diff: 'easy', name: 'Dash the Dog',  time: 30, rival: { name: 'Dash',  color: '#ff8c42', rate: 0.42, acc: 0.32 }, stars: [18, 28] },
+    { id: 'r3', diff: 'easy', name: 'Slidey Sid',    time: 40, rival: { name: 'Sid',   color: '#06d6a0', rate: 0.45, acc: 0.34 }, stars: [24, 34], move: { x: 0.35, speed: 0.6 } },
+    { id: 'r4', diff: 'normal', sky: 'sunset', name: 'Speedy Sam',    time: 40, rival: { name: 'Sam',   color: '#118ab2', rate: 0.5, acc: 0.36 }, stars: [28, 40] },
+    { id: 'r5', diff: 'normal', sky: 'sunset', name: 'Bounce Bella',  time: 45, rival: { name: 'Bella', color: '#9b5de5', rate: 0.5, acc: 0.38 }, stars: [32, 46], move: { x: 0.45, speed: 0.8 } },
+    { id: 'r6', diff: 'normal', sky: 'evening', name: 'Tall Tia',      time: 45, rival: { name: 'Tia',   color: '#f15bb5', rate: 0.55, acc: 0.4 }, stars: [36, 52] },
+    { id: 'r7', diff: 'challenge', sky: 'evening', name: 'Wiggle Wes',    time: 50, rival: { name: 'Wes',   color: '#ffd166', rate: 0.55, acc: 0.4 }, stars: [46, 62], move: { x: 0.55, speed: 0.9 } },
+    { id: 'r8', diff: 'challenge', sky: 'night', show: 'finals', name: 'The Champ',     time: 60, rival: { name: 'Champ', color: '#2b2b2b', rate: 0.6, acc: 0.44 }, stars: [62, 84], move: { x: 0.4, speed: 0.9 } },
     { id: 'free', diff: 'normal', sky: 'night', show: 'disco', name: 'High Score',  time: 45, rival: null, stars: [40, 70, 100], free: true, noStart: true },
     // ---- the challenge courts (Nov 24, new plan point 7): no rival, a twist instead; your score earns the stars
     //  (stars = the points for 1, 2 and 3 stars; 1 star = done, and it opens the next court).
@@ -161,8 +162,9 @@
     //  Challenge now helps a little more and the rivals don't get faster on it)
     // High Score's star marks: on Easy 20% lower (Nov 23, playtest: little kids scored 36-44 in the 45 s, the 1st star was 40)
     goals = solo() && g.difficulty === 'easy' ? L.stars.map(s => Math.round(s * 0.8)) : L.stars;   // (the challenge courts too)
-    rimR = g.pick(0.3, 0.24, 0.225);                 // Easy has a bigger hoop
-    assist = g.pick(0.55, 0.25, 0.16);               // how much we gently help your aim
+    // (Keith, Nov 29: "the competition is too good ... way too hard now": bigger hoops, more help, slower rivals)
+    rimR = g.pick(0.32, 0.27, 0.245);                // Easy has a bigger hoop
+    assist = g.pick(0.75, 0.5, 0.35);                // how much we gently help your aim
     balls = []; popups = []; fx = new Arcade.Particles();
     goldMade = 0;
     score = 0; streak = 0; onFire = false; made = 0; shots = 0; swishes = 0; bestStreak = 0; bonusMade = 0;
@@ -187,6 +189,7 @@
       balls: balls.map(b => ({ state: b.state, x: +b.x.toFixed(3), h: +b.h.toFixed(3), z: +b.z.toFixed(3) })),
     });
     window.__hoopsShoot = (power, aimX) => shoot(g, power, aimX);   // test-only
+    window.__hoopsGuide = (power, aimX) => { const p = flightPath(power, aimX); return p[p.length - 1]; };   // test-only: where the dots end
     window.__hoopsPerfect = () => perfectPower();                  // test-only
     window.__hoopsCourt = () => ({ court: L.court || null, rim: RIM_H, z: hoop.z, three: threeNow(), goldNext: goldNow(), goals: goals.slice(), golden: goldMade, fire: onFire });   // test-only
     window.__hoopsRivals = () => LEVELS.filter(l => l.rival).map(l => ({ name: l.rival.name, rate: l.rival.rate, acc: l.rival.acc, time: l.time, stars: l.stars }));
@@ -271,6 +274,34 @@
     return { vx: aimX, vh: v * Math.sin(ang), vz: v * Math.cos(ang) };
   }
 
+  // A gentle helping hand (more on Easy): the shot is pulled part of the way toward a perfect one.
+  // Both the shot AND the aim guide use this, so the dotted line shows where the ball really goes
+  // (Keith, Nov 22: "the ball doesn't go the way the help line is saying it's going to go").
+  // The aim needed to reach the hoop: on a moving hoop, where the hoop WILL be when the ball gets there (Nov 23,
+  // playtest: the help used to aim at where it was, so on Wiggle Wes's fast hoop almost every shot missed).
+  function helped(power, aimX) {
+    const A = aimFor(clock);
+    power = power + (A.pp - power) * assist;
+    aimX = aimX + (A.x - aimX) * assist;
+    return launch(power, aimX);
+  }
+  // Where would this shot fly? The same steps as moveBall (no rim bounces), until it comes back down
+  // to rim height past its highest point. A list of points in meters.
+  function flightPath(power, aimX) {
+    const v = helped(power, aimX), b = { x: START.x, h: START.h, z: START.z, ...v }, pts = [];
+    const dt = 1 / 120;
+    for (let i = 0; i < 300; i++) {
+      const prevH = b.h;
+      b.vh -= GRAV * dt; b.x += b.vx * dt; b.h += b.vh * dt; b.z += b.vz * dt;
+      if (i % 4 === 0) pts.push({ x: b.x, h: b.h, z: b.z });
+      const t = clock + (i + 1) * dt, rh = rimAt(t), hz = hoopZAt(t);   // (where the hoop is by then: courts move it)
+      if (prevH > rh && b.h <= rh && b.vh < 0) { pts.push({ x: b.x, h: b.h, z: b.z, hx: hoopXAt(t), hz, rh }); break; }
+      if (b.z > hz + rimR + 0.12) break;                           // (the backboard)
+      if (b.h < 0.5) break;
+    }
+    return pts;
+  }
+
   // Shoot! power 0..1.2, aimX = sideways speed (m/s)
   function shoot(g, power, aimX) {
     if (!ready || over || countdown > 0) return;      // (no shooting before GO!)
@@ -278,10 +309,7 @@
     // a gentle helping hand (more on Easy)
     // aim needed to reach the hoop: on a moving hoop, where the hoop WILL be when the ball gets there (Nov 23,
     // playtest: the help used to aim at where it was, so on Wiggle Wes's fast hoop almost every shot missed)
-    const A = aimFor(clock);
-    power = power + (A.pp - power) * assist;
-    aimX = aimX + (A.x - aimX) * assist;
-    const v = launch(power, aimX);
+    const v = helped(power, aimX);                    // (the same numbers the aim dots use)
     balls.push({ x: START.x, h: START.h, z: START.z, ...v, state: 'fly', rim: false, spin: 0, trail: [], fire: onFire, scored: false, bonus: inBonus(), gold: goldNow() });
     shots++; ready = false; nextBall = 0.45;
     g.sfx('whoosh');
@@ -623,7 +651,7 @@
       // big 3, 2, 1 in the middle (with a little bounce on each number)
       const n = Math.max(1, Math.ceil(countdown - 0.2)), f = (countdown - 0.2) % 1;
       D.text(ctx, String(n), W / 2, 300, { size: 130 * (0.85 + 0.25 * f), color: '#ffd166' });
-    } else if (!started && !over) D.text(ctx, 'Pull back and let go!', W / 2, 300, { size: 34, color: '#ffffff' });
+    } else if (!started && !over) D.text(ctx, 'Pull back and let go!', W / 2, 335, { size: 34, color: '#ffffff' });
   }
 
   // ---- little helpers for glowing neon ----
@@ -1141,9 +1169,22 @@
     // aim guide: a dotted arc toward where you're aiming
     const aimX = drag && pt && pt.down ? -dx / 160 : aim;
     if ((drag && pt && pt.down && dy > 20) || charge != null) {
-      ctx.setLineDash([6, 10]); ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 4;
-      ctx.beginPath(); const a = proj(0, 1.2, 0.5), b = proj(hoop.x + aimX * 0.4, RIM_H + 0.4, hoop.z * 0.7);
-      ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo((a.x + b.x) / 2, b.y - 60, b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
+      // the REAL flight (same numbers as the shot): dots that get smaller as the ball goes away,
+      // and the last one turns green when it would drop in
+      let power;
+      if (charge != null) { const k = (charge % 1.6) / 0.8; power = (k < 1 ? k : 2 - k) * 1.15; }
+      else power = math.clamp(dy / PULL, 0, 1.2);
+      const path = flightPath(power, math.clamp(aimX, -1.4, 1.4));
+      const end = path[path.length - 1];
+      const inHoop = !!(end && end.hz != null && Math.hypot(end.x - end.hx, end.z - end.hz) < rimR - BALL_R * 0.4);
+      path.forEach((q, i) => {
+        if (i < 2) return;                                   // (not on top of the ball in your hands)
+        const m = proj(q.x, q.h, q.z), last = i === path.length - 1;
+        if (!last) { D.circle(ctx, m.x, m.y, math.clamp(0.012 * m.s, 2.5, 6), 'rgba(255,255,255,0.85)', 0); return; }
+        // where it comes down: a ring the size of the ball (green = it drops in)
+        ctx.beginPath(); ctx.ellipse(m.x, m.y, BALL_R * m.s * 1.3, BALL_R * m.s * 0.5, 0, 0, Math.PI * 2);
+        ctx.lineWidth = 5; ctx.strokeStyle = inHoop ? '#06d6a0' : '#ffd166'; ctx.stroke();
+      });
     } else if (!drag && charge == null && Math.abs(aim) > 0.05) {
       const m = proj(hoop.x + aim * 0.5, RIM_H - 0.4, hoop.z); D.circle(ctx, m.x, m.y, 6, '#ffd166', 2);
     }

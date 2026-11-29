@@ -59,7 +59,7 @@ with sync_playwright() as pw:
     pg.screenshot(path=str(OUT / 'golf-title.png'))
     cm.to_title(pg)                                               # Play -> the picture menu
     attrs = [i['attr'] for i in cm.items(pg)]
-    check(attrs[0] == 'start' and 'unlocks' in attrs, 'picture menu: a big Play button + Prizes (ball colors)')
+    check(attrs[0] == 'start' and 'more' in attrs, 'picture menu: a big Play button + the Prizes box (ball colors are in it)')
     cm.tap(pg, 'levels'); cm.wait_screen(pg, 'levels')
     tiles = [i for i in cm.items(pg) if i['attr'].startswith('level-')]
     check(len(tiles) == 10 and sum(i['locked'] for i in tiles) == 9, f'picker: 9 holes + the course, only hole 1 open ({len(tiles)})')

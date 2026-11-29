@@ -220,8 +220,11 @@ with sync_playwright() as pw:
     ph.goto(URL); ph.wait_for_timeout(500)
     cm.to_title(ph)
     boxes = cm.items(ph)
-    check(len(boxes) >= 6 and all(bx['x'] >= 0 and bx['x'] + bx['w'] <= 844 and bx['y'] + bx['h'] <= 390 for bx in boxes), f'phone sideways: all {len(boxes)} menu pictures fit')
+    check(len(boxes) >= 3 and all(bx['x'] >= 0 and bx['x'] + bx['w'] <= 844 and bx['y'] + bx['h'] <= 390 for bx in boxes), f'phone sideways: all {len(boxes)} menu pictures fit')
     ph.screenshot(path=str(OUT / 'fishing-phone-menu.png'))
+    cm.tap(ph, 'more', touch=True); cm.wait_screen(ph, 'more')            # (Nov 29: Book, Tank, Shop... are in the Prizes box)
+    boxes = [i for i in cm.items(ph) if i['shown']]
+    check(len(boxes) >= 4 and all(bx['x'] >= 0 and bx['x'] + bx['w'] <= 844 for bx in boxes), f'phone sideways: the Prizes box fits ({len(boxes)} in sight, the rest scrolls)')
     ph.evaluate("__game.menu()")
     cm.wait_screen(ph, 'title'); cm.tap(ph, 'tank', touch=True); cm.wait_screen(ph, 'tank')
     t = cm.find(ph, 'tank')

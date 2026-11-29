@@ -7,6 +7,13 @@ things off anytime — or leave notes below.
 
 _(Add requests here, e.g. "make the dragon bigger" — the next run handles these first.)_
 
+**Keith, Nov 29 (live):** [x] "Hoop Heroes ... competition is too good, the ball doesn't go the way the help line says, way too
+hard" (slower, weaker rivals, bigger hoop, more aim help; the aim dots are now the ball's real flight with a green/yellow landing
+ring). [x] "Had to hit the home button 5 times" / "maze: have to hit all the buttons multiple times" (forgiving taps; buttons no
+longer turn a slide into a scroll or move under the finger; home above the "turn me" picture; `tests/test_taps.py`).
+[x] "All of the title screens need major work, less crowded" (Keith picked "Play + 3": Play, Levels, Prizes box, Friends; the
+rest lives in the Prizes box). Keith: say if Hoops is now too easy, or if anything is hard to find in the Prizes box.
+
 **Keith, Nov 27 (live): "I need a new 20 point thing to work on. Screen steering would be cool on RC Racers. I would like
 to utilize any libraries like React that could make our game better."**
 

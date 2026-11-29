@@ -20,8 +20,31 @@ def wait_screen(pg, sid=None, timeout=8000):
 def items(pg):
     return pg.evaluate('ArcadeMenus.list()')
 
+# what used to be on the title menu and now sits in its Prizes box (Nov 29)
+BOX = {'unlocks', 'looks', 'trophies', 'help', 'new', 'shop', 'ghost', 'book', 'tank', 'shopmenu', 'sound', 'shelf'}
 def find(pg, what):
-    return next((i for i in items(pg) if i['attr'] == what or i['label'] == what), None)
+    it = next((i for i in items(pg) if i['attr'] == what or i['label'] == what), None)
+    if it is None and what in BOX:
+        open_box(pg, what)
+        it = next((i for i in items(pg) if i['attr'] == what or i['label'] == what), None)
+    elif it is None and screen(pg) == 'more':                 # (the box is open, but this is on the title: back out)
+        bk = next((i for i in items(pg) if i['attr'] == 'back'), None)
+        if bk:
+            pg.mouse.click(bk['x'] + bk['w'] / 2, bk['y'] + bk['h'] / 2)
+            try: wait_screen(pg, 'title', timeout=4000)
+            except Exception: pass
+            it = next((i for i in items(pg) if i['attr'] == what or i['label'] == what), None)
+    return it
+
+def open_box(pg, what):
+    """Nov 29 (Keith: "less crowded" title screens): Help, Trophies, Looks, New, a game's Shop... moved from the title
+    menu into the Prizes box (attr 'more'). Asked for one of them on the title: open the box first."""
+    if screen(pg) != 'title': return
+    it = next((i for i in items(pg) if i['attr'] == 'more'), None)
+    if not it or any(i['attr'] == what for i in items(pg)): return
+    pg.mouse.click(it['x'] + it['w'] / 2, it['y'] + it['h'] / 2)
+    try: wait_screen(pg, 'more', timeout=4000)
+    except Exception: pass
 
 def tap(pg, what, touch=False):
     """Tap a menu thing (by its attr or its word) where it is on the screen."""
@@ -86,6 +109,8 @@ def click(pg, sel, touch=False, timeout=8000):
         for _ in range(int(timeout / 200)):
             if pg.evaluate('!!window.ArcadeMenus && ArcadeMenus.isOpen'):
                 found = matches(sel)
+                if not found and screen(pg) == 'title' and find(pg, 'more'):
+                    a = attr_of(sel); open_box(pg, a[1] and f'{a[0]}-{a[1]}' or a[0]); found = matches(sel)
                 if found:
                     pg.wait_for_timeout(250)                     # (the pop-in)
                     it = matches(sel)[0]

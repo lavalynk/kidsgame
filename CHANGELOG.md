@@ -2,6 +2,23 @@
 
 Newest first. Written for humans.
 
+## 2026-11-29 (Sunday, Keith live) — Hoop Heroes easier + honest aim dots, taps that always count, tidy title screens
+Keith (live, with screenshots): "Hoop Heroes sucks now. The competition is too good, and the ball doesn't go the way the help
+line is saying it's going to go. Way too hard now." / "I had to hit the home button 5 times on Hoop Heroes" / "same thing with
+the maze game, have to hit all the buttons multiple times" / "all of the title screens need major work ... less crowded".
+- **Hoop Heroes is easier.** The rivals shoot a bit slower and only 3-4 of every 10 shots go in (Ruby the rookie: about 3 in 10).
+  The hoop is a little bigger on every setting, and the helping hand that nudges your shot toward the basket is stronger.
+- **The aim dots tell the truth.** The old dotted line was just a nice curve; it didn't know how hard you were pulling. Now the
+  dots are the ball's real flight, worked out with the very same numbers as the shot (help included), and a ring shows where it
+  will come down: **green = it goes in**, yellow = it won't. A new test shoots and checks the ball lands where the dots said.
+- **Taps that always count.** On phones, a finger that slid a tiny bit on a button was taken as "scrolling" and the tap got lost,
+  and some buttons jumped down a little when pressed, so a tap near their edge missed. Now buttons never hand a finger to
+  scrolling, don't move under the finger, and a press that starts on a button and lets go just next to it still counts (once,
+  never twice). The home button is also never hidden under the big "turn me sideways" picture any more. New test: `test_taps`.
+- **Tidy title screens** (every arcade game; Keith picked "Play + 3"): the logo, a big Play, and at most 3 round buttons:
+  **Levels, Prizes, Friends**. Everything else (Unlocks, Looks, Trophies, Help, New game, and a game's own Shop / Book / Tank /
+  Ghost...) is in the **Prizes** box, with your stars and trophies counted on top. The Arcade button went: the home button in the
+  corner already does that. No new library was needed: Phaser + Rex UI already draw these; it was simply too many buttons.
 ## 2026-11-29 (Sunday) — New game: Feed the Animals
 Point 9 of the 20-point plan (Keith, Nov 28: "a new game first").
 

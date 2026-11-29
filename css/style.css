@@ -44,6 +44,10 @@ html, body {
 }
 @supports (height: 100dvh) { html, body { height: 100dvh; } }
 
+/* Buttons don't hand a finger over to scrolling (Nov 22, Keith: "had to hit the buttons multiple times"):
+   on phones a finger that slid a little on a button was taken as a scroll and the tap was dropped. */
+button, .round-btn, .ar-corner, [role=button] { touch-action: none; }
+
 /* A big round button used everywhere (home, arrows, undo...) */
 .round-btn {
   width: 76px;
@@ -59,7 +63,7 @@ html, body {
   flex: none;
   transition: transform 0.1s;
 }
-.round-btn:active { transform: translateY(4px) scale(0.96); box-shadow: none; }
+.round-btn:active { box-shadow: none; }   /* (no moving: a button that moves under the finger can lose the tap) */
 .round-btn svg { width: 44px; height: 44px; }
 
 /* ---------- Glossy HTML buttons (Nov 23, Keith's "glossy menus", part 3) ----------

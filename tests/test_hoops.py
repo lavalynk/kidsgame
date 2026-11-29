@@ -51,6 +51,18 @@ with sync_playwright() as pw:
     check(pg.evaluate('__hoopsState().made') > made0, f'a real mouse pull-back of the right length scores (try {tries})')
     pg.wait_for_function('__hoopsState().balls.length === 0', timeout=8000)
 
+    # Keith, Nov 22: "the ball doesn't go the way the help line is saying": the dots must end where the ball really
+    # comes down to rim height (follow a real shot frame by frame and compare)
+    for pw_, ax in [(0.45, 0), (0.7, 0.6), (0.6, -0.9)]:
+        pg.wait_for_function('__hoopsState().ready && __hoopsState().balls.length === 0', timeout=8000)
+        guide = pg.evaluate(f'__hoopsGuide({pw_}, {ax})')
+        real = pg.evaluate(f"""new Promise(res => {{ __hoopsShoot({pw_}, {ax}); let last = null;
+          const look = () => {{ const b = __hoopsState().balls[0]; if (!b) return res(last);
+            if (last && last.h > 2.3 && b.h <= 2.3 && !last.rim) return res({{ x: b.x, h: b.h, z: b.z }});
+            if (b.state !== 'fly' || b.rim) return res(last ? {{ x: last.x, h: last.h, z: last.z, rim: true }} : null);
+            last = {{ x: b.x, h: b.h, z: b.z, rim: b.rim }}; requestAnimationFrame(look); }}; look(); }})""")
+        off = ((guide['x'] - real['x']) ** 2 + (guide['z'] - real['z']) ** 2) ** 0.5 if real else 9
+        check(off < 0.15, f"the aim dots end where the ball really comes down (power {pw_}, aim {ax}: {off:.2f} m off)")
     # Keith: "computer is scoring way too fast and making all the shots": every rival over a whole round
     rivals = pg.evaluate("__hoopsRivals()")
     for r in rivals:

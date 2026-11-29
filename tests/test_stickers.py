@@ -145,7 +145,7 @@ with sync_playwright() as pw:
             check(pg.evaluate('ArcadeMenus.screen()') == 'tap' and len(it) == 1 and it[0]['label'] == '', f'{game}: title screen = a big Play picture, no words')
             pg.mouse.click(640, 380); pg.wait_for_function("ArcadeMenus.screen() === 'title' && ArcadeMenus.list().length > 0", timeout=8000)
             it = pg.evaluate('ArcadeMenus.list()')
-            check(it[0]['attr'] == 'start' and len(it) - 1 >= 3, f'{game}: menu = a big Play + {len(it) - 1} picture buttons')
+            check(it[0]['attr'] == 'start' and 2 <= len(it) - 1 <= 3, f'{game}: menu = a big Play + {len(it) - 1} picture buttons (Nov 29: 2-3, the rest in the Prizes box)')
             continue
         tap = pg.locator('.ar-tapstart')
         check(tap.count() == 1 and tap.inner_text().strip() == '', f'{game}: title screen = a big Play picture, no words')
