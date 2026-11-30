@@ -717,13 +717,16 @@
     view: { w: W, h: H },
     background: '#2a1e66',
     littleSpeed: 1,
+    // (Nov 30, Keith: "new, catchier tunes": the claw's own song: "down-down-down-down... grab!"
+    //  then "and UP!", twice; the chorus swoops down and back up, ending high. The bridge stayed.)
     music: { tempo: 112, root: 62, scale: 'major', prog: [[1, 6, 4, 5], [4, 5, 3, 6], [2, 5, 1, 1]], drums: 'boombap', bass: 'bounce', lead: 'bell', harmony: 'marimba', swing: 0.1, pad: false, arp: true, arpSound: 'marimba', seed: 2611,
-      tune: { A: '5/4 6/2 5/2 3/4 1/4 | 6/4 5/2 6/2 8/8 | 4/4 5/2 6/2 8/4 6/4 | 7/4 5/4 5/8',
-              B: '8/4 7/2 6/2 4/4 6/4 | 5/2 6/2 7/4 9/8 | 3/4 5/4 7/4 5/4 | 6/4 8/4 6/8',
+      tune: { A: '8/2 7 6 5 3/4 1 | 6/4 r/2 6 8/4 10 | 8/2 7 6 5 4/4 1 | 5/4 r/2 5 7/4 9',
+              B: '11/4 10/2 8 11/4 13 | 12/4 11/2 9 12/4 9 | 10/4 12/2 10 7/4 10 | 13/8 10/4 r',
               C: '2/4 4/4 6/8 | 5/4 7/4 9/8 | 8/4 6/4 5/4 3/4 | 1/8 3/8' } },
+    // (Nov 30: new verse + chorus: a twinkly "ding... ding-ding" like a coin going in, then a chorus of little arcs)
     menuMusic: { tempo: 96, root: 62, scale: 'major', prog: [[1, 4, 5, 1], [6, 4, 5, 5], [4, 1, 5, 1]], drums: 'soft', bass: 'bounce', lead: 'flute', harmony: 'uke', pad: true, arp: true, arpSound: 'marimba', seed: 2612,
-      tune: { A: '3/4 5/4 8/8 | 6/4 8/4 6/8 | 5/4 7/4 9/8 | 8/4 5/4 3/8',
-              B: '6/4 8/4 6/8 | 4/4 6/4 8/8 | 7/4 5/4 7/8 | 5/16',
+      tune: { A: '8/2 r 8 7 5/4 3 | 8/2 r 8 6 4/4 6 | 9/2 r 9 7 5/4 7 | 8/4 10 8/8',
+              B: '6/2 8 10 8 13/8 | 6/2 8 11 8 13/8 | 7/2 9 12 9 12/4 11/2 10 | 9/12 r/4',
               C: '6/8 4/8 | 5/8 8/8 | 7/8 5/8 | 5/16' } },
     levelsTitle: 'Pick a machine',
     // the Toy Box is Easy, the Ocean + Candy Shop Normal, Star Station a Challenge (little kids: always Easy)

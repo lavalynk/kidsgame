@@ -4,7 +4,7 @@ Run:  python3 tests/test_claw.py
 Checks:
   * real physics (Matter.js): the toys are Matter bodies; a grab hangs a toy on a spring (stiff in the middle,
     soft + swinging near the edge); each finger closes until it touches the toy; landing toys squish
-  * the title screen is a picture; the menu has Play, Levels and the Prize Shelf; 4 machines, only the Toy Box open
+  * the title screen is a picture; the menu has Play, Levels and the Prizes box (with the Prize Shelf); 4 machines, only the Toy Box open
   * dropping the claw right over the middle of a toy wins it: it goes down the chute, onto the Prize Shelf (the save)
     and the Ocean machine opens
   * Normal: grabbing a toy near its edge = it slips back ("Oops!"); 2 misses in a row = the golden lucky claw,
@@ -79,7 +79,10 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(1200); pg.screenshot(path=str(OUT / 'claw-title.png'))
     cm.to_title(pg)
     attrs = [i['attr'] for i in cm.items(pg)]
-    check(attrs[0] == 'start' and 'levels' in attrs and 'shelf' in attrs, f'picture menu: Play, Levels, the Prize Shelf ({attrs})')
+    # (Nov 29: "Play + 3": the Prize Shelf lives in the Prizes box, button `more`)
+    check(attrs[0] == 'start' and 'levels' in attrs and 'more' in attrs, f'picture menu: Play, Levels, the Prizes box ({attrs})')
+    check(cm.find(pg, 'shelf') is not None, 'the Prize Shelf is in the Prizes box')
+    cm.to_title(pg)
     cm.tap(pg, 'levels'); cm.wait_screen(pg, 'levels')
     tiles = [i for i in cm.items(pg) if i['attr'].startswith('level-')]
     check(len(tiles) == 4 and [t['locked'] for t in tiles] == [False, True, True, True], 'machines: 4, only the Toy Box open')

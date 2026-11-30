@@ -27,7 +27,7 @@ of earlier runs, so everything you need is in this repo.
    **NOW (Keith, Nov 22): work through "The new 10-point plan" at the top of Notes from Keith in `ROADMAP.md`, in order**
    (graphics + playability). One point, or one solid part of a point, per run; write what's done in brackets under it.
    Keith's other notes still come first. Say in the update which point you worked on.
-   **Keith, Nov 30: "new, catchier tunes, game by game": the music list at the top of Notes from Keith in `ROADMAP.md` goes FIRST, one game a run (hub, Hoops, Turbo Bike, Mini RC Racers done Nov 30; next Feed the Animals + Claw Catch). Nov 30 night, Keith live: RC's main menu = Race! + 3 pages, done.**
+   **Keith, Nov 30: "new, catchier tunes, game by game": the music list at the top of Notes from Keith in `ROADMAP.md` goes FIRST, one game a run (hub, Hoops, Turbo Bike, Mini RC Racers, Feed the Animals, Claw Catch done Nov 30; next Jungle Jump). Nov 30 night, Keith live: RC's main menu = Race! + 3 pages, done.**
 4. Test it: open the pages in a headless browser (or at least load and lint the JS),
    make sure nothing on the hub or existing games broke. After pushing, GitHub runs every test file too
    (`.github/workflows/tests.yml`, one job per `tests/test_*.py`; a new test file is picked up by itself).

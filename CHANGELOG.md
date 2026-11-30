@@ -2,6 +2,17 @@
 
 Newest first. Written for humans.
 
+## 2026-11-30 (Monday) — New, catchier tunes: Feed the Animals + Claw Catch
+Next on Keith's music list. All 4 songs got a new verse and chorus built around a short hook that keeps coming back
+(the slow middle parts stayed):
+- **Feed the Animals, playing**: a munchy "nom-nom-nom, YUM!" hook that steps up a note each time, and a chorus that keeps
+  hopping higher, like an animal asking for more.
+- **Feed the Animals, menus**: a little "yum-yum" bounce that answers itself, then a chorus that climbs.
+- **Claw Catch, playing**: the claw's own song: "down-down-down-down... grab!" and then "and UP!"; the chorus swoops down and
+  back up and ends up high.
+- **Claw Catch, menus**: a twinkly "ding... ding-ding", like a coin going into the machine, then a chorus of little arcs.
+- Same instruments and speed as before, so the games feel the same, just catchier. The Jukebox plays the new ones.
+
 ## 2026-11-30 (Monday, Keith live, late night) — Snappier menus, item upgrades in RC
 - Keith: "lag still exists when pushing buttons in the garage." Found it: every time a menu changes (buying an upgrade,
   a new tab), each new picture on it had to be turned into something the screen can draw, and the browser's usual way of

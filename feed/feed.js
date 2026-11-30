@@ -597,13 +597,16 @@
     view: { w: W, h: H },
     background: '#3a7d44',
     littleSpeed: 1,
+    // (Nov 30, Keith: "new, catchier tunes": a munchy "nom-nom-nom, YUM!" hook that climbs a step each time,
+    //  and a chorus that keeps hopping up like a happy animal asking for more. The bridge stayed.)
     music: { tempo: 104, root: 65, scale: 'major', prog: [[1, 4, 5, 1], [6, 4, 5, 5], [4, 5, 1, 1]], drums: 'soft', bass: 'bounce', lead: 'uke', harmony: 'marimba', swing: 0.12, pad: false, arp: true, arpSound: 'marimba', seed: 2911,
-      tune: { A: '3/4 5/4 8/8 | 6/4 8/4 6/8 | 5/4 7/4 9/8 | 8/4 5/4 3/8',
-              B: '6/4 8/4 6/8 | 4/4 6/4 8/8 | 7/4 5/4 7/8 | 5/16',
+      tune: { A: '5/2 5 5 6 8/4 5 | 6/2 6 6 7 8/4 6 | 7/2 7 7 8 9/4 7 | 8/2 r 5 r 8/8',
+              B: '10/4 8/2 10 13/4 10 | 11/4 8/2 11 13/4 11 | 12/4 9/2 11 12/4 9 | 7/4 9 12/8',
               C: '4/8 6/8 | 5/8 7/8 | 3/8 5/8 | 5/16' } },
+    // (Nov 30: new verse + chorus: a little "yum-yum" bounce that answers itself, then a chorus that climbs)
     menuMusic: { tempo: 92, root: 62, scale: 'major', prog: [[1, 6, 4, 5], [4, 5, 1, 1], [6, 4, 5, 5]], drums: 'soft', bass: 'whole', lead: 'flute', harmony: 'uke', pad: true, arp: true, arpSound: 'marimba', seed: 2912,
-      tune: { A: '3/4 3/2 4 5/8 | 6/4 6/2 5 3/8 | 4/4 6/2 4 1/8 | 2/4 5 7/8',
-              B: '4/4 6 8/8 | 5/4 7 9/8 | 8/4 5 3/8 | 5/16',
+      tune: { A: '5/2 3 5/4 8 5 | 6/2 3 6/4 8 6 | 6/2 4 6/4 8 10 | 9/2 7 5/4 7/8',
+              B: '8/4 10/2 8 11/8 | 9/4 11/2 9 12/8 | 10/4 12/2 13 12/8 | 8/12 r/4',
               C: '6/4 8 10/8 | 4/4 6 8/8 | 5/4 7 9/8 | 7/4 5 2/8' } },
     levelsTitle: 'Pick a place',
     // the Farm + Jungle are Easy, the Woods Normal, the Pond a Challenge (little kids: always Easy)
