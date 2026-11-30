@@ -227,6 +227,14 @@
   }
   // (My House, Nov 21: its room is drawn layer by layer on a canvas of its own, from these)
   M.svgURL = svgURL;
+  // A picture is ready -> it becomes a texture. (Nov 30, Keith: "lag still exists when pushing buttons in the garage":
+  // waiting for an SVG picture's "load" event often took ~115 ms in Chrome, while img.decode() is ready in ~2 ms. A shop
+  // redraws its page after every buy, and each changed picture waited that long, so we ask decode() first.)
+  function whenReady(img, key, res) {
+    const done = () => { if (!scene.textures.exists(key)) scene.textures.addImage(key, img); res(key); };
+    if (img.decode) img.decode().then(done, () => { if (img.complete && img.naturalWidth) done(); else res(null); });
+    else { img.onload = done; img.onerror = () => res(null); }
+  }
   // a picture as a texture, drawn at `px` pixels on its longer side
   function loadPic(svg, px) {
     const key = hash(svg + '@' + Math.round(px));
@@ -234,9 +242,8 @@
     texCache[key] = new Promise((res) => {
       const [vw, vh] = svgSize(svg), s = px / Math.max(vw, vh);
       const img = new Image();
-      img.onload = () => { if (!scene.textures.exists(key)) scene.textures.addImage(key, img); res(key); };
-      img.onerror = () => res(null);
       img.src = svgURL(svg, vw * s, vh * s);
+      whenReady(img, key, res);
     });
     return texCache[key];
   }
@@ -245,9 +252,8 @@
     if (texCache[key]) return texCache[key];
     texCache[key] = new Promise((res) => {
       const img = new Image();
-      img.onload = () => { if (!scene.textures.exists(key)) scene.textures.addImage(key, img); res(key); };
-      img.onerror = () => res(null);
       img.src = url;
+      whenReady(img, key, res);
     });
     return texCache[key];
   }
@@ -265,6 +271,7 @@
 
   // ---- open a screen ----
   M.open = (screen) => {
+    if (M.dry) { M.prepare(screen); return; }                // (getting ready only: see M.prepare)
     boot();
     current = screen; M.isOpen = true;
     if (!game || !game.loop || !game.loop.running) fingers = 0;   // (the menu was asleep: no finger can still be counted as down)
@@ -335,6 +342,25 @@
   async function build(screen, fitting) {
     const my = ++buildNo;
     if (!fitting) for (const r of fitRows(screen)) if (r._size0) r.size = r._size0;   // (start from the full size again: a resize)
+    const t0 = performance.now();
+    await Promise.all(picJobs(screen));
+    if (my !== buildNo || current !== screen) return;      // (another screen was opened meanwhile)
+    const t1 = performance.now();
+    drawBuilt(screen, fitting);
+    M.lastBuild = { id: screen.id, pics: Math.round(t1 - t0), draw: Math.round(performance.now() - t1) };   // (tests: where the time goes)
+  }
+  // Getting ready (Nov 30, Keith: "a slight loading screen at the start of every game?"): while a game's tap-to-start
+  // screen waits, the kit hands us the NEXT menus with M.dry = true. M.open then only makes their pictures (the slow
+  // part: every SVG becomes a texture) and draws nothing, so the first tap after the title shows its menu at once.
+  M.dry = false;
+  M.prepared = 0;                       // (tests: how many screens were got ready)
+  M.prepare = (screen) => {
+    if (!ready || !screen) return Promise.resolve();
+    M.prepared++;
+    return Promise.all(picJobs(screen)).catch(() => null);
+  };
+  // every picture a screen needs, as loading jobs (each one is made only once: texCache)
+  function picJobs(screen) {
     const jobs = [];
     const want = (svg, px) => { if (svg) jobs.push(loadPic(svg, px * k)); };
     // a logo made by Arcade.logo is drawn piece by piece (see "Logos" below): only its round badge is a picture
@@ -376,8 +402,9 @@
       jobs.push(document.fonts.load('40px "Lilita One"').catch(() => null));
       jobs.push(document.fonts.load('bold 20px "Fredoka"').catch(() => null));
     }
-    await Promise.all(jobs);
-    if (my !== buildNo || current !== screen) return;      // (another screen was opened meanwhile)
+    return jobs;
+  }
+  function drawBuilt(screen, fitting) {
     // the same screen again (it changed): keep the scroll spot, no pop-in
     const same = !!(screen.id && lastId === screen.id && M.scroller && M.scroller.scene);
     const keepT = same && screen.tab === lastTab ? M.scroller.t : 0;   // (another tab: back to the top)
@@ -388,10 +415,11 @@
     lastId = screen.id; lastTab = screen.tab;
     if (same && M.scroller) M.scroller.t = keepT;
     // screen.fit: a little too tall? shrink the biggest picture and draw it again (this first try is never seen)
-    if (screen.fit && !fitting && M.scroller && M.scroller.isOverflow && fitShrink(screen, -M.scroller.bottomChildOY / k)) {
+    // (Nov 30, Keith's screenshot: RC's cup results still cut off the Star Road chip after one try: up to 3 tries now)
+    if (screen.fit && (fitting || 0) < 3 && M.scroller && M.scroller.isOverflow && fitShrink(screen, -M.scroller.bottomChildOY / k)) {
       for (const o of root) o.setVisible(false);
       lastId = null;                                             // (so the 2nd draw pops in like a new screen)
-      return build(screen, true);
+      return build(screen, (fitting || 0) + 1);
     }
   }
   // the picture rows a screen.fit screen may shrink (big ones only: never the stars or a medal)
@@ -400,7 +428,10 @@
   }
   // shrink the biggest picture row by `over` board units (+ a little room); no more than a third of it
   function fitShrink(screen, over) {
-    const big = fitRows(screen).sort((a, b) => b.size - a.size)[0];
+    // the TALLEST picture row (a wide strip with size 300 is only a little tall: its height is what counts)
+    const tall = (r) => { const it = r.items && r.items[0], svg = typeof it === 'string' ? it : it && it.svg;
+      if (!svg) return r.size || 70; const [w, h] = svgSize(svg); return (r.size || 70) * h / Math.max(w, h); };
+    const big = fitRows(screen).sort((a, b) => tall(b) - tall(a))[0];
     if (!big) return false;
     const size0 = big._size0 || big.size, want = Math.floor(big.size - over - 12);
     if (want < size0 * 0.66) return false;                       // (much too tall: better to scroll than a tiny picture)

@@ -2482,6 +2482,7 @@
     function hide() { overlay.classList.remove('show'); overlay.innerHTML = ''; document.body.classList.remove('ar-menu-open'); if (CM) CM.close(); }
     // a canvas menu: the HTML overlay goes away, Phaser draws the screen
     function showScreen(screen) {
+      if (CM.dry) { CM.open(screen); return; }               // (getting ready behind the title: see getReady())
       closeControls();
       overlay.classList.remove('show'); overlay.innerHTML = '';
       CM.open(screen);
@@ -2822,6 +2823,25 @@
       show(p);
     }
 
+    // Getting ready (Nov 30, Keith: "can you make it have a slight loading screen at the start of every game? would this
+    // help?"). Every file is already loaded by the time the tap-to-start screen shows, so a loading bar would only add
+    // waiting. Instead, while that screen waits for a tap, the kit quietly makes the pictures of the menus that come next
+    // (the title menu + the level picker, or a game's own main menu): the menu is "opened" with ArcadeMenus.dry on, which
+    // only loads its pictures and draws nothing. Then a game's own config.getReady(g) can paint its first level's
+    // backgrounds. Nothing here changes the game: g.state is put back.
+    let readied = false;
+    function getReady() {
+      if (readied || !CM || CM.screen() !== 'tap') return;
+      readied = true;
+      const st = g.state;
+      CM.dry = true;
+      try {
+        if (config.mainMenu) config.mainMenu(g);
+        else if (config.levels) { if (config.logo) shellMenu(); levelGrid(); }
+      } catch (e) { /* getting ready is only a nice extra */ }
+      finally { CM.dry = false; g.state = st; }
+      if (config.getReady) setTimeout(() => { if (CM.screen() === 'tap') { try { config.getReady(g); } catch (e) { } } }, 300);
+    }
     function titleScreen() {
       g.state = 'title';
       if (CM) {
@@ -2831,6 +2851,7 @@
         showScreen({ id: 'tap', look: 'title', bg: config.background, logo: config.logo, tapAnywhere: go,
           rows: [{ t: 'round', items: [{ icon: icons.play, label: '', big: true, attr: 'tapstart', onTap: go }] }],
           onKey: (c) => { if (c !== 'Escape') go(); } });
+        setTimeout(getReady, 250);
         return;
       }
       const el = h('div', { class: 'ar-titlescreen', style: config.background ? `background:radial-gradient(circle at 50% 40%, ${mixWhite(config.background, 0.45)} 0, ${config.background} 70%)` : '' },

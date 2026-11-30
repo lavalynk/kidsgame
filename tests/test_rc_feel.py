@@ -101,8 +101,8 @@ with sync_playwright() as pw:
     open_rc(pg)
     play(pg, 't1', 'free')
     pg.evaluate("__rcAuto(true); __rcCars().find(c => c.isPlayer).stats.top *= 1.5")
-    for _ in range(60):
-        pg.evaluate('__rcStep(2)')
+    for _ in range(480):                                       # (small steps: the party only lasts 3.2 s after the line)
+        pg.evaluate('__rcStep(0.25)')
         if pg.evaluate('__rcState().finished'): break
     pg.evaluate('__rcStep(1.3)')
     st = pg.evaluate('__rcState()')

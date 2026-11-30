@@ -764,7 +764,7 @@
     }
     T = buildTrack(def);
     if (def.custom) T.def = def;     // (a home-made track's shape is cached, but its things / laps / weather may have changed)
-    bonusCoins = 0; coinStreak = 0; coinStreakT = 0;
+    bonusCoins = 0; coinStreak = 0; coinStreakT = 0; upgrades = 0;
     // weather: set per race in the Grand Prix, your pick in free play / time trial
     weather = mode === 'cup' ? CUP_WEATHER[TRACKS.indexOf(def)] || 'sun' : mode === 'daily' || mode === 'battle' || mode === 'rush' || mode === 'follow' ? 'sun' : (def.custom && def.weather) || (g.save.data.weather || 'sun');
     wind = weather === 'wind' ? { a: Math.random() * Math.PI * 2, t: Math.random() * 10 } : null;
@@ -968,7 +968,7 @@
     window.__rcRoll = (pos, isPlayer, n, luck = 0) => { const out = {}; const c = { position: pos, isPlayer, stats: { luck }, noBook: true }; for (let i = 0; i < n; i++) { giveItem(c); out[c.item] = (out[c.item] || 0) + 1; } return out; };
     window.__rcGive = (item) => { player.item = item; };   // test-only
     // test-only: open N gift boxes for you (or a rival) for real, count what comes out
-    window.__rcItems = { roll: (n, rival) => { const c = rival ? cars.find(o => !o.isPlayer) : player, out = {}; for (let i = 0; i < n; i++) { c.item = null; giveItem(c); out[c.item] = (out[c.item] || 0) + 1; } c.item = null; return out; } };
+    window.__rcItems = { rarity: (it) => RARITY[it], item: (it) => { if (it !== undefined) player.item = it; return player.item; }, toBox: () => { const b = boxes.find(o => o.t <= 0); if (!b) return false; player.x = b.x; player.y = b.y; player.h = 0; return true; }, upgrade: (item) => { player.item = item; const ok = upgradeItem(player); const got = player.item; player.item = null; return { ok, item: got, rarity: RARITY[got] }; }, upgrades: () => upgrades, roll: (n, rival) => { const c = rival ? cars.find(o => !o.isPlayer) : player, out = {}; for (let i = 0; i < n; i++) { c.item = null; giveItem(c); out[c.item] = (out[c.item] || 0) + 1; } c.item = null; return out; } };
     window.__rcEngine = engine;                              // test-only
     // test-only: screen steering on one pretend car: what a press turns into (state = the car's ss* memory)
     window.__rcSteer = (a, steer, st) => { const c = Object.assign({ a }, st || {}); const out = screenSteer({ save: { data: { screenSteer: true } } }, c, steer); return { out, ssDown: !!c.ssDown, ssWant: c.ssWant, ssStart: c.ssStart }; };
@@ -1780,6 +1780,36 @@
     if (mode === 'friends' && SHOT_ITEMS.includes(c.item)) c.item = 'bubble';
     maybeSpecial(c); sawItem(c);
   }
+
+  // Item upgrades (Nov 30, Keith: "if you get another item while holding an item, it upgrades the rarity of the item you
+  // have. once you have rare, it doesn't do anything"). Only YOUR car: a gift box while you hold a common item swaps it
+  // for a random uncommon one, an uncommon one for a random rare one. Rare (and the specials) stay as they are.
+  const NEXT_RARITY = { common: 'uncommon', uncommon: 'rare' };
+  function upgradeItem(c) {
+    const want = NEXT_RARITY[RARITY[c.item]];
+    if (!want) return false;
+    const base = mode === 'battle' ? BATTLE_ODDS : ITEM_ODDS[c.position === 1 ? 'front' : c.position >= 3 ? 'back' : 'middle'];
+    const noCoins = !c.isPlayer || mode === 'free' || mode === 'friends';
+    const odds = {};
+    for (const k in base) {
+      if (RARITY[k] !== want || (k === 'coins' && noCoins) || (mode === 'friends' && SHOT_ITEMS.includes(k))) continue;
+      odds[k] = base[k];
+    }
+    if (!Object.keys(odds).length) return false;          // (nothing of the next rarity here: keep what you have)
+    c.item = rollItem(odds);
+    sawItem(c);
+    return true;
+  }
+  // the little show when your item goes up a step
+  function upgradeShow(g, c) {
+    const rare = RARITY[c.item] === 'rare';
+    g.juice.pop('item', 0.6); squashCar(g, c, -0.16);
+    popup(rare ? 'Rare!' : 'Upgrade!', c.x, c.y - 70, RARITY_COLOR[RARITY[c.item]], 36);
+    fx.burst(c.x, c.y, { count: rare ? 22 : 14, shape: 'star', colors: rare ? ['#ffd166', '#fff', '#ffc93c'] : ['#b9fbc0', '#fff', '#80ed99'], speed: 220, gravity: 0, size: 14, life: 0.7 });
+    if (rare) g.sfx('star'); else [660, 880].forEach((f, i) => g.tone(f, 0.12, { type: 'triangle', vol: 0.16, delay: i * 0.07 }));
+    upgrades++;
+  }
+  let upgrades = 0;           // (tests: how many upgrades this race)
 
   function useItem(g, c) {
     const it = c.item; if (!it) return;
@@ -2654,9 +2684,10 @@
       c.inPuddle = inH;
       // gift boxes
       for (const b of boxes) {
-        if (b.t > 0 || c.item || Math.hypot(c.x - b.x, c.y - b.y) > 34) continue;
+        if (b.t > 0 || (c.item && !c.isPlayer) || Math.hypot(c.x - b.x, c.y - b.y) > 34) continue;
         b.t = 4;
         fx.burst(b.x, b.y, { count: 12, shape: 'star', speed: 180, gravity: 0, size: 12, life: 0.6 });
+        if (c.item) { if (upgradeItem(c)) upgradeShow(g, c); continue; }   // (yours goes up a step; rare stays rare)
         giveItem(c);
         if (c.isPlayer) g.sfx('coin');
       }
@@ -3385,7 +3416,7 @@
             if (RARITY[c.item] === 'rare') { g.sfx('star'); popup('Rare!', c.x, c.y - 70, '#ffd166', 36); fx.burst(c.x, c.y, { count: 20, shape: 'star', colors: ['#ffd166', '#fff', '#ffc93c'], speed: 220, gravity: 0, size: 14, life: 0.7 }); }
             else g.sfx('coin');
           }
-        }
+        } else if (c.isPlayer && upgradeItem(c)) upgradeShow(g, c);   // (holding one already: it goes up a step)
       }
 
       // ---- shortcut cheer (first time each lap) ----

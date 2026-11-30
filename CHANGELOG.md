@@ -2,6 +2,23 @@
 
 Newest first. Written for humans.
 
+## 2026-11-30 (Monday, Keith live, late night) — Snappier menus, item upgrades in RC
+- Keith: "lag still exists when pushing buttons in the garage." Found it: every time a menu changes (buying an upgrade,
+  a new tab), each new picture on it had to be turned into something the screen can draw, and the browser's usual way of
+  saying "picture ready" often took about a tenth of a second per picture. The menus now ask the browser the quicker way
+  (it's ready in a couple of thousandths of a second). Buying an engine upgrade in the garage went from about 0.2 s to
+  0.01 s before the page updates. This helps **every** menu in the arcade, not just the garage.
+- Keith: "a slight loading screen at the start of every game?" We went with getting ready quietly instead: while a game's
+  tap-to-start screen waits for a tap, the menus that come next get their pictures ready in the background. No extra
+  waiting for the kids.
+- Keith: "if you get another item while holding an item, it upgrades the rarity of the item you have. Once you have rare,
+  it doesn't do anything." In Mini RC Racers, driving through a gift box while you already hold an item now swaps it for a
+  random item one step rarer: common becomes an uncommon item ("Upgrade!", green sparkles), uncommon becomes a rare one
+  ("Rare!", gold stars). Rare and the special items stay as they are. It works in races and in Heart Battle, and only for
+  your car (the computer cars don't upgrade, so they don't get tougher).
+- Keith's screenshot: the little star chip under a Grand Prix race's results was cut in half. The podium now shrinks a
+  bit more so everything fits without scrolling.
+
 ## 2026-11-30 (Monday, Keith live, night) — A calmer Mini RC Racers menu
 - Keith: "rc menu seems very busy. how can we make it better?" He picked **Race + 3 groups**. The RC main menu used to have
   10 tiles and 5 round buttons. Now it has:

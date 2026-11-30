@@ -20,6 +20,12 @@ bridge; `python3 tests/test_tunes.py` must pass (strong beats on chord notes); m
 - [ ] Treasure Trail (2), Potion Quest (2), Fishing Frenzy (2)
 - [ ] Bubble School (2), Piano Star (1), coloring (1), maze (1)
 
+**Keith, Nov 30 (live, later):** [x] "a slight loading screen at the start of every game? would this help?" (he picked
+"get ready quietly": the tap-to-start screen prepares the next menus' pictures). [x] "lag still exists when pushing buttons in
+the garage" (pictures now use `img.decode()`: ~0.2 s -> ~0.01 s per menu change, every menu). [x] RC item upgrades: a gift box
+while holding an item = one rarity up (common -> uncommon -> rare; rare stays). [ ] "is there a library that has a better
+button kit than this?" (asked Keith which way: see the Nov 30 update).
+
 **Keith, Nov 30 (live):** [x] "rc menu seems very busy. how can we make it better?" (he picked "Race + 3 groups": one big
 Race! button = the next track not won yet, then Races / Fun / My Car pages; Steer + Help are on the My Car page).
 [x] "When buying stuff there seems to be a lag. Can we put a lot of the file in the initial loadup?" (every file is already
