@@ -138,6 +138,7 @@ with sync_playwright() as pw:
     pg.evaluate('__rcStep(0.8)')
     st = pg.evaluate('__rcState()')
     check(st['party'] is None or (not st['party']['won'] and st['party']['pops'] == 0), f"4th: no fireworks ({st['party']})")
+    pg.screenshot(path=str(OUT / 'rc-party-4th.png'))           # (Nov 30, Keith: a "Nice try!" sign, no trophy)
     pg.evaluate('__rcStep(3)')
     pg.wait_for_function("ArcadeMenus.isOpen && ArcadeMenus.screen() === 'results'", timeout=8000)
     pg.wait_for_timeout(700)

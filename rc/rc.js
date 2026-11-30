@@ -3566,11 +3566,20 @@
       fx.burst(player.x, player.y, { count: 1, shape: 'star', angle: player.a + Math.PI, spread: 1.2, speed: 120, gravity: 0, size: 10, life: 0.5, colors: ['#ffd166', '#f15bb5', '#4cc9f0', '#06d6a0', '#9b5de5'] });
     }
   }
-  // the picture part: a big trophy with your place, bouncing in, with twinkles round it
+  // the picture part: a big trophy, bouncing in, with twinkles round it. (Nov 30, Keith: "I don't think this needs the 1,
+  // either be gold, silver or bronze": the color says the place, no number on it. 4th or later: a friendly "Nice try!" sign
+  // instead, never a "you lose": losing is never harsh in the arcade.)
   function drawParty(ctx, time) {
-    if (party.place > 3) return;
     const k = Math.min(1, party.t / 0.45), pop = k < 1 ? 1 - Math.pow(1 - k, 3) * Math.cos(k * 9) : 1;   // (a springy pop-in)
-    // the trophy (gold / silver / bronze) with the place on it
+    if (party.place > 3) {
+      const cx = W / 2, cy = 130 + Math.sin(time * 2.5) * 3;            // (under where the toasts pop up)
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(pop, pop); ctx.rotate(Math.sin(time * 2) * 0.03);
+      D.box(ctx, -130, -30, 260, 60, 30, '#ffffff', 5);                       // a white sign
+      D.text(ctx, 'Nice try!', 0, 0, { size: 34, color: '#4cc9f0' });
+      ctx.restore();
+      return;
+    }
+    // the trophy: gold / silver / bronze
     const col = ['#ffc93c', '#cfd8e3', '#e9965a'][party.place - 1];
     const s = 1.5 * pop * (1 + 0.05 * Math.sin(time * 6)), cx = W / 2, cy = 78 + Math.sin(time * 3) * 4;
     ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s); ctx.rotate(Math.sin(time * 4) * 0.06);
@@ -3581,7 +3590,6 @@
     ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(0, 20); ctx.lineTo(0, 32); ctx.stroke();  // the stem
     D.box(ctx, -20, 30, 40, 14, 5, col, 4);                                                   // the foot
     ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-16, -28); ctx.quadraticCurveTo(-14, -6, -4, 2); ctx.stroke();   // shine
-    D.text(ctx, String(party.place), 4, -6, { size: 26, color: '#fff' });
     ctx.restore();
     // twinkles round the trophy
     for (let i = 0; i < 4; i++) {
