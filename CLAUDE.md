@@ -364,7 +364,8 @@ them alone unless Keith asks to bring traced art back.
   = a stereo chorus (2 wobbling delays, L + R) that pads / leads / arps send to (`WIDE` in `voice()`); pads + bass go through
   `pumpOf(dest)`, which every kick dips (the "pump"); warmer `pad` (3 saws + a low sine), `bass` filter stays more open, snare sizzle,
   3-slap claps. `isLite()` (lite drawing or Parent "Fast") skips the chorus sends, the pad's extra voices and the sizzle (CPU).
-  Keep a new instrument cheap: no per-note panners or waveshapers (measured ~15% each). Listen: `python3 tools/listen_music.py
+  Keep a new instrument cheap: no per-note panners or waveshapers (measured ~15% each). `tick()` plans `AHEAD` (0.6 s) of music (Nov 30, Keith: music paused on taps);
+  after a longer stall it skips the missed steps quietly (`_skip` makes `voice()` do nothing). Listen: `python3 tools/listen_music.py
   <name> arcade-1 rc-2` (mp3s + numbers in tests/out/music/). Test `tests/test_music_sound.py`.
 - **Space Defender** is three files: `space/data.js` (sectors, mini/big bosses, songs), `space/art.js`
   (every drawing: your ship `drawShip()` (Nov 22), enemies, bosses, the Chimera, weapon icons; `part()` = fill + shade + shine + outline;

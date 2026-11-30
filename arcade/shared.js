@@ -634,6 +634,7 @@
     // One instrument note. kind decides the sound; send = how much echo;
     // dest = where it goes (a song's track, or the stinger knob).
     voice(kind, freq, t, len, vol, send = 0, dest) {
+      if (this._skip) return;                       // (catching up after a busy moment: see tick)
       const c = this.ctx, bus = this.bus;
       dest = dest || bus.comp;
       const g = c.createGain();
@@ -1112,11 +1113,20 @@
       this.musicTimer = tr.timer;
       this.tick(tr);
     },
-    // Schedule the notes due in the next 0.2 seconds for this track.
+    // Schedule the notes due in the next 0.6 seconds for this track.
+    // (Nov 30, Keith: "if I click things I can hear the music have a brief pause". A tap that opens or redraws a menu
+    //  can keep the page busy for a moment; the music used to be planned only 0.2 s ahead, so a busy moment ran it
+    //  dry. Now it's planned 0.6 s ahead. And if the page was busy even longer, the notes it missed are skipped
+    //  instead of all playing at once in a jumble: the song just carries on in time.)
+    AHEAD: 0.6,
     tick(tr) {
       const c = this.ctx;
       if (!c || tr.gain.context !== c) return;      // (a test recording is using the mixing desk right now)
-      while (tr.next < c.currentTime + 0.2) this.stepOnce(tr);
+      if (tr.next < c.currentTime - 0.03) {         // fell behind: skip the missed steps quietly
+        this._skip = true;
+        try { while (tr.next < c.currentTime) this.stepOnce(tr); } finally { this._skip = false; }
+      }
+      while (tr.next < c.currentTime + this.AHEAD) this.stepOnce(tr);
     },
     // play everything on the current 16th note of a track, then move on one 16th
     stepOnce(tr) {

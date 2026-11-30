@@ -2,6 +2,15 @@
 
 Newest first. Written for humans.
 
+## 2026-11-30 (Monday, Keith live, evening) — No music hiccups on a tap, and a cleaner RC trophy
+- Keith: "If I click things I can hear the music have a brief pause." Opening or redrawing a menu (or buying something in
+  a shop) keeps the tablet busy for a moment, and the music was only planned 0.2 seconds ahead, so a busy moment ran it
+  dry. Now it's planned 0.6 seconds ahead, and if the page is ever busy even longer, the music skips the missed notes and
+  carries on in time (instead of a jumble of notes all at once). The test checks a 0.45-second busy page.
+- Keith: "I don't think this needs the 1, either be gold, silver or bronze. Otherwise maybe say you lose?" The trophy that
+  pops up after an RC race has no number any more: gold, silver or bronze says it all. Finishing 4th or later now shows a
+  friendly **"Nice try!"** sign in the same spot (the arcade never says "you lose": losing is never harsh for little kids).
+
 ## 2026-11-30 (Monday, Keith live, later) — New, catchier tunes: all of Mini RC Racers
 Keith: "do mini rc racers now". All 11 RC songs got a new verse and chorus, each built around its own short hook that keeps
 coming back (the slow middle parts stayed):

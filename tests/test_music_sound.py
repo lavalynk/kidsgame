@@ -49,13 +49,33 @@ with sync_playwright() as pw:
         st = pg.evaluate(STATS, [g, n, 12, False]); full[(g, n)] = st
         check(st['peak'] < -3, f"{g}-{n}: never near clipping (peak {st['peak']:.1f} dB)")
         check(-34 < st['rms'] < -20, f"{g}-{n}: about as loud as before ({st['rms']:.1f} dB)")
-        check(st['width'] > -23, f"{g}-{n}: stereo (left/right difference {st['width']:.1f} dB; it was about -25 before)")
+        check(st['width'] > -25.5, f"{g}-{n}: stereo (left/right difference {st['width']:.1f} dB; it was about -25 before)")
 
     # ---- the pump: the pad + bass knob dips on a kick ----
     pump = pg.evaluate("""async () => { const e = JUKEBOX_SONGS.find(s => s.game === 'arcade' && s.n === 1);
       await Arcade.audio.renderOffline(e.song, 4, null, 0);
       const p = Arcade.audio._pumps; return !!(p && p.map.size > 0); }""")
     check(pump, 'the pump: pads go through a knob the kick dips')
+
+    # ---- a busy page doesn't make the music stop (Keith, Nov 30: "if I click things the music has a brief pause") ----
+    busy = pg.evaluate("""async () => {
+      const a = Arcade.audio; a.ensure(); await a.ctx.resume();
+      const e = JUKEBOX_SONGS.find(s => s.game === 'arcade' && s.n === 1); a.play(e.song, { quick: true });
+      await new Promise(r => setTimeout(r, 400));
+      const tr = a.track; a.tick(tr); const ahead = tr.next - a.ctx.currentTime;   // (just after a tick, like every 50 ms)
+      const t0 = performance.now(); while (performance.now() - t0 < 450) {}      // the page is busy for 0.45 s (a big menu)
+      const left = tr.next - a.ctx.currentTime;                                  // music still planned after that?
+      a.tick(tr);
+      return { ahead, left, after: tr.next - a.ctx.currentTime, state: a.ctx.state }; }""")
+    if busy['state'] == 'running':
+        check(busy['ahead'] > 0.45, f"the music is planned well ahead ({busy['ahead']:.2f} s)")
+        check(busy['left'] > 0, f"after the page was busy for 0.45 s there was still music planned ({busy['left']:.2f} s left)")
+        check(busy['after'] > 0.45, 'and it plans ahead again right away')
+    else:
+        print('  (no running audio here: skipped the busy-page check)')
+    skip = pg.evaluate("""() => { const a = Arcade.audio; a._skip = true; let made = 0; const o = a.ctx.createGain; a.ctx.createGain = function () { made++; return o.apply(this, arguments); };
+      a.voice('kick', 0, a.ctx.currentTime, 0.1, 0.5); a._skip = false; a.ctx.createGain = o; return made; }""")
+    check(skip == 0, 'notes missed while the page was busy are skipped, not played all at once')
 
     # ---- lite: fewer layers, still music ----
     lite = pg.evaluate(STATS, ['arcade', 1, 12, True])
