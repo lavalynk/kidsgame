@@ -1550,17 +1550,19 @@
       title: 'Hoop Heroes', colors: ['#ffd166', '#ef476f'], bg: '#ffb4a2', art: `<rect x="150" y="14" width="70" height="56" rx="6" fill="#fff" ${LINK}/><rect x="170" y="34" width="30" height="22" fill="none" ${LINK}/>
               <path d="M150 70 H200 L192 108 H158 Z" fill="#fff" ${LINK}/><path d="M150 70 H200" stroke="#ef476f" stroke-width="7"/>
               <g class="wobble"><circle cx="70" cy="90" r="28" fill="#ff8c42" ${LINK}/><path d="M42 90 H98 M70 62 V118 M50 70 Q70 90 50 110 M90 70 Q70 90 90 110" fill="none" ${LINK} stroke-width="3"/></g>` }),   // title screen
-    menuMusic: { tempo: 112, root: 60, scale: 'major', prog: [[1, 6, 4, 5], [4, 5, 6, 5], [4, 1, 2, 5]], drums: 'disco', bass: 'octaves', lead: 'square', harmony: 'brass', pad: true, arp: true, seed: 1302,
-        tune: { A: '3/2 3 5 3 1/4 3 | 1/2 1 3 1 -1/4 1 | 4/2 4 6 4 1/4 4 | 5/4 7 5/8',
-                B: '8/4 6 8 10 | 9/4 7 9 12 | 10/4 8 6 8 | 7/8 5',
-                C: '6/8 4 | 5/8 3 | 4/8 6 | 5/4 7 9/8' } },   // the title/menu song
+    // (Nov 30: a new cheer-along tune: "da-da DAH, da-da DAH", then a big jumping hook)
+    menuMusic: { tempo: 112, root: 60, scale: 'major', prog: [[1, 6, 4, 5], [6, 4, 1, 5], [4, 1, 2, 5]], drums: 'disco', bass: 'octaves', lead: 'square', harmony: 'brass', pad: true, arp: true, seed: 1302,
+        tune: { A: '5/2 5 8/4 5/2 5 3/4 | 6/2 6 8/4 6/2 6 3/4 | 4/2 4 6/4 8/2 8 6/4 | 5/4 7 9/8',
+                B: '10/4 10/2 8 10/4 13 | 11/4 11/2 8 11/4 13 | 12/4 12/2 10 12/4 10/2 8 | 9/6 7/2 5/8',
+                C: '6/6 8/2 6/8 | 5/6 3/2 5/8 | 4/6 6/2 9/8 | 7/4 9 12/8' } },   // the title/menu song
     title: 'Hoop Heroes',
     view: { w: 960, h: H, flex: true, maxW: 1300 },
     background: '#2a1e5c',
+    // (Nov 30: a new head-nodding riff that repeats, and a chorus that climbs one step at a time)
     music: { tempo: 98, root: 53, scale: 'dorian', prog: [[1, 4, 1, 4], [6, 7, 1, 1], [3, 7, 4, 5]], drums: 'boombap', bass: 'bounce', lead: 'square', harmony: 'brass', swing: 0.16, pad: true, arp: false, seed: 1301,
-        tune: { A: '5/3 5 3/2 1/4 3 | 6/3 6 4/2 8/8 | 5/3 5 7/2 8/4 7/2 5 | 6/4 4 r/8',
-                B: '8/2 8 r 8 10/4 8 | 9/2 9 r 9 11/4 9 | 10/4 8 5 8 | 8/12 r/4',
-                C: '5/6 3/2 7/8 | 7/6 4/2 9/8 | 8/6 6/2 4/8 | 5/4 7 9/8' } },   // this game's own song
+        tune: { A: '5/3 5 3/2 1/4 r | 6/3 6 4/2 4/4 r/2 3 | 5/3 5 3/2 1/4 r | 4/2 6 8/4 6 4',
+                B: '8/4 8/2 10 8/4 6 | 9/4 9/2 11 9/4 7 | 10/4 10/2 12 10/4 8 | 8/8 r/8',
+                C: '7/8 5 | 9/8 7 | 8/8 6 | 9/4 7 5/8' } },   // this game's own song
     levelsTitle: 'Pick a rival',
     // two picture tabs on the picker: Rivals (the ladder + High Score) and Challenges (the courts, Nov 24)
     levelTabs: { Rivals: { icon: TAB_RIVALS, label: 'Rivals' }, Challenges: { icon: TAB_COURTS, label: 'Courts' } },

@@ -2,7 +2,7 @@
 
 Run:  python3 tools/listen_music.py [name] [song ...]
       e.g.  python3 tools/listen_music.py before arcade-1 rc-2 jungle-2
-Renders each song (game-n, as in the Jukebox) for 30 seconds with the real music engine
+Renders each song (game-n, as in the Jukebox) for 30 seconds (SECS=45 for longer, BODY=1 to skip the intro) with the real music engine
 (Arcade.audio.renderOffline) and saves tests/out/music/<name>_<song>.mp3, plus loudness numbers:
   rms = how loud on average, peak = the loudest moment, bright = how much is above 4 kHz
   (fizzy/harsh), low = how much is below 200 Hz (warmth), width = how different left and right are.
@@ -13,11 +13,13 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'tests' / 'out' / 'music'; OUT.mkdir(parents=True, exist_ok=True)
 name = sys.argv[1] if len(sys.argv) > 1 else 'now'
 wanted = sys.argv[2:] or ['arcade-1', 'rc-2', 'jungle-2', 'space-3', 'coloring-1', 'maze-1']
-SECS = 30
+import os
+SECS = int(os.environ.get('SECS', 30))          # how many seconds
+BODY = os.environ.get('BODY') == '1'             # 1 = skip the intro (start at the first verse)
 
-JS = """async ([g, n, secs]) => {
+JS = """async ([g, n, secs, body]) => {
   const e = JUKEBOX_SONGS.find(s => s.game === g && s.n === n);
-  const buf = await Arcade.audio.renderOffline(e.song, secs, null, 0);
+  const buf = await Arcade.audio.renderOffline(e.song, secs, null, body ? 1 : 0);
   const L = buf.getChannelData(0), R = buf.getChannelData(1), N = L.length;
   // numbers: loudness, peak, and a simple split of the sound into low / high parts (1-pole filters)
   let sum = 0, peak = 0, lo = 0, hi = 0, side = 0, mid = 0, l1 = 0, h1 = 0, prev = 0;
@@ -45,7 +47,7 @@ with sync_playwright() as pw:
     rows = []
     for w in wanted:
         g, n = w.rsplit('-', 1)
-        r = pg.evaluate(JS, [g, int(n), SECS])
+        r = pg.evaluate(JS, [g, int(n), SECS, BODY])
         raw = base64.b64decode(r.pop('pcm'))
         wav = OUT / f'{name}_{w}.wav'
         with wave.open(str(wav), 'wb') as f:

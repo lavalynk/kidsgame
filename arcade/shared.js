@@ -547,10 +547,11 @@
                 B: '8/6 6/2 4/8 | 8/6 10/2 6/8 | 9/6 7/2 11/8 | 8/16',
                 C: '4/8 6/8 | 5/8 7/8 | 6/8 8/8 | 7/8 9/8' } },
       // The arcade hub (main screen): a bouncy, sunny marimba tune
-      arcade: { tempo: 116, root: 62, scale: 'major', prog: [[1, 6, 4, 5], [4, 5, 3, 6], [6, 4, 2, 5]], drums: 'bubble', bass: 'bounce', lead: 'marimba', harmony: 'bell', pad: true, arp: 'B', arpSound: 'uke', seed: 61,
-        tune: { A: '5/4 3/2 5/2 8/4 5/4 | 6/4 8/2 6/2 3/4 1/4 | 4/4 6/2 8/2 6/4 4/4 | 5/6 7/2 9/4 r/4',
-                B: '8/4 8/2 8/2 11/4 10/4 | 9/4 9/2 9/2 12/4 9/4 | 10/4 7/2 10/2 12/4 10/4 | 8/8 6/4 r/4',
-                C: '6/8 8/8 | 4/8 6/8 | 9/8 11/8 | 7/8 12/8' } },
+      // (Nov 30, Keith: "new, catchier tunes": a little bouncing motif that comes back, then a sing-along hook)
+      arcade: { tempo: 116, root: 62, scale: 'major', prog: [[1, 5, 6, 4], [4, 5, 1, 6], [6, 4, 2, 5]], drums: 'bubble', bass: 'bounce', lead: 'marimba', harmony: 'bell', pad: true, arp: 'B', arpSound: 'uke', seed: 61,
+        tune: { A: '5/2 5 6 5 3/4 1 | 5/2 5 6 5 7/4 5 | 6/2 6 8 6 3/4 6 | 4/2 6 8/4 r/8',
+                B: '6/3 8 6/2 8/4 r | 7/3 9 7/2 9/4 r | 8/3 10 8/2 12/4 10 | 8/6 6/2 8/8',
+                C: '6/6 8/2 10/8 | 8/6 6/2 4/8 | 9/6 11/2 13/8 | 12/8 r/4 11/2 9' } },
       jungle: { tempo: 132, root: 55, scale: 'mixolydian', prog: [[1, 7, 4, 1], [4, 5, 1, 7]], drums: 'latin', bass: 'bounce', lead: 'square', pad: false, arp: true, seed: 53 },
     },
     // instruments & scales

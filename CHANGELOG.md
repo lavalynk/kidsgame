@@ -2,6 +2,21 @@
 
 Newest first. Written for humans.
 
+## 2026-11-30 (Monday, Keith live) — New, catchier tunes: the hub, Hoop Heroes, Turbo Bike
+Keith: "New, catchier tunes, game by game." This run did the arcade's main song and the 4 songs of the two
+sports/race games; the plan for the rest is in the roadmap.
+How they're catchier: each tune is built around a short **hook** (a little 1-bar pattern) that comes back again and again,
+with an "answer" each time and a clear ending, like a playground song. The chorus climbs or jumps so it feels bigger than
+the verse, and the bridge slows down for contrast before the hook comes back.
+- **The hub's song**: a bouncing "da-da-di-da" marimba motif in the verse, then a sing-along, skipping chorus hook that
+  goes up one step each time (new chords too: the classic happy pop chords).
+- **Hoop Heroes**: the menu song is a cheer ("da-da DAH, da-da DAH") with a big jumping chorus; the game song is a
+  head-nodding riff that repeats, with a chorus that climbs.
+- **Turbo Bike**: the menu song is a rock riff that climbs 3 times, then a big "whoa-oh" chorus; the race song is a fast
+  zooming riff with a bold chorus over it.
+- Same instruments and the nicer sound from yesterday; only the tunes (and two songs' chords) changed. The Jukebox has
+  them too. `tools/listen_music.py` got `SECS=` and `BODY=1` (skip the intro) for listening.
+
 ## 2026-11-29 (Sunday, Keith live) — Nicer music: every song sounds richer
 Keith: "lets work on nicer music now" (he picked "better sound": the same songs, a richer sound, in every game at once,
 no downloads).
