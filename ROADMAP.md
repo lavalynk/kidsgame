@@ -12,7 +12,7 @@ plan's next point. Each song: a short 1-bar hook that comes back, call + answer,
 bridge; `python3 tests/test_tunes.py` must pass (strong beats on chord notes); make before/after mp3s with
 `SECS=40 BODY=1 python3 tools/listen_music.py <name> <game-n>` and send them to Keith. Order:
 - [x] The hub (arcade-1), Hoop Heroes (2), Turbo Bike (2) (Nov 30)
-- [ ] Mini RC Racers (11: the menu + 10 tracks; maybe 2 runs)
+- [x] Mini RC Racers (11: the menu + 10 tracks) (Nov 30, Keith live: "do mini rc racers now")
 - [ ] Feed the Animals (2) + Claw Catch (2)
 - [ ] Jungle Jump (5)
 - [ ] Space Defender (8; the boss + Chimera songs stay big and brassy)

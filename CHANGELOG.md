@@ -2,6 +2,18 @@
 
 Newest first. Written for humans.
 
+## 2026-11-30 (Monday, Keith live, later) — New, catchier tunes: all of Mini RC Racers
+Keith: "do mini rc racers now". All 11 RC songs got a new verse and chorus, each built around its own short hook that keeps
+coming back (the slow middle parts stayed):
+- **Main menu**: a "go-go-go!" hook and an anthem chorus that climbs.
+- **Backyard Loop**: a cheeky "nyah-nyah" bounce. **Sunny Beach**: a calypso hop. **Snowy Park**: a sleigh-bell skip.
+- **Autumn Woods**: a cozy swinging tune with a chorus that steps down like falling leaves. **Desert Dunes**: a
+  snake-charmer wiggle. **Candy Raceway**: bubblegum "pop-pop" with a silly repeated-note chorus.
+- **Moonlight Speedway**: a dreamy rolling pattern. **Volcano Valley**: a pounding riff on one low note.
+  **Jungle Rally**: a latin hop. **Cloud Castle**: a big, floaty castle theme for the last track.
+- A few songs got new chords for their chorus too. The race music still follows the race (quiet countdown, all-out when
+  boosting, faster on the last lap, a key up when you take the lead). The Jukebox plays the new ones.
+
 ## 2026-11-30 (Monday, Keith live) — New, catchier tunes: the hub, Hoop Heroes, Turbo Bike
 Keith: "New, catchier tunes, game by game." This run did the arcade's main song and the 4 songs of the two
 sports/race games; the plan for the rest is in the roadmap.
