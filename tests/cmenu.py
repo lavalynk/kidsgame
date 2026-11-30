@@ -14,6 +14,8 @@ def screen(pg):
 def wait_screen(pg, sid=None, timeout=8000):
     """Wait until a menu (or this one: 'tap', 'title', 'levels', 'results', 'pause'...) is drawn."""
     cond = f"ArcadeMenus.screen() === '{sid}'" if sid else 'true'
+    # (RC, Nov 30: Back from a mode goes to its group page (Races / Fun / My Car), which counts as the main menu)
+    if sid == 'rc-main': cond = "['rc-main', 'rc-races', 'rc-fun', 'rc-mine'].includes(ArcadeMenus.screen())"
     pg.wait_for_function(f"ArcadeMenus.isOpen && {cond} && ArcadeMenus.list().length > 0", timeout=timeout)
     pg.wait_for_timeout(350)                                     # (the pop-in)
 
@@ -22,8 +24,41 @@ def items(pg):
 
 # what used to be on the title menu and now sits in its Prizes box (Nov 29)
 BOX = {'unlocks', 'looks', 'trophies', 'help', 'new', 'shop', 'ghost', 'book', 'tank', 'shopmenu', 'sound', 'shelf'}
+# Mini RC Racers' main menu (Nov 30, Keith: "rc menu seems very busy"): Race! + 3 group pages. A test asking for an
+# old main-menu tile on rc-main first opens its group page (and backs out of a group page that doesn't have it).
+RC_GROUP = {'menu-cup': 'grp-races', 'menu-free': 'grp-races', 'menu-trial': 'grp-races', 'menu-ghost': 'grp-races',
+            'menu-battle': 'grp-fun', 'menu-rush': 'grp-fun', 'menu-follow': 'grp-fun', 'menu-build': 'grp-fun',
+            'menu-car': 'grp-car', 'looks': 'grp-car', 'items': 'grp-car', 'menu-shelf': 'grp-car', 'steer': 'grp-car', 'help': 'grp-car'}
+RC_PAGES = {'rc-races', 'rc-fun', 'rc-mine'}
+def _press(pg, it):
+    if it.get('shown', True): pg.mouse.click(it['x'] + it['w'] / 2, it['y'] + it['h'] / 2)
+    else: pg.evaluate('(a) => ArcadeMenus.tap(a)', it['attr'])
+def rc_group(pg, what):
+    """Asked for `what` on RC's main menu or one of its group pages: go to the page that has it. True if it moved."""
+    sc = screen(pg)
+    if sc not in RC_PAGES and sc != 'rc-main': return False
+    if any(i['attr'] == what for i in items(pg)): return False
+    if sc in RC_PAGES:                                        # (on the wrong group page: back to the main menu first)
+        bk = next((i for i in items(pg) if i['attr'] == 'back'), None)
+        if not bk or (what not in RC_GROUP and what not in ('race', 'grp-races', 'grp-fun', 'grp-car')): return False
+        _press(pg, bk)
+        try: wait_screen(pg, 'rc-main', timeout=4000)
+        except Exception: return False
+        pg.wait_for_timeout(250)
+        if what not in RC_GROUP: return True
+    grp = next((i for i in items(pg) if i['attr'] == RC_GROUP.get(what)), None)
+    if not grp: return False
+    _press(pg, grp)
+    page = {'grp-races': 'rc-races', 'grp-fun': 'rc-fun', 'grp-car': 'rc-mine'}[grp['attr']]
+    try: wait_screen(pg, page, timeout=4000)
+    except Exception: return False
+    pg.wait_for_timeout(250)
+    return True
+
 def find(pg, what):
     it = next((i for i in items(pg) if i['attr'] == what or i['label'] == what), None)
+    if it is None and rc_group(pg, what):
+        it = next((i for i in items(pg) if i['attr'] == what or i['label'] == what), None)
     if it is None and what in BOX:
         open_box(pg, what)
         it = next((i for i in items(pg) if i['attr'] == what or i['label'] == what), None)
@@ -109,6 +144,8 @@ def click(pg, sel, touch=False, timeout=8000):
         for _ in range(int(timeout / 200)):
             if pg.evaluate('!!window.ArcadeMenus && ArcadeMenus.isOpen'):
                 found = matches(sel)
+                if not found and attr_of(sel)[1] is not None and rc_group(pg, f'{attr_of(sel)[0]}-{attr_of(sel)[1]}'): found = matches(sel)
+                elif not found and attr_of(sel)[1] is None and rc_group(pg, attr_of(sel)[0]): found = matches(sel)
                 if not found and screen(pg) == 'title' and find(pg, 'more'):
                     a = attr_of(sel); open_box(pg, a[1] and f'{a[0]}-{a[1]}' or a[0]); found = matches(sel)
                 if found:
@@ -131,7 +168,11 @@ def click(pg, sel, touch=False, timeout=8000):
 def count(pg, sel):
     """How many things the old selector finds: on the canvas menu, or in the HTML."""
     global _pg; _pg = pg
-    if pg.evaluate('!!window.ArcadeMenus && ArcadeMenus.isOpen') and attr_of(sel): return len(matches(sel))
+    if pg.evaluate('!!window.ArcadeMenus && ArcadeMenus.isOpen') and attr_of(sel):
+        a = attr_of(sel)
+        if not matches(sel) and a[1] is not None: rc_group(pg, f'{a[0]}-{a[1]}')    # (RC: on its group page)
+        elif not matches(sel): rc_group(pg, a[0])
+        return len(matches(sel))
     return pg.locator(sel).count()
 
 def attrs(pg, prefix):

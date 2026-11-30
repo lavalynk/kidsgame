@@ -20,6 +20,12 @@ bridge; `python3 tests/test_tunes.py` must pass (strong beats on chord notes); m
 - [ ] Treasure Trail (2), Potion Quest (2), Fishing Frenzy (2)
 - [ ] Bubble School (2), Piano Star (1), coloring (1), maze (1)
 
+**Keith, Nov 30 (live):** [x] "rc menu seems very busy. how can we make it better?" (he picked "Race + 3 groups": one big
+Race! button = the next track not won yet, then Races / Fun / My Car pages; Steer + Help are on the My Car page).
+[x] "When buying stuff there seems to be a lag. Can we put a lot of the file in the initial loadup?" (every file is already
+loaded at the start and saved on the device; the lag was the menu being redrawn, which made the music stop for a moment: fixed
+by planning the music further ahead). Keith: say if a shop still feels slow on the tablet.
+
 **Keith, Nov 29 (live): "lets work on nicer music now"** (he picked "better sound": the same songs, richer). [x] Done: a real
 room reverb, a stereo chorus, warmer pads, a bass phones can hear, the kick "pump", better drums, a mixing-desk EQ; lite devices
 skip the extras (`test_music_sound`, `tools/listen_music.py`). Ideas for later (Keith to pick): new catchier tunes game by game,

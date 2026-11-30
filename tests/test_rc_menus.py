@@ -51,12 +51,23 @@ with sync_playwright() as pw:
     open_rc(pg)
 
     # ---- the main menu ----
+    # (Nov 30, Keith: "rc menu seems very busy": one big Race! button + 3 group tiles, nothing else)
     its = cm.items(pg)
-    tiles = [i['attr'] for i in its if i['attr'].startswith('menu-')]
-    check(len(tiles) == 10 and all(i['pic'] for i in its if i['attr'].startswith('menu-')), f'main menu: 10 picture tiles ({tiles})')
-    check({'items', 'help', 'arcade'} <= {i['attr'] for i in its}, 'main menu: Items, Help and Arcade buttons')
+    check(sorted(i['attr'] for i in its) == ['grp-car', 'grp-fun', 'grp-races', 'race'], f"main menu: Race! + Races, Fun, My Car ({[i['attr'] for i in its]})")
     check(all(i['shown'] for i in its), 'main menu: everything on the screen at once (no scrolling on a computer)')
     pg.screenshot(path=str(OUT / 'rc-menu-main.png'))
+    for grp, sid, want in [('grp-races', 'rc-races', {'menu-cup', 'menu-free', 'menu-trial', 'menu-ghost'}),
+                           ('grp-fun', 'rc-fun', {'menu-battle', 'menu-rush', 'menu-follow', 'menu-build'}),
+                           ('grp-car', 'rc-mine', {'menu-car', 'looks', 'items', 'menu-shelf', 'steer', 'help'})]:
+        cm.tap(pg, grp); cm.wait_screen(pg, sid); got = {i['attr'] for i in cm.items(pg)}
+        check(want | {'back'} == got and all(i['shown'] for i in cm.items(pg)), f'{sid}: {sorted(want)} + Back, all on the screen ({sorted(got)})')
+        pg.screenshot(path=str(OUT / f'rc-menu-{sid}.png'))
+        cm.tap(pg, 'back'); pg.wait_for_function("ArcadeMenus.screen() === 'rc-main'")
+    # Race! goes straight into a race (the first track not won yet)
+    cm.tap(pg, 'race'); pg.wait_for_timeout(600)
+    st = pg.evaluate("window.__rcState ? [__rcState().track, __rcState().mode] : null")
+    check(st == ['t1', 'free'], f"Race! starts a race on the first track ({st})")
+    pg.evaluate('__game.menu()'); cm.wait_screen(pg, 'rc-main')
 
     # ---- every sub menu opens and Back comes home ----
     for attr, sid in SUBS:
@@ -136,7 +147,7 @@ with sync_playwright() as pw:
         ctx = b.new_context(viewport=vp, has_touch=True, is_mobile=True)
         p = ctx.new_page(); p.on('pageerror', lambda e: errors.append(f'{name}: {e}'))
         open_rc(p)
-        for attr, sid in [(None, 'rc-main')] + SUBS:
+        for attr, sid in [(None, 'rc-main'), ('grp-races', 'rc-races'), ('grp-fun', 'rc-fun'), ('grp-car', 'rc-mine')] + SUBS:
             if attr:
                 cm.click(p, f'[data-{attr.replace("-", "=", 1)}]' if '-' in attr else f'[data-{attr}]'); cm.wait_screen(p, sid)
             its = cm.items(p)
@@ -184,7 +195,7 @@ with sync_playwright() as pw:
         off = [i['attr'] for i in its if i['shown'] and (i['y'] + i['h'] > vp['height'] - 56 + 1 or i['x'] + i['w'] > vp['width'] + 1)]
         check(not off, f"android {vp['width']}x{vp['height']}: the menu fits the new size afterwards ({off[:3]})")
         cm.tap(p, 'back', touch=True); cm.wait_screen(p, 'rc-main')
-        check(cm.screen(p) == 'rc-main', f"android {vp['width']}x{vp['height']}: back to the main menu with a finger")
+        check(cm.screen(p) in ('rc-main', 'rc-races'), f"android {vp['width']}x{vp['height']}: back to the main menu with a finger")
         ctx.close()
     b.close()
 

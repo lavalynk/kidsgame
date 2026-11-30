@@ -2,7 +2,7 @@
 
 Run:  python3 tests/test_rc_modes.py
 Checks:
-  * the main menu has 10 tiles (5 x 2) incl. Coin Rush + Follow, and they fit on a phone
+  * the Fun page (Nov 30: Race! + 3 pages) has Coin Rush + Follow, and the main menu fits on a phone
   * each opens a track picker with all 10 tracks
   * Coin Rush: the clock counts down, coins + big coins + clocks are on the track, driving over a coin
     counts it, a clock adds time, time's up -> results with a medal for the goals, a best score,
@@ -60,7 +60,7 @@ with sync_playwright() as pw:
     # ---- menus
     open_rc(pg)
     cm.wait_screen(pg, 'rc-main')
-    check(cm.count(pg, '[data-menu]') == 10, 'main menu: 10 tiles')
+    check(cm.count(pg, '[data-menu=rush]') == 1 and cm.count(pg, '[data-menu=follow]') == 1, 'the Fun page: Coin Rush + Follow tiles')
     check(cm.count(pg, '[data-menu=rush]') == 1 and cm.count(pg, '[data-menu=follow]') == 1, 'main menu: Coin Rush + Follow tiles')
     pg.screenshot(path=str(OUT / 'rc-modes-menu.png'))
     cm.click(pg, '[data-menu=rush]'); pg.wait_for_timeout(300)
@@ -178,9 +178,9 @@ with sync_playwright() as pw:
         p = ctx.new_page(); p.on('pageerror', lambda e: errors.append(str(e)))
         open_rc(p)
         cm.wait_screen(p, 'rc-main')
-        boxes = [i for i in cm.items(p) if i['attr'].startswith('menu-')]
-        # (side to side they fit; up and down the menu scrolls when it has to: canvas menus, Nov 21)
-        check(len(boxes) == 10 and all(bx['x'] >= 0 and bx['x'] + bx['w'] <= vp['width'] + 1 for bx in boxes) and boxes[0]['shown'], f'{name}: the 10 menu tiles fit')
+        boxes = cm.items(p)
+        # (Race! + the 3 page tiles, all on the screen at once)
+        check(len(boxes) == 4 and all(bx['x'] >= 0 and bx['x'] + bx['w'] <= vp['width'] + 1 and bx['shown'] for bx in boxes), f'{name}: Race! + the 3 tiles fit')
         p.screenshot(path=str(OUT / f'rc-modes-{name}-menu.png'))
         cm.click(p, '[data-menu=rush]'); p.wait_for_timeout(300)
         cm.wait_screen(p, 'rc-play-rush')

@@ -59,6 +59,7 @@ with sync_playwright() as pw:
     # ---- main menu ----
     cm.wait_screen(pg, 'rc-main')
     check(cm.count(pg, '[data-menu=ghost]') == 1 and cm.count(pg, '[data-menu=shelf]') == 1, 'menu: Ghost Race + Trophies tiles')
+    cm.find(pg, 'menu-ghost')                                    # (the Races page, Nov 30)
     meta = pg.evaluate("ArcadeMenus.current().rows[0].items.find(i => i.attr === 'menu-ghost').meta.map(m => m.text || '').join('')")
     check(meta == pg.evaluate('__rcTodayName()'), f'ghost tile shows today\'s track ({meta})')
 
@@ -105,7 +106,7 @@ with sync_playwright() as pw:
     d = pg.evaluate('JSON.stringify([__game.save.data.booWins, Arcade.store.load().houseBonus || 0])')
     check(json.loads(d) == [1, house0 + 1], f'a second win the same day counts once ({d})')
     to_menu(pg)
-    cm.wait_screen(pg, 'rc-main')
+    cm.wait_screen(pg, 'rc-main'); cm.find(pg, 'menu-ghost')
     check(pg.evaluate("ArcadeMenus.current().rows[0].items.find(i => i.attr === 'menu-ghost').meta.some(m => m.svg)"), 'ghost tile: beaten today (a star)')
 
     # ---- the computer driver beats Boo on every track (big kid's Boo) ----

@@ -2,6 +2,22 @@
 
 Newest first. Written for humans.
 
+## 2026-11-30 (Monday, Keith live, night) — A calmer Mini RC Racers menu
+- Keith: "rc menu seems very busy. how can we make it better?" He picked **Race + 3 groups**. The RC main menu used to have
+  10 tiles and 5 round buttons. Now it has:
+  - one huge green **Race!** button that goes straight into a race on the next track you haven't won yet (all won = the
+    one with the fewest stars, to go for gold);
+  - 3 big tiles, each with little pictures of what's inside:
+    **Races** (Cups, Free Play, Time Trial, Ghost Race), **Fun** (Heart Battle, Coin Rush, Follow the Leader, Build) and
+    **My Car** (your car, Looks, Items, Trophies, plus the Steer switch and Help).
+  - No Arcade button: the home button in the corner does that.
+  Back from a mode goes back to its page (Races, Fun or My Car), and Back there goes to the main menu.
+  On a phone held upright the 3 tiles stack one under the other.
+- Keith also asked about shop lag: "Can we put a lot of the file in the initial loadup so it runs faster?" Every file
+  is already loaded when a game opens, and saved on the device for offline play, so loading more up front wouldn't help.
+  The short stall was the menu being redrawn after a purchase, and the biggest thing you'd notice (the music stopping for a
+  moment) is fixed by the music being planned further ahead (below).
+
 ## 2026-11-30 (Monday, Keith live, evening) — No music hiccups on a tap, and a cleaner RC trophy
 - Keith: "If I click things I can hear the music have a brief pause." Opening or redrawing a menu (or buying something in
   a shop) keeps the tablet busy for a moment, and the music was only planned 0.2 seconds ahead, so a busy moment ran it

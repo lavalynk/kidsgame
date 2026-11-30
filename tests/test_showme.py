@@ -42,15 +42,16 @@ GAMES = {
 TWO_HANDS = {'bike': True, 'jungle': True, 'trail': False, 'fishing': False, 'rc': True, 'quest': True}   # True = both thumbs press at the same moment
 FREE_LEFT = {'quest'}          # (the walking finger may go a little past the middle of the screen)
 
+RC_MAIN = {'rc-main'} | cm.RC_PAGES          # (RC's main menu + its 3 pages, Nov 30)
 def is_rc(pg): return pg.evaluate("location.pathname").endswith('rc/index.html')
 def to_help(pg):
     """The Help screen (RC: on its own main menu)."""
-    if is_rc(pg) and cm.screen(pg) != 'rc-main': cm.tap(pg, 'start'); cm.wait_screen(pg, 'rc-main')
+    if is_rc(pg) and cm.screen(pg) not in RC_MAIN: cm.tap(pg, 'start'); cm.wait_screen(pg, 'rc-main')
     cm.tap(pg, 'help'); cm.wait_screen(pg, 'help')
 
 def play(pg, touch=False):
     """Press Play on the title screen (RC: its own main menu, then Free Play -> the first track)."""
-    if cm.screen(pg) != 'rc-main': cm.tap(pg, 'start', touch=touch)
+    if cm.screen(pg) not in RC_MAIN: cm.tap(pg, 'start', touch=touch)
     if is_rc(pg):
         cm.wait_screen(pg, 'rc-main'); cm.tap(pg, 'menu-free', touch=touch)
         cm.wait_screen(pg, 'rc-tracks-free'); cm.tap(pg, 'track-t1', touch=touch)

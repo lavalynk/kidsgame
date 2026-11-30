@@ -59,7 +59,7 @@ with sync_playwright() as pw:
 
     # ---- menus ----
     cm.wait_screen(pg, 'rc-main')
-    check(cm.count(pg, '[data-menu=build]') == 1 and cm.count(pg, '[data-menu]') == 10, 'main menu: 10 tiles incl. Build + Heart Battle')
+    check(cm.count(pg, '[data-menu=build]') == 1 and cm.count(pg, '[data-menu=battle]') == 1, 'the Fun page: Build + Heart Battle tiles')
     pg.screenshot(path=str(OUT / 'rc_build_menu.png'))
     cm.click(pg, '[data-menu=build]'); pg.wait_for_timeout(250)
     check(cm.count(pg, '[data-slot]') == 3, 'My tracks: 3 slots')

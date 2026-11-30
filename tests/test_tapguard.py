@@ -37,10 +37,10 @@ with sync_playwright() as pw:
     page.evaluate('localStorage.clear()'); page.reload(); cm.wait_screen(page, 'tap')
     page.mouse.click(640, 380); cm.wait_screen(page, 'rc-main')         # tap to start
     page.evaluate('Arcade.guardTaps(1200)')                             # (what a tap on the title screen does)
-    cm.tap(page, 'menu-free'); page.keyboard.press('Enter'); page.wait_for_timeout(100)
+    cm.tap(page, 'grp-races'); page.keyboard.press('Enter'); page.wait_for_timeout(100)
     check(cm.screen(page) == 'rc-main', 'rc: taps right after the title are ignored')
     page.wait_for_timeout(1200)
-    cm.tap(page, 'menu-free'); cm.wait_screen(page, 'rc-tracks-free')  # after half a second: works again
+    cm.tap(page, 'grp-races'); cm.wait_screen(page, 'rc-races')  # after half a second: works again
     check(True, 'rc: menu works after half a second')
     page.close()
     # (Nov 20) a tap near the very edge of a button still counts (the bouncy press must not shrink the button away

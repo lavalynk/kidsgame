@@ -6519,39 +6519,90 @@
   // the two pictures on the Steer button (48 x 48, like the kit's icons)
   const STEER_CAR_PIC = `<svg viewBox="0 0 48 48"><path d="M9 30 A16 16 0 0 1 9 18" fill="none" stroke="#2b2b2b" stroke-width="4" stroke-linecap="round"/><path d="M4 21 L9 16 L13 21" fill="none" stroke="#2b2b2b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M39 18 A16 16 0 0 1 39 30" fill="none" stroke="#2b2b2b" stroke-width="4" stroke-linecap="round"/><path d="M35 27 L39 32 L44 27" fill="none" stroke="#2b2b2b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="16" y="10" width="16" height="28" rx="6" fill="#ef476f" stroke="#2b2b2b" stroke-width="3.5"/><rect x="19" y="15" width="10" height="7" rx="2" fill="#bde0fe" stroke="#2b2b2b" stroke-width="2"/></svg>`;
   const STEER_SCREEN_PIC = `<svg viewBox="0 0 48 48"><rect x="4" y="9" width="40" height="30" rx="6" fill="#bde0fe" stroke="#2b2b2b" stroke-width="3.5"/><path d="M8 24 H20 M8 24 L13 19 M8 24 L13 29" fill="none" stroke="#2b2b2b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 24 H28 M40 24 L35 19 M40 24 L35 29" fill="none" stroke="#2b2b2b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="24" r="4" fill="#ef476f" stroke="#2b2b2b" stroke-width="2"/></svg>`;
+  // The main menu (Keith, Nov 30: "rc menu seems very busy"; he picked "Race + 3 groups"):
+  //   one huge Race! button = straight into the next track you haven't won yet,
+  //   then 3 big tiles that each open a page: Races, Fun and My Car.
+  //   (the corner home button goes back to the arcade, so there's no Arcade button)
+  let rcGroup = '';            // the group page that's open ('' = the main page); Back from a mode comes back to it
+  function nextRace(g) {
+    const list = levels(g).filter(l => !l._trial && !l._drive && !l.id.startsWith('cup') && !l.locked);
+    const rec = l => (g.save.levels && g.save.levels[l.id]) || {};
+    const todo = list.find(l => !rec(l).done);
+    if (todo) return todo;
+    let best = list[0], low = 9;     // everything raced: the one with the fewest stars (go for gold!)
+    for (const l of list) { const st = rec(l).stars || 0; if (st < low) { low = st; best = l; } }
+    return best;
+  }
   function mainScreen(g) {
-    const beat = g.save.data.booDay === todayStr();
-    const sc = shelfCount(g);
-    const t = (pic, name, key, onTap, meta, img) => ({ pic, img, name, meta: meta || [], attr: 'menu-' + key, onTap: () => { Arcade.sfx('click'); onTap(); } });
-    const tiles = [
-      t(MENU_PICS.cup, 'Cups', 'cup', () => cupMenu(g)),
-      t(MENU_PICS.free, 'Free Play', 'free', () => trackMenu(g, 'free')),
-      t(MENU_PICS.trial, 'Time Trial', 'trial', () => trackMenu(g, 'trial')),
-      t(null, 'My Car', 'car', () => carMenu(g), null, myCarImg(g, 160)),
-      t(BOO_PIC, 'Ghost Race', 'ghost', () => playBoo(g), beat ? [{ svg: starOn }] : [{ text: dailyTrack(g).name }]),   // (a star once you've beaten Boo today)
-      t(builder().PICS.build, 'Build', 'build', () => builder().menu(g)),
-      t(HEART_PIC, 'Heart Battle', 'battle', () => battleMenu(g)),
-      t(RUSH_PIC, 'Coin Rush', 'rush', () => playMenu(g, 'rush')),
-      t(FOLLOW_PIC, 'Follow', 'follow', () => playMenu(g, 'follow')),
-      t(trophySVG('cup', 'gold'), 'Trophies', 'shelf', () => shelfMenu(g), [{ text: sc.got + ' / ' + sc.all }]),
+    if (rcGroup) { groupScreen(g, rcGroup); return; }
+    const go = (key) => () => { Arcade.sfx('click'); rcGroup = key; groupScreen(g, key); };
+    // under each name: little pictures of what's inside the page
+    const inside = (...pics) => pics.map(svg => ({ svg }));
+    const groups = [
+      { pic: MENU_PICS.cup, name: 'Races', attr: 'grp-races', onTap: go('races'), meta: inside(MENU_PICS.free, MENU_PICS.trial, BOO_PIC) },
+      { pic: HEART_PIC, name: 'Fun', attr: 'grp-fun', onTap: go('fun'), meta: inside(RUSH_PIC, FOLLOW_PIC, builder().PICS.build) },
+      // (a red NEW star on My Car when a new look is waiting)
+      { img: myCarImg(g, 160), name: 'My Car', attr: 'grp-car', onTap: go('car'), badge: g.looks.fresh() ? Arcade.looks.NEW : undefined,
+        meta: inside(Arcade.looks.ICON, giftIcon, trophySVG('cup', 'gold')) },
     ];
-    ArcadeMenus.open({ id: 'rc-main', title: 'Mini RC Racers', rows: [{ t: 'tiles', w: 128, h: 150, items: tiles }],
-      footer: { t: 'round', items: [   // (round buttons: 6 fit on one line, so the tiles keep their room)
-        { icon: giftIcon, label: 'Items', color: 'yellow', attr: 'items', onTap: () => { Arcade.sfx('click'); itemBook(g); } },
-        // the Star Road (Nov 24, point 8): stars unlock car colors + trails; a red NEW star instead of the hat when one is new
-        { icon: g.looks.fresh() ? Arcade.looks.NEW : Arcade.looks.ICON, label: 'Looks', color: 'pink', attr: 'looks', onTap: () => { Arcade.sfx('click'); g.looks.screen(() => mainMenu(g)); } },
-        // screen steering (Nov 27, Keith): the switch shows what it does now: a car with turning arrows (the buttons
-        // turn the car) or a screen with arrows (the buttons go to that side of the screen); yellow (picked) = screen steering
+    const upright = innerHeight > innerWidth;     // (a phone held upright: the 3 tiles one under the other)
+    const lv = nextRace(g);
+    ArcadeMenus.open({ id: 'rc-main', title: 'Mini RC Racers', rows: [
+      { t: 'round', items: [{ icon: icons.play, label: 'Race!', big: true, attr: 'race', say: 'Race!',
+        onTap: () => { Arcade.sfx('click'); if (lv) g.play(lv); else trackMenu(g, 'free'); } }] },
+      { t: 'tiles', w: upright ? 260 : 210, h: upright ? 180 : 210, items: groups },
+    ] });
+  }
+  // the 3 group pages (the tiles keep their old names, menu-cup, menu-free..., so the tests still find them)
+  function groupScreen(g, key) {
+    const t = (pic, name, k, onTap, meta, img) => ({ pic, img, name, meta: meta || [], attr: 'menu-' + k, onTap: () => { Arcade.sfx('click'); onTap(); } });
+    const back = () => { Arcade.sfx('click'); rcGroup = ''; mainScreen(g); };
+    let title, tiles, extra = null;
+    if (key === 'races') {
+      const beat = g.save.data.booDay === todayStr();
+      title = 'Races';
+      tiles = [
+        t(MENU_PICS.cup, 'Cups', 'cup', () => cupMenu(g)),
+        t(MENU_PICS.free, 'Free Play', 'free', () => trackMenu(g, 'free')),
+        t(MENU_PICS.trial, 'Time Trial', 'trial', () => trackMenu(g, 'trial')),
+        t(BOO_PIC, 'Ghost Race', 'ghost', () => playBoo(g), beat ? [{ svg: starOn }] : [{ text: dailyTrack(g).name }]),   // (a star once you've beaten Boo today)
+      ];
+    } else if (key === 'fun') {
+      title = 'Fun';
+      tiles = [
+        t(HEART_PIC, 'Heart Battle', 'battle', () => battleMenu(g)),
+        t(RUSH_PIC, 'Coin Rush', 'rush', () => playMenu(g, 'rush')),
+        t(FOLLOW_PIC, 'Follow', 'follow', () => playMenu(g, 'follow')),
+        t(builder().PICS.build, 'Build', 'build', () => builder().menu(g)),
+      ];
+    } else {
+      const sc = shelfCount(g);
+      title = 'My Car';
+      tiles = [
+        t(null, 'My Car', 'car', () => carMenu(g), null, myCarImg(g, 160)),
+        // the Star Road (Nov 24, point 8): stars unlock car colors + trails; a red NEW star when one is new
+        { pic: g.looks.fresh() ? Arcade.looks.NEW : Arcade.looks.ICON, name: 'Looks', attr: 'looks', meta: [], onTap: () => { Arcade.sfx('click'); g.looks.screen(() => mainMenu(g)); } },
+        { pic: giftIcon, name: 'Items', attr: 'items', meta: [], onTap: () => { Arcade.sfx('click'); itemBook(g); } },
+        t(trophySVG('cup', 'gold'), 'Trophies', 'shelf', () => shelfMenu(g), [{ text: sc.got + ' / ' + sc.all }]),
+      ];
+      // screen steering (Nov 27, Keith): the switch shows what it does now: a car with turning arrows (the buttons
+      // turn the car) or a screen with arrows (the buttons go to that side of the screen); yellow (picked) = screen steering
+      extra = { t: 'round', items: [
         { icon: screenSteerOn(g) ? STEER_SCREEN_PIC : STEER_CAR_PIC, label: 'Steer', picked: screenSteerOn(g), attr: 'steer',
           onTap: () => {
             Arcade.sfx('click');
             g.save.data.screenSteer = !screenSteerOn(g); g.store();
             g.toast(screenSteerOn(g) ? 'Screen steering' : 'Car steering', screenSteerOn(g) ? STEER_SCREEN_PIC : STEER_CAR_PIC);
-            mainScreen(g);
+            groupScreen(g, 'car');
           } },
         { icon: icons.help, label: 'Help', color: 'blue', attr: 'help', onTap: () => { Arcade.sfx('click'); g.help(); } },
-        { icon: icons.home, label: 'Arcade', color: 'white', attr: 'arcade', onTap: () => { location.href = '../index.html'; } },
-      ] } });
+      ] };
+    }
+    const rows = [{ t: 'tiles', w: 170, h: 180, items: tiles }];
+    if (extra) rows.push(extra);
+    ArcadeMenus.open({ id: key === 'car' ? 'rc-mine' : 'rc-' + key, title, rows,
+      footer: { t: 'buttons', items: [{ icon: icons.left, label: 'Back', color: 'white', attr: 'back', onTap: back }] },
+      onKey: (c) => { if (c === 'Escape') back(); } });
   }
 
   // ---- Cups: the Mini Cup and the Grand Prix (keep going, or start over) ----
