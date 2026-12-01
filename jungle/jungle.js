@@ -214,21 +214,25 @@
   // Each world has its own colors. (Drawing code below reads these.)
   // Each world has its own song.
   const SONGS = {
+    // (Dec 1, Keith's "new, catchier tunes": a "jump-jump-JUMP!" hook the flute answers a step lower, then a chorus that climbs)
     forest: { tempo: 132, root: 55, scale: 'mixolydian', prog: [[1, 7, 4, 1], [4, 5, 1, 7], [6, 4, 7, 5]], drums: 'latin', bass: 'bounce', lead: 'flute', harmony: 'marimba', pad: false, arp: true, arpSound: 'marimba', seed: 1501,
-        tune: { A: '5/2 8 r 8 8 7 5/4 | 4/2 7 r 7 7 6 4/4 | 6/2 8 r 8 8 10 8/4 | 5/8 r',
-                B: '8/4 10/2 8 6/4 4 | 9/4 11/2 9 7/4 5 | 10/4 12/2 10 8/8 | 7/6 9/2 11/8',
+        tune: { A: '5/2 5 8/4 r/2 8 5/4 | 4/2 4 7/4 9/2 7 4/4 | 6/2 6 8/4 r/2 8 6/4 | 8/2 10 12/4 10/8',
+                B: '8/4 6/2 8 11/4 8 | 9/4 7/2 9 12/4 9 | 10/4 8/2 10 12/4 10 | 11/4 9 7/8',
                 C: '10/4 8 6/8 | 8/4 6 4/8 | 9/4 7 11/8 | 9/16' } },   // a jungle flute
+    // (Dec 1: a "plink-plonk" drip hook that echoes down the cave, then a chorus of bells that floats up)
     cave:   { tempo: 104, root: 57, scale: 'dorian', prog: [[1, 7, 6, 7], [4, 4, 1, 5], [3, 4, 7, 7]], drums: 'halftime', bass: 'pulse', lead: 'bell', harmony: 'choir', pad: 'choir', arp: true, arpSound: 'marimba', seed: 1502,
-        tune: { A: '5/4 3 5 8 | 7/6 4/2 2/8 | 6/4 8 10 8 | 7/16',
-                B: '8/6 6/2 4/8 | 8/4 10 11/8 | 10/6 8/2 5/8 | 9/8 7',
+        tune: { A: '8/2 5 r/4 8/2 10 8/4 | 7/2 4 r/4 7/2 9 7/4 | 6/2 3 r/4 6/2 8 10/4 | 9/6 7/2 4/8',
+                B: '8/4 11/2 10 8/8 | 11/4 13/2 12 11/8 | 12/4 10/2 8 10/8 | 9/6 7/2 5/8',
                 C: '10/8 7 | 8/8 6 | 7/4 9 11/8 | 9/16' } },   // twinkly cave bells
+    // (Dec 1: a marching "crunch, crunch, WHEE!" hook in the snow, then a chorus that slides up like a sled)
     snow:   { tempo: 120, root: 65, scale: 'major', prog: [[1, 4, 6, 5], [4, 5, 1, 1], [6, 3, 4, 5]], drums: 'march', bass: 'walk', lead: 'flute', harmony: 'bell', pad: 'choir', arp: true, bells: true, seed: 1503,
-        tune: { A: '1/2 3 5/4 8 5 | 4/2 6 8/4 6 4 | 6/2 8 10/4 8 6 | 5/4 7 9/8',
-                B: '8/4 8/2 6 8/4 10 | 9/4 9/2 7 9/4 12 | 10/6 8/2 12/8 | 8/16',
+        tune: { A: '5/2 5 5/4 8/6 r/2 | 6/2 6 6/4 8/6 r/2 | 6/2 8 10/4 13/6 r/2 | 12/4 9 7/8',
+                B: '8/2 8 11/4 r/2 8 6/4 | 9/2 9 12/4 r/2 9 7/4 | 10/2 10 12/4 12/2 10 8/4 | 8/12 r/4',
                 C: '8/8 10 | 7/8 10 | 8/4 6 4/8 | 5/4 7 9/8' } },
+    // (Dec 1: a bubbly "pop-pop-pop-POP!" hook, then a chorus that bounces up like a jelly)
     candy:  { tempo: 150, root: 67, scale: 'major', prog: [[1, 6, 4, 5], [6, 4, 1, 5], [2, 3, 4, 5]], drums: 'bubble', bass: 'octaves', lead: 'square', harmony: 'bell', lead2: 'kazoo', pad: true, arp: 'B', seed: 1504,
-        tune: { A: '8/2 5 3 5 8 10 8/4 | 8/2 6 3 6 8 10 8/4 | 6/2 4 1 4 6 8 6/4 | 7/2 5 2 5 7/8',
-                B: '10/4 10/2 8 6/8 | 8/4 8/2 6 4/8 | 8/4 10 12 10 | 9/8 r',
+        tune: { A: '8/2 8 8 10 12/4 8 | 8/2 8 8 10 13/4 10 | 6/2 6 6 8 11/4 8 | 9/2 7 5 7 9/8',
+                B: '10/4 13 10/2 8 6/4 | 11/4 13 11/2 8 6/4 | 12/4 10 12/2 13 12/4 | 12/4 9 7/8',
                 C: '2/4 4 6/8 | 3/4 5 7/8 | 4/4 6 8/8 | 5/4 7 9/8' } },
   };
   const WORLDS = {
@@ -3327,9 +3331,10 @@
               <g class="wobble"><path d="M44 46 Q70 18 96 46 Q70 38 44 46 Z" fill="#6cc04a" ${LINK}/><path d="M70 40 V60" stroke="#2b2b2b" stroke-width="3"/>
               <circle cx="56" cy="74" r="7" fill="#b5764a" ${LINK} stroke-width="3"/><circle cx="84" cy="74" r="7" fill="#b5764a" ${LINK} stroke-width="3"/>
               <circle cx="70" cy="80" r="17" fill="#b5764a" ${LINK}/><ellipse cx="72" cy="84" rx="10" ry="8" fill="#f5d3a6"/><circle cx="66" cy="78" r="2.5" fill="#2b2b2b"/><circle cx="76" cy="78" r="2.5" fill="#2b2b2b"/></g>` }),   // title screen
+    // (Dec 1: a brassy "da-da-DAAA!" fanfare hook with a little answer, then a chorus that climbs to the top)
     menuMusic: { tempo: 128, root: 57, scale: 'mixolydian', prog: [[1, 4, 7, 4], [1, 5, 4, 1], [6, 7, 4, 5]], drums: 'latin', bass: 'bounce', lead: 'brass', harmony: 'flute', pad: true, arp: true, arpSound: 'marimba', seed: 1505,
-        tune: { A: '8/4 r/2 8 8 7 5/4 | 6/4 r/2 6 6 8 6/4 | 7/4 r/2 7 9 7 4/4 | 6/8 4',
-                B: '10/6 8/2 5/8 | 9/6 7/2 5/8 | 8/4 6 8 10 | 8/16',
+        tune: { A: '5/2 5 8/6 r/2 10/2 8 | 6/2 6 8/6 r/2 6/2 4 | 7/2 7 9/6 r/2 11/2 9 | 8/8 6/4 4',
+                B: '8/4 10 12/8 | 9/4 12 9/8 | 11/4 13 11/4 8 | 12/4 10 8/8',
                 C: '6/8 8 | 7/8 9 | 8/4 6 4/8 | 5/4 7 9/8' } },   // the title/menu song (jungle brass!)
     title: 'Jungle Jump',
     view: { w: W, h: H },

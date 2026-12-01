@@ -14,7 +14,7 @@ bridge; `python3 tests/test_tunes.py` must pass (strong beats on chord notes); m
 - [x] The hub (arcade-1), Hoop Heroes (2), Turbo Bike (2) (Nov 30)
 - [x] Mini RC Racers (11: the menu + 10 tracks) (Nov 30, Keith live: "do mini rc racers now")
 - [x] Feed the Animals (2) + Claw Catch (2) (Nov 30)
-- [ ] Jungle Jump (5)
+- [x] Jungle Jump (5) (Dec 1)
 - [ ] Space Defender (8; the boss + Chimera songs stay big and brassy)
 - [ ] Putt-Putt Park (2), Bullseye Adventure (5)
 - [ ] Treasure Trail (2), Potion Quest (2), Fishing Frenzy (2)

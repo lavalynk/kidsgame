@@ -2,6 +2,16 @@
 
 Newest first. Written for humans.
 
+## 2026-12-01 (Tuesday) — New, catchier tunes: all of Jungle Jump
+Next on Keith's music list. All 5 Jungle Jump songs got a new verse and chorus, each built around a short hook that keeps
+coming back (the slow middle parts stayed):
+- **Title + menus**: a brassy "da-da-DAAA!" fanfare with a little answer, then a chorus that climbs to the top.
+- **Treetop Trail**: a "jump-jump-JUMP!" flute hook that answers itself a step lower, then a chorus that keeps climbing.
+- **Glow Cave**: a "plink-plonk" drip hook that echoes down the cave, then bells that float up.
+- **Windy Peak**: a marching "crunch, crunch, WHEE!" in the snow, then a chorus that slides up like a sled.
+- **Jelly Hills**: a bubbly "pop-pop-pop-POP!" hook, then a chorus that bounces up like a jelly.
+- Same instruments, speed and loudness as before, so the levels feel the same, just catchier. The Jukebox plays the new ones.
+
 ## 2026-11-30 (Monday) — New, catchier tunes: Feed the Animals + Claw Catch
 Next on Keith's music list. All 4 songs got a new verse and chorus built around a short hook that keeps coming back
 (the slow middle parts stayed):
