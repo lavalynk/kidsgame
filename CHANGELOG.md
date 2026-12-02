@@ -2,6 +2,20 @@
 
 Newest first. Written for humans.
 
+## 2026-12-02 (Wednesday) — New, catchier tunes: all of Space Defender
+Next on Keith's music list. All 8 Space Defender songs got a new verse and chorus, each built around a short hook that
+keeps coming back (the slow middle parts stayed):
+- **Title + menus**: a "beep-beep, BLAST-off!" countdown hook, then a chorus that climbs to the stars.
+- **Cloud Park**: a floaty "puff-a-puff, UP" hook that steps higher each time, then a chorus that drifts up like a balloon.
+- **Comet sectors**: a "whoosh" run up to a high note, answered even higher, then bouncy "zoom, zoom-ZOOM!"s.
+- **Lava sectors**: a brassy "dum-dum, dum-DAAA!" that climbs a step each time, then a chorus that leaps up.
+- **Crystal sectors**: a "ting-a-ling" sparkle that rings back, then a chorus that floats up over the "oooh" voices.
+- **Neon sectors**: a "pew-pew-pew, WOW!" hook, then a chorus that bounces up to the top.
+- **Big bosses**: a big "dun-dun-DUNNN!" brass hook that keeps reaching higher, then a marching chorus.
+- **The Chimera**: a huge octave-jump "DUN-dun, DAAA!", then a chorus that swoops down and roars back up.
+- The boss and Chimera songs stay big and brassy, as Keith asked. Same instruments, speed and loudness as before, so the
+  sectors feel the same, just catchier. The Jukebox plays the new ones.
+
 ## 2026-12-01 (Tuesday) — New, catchier tunes: all of Jungle Jump
 Next on Keith's music list. All 5 Jungle Jump songs got a new verse and chorus, each built around a short hook that keeps
 coming back (the slow middle parts stayed):

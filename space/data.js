@@ -95,39 +95,46 @@ window.SpaceData = (function () {
   // ---------------------------------------------------------------
   const SONGS = {
     // The starter sector, Cloud Park: a slow, happy bell tune
+    // (Dec 2, Keith's "new, catchier tunes": a floaty "puff-a-puff, UP" hook that steps higher each time, then a chorus that drifts up like a balloon)
     cloud: { tempo: 104, root: 60, scale: 'major', prog: [[1, 4, 1, 5], [6, 4, 1, 5], [4, 5, 3, 6]], drums: 'halftime', bass: 'pulse', lead: 'bell', harmony: 'marimba', pad: true, arp: true, arpSound: 'marimba', seed: 1717,
-      tune: { A: '1/4 3 5 8 | 6/4 8 4/8 | 5/4 3 1 3 | 5/8 7',
-              B: '8/6 6/2 10/8 | 6/6 4/2 8/8 | 5/4 3 8 10 | 9/16',
+      tune: { A: '5/2 6 5/4 8/8 | 6/2 7 6/4 8/8 | 5/2 6 5/4 10/8 | 9/4 7 5/8',
+              B: '6/4 8 10/8 | 6/4 8 11/8 | 8/4 10 12/8 | 12/4 9 7/4 5',
               C: '4/8 6 | 5/8 7 | 3/4 5 7 5 | 6/8 8' } },
     // Sectors 3-4: a bright, bouncy comet ride
+    // (Dec 2, Keith's "new, catchier tunes": a "whoosh" run up to a high note, answered higher, then a chorus of bouncy "zoom, zoom-ZOOM!"s)
     comet: { tempo: 124, root: 62, scale: 'dorian', prog: [[1, 4, 1, 7], [3, 4, 5, 1], [4, 7, 3, 5]], drums: 'rock', bass: 'eighths', lead: 'square', harmony: 'bell', pad: true, arp: true, seed: 1711,
-      tune: { A: '5/2 5 8/4 5/2 3 1/4 | 4/2 4 6/4 8/2 6 4/4 | 5/2 5 8/4 10/2 8 5/4 | 4/4 2 7/8',
-              B: '10/6 8/2 7/8 | 8/6 6/2 4/8 | 9/6 7/2 5/8 | 8/12 r/4',
+      tune: { A: '1/2 3 5 8 10/4 8/4 | 4/2 6 8 11 13/4 11/4 | 1/2 3 5 8 10/4 12/4 | 11/4 9 7/8',
+              B: '10/4 r/2 10 12/4 10 | 11/4 r/2 11 13/4 11 | 12/4 r/2 12 9/4 12 | 12/2 13 12/4 8/8',
               C: '8/4 6 4/8 | 7/4 9 11/8 | 10/8 7 | 9/4 7 5/8' } },
     // Sectors 5-6: jungle drums and brass, warm and adventurous
+    // (Dec 2, Keith's "new, catchier tunes": a brassy "dum-dum, dum-DAAA!" hook that climbs a step each time, then a chorus that leaps up)
     lava: { tempo: 132, root: 52, scale: 'minor', prog: [[1, 6, 7, 1], [4, 5, 6, 5], [4, 7, 3, 5]], drums: 'tribal', bass: 'bounce', lead: 'brass', harmony: 'marimba', pad: true, arp: true, arpSound: 'marimba', seed: 1712,
-      tune: { A: '1/2 1 5 1 8/4 7/2 5 | 6/2 6 8 6 3/4 1 | 2/2 2 7 2 9/4 7/2 4 | 5/4 3 1/8',
-              B: '8/4 8/2 6 4/8 | 9/4 9/2 7 5/8 | 10/4 10/2 8 6/8 | 9/4 7 5/8',
+      tune: { A: '5/2 5 r 5 8/6 r/2 | 6/2 6 r 6 10/6 r/2 | 7/2 7 r 7 11/6 r/2 | 10/4 8 5/8',
+              B: '8/4 11 13/8 | 9/4 12 9/4 7 | 10/4 13 10/4 8 | 12/4 9 7/8',
               C: '6/8 8 | 7/8 9 | 10/8 7 | 9/4 7 5/8' } },
     // Sectors 7-8: sparkly crystals, a bell tune over "oooh" voices
+    // (Dec 2, Keith's "new, catchier tunes": a "ting-a-ling" sparkle hook that rings back, then a chorus that floats up over the voices)
     crystal: { tempo: 112, root: 59, scale: 'minor', prog: [[1, 6, 3, 7], [4, 6, 7, 1], [6, 7, 4, 5]], drums: 'halftime', bass: 'pulse', lead: 'bell', harmony: 'saw', pad: 'choir', arp: true, seed: 1713,
-      tune: { A: '8/4 5 3 5 | 6/4 8 10/8 | 10/4 8 7 5 | 7/8 9',
-              B: '8/6 6/2 4/8 | 8/6 6/2 3/8 | 9/6 7/2 4/8 | 8/16',
+      tune: { A: '8/2 10 12 10 8/8 | 8/2 10 13 10 8/8 | 7/2 10 12 10 7/8 | 9/4 7 4/8',
+              B: '6/4 8 11/8 | 8/4 10 13/8 | 9/4 11 9/4 7 | 8/12 r/4',
               C: '8/8 10 | 9/8 7 | 8/8 6 | 7/16' } },
     // Sectors 9-10: fast neon synths
+    // (Dec 2, Keith's "new, catchier tunes": a "pew-pew-pew, WOW!" hook that steps down, then a chorus that bounces up to the top)
     neon: { tempo: 140, root: 53, scale: 'minor', prog: [[1, 7, 6, 7], [4, 5, 1, 1], [6, 4, 7, 5]], drums: 'disco', bass: 'octaves', lead: 'saw', harmony: 'choir', pad: true, arp: true, seed: 1714,
-      tune: { A: '8/2 8 5 8 10/4 8 | 7/2 7 4 7 9/4 7 | 6/2 6 3 6 8/4 6 | 7/4 9 11/8',
-              B: '8/4 6/2 8 11/8 | 9/4 7/2 9 12/8 | 10/4 8/2 10 12/4 10 | 8/16',
+      tune: { A: '8/2 8 8 r 12/4 10/2 8 | 7/2 7 7 r 11/4 9/2 7 | 6/2 6 6 r 10/4 8/2 6 | 7/4 9 11/8',
+              B: '11/4 8/2 11 13/4 11 | 12/4 9/2 12 9/4 7 | 12/2 13 12/4 10/4 8 | 10/4 12 8/8',
               C: '10/8 8 | 8/8 6 | 9/8 7 | 9/4 7 5/8' } },
     // Every big boss: an urgent brass march
+    // (Dec 2, Keith's "new, catchier tunes": a big "dun-dun-DUNNN!" brass hook that keeps reaching higher, then a marching chorus)
     boss: { tempo: 150, root: 57, scale: 'harmonic', prog: [[1, 6, 4, 5], [6, 7, 1, 5], [4, 5, 4, 5]], drums: 'rock', bass: 'eighths', lead: 'brass', harmony: 'saw', pad: true, arp: true, seed: 1715,
-      tune: { A: '1/2 1 1 3 5/4 3 | 1/2 1 1 3 6/4 8 | 6/2 6 4 6 8/4 6 | 7/4 5 2/8',
-              B: '8/6 10/2 8/4 6 | 9/6 11/2 9/4 7 | 10/4 8 12/8 | 9/4 7 5/8',
+      tune: { A: '1/2 1 5/4 8/6 r/2 | 1/2 1 6/4 8/6 r/2 | 1/2 1 6/4 11/6 r/2 | 9/4 7 5/4 2',
+              B: '8/4 r/2 8 10/4 8 | 9/4 r/2 9 11/4 9 | 10/4 r/2 10 12/4 13 | 12/6 9/2 7/8',
               C: '8/8 6 | 7/8 5 | 8/8 6 | 7/4 9 12/8' } },
     // THE CHIMERA: a huge, dark, epic battle song
+    // (Dec 2, Keith's "new, catchier tunes": a huge octave-jump "DUN-dun, DAAA!" hook, then a chorus that swoops down and roars back up)
     chimera: { tempo: 138, root: 50, scale: 'harmonic', prog: [[1, 1, 6, 5], [4, 5, 1, 6], [6, 7, 1, 5]], drums: 'punk', bass: 'pulse', lead: 'brass', harmony: 'choir', lead2: 'saw', pad: 'choir', arp: true, seed: 1716,
-      tune: { A: '1/4 1/2 3 5/4 3 | 1/4 1/2 3 5/4 8 | 6/6 8/2 10/4 8 | 7/8 5',
-              B: '8/6 6/2 4/8 | 9/6 7/2 5/8 | 10/6 8/2 5/8 | 8/4 10 13/8',
+      tune: { A: '1/2 1 8/4 5/2 7 5/4 | 1/2 1 8/4 10/2 8 5/4 | 6/2 6 13/4 10/2 8 6/4 | 7/4 9 12/8',
+              B: '11/6 8/2 6/8 | 12/6 9/2 7/8 | 10/4 8 12/4 10 | 13/8 10/4 8',
               C: '10/8 8 | 9/8 7 | 8/8 10 | 9/4 7 5/8' } },
   };
 
