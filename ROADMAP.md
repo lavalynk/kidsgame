@@ -16,7 +16,7 @@ bridge; `python3 tests/test_tunes.py` must pass (strong beats on chord notes); m
 - [x] Feed the Animals (2) + Claw Catch (2) (Nov 30)
 - [x] Jungle Jump (5) (Dec 1)
 - [x] Space Defender (8; the boss + Chimera songs stay big and brassy) (Dec 2)
-- [ ] Putt-Putt Park (2), Bullseye Adventure (5)
+- [x] Putt-Putt Park (2), Bullseye Adventure (5) (Dec 3)
 - [ ] Treasure Trail (2), Potion Quest (2), Fishing Frenzy (2)
 - [ ] Bubble School (2), Piano Star (1), coloring (1), maze (1)
 

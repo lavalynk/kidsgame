@@ -1320,13 +1320,15 @@
             <g class="wobble"><circle cx="70" cy="104" r="20" fill="#fff" ${LINK}/><circle cx="63" cy="97" r="5" fill="#dfe7ee"/></g>` }),
     view: { w: W, h: H, flex: true, maxW: 1200 },
     background: '#2f8f46',
+    // (Dec 3, Keith's "new, catchier tunes": a "putt-putt... PLINK!" whistle hook that steps up each time, then a chorus that rolls up into the cup)
     music: { tempo: 104, root: 60, scale: 'major', prog: [[1, 4, 5, 1], [6, 4, 1, 5], [4, 5, 3, 6]], drums: 'boombap', bass: 'bounce', lead: 'whistle', harmony: 'uke', swing: 0.14, pad: false, arp: true, arpSound: 'uke', seed: 1701,
-      tune: { A: '5/4 3/2 5/2 8/4 5/4 | 6/4 4/2 6/2 8/4 6/4 | 7/4 5/2 7/2 9/4 7/4 | 8/4 5/4 3/8',
-              B: '6/2 8/2 10/4 8/4 6/4 | 4/2 6/2 8/4 6/4 4/4 | 3/2 5/2 8/4 5/4 3/4 | 5/4 7/4 9/8',
+      tune: { A: '5/2 5 r/4 8/2 r/2 10/4 | 6/2 6 r/4 8/2 r/2 11/4 | 7/2 7 r/4 9/2 r/2 12/4 | 10/4 8/2 5 8/8',
+              B: '8/4 10/2 8 6/4 8 | 8/4 11/2 8 6/4 8 | 10/4 12/2 10 8/4 10 | 12/4 9/2 7 9/8',
               C: '4/8 6/8 | 5/8 7/8 | 5/4 3/4 5/8 | 6/4 8/4 10/8' } },
+    // (Dec 3: a gentle "tee-up, and... swing" flute hook that answers itself higher, then a chorus that floats up)
     menuMusic: { tempo: 92, root: 60, scale: 'major', prog: [[1, 5, 6, 4], [4, 5, 1, 1], [2, 5, 1, 6]], drums: 'soft', bass: 'bounce', lead: 'flute', harmony: 'uke', pad: true, arp: true, arpSound: 'marimba', seed: 1702,
-      tune: { A: '3/4 5/4 8/8 | 7/4 5/4 2/8 | 6/4 8/4 10/8 | 8/4 6/4 4/8',
-              B: '4/4 6/4 8/8 | 5/4 7/4 9/8 | 8/4 5/4 3/8 | 3/4 5/4 8/8',
+      tune: { A: '5/2 8 r/4 5/2 3 1/4 | 7/2 9 r/4 7/2 5 2/4 | 8/2 10 r/4 8/2 6 3/4 | 8/4 6 4/8',
+              B: '6/4 8 11/4 8 | 7/4 9 12/4 9 | 10/4 12 12/2 13 10/4 | 8/12 r/4',
               C: '2/8 4/8 | 5/8 7/8 | 3/8 5/8 | 6/8 8/8' } },
     levelsTitle: 'Pick a hole',
     // two courses = two picture tabs on the hole picker (the kit does it, see levelTabs in shared.js)

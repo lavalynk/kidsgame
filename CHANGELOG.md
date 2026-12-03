@@ -2,6 +2,19 @@
 
 Newest first. Written for humans.
 
+## 2026-12-03 (Thursday) — New, catchier tunes: Putt-Putt Park + Bullseye Adventure
+Next on Keith's music list. All 7 songs got a new verse and chorus, each built around a short hook that keeps coming back
+(the slow middle parts stayed):
+- **Putt-Putt Park, playing**: a whistled "putt-putt... PLINK!" that steps up a note each time, then a chorus that rolls
+  up and drops into the cup.
+- **Putt-Putt Park, menus**: a gentle "tee-up, and... swing" that answers itself a little higher, then a chorus that floats up.
+- **Bullseye Adventure, menus**: a brassy "rea-dy, aim... BULLS-EYE!" that jumps up at the end, then a marching chorus.
+- **Sunny Meadow**: a "pull... back... TWANG!" that climbs up like a bow string and lets go, then a chorus that jumps and lands.
+- **Sandy Beach**: a "splish-splash-SPLASH" on the steel guitar like little waves, then a chorus that surfs up high.
+- **Snowy Hills**: a twinkly "sparkle-sparkle-crunch" on the bells, then a chorus that glides up a step at a time.
+- **Autumn Woods**: a "float-ing down" tune that drifts like a falling leaf, then a chorus that climbs back up the tree.
+- Same instruments, speed and loudness as before, so the levels feel the same, just catchier. The Jukebox plays the new ones.
+
 ## 2026-12-02 (Wednesday) — New, catchier tunes: all of Space Defender
 Next on Keith's music list. All 8 Space Defender songs got a new verse and chorus, each built around a short hook that
 keeps coming back (the slow middle parts stayed):
