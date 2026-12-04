@@ -2,6 +2,21 @@
 
 Newest first. Written for humans.
 
+## 2026-12-04 (Friday) — New, catchier tunes: Treasure Trail, Potion Quest + Fishing Frenzy
+Next on Keith's music list. All 6 songs got a new verse and chorus, each built around a short hook that keeps coming back
+(the slow middle parts stayed):
+- **Treasure Trail, menus**: a brassy "X marks the SPOT!" that answers itself higher, then a chorus that climbs step by step.
+- **Treasure Trail, playing**: a skippy "hop-hop JUMP... hop JUMP!" on the flute, then a chorus that swings up like a vine,
+  a bit higher each time.
+- **Potion Quest, playing**: a heroic "bonk-bonk, HUP... HEY!" on the brass that climbs each time, then a marching chorus.
+- **Potion Quest, menus**: a storybook "once up-on a TIME" on the flute, then a chorus that floats up over the choir.
+- **Fishing Frenzy, menus**: a "cast it... PLOP!" on the ukulele that whizzes up and drops like a line going in, then a
+  chorus that winds round and round like a reel.
+- **Fishing Frenzy, playing**: a lazy whistled "bob... bob... NIB-ble!" that answers a little higher each time, then a
+  chorus for "the BIG one!".
+- Same instruments, speed and loudness as before, so the games feel the same, just catchier. The Jukebox plays the new ones.
+- Next (the last of the list): Bubble School, Piano Star, the coloring book and the maze.
+
 ## 2026-12-03 (Thursday) — New, catchier tunes: Putt-Putt Park + Bullseye Adventure
 Next on Keith's music list. All 7 songs got a new verse and chorus, each built around a short hook that keeps coming back
 (the slow middle parts stayed):

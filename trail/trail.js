@@ -2064,16 +2064,18 @@
               <path d="M150 0 L112 70" ${LINK} stroke-width="8" fill="none"/><path d="M150 0 L112 70" stroke="#4caf50" stroke-width="4"/>
               <g class="wobble"><circle cx="110" cy="62" r="12" fill="#f2c9a0" ${LINK}/><path d="M94 56 Q110 38 126 56 Z" fill="#e9c46a" ${LINK}/></g>
               <path d="M196 96 L204 84 L212 96 L204 108 Z" fill="#ef476f" ${LINK}/>` }),   // title screen
+    // (Dec 4, Keith's "new, catchier tunes": a brassy "X marks the SPOT!" hook that answers itself higher, then a chorus that climbs step by step)
     menuMusic: { tempo: 112, root: 57, scale: 'minor', prog: [[1, 6, 7, 1], [4, 5, 6, 5], [4, 7, 3, 5]], drums: 'tribal', bass: 'walk', lead: 'brass', harmony: 'flute', pad: true, arp: false, seed: 1601,
-        tune: { A: '1/6 5/2 8/8 | 8/4 6/2 5 3/4 1 | 2/6 7/2 9/8 | 8/4 7/2 5 8/8',
-                B: '8/6 6/2 4/8 | 9/6 7/2 5/8 | 10/6 8/2 6/8 | 9/4 7 5/8',
+        tune: { A: '1/2 3 5 r 8/4 12 | 6/2 8 10 r 13/4 10 | 7/2 9 11 r 11/4 9 | 8/4 5 8/8',
+                B: '8/4 11/2 8 6/4 8 | 9/4 12/2 9 7/4 9 | 10/4 13/2 10 8/4 10 | 12/6 r/2 12/8',
                 C: '6/8 8 | 7/8 9 | 10/8 7 | 9/4 7 5/8' } },   // the title/menu song
     title: 'Treasure Trail',
     view: { w: W, h: H },
     background: '#3f9e4a',
+    // (Dec 4: a skippy "hop-hop JUMP... hop JUMP!" flute hook, then a chorus that swings up like a vine, higher each time)
     music: { tempo: 126, root: 62, scale: 'dorian', prog: [[1, 4, 1, 5], [6, 4, 1, 5], [3, 7, 4, 5]], drums: 'tribal', bass: 'bounce', lead: 'flute', harmony: 'brass', lead2: 'marimba', pad: true, arp: true, arpSound: 'marimba', seed: 3131,
-        tune: { A: '1/4 3/2 4 5/4 3 | 4/4 6/2 7 8/4 6 | 5/4 3/2 4 5 8 5/4 | 7/6 5/2 2/8',
-                B: '8/4 10 8 6 | 8/4 6 4/8 | 10/4 8/2 10 12/8 | 9/8 7',
+        tune: { A: '1/2 1 5/4 r/2 5 8/4 | 4/2 4 8/4 r/2 8 11/4 | 1/2 1 5/4 r/2 5 10/4 | 9/4 7 5/8',
+                B: '10/6 8/2 6/4 8 | 11/6 8/2 6/4 8 | 12/6 10/2 8/4 12 | 12/2 12 9/4 r 12',
                 C: '10/8 7 | 9/8 7 | 8/4 6 4/8 | 5/16' } },
     levelsTitle: 'Pick an adventure',
     howTo: [

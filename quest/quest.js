@@ -959,13 +959,15 @@
             <g class="wobble"><path d="M62 40 H78 V60 Q100 72 94 98 Q70 114 46 98 Q40 72 62 60 Z" fill="#4cc9f0" ${LINK}/><rect x="58" y="30" width="24" height="12" rx="4" fill="#c68b59" ${LINK}/><circle cx="60" cy="84" r="6" fill="#fff"/></g>` }),
     view: { w: W, h: H },
     background: '#3b2a7a',
+    // (Dec 4, Keith's "new, catchier tunes": a brassy "bonk-bonk, HUP... HEY!" hero hook that climbs each time, then a marching chorus)
     music: { tempo: 126, root: 57, scale: 'dorian', prog: [[1, 7, 4, 1], [4, 1, 7, 5], [6, 7, 4, 5]], drums: 'march', bass: 'octaves', lead: 'brass', harmony: 'flute', pad: true, arp: true, seed: 1801,
-      tune: { A: '1/4 3/2 5/2 8/4 7/4 | 7/4 5/2 4/2 2/8 | 4/4 6/2 8/2 6/4 4/4 | 5/4 3/4 1/8',
-              B: '8/4 8/2 10/2 8/4 5/4 | 5/4 5/2 8/2 5/4 3/4 | 7/4 9/4 11/4 9/4 | 9/8 7/8',
+      tune: { A: '1/2 1 5/4 8/6 r/2 | 2/2 2 4/4 9/6 r/2 | 4/2 4 6/4 11/6 r/2 | 10/4 8/2 5 8/8',
+              B: '11/4 8 11/2 13 11/4 | 12/4 8 12/2 13 12/4 | 11/4 9 11/2 13 11/4 | 12/6 r/2 9/8',
               C: '6/8 8/8 | 7/8 9/8 | 6/4 8/4 6/4 4/4 | 5/8 9/8' } },
+    // (Dec 4: a storybook "once up-on a TIME" flute hook that rises and answers, then a chorus that floats up over the choir)
     menuMusic: { tempo: 96, root: 57, scale: 'dorian', prog: [[1, 4, 7, 1], [4, 7, 1, 5], [6, 4, 7, 5]], drums: 'soft', bass: 'whole', lead: 'flute', harmony: 'bell', pad: 'choir', arp: true, arpSound: 'marimba', seed: 1802,
-      tune: { A: '5/8 8/8 | 6/8 4/8 | 7/8 9/8 | 8/8 5/8',
-              B: '4/4 6/4 8/8 | 7/4 9/4 11/8 | 8/4 5/4 3/8 | 5/8 9/8',
+      tune: { A: '5/2 6 8/4 12/8 | 4/2 6 8/4 11/8 | 4/2 5 7/4 11/8 | 10/4 8 5/8',
+              B: '8/6 11/2 13/8 | 7/6 9/2 11/8 | 8/6 10/2 12/8 | 12/4 9 9/2 7 5/4',
               C: '6/8 8/8 | 4/8 6/8 | 7/8 4/8 | 5/8 7/8' } },
     levelsTitle: 'Pick a place',
     // gentle: the Meadow is Easy, the Woods, the Castle and Frosty Peak are Normal (little kids always get Easy)

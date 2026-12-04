@@ -2715,16 +2715,18 @@
       title: 'Fishing Frenzy', colors: ['#9bf6ff', '#118ab2'], bg: '#4cc9f0', art: `<path d="M0 60 Q30 50 60 60 T120 60 T180 60 T240 60 V160 H0 Z" fill="#3a86ff" ${LINK}/>
               <path d="M30 0 Q80 10 120 70" fill="none" stroke="#2b2b2b" stroke-width="2"/><circle cx="120" cy="66" r="7" fill="#ef476f" ${LINK} stroke-width="3"/>
               <g class="wobble"><path d="M140 110 C160 90 190 92 200 110 C190 128 160 130 140 110 Z M140 110 L124 98 L126 122 Z" fill="#ffd166" ${LINK}/><circle cx="186" cy="106" r="3" fill="#2b2b2b"/></g>` }),   // title screen
+    // (Dec 4, Keith's "new, catchier tunes": a "cast it... PLOP!" uke hook that whizzes up and drops, then a chorus that winds up like a reel)
     menuMusic: { tempo: 100, root: 62, scale: 'major', prog: [[1, 4, 5, 1], [6, 4, 5, 5], [4, 1, 2, 5]], drums: 'surf', bass: 'walk', lead: 'uke', harmony: 'whistle', swing: 0.12, pad: false, arp: false, seed: 1801,
-        tune: { A: '8/2 8 7 8 5/4 3 | 6/2 6 5 6 8/4 6 | 7/2 7 5 7 9/4 7 | 8/12 r/4',
-                B: '10/6 8/2 6/8 | 8/6 6/2 4/8 | 5/4 7 9 7 | 5/16',
+        tune: { A: '8/2 10 12 r 1/8 | 8/2 11 13 r 4/8 | 9/2 12 9 7 5/4 9 | 8/4 5/2 3 1/8',
+                B: '6/2 8 10 8 6 8 10 8 | 6/2 8 11 8 6 8 11 8 | 7/2 9 12 9 7 9 12 9 | 12/6 r/2 12/8',
                 C: '4/4 6 8/8 | 3/4 5 8/8 | 4/4 6 9/8 | 7/16' } },   // the title/menu song
     title: 'Fishing Frenzy',
     view: { w: W, h: H },
     background: '#8fd3ff',
+    // (Dec 4: a lazy whistled "bob... bob... NIB-ble!" hook that answers higher each time, then a chorus for "the BIG one!")
     music: { tempo: 88, root: 64, scale: 'major', prog: [[1, 4, 1, 5], [4, 4, 1, 5], [6, 4, 2, 5]], drums: 'soft', bass: 'walk', lead: 'whistle', harmony: 'uke', lead2: 'uke', swing: 0.14, pad: true, arp: true, arpSound: 'uke', seed: 1802,
-        tune: { A: '5/4 3/2 2 1/4 3 | 6/6 5/2 1/8 | 3/4 5/2 6 5/4 3 | 2/12 r/4',
-                B: '8/6 6/2 8/8 | 8/4 9/2 8 6/8 | 5/4 6/2 8 10/8 | 9/12 r/4',
+        tune: { A: '5/2 r 5 r 8/2 7 8/4 | 6/2 r 6 r 11/2 10 11/4 | 5/2 r 5 r 12/2 11 12/4 | 9/4 7 5/8',
+                B: '8/4 11 13/8 | 11/4 13 11 8 | 10/4 12 10 8 | 9/6 r/2 12/8',
                 C: '6/8 8/4 10 | 8/8 6 | 6/4 4 2/8 | 2/4 5 7/8' } },   // this game's own song
     levelsTitle: 'Where shall we fish?',
     howTo: [
