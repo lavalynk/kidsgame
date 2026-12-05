@@ -710,9 +710,10 @@ window.__coloringSounds = { pop, twinkle };
 // Music (Nov 22): a soft music-box lullaby, off until the note button is tapped (saved per player).
 // It's in C major like the fill "bloops" above, so coloring along sounds like part of the song.
 // A song recipe like every game's (see the comment above `songs:` in arcade/shared.js); the Jukebox borrows it too.
+// (Dec 5, Keith's "new, catchier tunes": a "swish-swish, COL-or!" brush hook, then a chorus that climbs like a rainbow)
 const COLORING_SONG = { tempo: 88, root: 60, scale: 'major', prog: [[1, 4, 5, 1], [6, 4, 1, 5], [4, 1, 2, 5]], drums: 'soft', bass: 'whole', lead: 'bell', harmony: 'flute', pad: true, arp: true, arpSound: 'marimba', seed: 2202,
-  tune: { A: '5/4 3/4 5/4 8/4 | 6/6 4/2 6/4 8/4 | 7/4 5/4 2/4 5/4 | 3/8 1/4 r/4',
-          B: '8/4 10/4 8/4 6/4 | 8/6 6/2 4/8 | 5/4 6/4 5/4 3/4 | 5/8 7/4 r/4',
+  tune: { A: '5/2 5 3/4 8/6 r/2 | 6/2 6 4/4 11/6 r/2 | 7/2 7 5/4 9/6 r/2 | 8/4 10 8/2 5 3/4',
+          B: '6/4 8 10/6 r/2 | 6/4 8 11/6 r/2 | 8/4 10 12/6 r/2 | 12/2 11 9 7 5/8',
           C: '6/8 4/8 | 5/8 3/8 | 4/8 6/8 | 5/8 r/8' } };
 const musicBtn = document.getElementById('musicBtn');
 var music = window.Arcade && Arcade.pageMusic

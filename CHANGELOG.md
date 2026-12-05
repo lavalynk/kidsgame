@@ -2,6 +2,21 @@
 
 Newest first. Written for humans.
 
+## 2026-12-05 (Saturday) — New, catchier tunes: Bubble School, Piano Star, coloring + maze (the music list is done!)
+The last group on Keith's music list. All 5 songs got a new verse and chorus, each built around a short hook that keeps
+coming back (the slow middle parts stayed):
+- **Bubble School, menus**: a bubbly "bub-ble, bub-ble, POP!" on the kazoo that climbs a step each time, then a
+  "one-two-THREE!" chorus that bounces up.
+- **Bubble School, playing**: a calm, thinking "hmm... hmm... DING!" on the whistle that rises like a good idea, then an
+  "I know, I know!" chorus. Still slow and gentle so kids can think.
+- **Piano Star, menus**: a "do-re-MI-SOL" scale on the bells that climbs, like a first piano lesson, then a "ding-DONG"
+  chorus with big octave jumps.
+- **Coloring book**: a "swish-swish, COL-or!" brush hook, then a chorus that climbs like a rainbow.
+- **Maze**: a sneaky "tip... toe... WHICH way?" on the ukulele, then a "this way! that way!" chorus that climbs to the treat.
+- Same instruments, speed and loudness as before, just catchier. The Jukebox plays the new ones.
+- **That finishes Keith's "new, catchier tunes" list: every song in the arcade has a new hook.** Next: back to the 20-point
+  plan, point 10, Bowling Buddies (a new game).
+
 ## 2026-12-04 (Friday) — New, catchier tunes: Treasure Trail, Potion Quest + Fishing Frenzy
 Next on Keith's music list. All 6 songs got a new verse and chorus, each built around a short hook that keeps coming back
 (the slow middle parts stayed):

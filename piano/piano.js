@@ -909,9 +909,10 @@
     ],
     logo: Arcade.logo({ badge: Arcade.badges.piano, title: 'Piano Star', colors: ['#ffd166', '#ff5fa2'], bg: '#5b43b0' }),
     // a gentle music-box tune for the menus (the songs themselves are played by you!)
+    // (Dec 5, Keith's "new, catchier tunes": a "do-re-MI-SOL" scale hook that climbs, then a "ding-DONG" octave-jump chorus)
     menuMusic: { tempo: 96, root: 60, scale: 'major', prog: [[1, 4, 5, 1], [6, 4, 1, 5], [4, 5, 6, 5]], drums: 'soft', bass: 'whole', lead: 'bell', harmony: 'flute', pad: true, arp: true, seed: 1701,
-      tune: { A: '1/4 3 5 8 | 6/4 4 6/8 | 5/4 7 9/8 | 8/16',
-              B: '8/4 6 3 6 | 6/4 4 1 6 | 8/4 5 3 5 | 7/8 5/8',
+      tune: { A: '1/2 2 3/4 5/8 | 4/2 5 6/4 8/8 | 5/2 6 7/4 9/8 | 8/4 7/2 5 8/8',
+              B: '6/2 13 r 10 8/4 10 | 4/2 11 r 8 6/4 8 | 5/2 12 r 10 8/4 10 | 9/4 7 12/8',
               C: '6/8 8 | 5/4 7 9/8 | 6/4 8 10/8 | 7/8 9/8' } },
     levelsTitle: 'Pick a song',
     // the Sounds screen: pick piano / music box / xylophone / toy piano (Nov 27)

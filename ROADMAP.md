@@ -18,7 +18,7 @@ bridge; `python3 tests/test_tunes.py` must pass (strong beats on chord notes); m
 - [x] Space Defender (8; the boss + Chimera songs stay big and brassy) (Dec 2)
 - [x] Putt-Putt Park (2), Bullseye Adventure (5) (Dec 3)
 - [x] Treasure Trail (2), Potion Quest (2), Fishing Frenzy (2) (Dec 4)
-- [ ] Bubble School (2), Piano Star (1), coloring (1), maze (1)
+- [x] Bubble School (2), Piano Star (1), coloring (1), maze (1) (Dec 5: **the music list is finished**)
 
 **Keith, Nov 30 (live, later):** [x] "a slight loading screen at the start of every game? would this help?" (he picked
 "get ready quietly": the tap-to-start screen prepares the next menus' pictures). [x] "lag still exists when pushing buttons in

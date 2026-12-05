@@ -1080,13 +1080,15 @@
       tag: 'ABC 123',
       badge: Arcade.badges.abc,   // the round picture (arcade/badges.js)
     }),
+    // (Dec 5, Keith's "new, catchier tunes": a bubbly "bub-ble, bub-ble, POP!" kazoo hook that climbs each time, then a "one-two-THREE!" chorus)
     menuMusic: { tempo: 116, root: 62, scale: 'major', prog: [[1, 4, 5, 1], [6, 4, 2, 5], [4, 5, 6, 5]], drums: 'disco', bass: 'bounce', lead: 'kazoo', harmony: 'whistle', pad: true, arp: true, seed: 2101,
-        tune: { A: '1/2 1 3 1 5/4 3 | 4/2 4 6 4 8/4 6 | 5/2 5 7 5 9/4 7 | 8/4 5 1/8',
-                B: '10/4 8 6 8 | 8/4 6 4 6 | 9/4 6 4 6 | 7/4 9 12/8',
+        tune: { A: '5/2 3 5 3 8/6 r/2 | 6/2 4 6 4 11/6 r/2 | 7/2 5 7 5 12/6 r/2 | 10/4 8 5/2 3 1/4',
+                B: '8/2 9 10/4 13/6 r/2 | 6/2 8 11/4 8 6 | 6/2 4 6/4 9/6 r/2 | 12/4 9 7/2 9 5/4',
                 C: '6/2 6 8/4 6/8 | 7/2 7 9/4 7/8 | 8/2 8 10/4 8/8 | 7/4 5 2/8' } },
+    // (Dec 5: a thinking "hmm... hmm... DING!" whistle hook that rises like a good idea, then an "I know, I know!" chorus)
     music: { tempo: 92, root: 65, scale: 'major', prog: [[1, 6, 4, 5], [4, 5, 1, 1], [6, 3, 4, 5]], drums: 'soft', bass: 'whole', lead: 'whistle', harmony: 'triangle', lead2: 'marimba', pad: true, arp: true, seed: 2102,
-        tune: { A: '3/4 3/2 4 5/8 | 6/4 6/2 5 3/8 | 4/4 6/2 4 1/8 | 2/4 5 7/8',
-                B: '8/6 6/2 4/8 | 7/6 5/2 2/8 | 3/4 5 8 5 | 8/16',
+        tune: { A: '3/4 5/2 r 8/6 r/2 | 3/4 6/2 r 10/6 r/2 | 4/4 6/2 r 11/6 r/2 | 9/4 7/2 5 2/8',
+                B: '8/2 8 6/4 4/8 | 9/2 9 7/4 5/8 | 10/2 10 8/4 12/8 | 10/4 8 8/8',
                 C: '6/4 8 10/8 | 7/4 5 3/8 | 4/4 6 8/8 | 7/4 5 2/8' } },
     trophies: [
       { id: 'first', name: 'First day of school', how: 'Finish a level' },
