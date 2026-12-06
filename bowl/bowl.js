@@ -1,0 +1,771 @@
+// =====================================================================
+// Bowling Buddies (20-point plan #10, Dec 6): the arcade's first REAL 3D game.
+//
+// Swipe up from the ball to roll it down the lane and knock over the silly pins
+// (happy pins, penguins, ducks). The pins tumble in 3D: each one leans, wobbles,
+// topples, bumps its neighbors and slides into the pit.
+//
+//   How to roll:  slide the finger sideways first to move the ball, then flick UP
+//                 (a faster flick = a faster ball; a flick to one side = it goes that way).
+//                 Keys / buttons: Left + Right move the ball, Space (or Up) rolls it.
+//                 Little kids may just TAP: the ball rolls straight.
+//                 One thumb: the ball slides by itself, Roll when it's lined up.
+//   A game:       frames (3 on Easy, 5 otherwise), 2 rolls each. Every pin = 1 point,
+//                 a STRIKE (all in the first roll) +5, a SPARE (all in two) +3.
+//   Easy (+ little kids): bouncy rainbow BUMPERS over the gutters, 6 big pins, and the
+//                 ball curves gently towards the pins. Normal: 10 pins, a little help,
+//                 no bumpers. Challenge: 10 pins, no help.
+//   Nobody loses: every game ends with 1-3 stars.
+//
+// three.js (arcade/three.min.js, only on this page) draws the 3D picture into its own
+// canvas; that canvas is copied into the kit's game picture every frame, so the kit's
+// menus, particles, trails and buttons all work as in every other game. Without WebGL
+// (a very old tablet) a simple flat drawing of the same alley is used instead.
+// The rules (the ball, the pins, how they bump) are our own little physics below,
+// worked out on the floor (x = left/right, z = down the lane, y = up).
+//
+// 4 alleys (the levels, bowl/art.js PLACES): Sunny Lanes, Penguin Ice (slippery!),
+// Duck Pond, Disco Night (a mix of pins under a disco ball). Each opens the next.
+// Saved (g.save.data): pins = every pin knocked down, strikes, spares, games.
+// Test hooks at the end: window.__bowlState(), window.__bowlTest.
+// =====================================================================
+(function () {
+  'use strict';
+  const A = window.BowlArt;
+  const { clamp } = Arcade.math;
+  const INK = '#2b2b2b';
+  const W = 960, H = 540;
+
+  // ---- the alley (lane units: about a big step each) ----
+  const L = { HALF: 1.1, GUTTER: 0.34, NEAR: 1.4, FAR: -13.6, PIT: -14.0 };
+  const BALL_R = 0.28, BALL_Z = 0.5;          // the ball, where it waits
+  const PIN_R = 0.15, PIN_H = 0.75;           // a pin (its foot is a circle of PIN_R)
+  const HEAD_Z = -10.9;                       // the front pin
+  const KICK_X = L.HALF + L.GUTTER + 0.02;    // the side walls round the pins (they bounce pins back in)
+  const FALL = 0.2;                           // a pin leaning more than this falls over (radians)
+
+  // ---- how it plays per difficulty (little kids always get Easy) ----
+  const FRAMES = { easy: 3, normal: 5, challenge: 5 };
+  const HELP = { easy: [0.26, 2.2], normal: [0.55, 0.7], challenge: [9, 0] };   // [how near the middle it steers to, how strongly]
+  const SPEED = { easy: [7.5, 10], normal: [6.5, 11], challenge: [6, 11.5] };   // the slowest / fastest roll
+  const mode = (g) => (g.little ? 'easy' : g.difficulty) || 'normal';
+  const bumpersOn = (g) => mode(g) === 'easy';
+
+  // the pins' spots: Easy = 6 bigger-spaced pins (1, 2, 3), else 10 (1, 2, 3, 4)
+  function rack(n) {
+    const rows = n === 6 ? 3 : 4, sp = n === 6 ? 0.56 : 0.46, out = [];
+    for (let r = 0; r < rows; r++) for (let i = 0; i <= r; i++) out.push([(i - r / 2) * sp, HEAD_Z - r * sp * 0.87]);
+    return out;
+  }
+
+  // ---- three.js (if the device can) ----
+  const T = window.THREE;
+  let GL = null;                  // { renderer, scene, camera, art, alley, pins: [...meshes], ball, ... }
+  let glFailed = !T;
+  function startGL() {
+    if (GL || glFailed) return GL;
+    try {
+      const renderer = new T.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'low-power' });
+      renderer.setPixelRatio(1);
+      const art = A.build3D(T);
+      const camera = new T.PerspectiveCamera(46, W / H, 0.1, 80);
+      GL = { renderer, art, camera, scene: null, placeId: null, w: 0, h: 0, pins: [], kinds: '' };
+      renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); glFailed = true; GL = null; });
+    } catch (e) { glFailed = true; GL = null; }
+    return GL;
+  }
+  // a new scene for a place (lights, alley, ball); the pins are made in placePins()
+  function sceneFor(place) {
+    if (!startGL()) return;
+    if (GL.placeId === place.id && GL.scene) return;
+    const sc = new T.Scene();
+    sc.background = new T.Color(place.sky);
+    sc.fog = new T.Fog(place.sky, 24, 46);
+    sc.add(new T.HemisphereLight('#ffffff', place.disco ? '#5a3a9a' : '#c8b890', place.disco ? 1.5 : 1.9));
+    const sun = new T.DirectionalLight('#ffffff', place.disco ? 1.2 : 1.6); sun.position.set(-3, 8, 6); sc.add(sun);
+    const alley = GL.art.makeAlley(place, L);
+    sc.add(alley);
+    const ball = GL.art.makeBall(BALL_R);
+    const ballShadow = GL.art.makeShadow(BALL_R * 1.05);
+    sc.add(ball); sc.add(ballShadow);
+    GL.scene = sc; GL.alley = alley; GL.ball = ball; GL.ballShadow = ballShadow; GL.placeId = place.id; GL.pins = []; GL.kinds = '';
+  }
+  // the pin meshes match S.pins (made again when the kinds change)
+  function placePins() {
+    if (!GL || !GL.scene) return;
+    const kinds = S.pins.map(p => p.kind).join(',');
+    if (kinds === GL.kinds) return;
+    for (const m of GL.pins) { GL.scene.remove(m.g); GL.scene.remove(m.sh); }
+    GL.pins = S.pins.map(p => {
+      const g = GL.art.makePin(p.kind), sh = GL.art.makeShadow(PIN_R * 1.15);
+      GL.scene.add(g); GL.scene.add(sh);
+      return { g, sh };
+    });
+    GL.kinds = kinds;
+  }
+
+  let G = null, S = null;
+  const placeOf = (lv) => A.PLACES.find(p => p.id === (lv && lv.id)) || A.PLACES[0];
+
+  // ---------------------------------------------------------------
+  // Setting up
+  // ---------------------------------------------------------------
+  function setup(g, level) {
+    G = g;
+    const place = placeOf(level), md = mode(g);
+    S = { place, md, frame: 0, frames: FRAMES[md], roll: 0, score: 0, pinsDown: 0, strikes: 0, spares: 0,
+      perFrame: [], state: 'aim', t: 0, clock: 0, idle: 0, ball: null, pins: [], banner: null, swipe: null,
+      cam: { x: 0, y: 1.5, z: BALL_Z + 3.2, lx: 0, ly: 0.25, lz: HEAD_Z + 1 }, auto: 0, bumps: 0, hits: 0, clacks: 0,
+      maxPins: 0, demoRolls: 0, firstHit: false, lastRoll: null };
+    newFrame(g);
+    sceneFor(place);
+  }
+  function newPins() {
+    const n = S.md === 'easy' ? 6 : 10, kinds = S.place.pins;
+    S.pins = rack(n).map(([x, z], i) => ({ i, kind: kinds[(i + S.frame) % kinds.length], x, z, x0: x, z0: z, vx: 0, vz: 0, y: 0, vy: 0,
+      tilt: 0, tiltV: 0, dir: 0, spin: 0, lying: false, out: false, down: false, gone: false, sink: 0, wob: 0 }));
+    S.maxPins = n;
+  }
+  function newFrame(g) {
+    newPins();
+    S.roll = 0; S.frameDown = 0;
+    newBall(g);
+  }
+  function newBall(g) {
+    S.ball = { x: 0, z: BALL_Z, y: 0, vx: 0, vz: 0, rolling: false, gutter: 0, inPit: false, q: S.ball ? S.ball.q : null };
+    S.state = 'aim'; S.t = 0; S.idle = 0; S.swipe = null; S.bumps = 0; S.firstHit = false; S.hitT = 0;
+  }
+
+  // ---------------------------------------------------------------
+  // Rolling the ball
+  // ---------------------------------------------------------------
+  // speed in lane units / s, angle in radians (+ = to the right)
+  function roll(g, speed, angle) {
+    if (S.state !== 'aim') return;
+    const [lo, hi] = SPEED[S.md];
+    speed = clamp(speed, lo, hi);
+    angle = clamp(angle, -0.09, 0.09);
+    const b = S.ball;
+    b.vx = Math.sin(angle) * speed; b.vz = -Math.cos(angle) * speed; b.rolling = true;
+    S.state = 'roll'; S.t = 0; S.swipe = null;
+    S.lastRoll = { x: b.x, speed, angle };
+    g.sfx('whoosh'); g.juice.squash('ball').hit(-0.2);
+    if (g.demo) S.demoRolls++;
+  }
+  // the finger: slide sideways to move the ball, then flick up
+  function aimInput(g, dt) {
+    const p = g.input.pointer, b = S.ball;
+    // (times are the real clock, not the game's: on a slow tablet a whole flick can happen between two pictures)
+    const now = performance.now() / 1000;
+    if (p.justDown) {
+      // where the finger went down (a very quick flick can be down, up and gone within one picture)
+      const sx = p.startX != null ? p.startX : p.x, sy = p.startY != null ? p.startY : p.y;
+      S.swipe = { sx, sy, bx: b.x, low: { x: sx, y: sy, t: now - 1 / 60 }, up: false };
+      S.idle = 0;
+    }
+    const sw = S.swipe;
+    if (sw && p.down) {
+      // the flick starts from the LOWEST point the finger reached (after any sliding sideways)
+      if (p.y >= sw.low.y) sw.low = { x: p.x, y: p.y, t: now };
+      if (sw.sy - p.y > 28) sw.up = true;
+      // before the flick: the ball follows the finger sideways
+      if (!sw.up && !g.oneThumb) b.x = clamp(sw.bx + (p.x - sw.sx) / 330, -L.HALF + BALL_R, L.HALF - BALL_R);
+    }
+    if (sw && (p.justUp || !p.down)) {
+      S.swipe = null;
+      const dtS = Math.max(0.04, now - sw.low.t);
+      const upBy = sw.low.y - p.y, vx = (p.x - sw.low.x) / dtS, vy = -upBy / dtS;
+      // a flick (or a slow, clear push up: little hands are often slow): faster = faster ball; sideways = the way it goes
+      if (upBy > 50 && (vy < -120 || upBy > 90)) {
+        const speed = 5.5 + clamp((-vy - 150) / 1500, 0, 1) * 6.5;
+        roll(g, speed, Math.atan2(vx, Math.max(60, -vy)) * 0.3);
+      } else if (Math.abs(p.x - sw.sx) < 20 && Math.abs(sw.sy - p.y) < 20 && (g.little || g.oneThumb)) {
+        roll(g, 8.6, 0);                 // little kids: a tap rolls it straight
+      }
+    }
+    // keys / on-screen buttons
+    const move = (g.input.down('ArrowRight', 'KeyD') ? 1 : 0) - (g.input.down('ArrowLeft', 'KeyA') ? 1 : 0);
+    if (move) { b.x = clamp(b.x + move * 1.3 * dt, -L.HALF + BALL_R, L.HALF - BALL_R); S.idle = 0; }
+    if (g.oneThumb && !S.swipe) {
+      // one thumb: the ball glides from side to side by itself
+      S.auto += dt;
+      b.x = Math.sin(S.auto * 1.1) * 0.62;
+    }
+    if (g.input.hit('Space') || g.input.hit('ArrowUp') || g.input.hit('KeyW') || g.input.hit('Enter')) roll(g, 8.8, 0);
+  }
+
+  // ---------------------------------------------------------------
+  // The physics (every 1/120 s)
+  // ---------------------------------------------------------------
+  function stepBall(g, dt) {
+    const b = S.ball;
+    if (!b.rolling) return;
+    if (b.inPit) return;
+    // a gentle helper: the ball curves towards the pins (Easy most, Challenge never)
+    const [near, k] = HELP[S.md];
+    if (k > 0 && b.z > HEAD_Z + 2 && !b.gutter) {
+      const tt = (b.z - HEAD_Z) / Math.max(1, -b.vz);
+      const land = b.x + b.vx * tt, want = clamp(land, -near, near);
+      b.vx += ((want - b.x) / tt - b.vx) * Math.min(1, dt * k);
+    }
+    b.x += b.vx * dt; b.z += b.vz * dt;
+    // the lane slows it a tiny bit
+    const sp = Math.hypot(b.vx, b.vz), slow = Math.max(0, sp - 0.25 * dt) / Math.max(1e-6, sp);
+    b.vx *= slow; b.vz *= slow;
+    // bumpers or the gutter
+    const edge = L.HALF - BALL_R;
+    if (!b.gutter && Math.abs(b.x) > edge) {
+      if (bumpersOn(g)) {
+        b.x = Math.sign(b.x) * edge; b.vx = -b.vx * 0.75 - Math.sign(b.x) * 0.15;
+        S.bumps++; g.sfx('spring'); g.juice.squash('ball').hit(0.25);
+        if (S.bumps >= 3 && !g.demo) g.achieve('boing', 'Boing boing boing!');
+      } else if (Math.abs(b.x) > edge + BALL_R * 0.55) {
+        b.gutter = Math.sign(b.x); g.sfx('thud');
+      }
+    }
+    if (b.gutter) {
+      // in the gutter: it slides down the gutter to the end (it misses the pins)
+      b.x += (b.gutter * (L.HALF + L.GUTTER / 2) - b.x) * Math.min(1, dt * 10);
+      b.y += (-0.13 - b.y) * Math.min(1, dt * 10);
+      b.vx = 0;
+    }
+    // the pins
+    if (!b.gutter && b.z < HEAD_Z + 1.2) for (const p of S.pins) if (!p.gone) ballHitsPin(g, b, p);
+    // off the end: into the pit
+    if (b.z < L.PIT) { b.inPit = true; b.vx = b.vz = 0; }
+    if (sp < 0.4) b.inPit = true;
+    // the rolling rumble
+    if (!b.inPit && Math.floor(S.clock * 9) !== Math.floor((S.clock - dt) * 9) && !g.demo) g.tone(62 + sp * 4, 0.12, { type: 'triangle', vol: 0.09 });
+    // the worn trail (the Star Road) follows the ball on the screen
+    const at = toScreen(b.x, BALL_R, b.z);
+    if (at) g.looks.trail(at.x, at.y, { on: !b.inPit && !b.gutter });
+  }
+  // a pin is a few circles on the floor: its foot, and (when it leans) its middle + top
+  function circles(p) {
+    const s = Math.sin(p.tilt), dx = Math.cos(p.dir), dz = Math.sin(p.dir);
+    if (s < 0.08) return [{ x: p.x, z: p.z, r: PIN_R, o: 0 }];
+    return [{ x: p.x, z: p.z, r: PIN_R, o: 0 }, { x: p.x + dx * s * PIN_H * 0.42, z: p.z + dz * s * PIN_H * 0.42, r: PIN_R * 0.9, o: 0.42 },
+      { x: p.x + dx * s * PIN_H * 0.8, z: p.z + dz * s * PIN_H * 0.8, r: PIN_R * 0.65, o: 0.8 }];
+  }
+  // how fast a spot on a pin moves (it slides AND it swings over)
+  function spotV(p, c) {
+    const sw = p.tiltV * Math.cos(p.tilt) * PIN_H * c.o;
+    return { vx: p.vx + Math.cos(p.dir) * sw, vz: p.vz + Math.sin(p.dir) * sw };
+  }
+  // push a pin over: it starts leaning the way it was pushed
+  function knock(p, ix, iz, strength) {
+    const k = Math.hypot(ix, iz);
+    if (k < 1e-4) return;
+    const want = Math.atan2(iz, ix);
+    if (p.tilt < 0.05) p.dir = want;
+    else p.dir += Math.atan2(Math.sin(want - p.dir), Math.cos(want - p.dir)) * 0.3;
+    p.tiltV += strength;
+    p.wob = 0.6;
+  }
+  function ballHitsPin(g, b, p) {
+    for (const c of circles(p)) {
+      const dx = c.x - b.x, dz = c.z - b.z, d = Math.hypot(dx, dz), min = BALL_R + c.r;
+      if (d >= min || d < 1e-6) continue;
+      const nx = dx / d, nz = dz / d, pv = spotV(p, c);
+      const vn = (b.vx - pv.vx) * nx + (b.vz - pv.vz) * nz;      // closing speed
+      // move apart
+      p.x += nx * (min - d) * 0.85; p.z += nz * (min - d) * 0.85; b.x -= nx * (min - d) * 0.15; b.z -= nz * (min - d) * 0.15;
+      if (vn <= 0) return;
+      const MB = 6, MP = 1, j = (1 + 0.55) * vn / (1 / MB + 1 / MP);
+      b.vx -= j / MB * nx; b.vz -= j / MB * nz;
+      p.vx += j / MP * nx * 0.5; p.vz += j / MP * nz * 0.5;
+      p.vy += Math.min(1.6, j * 0.08);
+      knock(p, nx, nz, 2.5 + j * 0.45);
+      p.spin += (Math.random() - 0.5) * 6;
+      clack(g, j);
+      if (!S.firstHit) {
+        S.firstHit = true; S.hitT = S.t;
+        g.juice.stop(0.04); g.juice.shake(Math.min(7, 2 + j * 0.4)); g.sfx('clang');
+      }
+      return;
+    }
+  }
+  function pinsHitPins(g) {
+    const ps = S.pins.filter(p => !p.gone && p.y > -0.05);
+    for (let i = 0; i < ps.length; i++) for (let k = i + 1; k < ps.length; k++) {
+      const a = ps[i], b = ps[k];
+      if (Math.abs(a.x - b.x) > 1.3 || Math.abs(a.z - b.z) > 1.3) continue;
+      const ca = circles(a), cb = circles(b);
+      let hit = null;
+      for (const p of ca) { for (const q of cb) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < p.r + q.r) { hit = [p, q, d]; break; } } if (hit) break; }
+      if (!hit) continue;
+      const [p, q, d] = hit, min = p.r + q.r;
+      let nx = (q.x - p.x) / (d || 1), nz = (q.z - p.z) / (d || 1);
+      if (d < 1e-6) { nx = 1; nz = 0; }
+      // move the feet apart (only a standing pin's foot really moves)
+      const push = (min - d) * 0.5;
+      a.x -= nx * push; a.z -= nz * push; b.x += nx * push; b.z += nz * push;
+      const va = spotV(a, p), vb = spotV(b, q);
+      const vn = (va.vx - vb.vx) * nx + (va.vz - vb.vz) * nz;
+      if (vn <= 0) continue;
+      const j = (1 + 0.4) * vn / 2;
+      a.vx -= j * nx * 0.6; a.vz -= j * nz * 0.6; b.vx += j * nx * 0.6; b.vz += j * nz * 0.6;
+      // the one that was hit leans over; a falling one that leans on another is slowed down a bit
+      if (j > 0.12) knock(b, nx, nz, 1.6 + j * 1.6);
+      if (p.o > 0) a.tiltV *= 0.85;
+      if (j > 0.35) clack(g, j);
+    }
+  }
+  function stepPins(g, dt) {
+    const fr = S.place.friction;
+    for (const p of S.pins) {
+      if (p.gone) continue;
+      // leaning: a little lean springs back (a wobble), a big one falls the rest of the way
+      if (!p.lying) {
+        const acc = p.tilt < FALL && p.tiltV < 2.2 ? -48 * p.tilt - 5 * p.tiltV : 16 * Math.sin(Math.max(p.tilt, 0.05));
+        p.tiltV += acc * dt;
+        p.tilt += p.tiltV * dt;
+        if (p.tilt < 0) { p.tilt = 0; p.tiltV = 0; }
+        if (p.tilt >= Math.PI / 2) {
+          p.tilt = Math.PI / 2; p.lying = true;
+          // it lands on its side: a bump that slides it along
+          p.vx += Math.cos(p.dir) * p.tiltV * 0.25; p.vz += Math.sin(p.dir) * p.tiltV * 0.25;
+          p.tiltV = 0;
+          if (S.clacks < 30) g.tone(160 + Math.random() * 60, 0.07, { type: 'triangle', vol: 0.12 });
+        }
+      }
+      // sliding (lying pins roll + slide further; the ice is slippery)
+      p.x += p.vx * dt; p.z += p.vz * dt;
+      const sp = Math.hypot(p.vx, p.vz), f = (p.lying ? 2.6 : 4.2) * fr;
+      const k = Math.max(0, sp - f * dt) / Math.max(1e-6, sp);
+      p.vx *= k; p.vz *= k;
+      if (p.lying) p.spin += sp * dt * 6 * Math.sign(p.vx * Math.sin(p.dir) - p.vz * Math.cos(p.dir) || 1);
+      // flying up a little after a big hit
+      p.vy -= 9.8 * dt; p.y += p.vy * dt;
+      const floor = p.out === 'pit' ? -3 : p.out === 'gutter' ? -0.12 : 0;
+      if (p.y < floor) { p.y = floor; p.vy = p.vy < -1.2 ? -p.vy * 0.3 : 0; }
+      if (p.wob > 0) p.wob -= dt;
+      // the side walls round the pins bounce them back in
+      if (Math.abs(p.x) > KICK_X && p.out !== 'pit') { p.x = Math.sign(p.x) * KICK_X; p.vx = -p.vx * 0.5; }
+      // off the lane: into the gutter or the pit = down
+      if (!p.out && p.z < L.PIT) { p.out = 'pit'; p.vy = Math.min(p.vy, 0); }
+      else if (!p.out && Math.abs(p.x) > L.HALF + PIN_R * 0.4 && p.z > HEAD_Z + 1) p.out = 'gutter';
+    }
+    pinsHitPins(g);
+  }
+  // the clatter of pins
+  function clack(g, j) {
+    if (S.clacks > 26 || g.demo && S.clacks > 10) return;
+    S.clacks++; S.hits++;
+    const f = 520 + Math.random() * 420;
+    g.tone(f, 0.05, { type: 'square', vol: Math.min(0.16, 0.05 + j * 0.02) });
+    g.tone(f * 0.5, 0.08, { type: 'triangle', vol: Math.min(0.14, 0.04 + j * 0.02), delay: 0.01 });
+  }
+  const isDown = (p) => !!(p.gone || p.out || p.tilt > 0.45);
+  const moving = () => S.pins.some(p => !p.gone && !p.out && (Math.hypot(p.vx, p.vz) > 0.06 || Math.abs(p.tiltV) > 0.15 || (!p.lying && p.tilt > 0.02 && p.tilt < 1.4)));
+
+  // ---------------------------------------------------------------
+  // The game: aim -> roll -> settle -> show -> sweep
+  // ---------------------------------------------------------------
+  function update(g, dt) {
+    if (!S) return;
+    S.clock += dt; S.t += dt;
+    if (S.state === 'aim') { S.idle += dt; aimInput(g, dt); }
+    if (S.state === 'roll' || S.state === 'settle') {
+      stepBall(g, dt);
+      // fast pins: 2 smaller steps
+      stepPins(g, dt / 2); stepPins(g, dt / 2);
+      const b = S.ball;
+      if (S.state === 'roll' && (b.inPit || (b.gutter && b.z < L.FAR))) { S.state = 'settle'; S.t = 0; }
+      if (S.state === 'settle' && ((S.t > 0.7 && !moving()) || S.t > 3.2)) countPins(g);
+    } else if (S.state === 'show') {
+      stepPins(g, dt);
+      if (S.t > (S.banner && S.banner.big ? 1.9 : 1.3)) { S.state = 'sweep'; S.t = 0; g.sfx('swish'); }
+    } else if (S.state === 'sweep') {
+      // the fallen pins sink away (the pin machine takes them)
+      for (const p of S.pins) if (isDown(p) && !p.gone) { p.sink = Math.min(1, S.t / 0.5); if (S.t > 0.5) p.gone = true; }
+      if (S.t > 0.65) nextRoll(g);
+    }
+    if (S.banner) S.banner.t += dt;
+    moveCamera(dt);
+  }
+  function countPins(g) {
+    const before = S.frameDown;
+    const down = S.pins.filter(p => isDown(p)).length;
+    const now = down - before;
+    S.frameDown = down; S.pinsDown += now;
+    let bonus = 0, kind = now > 0 ? 'pins' : (S.ball.gutter ? 'gutter' : 'miss');
+    const all = down === S.maxPins;
+    if (all && S.roll === 0) { kind = 'strike'; bonus = 5; S.strikes++; }
+    else if (all && S.roll === 1) { kind = 'spare'; bonus = 3; S.spares++; }
+    S.score += now + bonus;
+    S.perFrame[S.frame] = (S.perFrame[S.frame] || 0) + now + bonus;
+    S.banner = { kind, n: now, bonus, t: 0, big: kind === 'strike' || kind === 'spare' };
+    S.state = 'show'; S.t = 0;
+    g.juice.pop('score', 0.5);
+    // cheers
+    const mid = toScreen(0, 0.5, HEAD_Z - 0.6) || { x: W / 2, y: 200 };
+    if (kind === 'strike') {
+      g.music.stinger('streak'); g.sfx('win'); g.juice.flash('#fff6c0', 0.25);
+      for (let i = 0; i < 3; i++) g.particles.burst(mid.x + (i - 1) * 120, mid.y, { count: Arcade.calm && Arcade.calm() ? 6 : 22, shape: i === 1 ? 'star' : 'circle', colors: ['#ffd166', '#ef476f', '#06d6a0', '#4cc9f0', '#ff8fab'], speed: 300, gravity: 260, life: 1.2 });
+    } else if (kind === 'spare') {
+      g.music.stinger('treasure'); g.sfx('star');
+      g.particles.burst(mid.x, mid.y, { count: Arcade.calm && Arcade.calm() ? 5 : 16, shape: 'star', colors: ['#ffd166', '#06d6a0', '#4cc9f0'], speed: 240, gravity: 220, life: 1.1 });
+    } else if (now > 0) { g.sfx('coin'); g.juice.sparkle(mid.x, mid.y, { count: 6 + now }); }
+    else g.tone(330, 0.14, { type: 'triangle', vol: 0.2 }), g.tone(262, 0.18, { type: 'triangle', vol: 0.2, delay: 0.15 });
+    if (!g.demo) {
+      const d = g.save.data;
+      d.pins = (d.pins || 0) + now;
+      if (kind === 'strike') { d.strikes = (d.strikes || 0) + 1; g.achieve('strike', 'STRIKE!'); }
+      if (kind === 'spare') { d.spares = (d.spares || 0) + 1; g.achieve('spare', 'Spare!'); }
+      if (now > 0) g.achieve('first', 'Pins down!');
+      if (d.pins >= 100) g.achieve('hundred', 'Pin crusher!');
+      g.store();
+    }
+  }
+  function nextRoll(g) {
+    const left = S.pins.filter(p => !p.gone).length;
+    if (S.roll === 0 && left > 0) {
+      // 2nd roll at the pins still standing (each stands up straight again where it is)
+      S.roll = 1;
+      for (const p of S.pins) if (!p.gone) Object.assign(p, { vx: 0, vz: 0, vy: 0, y: 0, tilt: 0, tiltV: 0, wob: 0 });
+      newBall(g); S.banner = null;
+      return;
+    }
+    S.frame++;
+    S.banner = null;
+    if (S.frame >= S.frames) { finishRound(g); return; }
+    newFrame(g);
+  }
+
+  function finishRound(g) {
+    if (S.done) return;
+    S.done = true; S.state = 'done';
+    const most = S.frames * S.maxPins, part = S.pinsDown / most;
+    const cut = { easy: [0.6, 0.3], normal: [0.7, 0.45], challenge: [0.8, 0.55] }[S.md];
+    const stars = part >= cut[0] ? 3 : part >= cut[1] ? 2 : 1;
+    if (!g.demo) {
+      const d = g.save.data;
+      d.games = (d.games || 0) + 1;
+      g.achieve('game', 'Bowling buddy!');
+      if (S.strikes >= 2) g.achieve('double', 'Two strikes!');
+      const done = A.PLACES.filter(p => p.id === S.place.id || (g.save.levels[p.id] || {}).done).length;
+      if (done >= A.PLACES.length) g.achieve('all', 'Every alley!');
+      g.store();
+    }
+    const i = A.PLACES.indexOf(S.place);
+    g.finish({
+      win: true, stars, score: S.score,
+      title: S.strikes ? 'Strike star!' : stars === 3 ? 'Super bowling!' : 'Nice bowling!',
+      rows: [{ t: 'pics', items: S.place.pins.map(k => A.pinSVG(k)).concat([A.ballSVG(g.looks.paint(0) || S.place.ball)]), size: 80 }],
+      lines: [{ icon: A.pinSVG(S.place.pins[0]), text: S.pinsDown + ' / ' + most }],
+      next: i < A.PLACES.length - 1, delay: 300,
+    });
+  }
+
+  // ---------------------------------------------------------------
+  // The camera: behind the ball while aiming, follows it, stops near the pins
+  // ---------------------------------------------------------------
+  function moveCamera(dt) {
+    const b = S.ball, c = S.cam;
+    let want;
+    if (S.state === 'aim') want = { x: b.x * 0.55, y: 1.5, z: BALL_Z + 3.2, lx: b.x * 0.15, ly: 0.25, lz: HEAD_Z + 1 };
+    else {
+      const z = Math.max(b.z + 3.2, HEAD_Z + 4.4);
+      want = { x: clamp(b.x, -0.6, 0.6) * 0.4, y: 1.55 - 0.15 * clamp((BALL_Z - b.z) / 12, 0, 1), z, lx: 0, ly: 0.15, lz: Math.min(b.z - 7, HEAD_Z - 1.6) };
+      if (S.state === 'show' || S.state === 'sweep') want.z = Math.max(HEAD_Z + 4.4, c.z);
+    }
+    const k = Math.min(1, dt * (S.state === 'aim' ? 4 : 7));
+    for (const key in want) c[key] += (want[key] - c[key]) * k;
+  }
+  // a spot in the alley -> the game picture (view px), or null when behind the camera
+  function toScreen(x, y, z) {
+    const c = S.cam;
+    // the camera's own directions
+    let fx = c.lx - c.x, fy = c.ly - c.y, fz = c.lz - c.z; const fl = Math.hypot(fx, fy, fz); fx /= fl; fy /= fl; fz /= fl;
+    let rx = -fz, rz = fx; const rl = Math.hypot(rx, rz); rx /= rl; rz /= rl;      // right = forward x up
+    const ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;                       // up = right x forward
+    const px = x - c.x, py = y - c.y, pz = z - c.z;
+    const d = px * fx + py * fy + pz * fz;
+    if (d < 0.05) return null;
+    const f = (H / 2) / Math.tan(46 * Math.PI / 360);
+    return { x: W / 2 + (px * rx + pz * rz) / d * f, y: H / 2 - (px * ux + py * uy + pz * uz) / d * f, s: f / d };
+  }
+
+  // ---------------------------------------------------------------
+  // Drawing
+  // ---------------------------------------------------------------
+  const tmpQ = T ? new T.Quaternion() : null, tmpV = T ? new T.Vector3() : null;
+  function render(g, ctx) {
+    if (!S) setup(g, null);
+    const t = Arcade.calm && Arcade.calm() ? 0 : S.clock;
+    if (startGL() && GL.scene) draw3D(g, ctx, t);
+    else drawFlat(g, ctx);
+    drawHUD(g, ctx);
+  }
+  function draw3D(g, ctx, t) {
+    sceneFor(S.place); placePins();
+    // the 3D picture is made at the screen's sharpness (lite drawing = fewer pixels by itself)
+    const k = Math.min(2, Math.max(0.5, ctx.getTransform().a || 1));
+    const w = Math.round(W * k), h = Math.round(H * k);
+    if (GL.w !== w || GL.h !== h) { GL.renderer.setSize(w, h, false); GL.w = w; GL.h = h; }
+    const cam = GL.camera, c = S.cam;
+    cam.position.set(c.x, c.y, c.z); cam.lookAt(c.lx, c.ly, c.lz);
+    GL.alley.userData.bumpers.visible = bumpersOn(g);
+    // the ball: rolls the way it moves
+    const b = S.ball, ball = GL.ball;
+    ball.visible = !b.inPit || b.z > L.PIT - 0.3;
+    ball.position.set(b.x, BALL_R + b.y, b.z);
+    const sq = g.juice.squash('ball'); ball.scale.set(sq.sx, sq.sy, sq.sx);
+    if (b.rolling && !b.inPit) {
+      const sp = Math.hypot(b.vx, b.vz);
+      const dt = Math.min(0.1, S.clock - (GL.spunAt || S.clock)); GL.spunAt = S.clock;
+      if (sp > 0.01) { tmpV.set(-b.vz / sp, 0, b.vx / sp); tmpQ.setFromAxisAngle(tmpV, -sp / BALL_R * dt); ball.userData.spin.quaternion.premultiply(tmpQ); }
+    }
+    const paint = g.looks.paint(t);
+    ball.userData.mat.color.set(paint || S.place.ball).multiplyScalar(1.25);
+    GL.ballShadow.position.set(b.x, b.gutter ? -0.12 : 0.004, b.z); GL.ballShadow.visible = ball.visible;
+    // the pins
+    S.pins.forEach((p, i) => {
+      const m = GL.pins[i]; if (!m) return;
+      m.g.visible = m.sh.visible = !p.gone;
+      if (p.gone) return;
+      const dx = Math.cos(p.dir), dz = Math.sin(p.dir);
+      // lean towards (dx, dz): turn round the line (dz, 0, -dx) on the floor
+      tmpV.set(dz, 0, -dx); m.g.quaternion.setFromAxisAngle(tmpV, p.tilt);
+      if (p.lying) { tmpQ.setFromAxisAngle(tmpV.set(dx, 0, dz), p.spin * 0.15); m.g.quaternion.premultiply(tmpQ); }
+      const lift = Math.sin(p.tilt) * PIN_R * 0.8;
+      m.g.position.set(p.x, p.y + lift - p.sink * 0.8, p.z);
+      // a standing pin wobbles happily when nudged
+      const wob = p.wob > 0 && !p.lying ? Math.sin(p.wob * 30) * 0.04 * p.wob : 0;
+      m.g.rotation.z += wob;
+      m.sh.position.set(p.x + dx * Math.sin(p.tilt) * 0.3, Math.max(-0.12, p.y > 0 ? 0.005 : p.y + 0.005), p.z + dz * Math.sin(p.tilt) * 0.3);
+      m.sh.visible = p.sink < 0.5 && p.out !== 'pit';
+    });
+    // living bits: the lights on the arch twinkle, the big pin dances, the disco ball turns
+    const ud = GL.alley.userData;
+    ud.bulbs.forEach((bl, i) => { bl.visible = t === 0 || Math.floor(t * 3 + i) % 3 !== 0; });
+    ud.bigPin.rotation.z = Math.sin(t * 2.2) * 0.12; ud.bigPin.position.y = 2.4 + Math.abs(Math.sin(t * 4.4)) * 0.06;
+    if (ud.discoBall) ud.discoBall.rotation.y = t * 0.8;
+    if (ud.spots) ud.spots.forEach((s, i) => s.position.set(Math.sin(t * 0.7 + i * 1.7) * 2.2, 0.01 + i * 0.001, -6 + Math.cos(t * 0.5 + i * 2.3) * 7));
+    GL.renderer.render(GL.scene, cam);
+    ctx.drawImage(GL.renderer.domElement, 0, 0, W, H);
+  }
+  // without WebGL: the same alley drawn flat with the same camera (simple, but it plays the same)
+  function drawFlat(g, ctx) {
+    const P = S.place;
+    ctx.fillStyle = P.sky; ctx.fillRect(0, 0, W, H);
+    const poly = (pts, fill) => { const s = pts.map(q => toScreen(q[0], q[1], q[2])); if (s.some(q => !q)) return; ctx.beginPath(); s.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); };
+    const near = Math.min(L.NEAR, S.cam.z - 0.6);
+    poly([[-6, -0.2, near], [6, -0.2, near], [6, -0.2, L.PIT - 1], [-6, -0.2, L.PIT - 1]], P.floor);
+    const gw = L.HALF + L.GUTTER;
+    poly([[-gw, 0, near], [gw, 0, near], [gw, 0, L.PIT], [-gw, 0, L.PIT]], P.gutter);
+    poly([[-L.HALF, 0, near], [L.HALF, 0, near], [L.HALF, 0, L.FAR], [-L.HALF, 0, L.FAR]], P.lane[0]);
+    poly([[-gw - 0.3, 0, L.PIT], [gw + 0.3, 0, L.PIT], [gw + 0.3, 2.4, L.PIT], [-gw - 0.3, 2.4, L.PIT]], P.wall);
+    if (bumpersOn(g)) for (const s of [-1, 1]) poly([[s * L.HALF, 0, near], [s * (L.HALF + 0.1), 0.2, near], [s * (L.HALF + 0.1), 0.2, L.FAR], [s * L.HALF, 0, L.FAR]], '#ffd166');
+    // pins far to near, then the ball
+    const things = S.pins.filter(p => !p.gone).map(p => ({ z: p.z, p })).concat([{ z: S.ball.z, ball: true }]).sort((a, b) => a.z - b.z);
+    for (const th of things) {
+      if (th.ball) {
+        const b = S.ball; if (b.inPit) continue;
+        const s = toScreen(b.x, BALL_R + b.y, b.z); if (!s) continue;
+        ctx.beginPath(); ctx.arc(s.x, s.y, BALL_R * s.s, 0, Math.PI * 2); ctx.fillStyle = g.looks.paint(S.clock) || P.ball; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+        continue;
+      }
+      const p = th.p, s0 = toScreen(p.x, p.y, p.z), dx = Math.cos(p.dir), dz = Math.sin(p.dir);
+      const top = toScreen(p.x + dx * Math.sin(p.tilt) * PIN_H, p.y + Math.cos(p.tilt) * PIN_H - p.sink * 0.8, p.z + dz * Math.sin(p.tilt) * PIN_H);
+      if (!s0 || !top) continue;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = INK; ctx.lineWidth = PIN_R * 2 * s0.s + 6; ctx.beginPath(); ctx.moveTo(s0.x, s0.y); ctx.lineTo(top.x, top.y); ctx.stroke();
+      ctx.strokeStyle = p.kind === 'penguin' ? '#2b3a67' : p.kind === 'duck' ? '#ffd166' : '#ffffff'; ctx.lineWidth = PIN_R * 2 * s0.s; ctx.stroke();
+    }
+  }
+  // the numbers on top: frame balls, the score, the banner, the "swipe up" hint
+  function drawHUD(g, ctx) {
+    const D = Arcade.draw;
+    // frames: a ball per frame (done = filled with its points)
+    const n = S.frames, gap = 54, x0 = W / 2 - (n - 1) * gap / 2;
+    for (let i = 0; i < n; i++) {
+      const x = x0 + i * gap, y = 30, cur = i === S.frame && S.state !== 'done';
+      const r = cur ? 21 + Math.abs(Math.sin(S.clock * 4)) * 2 : 19;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = i < S.frame ? '#ffd166' : cur ? '#ffffff' : 'rgba(255,255,255,0.55)'; ctx.fill();
+      ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+      if (i < S.frame || (cur && S.perFrame[i])) D.text(ctx, String(S.perFrame[i] || 0), x, y + 1, { size: 20, color: INK, stroke: 0 });
+      else if (cur) for (let k = 0; k < 2; k++) { ctx.beginPath(); ctx.arc(x - 6 + k * 12, y, 4, 0, Math.PI * 2); ctx.fillStyle = k < 2 - S.roll ? INK : 'rgba(0,0,0,0.2)'; ctx.fill(); }
+    }
+    // the score
+    const sx = x0 + (n - 1) * gap + 70;
+    ctx.beginPath(); D.rr(ctx, sx - 34, 10, 68, 40, 20); ctx.fillStyle = '#ef476f'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+    D.text(ctx, String(S.score), sx, 31, { size: 28 * g.juice.size('score'), color: '#fff' });
+    // aiming: dots straight ahead + (after a while, or for the first roll) a hand flicking up
+    if (S.state === 'aim') {
+      const b = S.ball, help = S.md !== 'challenge';
+      if (help) for (let i = 1; i <= 7; i++) {
+        const s = toScreen(b.x, 0.02, b.z - i * 1.5);
+        if (!s) continue;
+        ctx.beginPath(); ctx.arc(s.x, s.y, Math.max(2, 0.06 * s.s), 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fill();
+      }
+      if ((S.idle > 2.5 || (S.frame === 0 && S.roll === 0 && S.idle > 0.8)) && !S.swipe && !g.demo) {
+        const s = toScreen(b.x, BALL_R, b.z);
+        if (s) {
+          const u = (S.idle * 0.8) % 1, y = s.y + 30 - 170 * Math.min(1, u * 1.6);
+          ctx.save(); ctx.globalAlpha = u < 0.75 ? 0.9 : 0.9 * (1 - (u - 0.75) * 4);
+          ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 6; ctx.setLineDash([4, 12]); ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x, s.y - 150); ctx.stroke(); ctx.setLineDash([]);
+          ctx.beginPath(); ctx.moveTo(s.x - 16, s.y - 134); ctx.lineTo(s.x, s.y - 156); ctx.lineTo(s.x + 16, s.y - 134); ctx.stroke();
+          hand(ctx, s.x + 8, y);
+          ctx.restore();
+        }
+      }
+    }
+    // the banner after a roll: STRIKE! / SPARE! / a pin + how many / a gentle "oops"
+    const bn = S.banner;
+    if (bn && (S.state === 'show' || S.state === 'sweep')) {
+      const u = Math.min(1, bn.t / 0.35), s = (1 - Math.pow(1 - u, 3)) * (1 + 0.15 * Math.sin(u * Math.PI));
+      ctx.save(); ctx.translate(W / 2, 200); ctx.scale(s, s);
+      if (bn.kind === 'strike' || bn.kind === 'spare') {
+        ctx.rotate(Math.sin(bn.t * 6) * 0.04);
+        D.text(ctx, bn.kind === 'strike' ? 'STRIKE!' : 'SPARE!', 0, 0, { size: 84, color: bn.kind === 'strike' ? '#ffd166' : '#06d6a0' });
+        D.text(ctx, '+' + bn.n + '  +' + bn.bonus, 0, 70, { size: 34, color: '#fff' });
+      } else if (bn.kind === 'pins') {
+        const im = pinImg(S.place.pins[0]);
+        if (im) ctx.drawImage(im, -96, -48, 96, 96);
+        D.text(ctx, '+' + bn.n, 46, 4, { size: 72, color: '#fff' });
+      } else {
+        D.text(ctx, bn.kind === 'gutter' ? 'Oops!' : 'So close!', 0, 0, { size: 64, color: '#fff' });
+      }
+      ctx.restore();
+    }
+  }
+  // a finger (the "flick up" hint)
+  function hand(ctx, x, y) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(1.6, 1.6);
+    ctx.beginPath(); ctx.moveTo(0, 40); ctx.lineTo(0, 6); ctx.quadraticCurveTo(0, -2, 7, -2); ctx.quadraticCurveTo(14, -2, 14, 6); ctx.lineTo(14, 18);
+    ctx.quadraticCurveTo(24, 14, 26, 22); ctx.lineTo(26, 40); ctx.quadraticCurveTo(26, 52, 13, 52); ctx.quadraticCurveTo(0, 52, 0, 40); ctx.closePath();
+    ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.restore();
+  }
+  // small pin pictures for the banner (from the SVGs)
+  const imgs = {};
+  function pinImg(kind) {
+    let im = imgs[kind];
+    if (!im) { im = imgs[kind] = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(A.pinSVG(kind).replace('<svg ', '<svg width="200" height="200" ')); }
+    return im.complete && im.naturalWidth ? im : null;
+  }
+
+  // ---------------------------------------------------------------
+  // "Show me": the hand flicks the ball up the lane
+  // ---------------------------------------------------------------
+  function demoThink(g, hand, t) {
+    if (t < 0.3) { S.demoRolls = 0; S.demoSlid = false; }
+    if (hand.busy() || S.state !== 'aim' || S.demoRolls >= 2 || S.t < 0.4) return;
+    const s = toScreen(S.ball.x, BALL_R, S.ball.z);
+    if (!s) return;
+    if (g.oneThumb) { hand.key('Space', 0.2); return; }
+    // first slide the ball a little to one side, then flick it up
+    if (!S.demoSlid) { S.demoSlid = true; hand.drag(s.x, s.y, s.x + 50, s.y + 4, 0.5, 0.1); return; }
+    hand.drag(s.x, s.y, s.x - 4, s.y - 240, 0.55, 0.02);
+  }
+
+  // ---------------------------------------------------------------
+  // Menus
+  // ---------------------------------------------------------------
+  function levels(g) {
+    return A.PLACES.map((p, i) => {
+      const prev = i === 0 || (g.save.levels[A.PLACES[i - 1].id] || {}).done;
+      return { id: p.id, name: p.name, pic: A.placeSVG(p.id), locked: !prev };
+    });
+  }
+  const CIW = (w) => `stroke="#2b2b2b" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`, CI = CIW(4);
+  const Sv = (inner) => `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+  const at = (inner, x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${inner}</g>`;
+  const HAND = (x, y) => `<path d="M${x} ${y + 22} L${x} ${y} C${x} ${y - 4} ${x + 6} ${y - 4} ${x + 6} ${y} L${x + 6} ${y + 10} C${x + 7} ${y + 8} ${x + 11} ${y + 8} ${x + 11} ${y + 11} C${x + 12} ${y + 9} ${x + 16} ${y + 10} ${x + 16} ${y + 12} L${x + 16} ${y + 20} C${x + 16} ${y + 27} ${x + 12} ${y + 30} ${x + 7} ${y + 30} Z" fill="#fff" ${CIW(3)}/>`;
+  const LANE = `<path d="M30 6 H50 L68 80 H12 Z" fill="#f6d7a7" ${CI}/>`;
+  const ballIcon = `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="16" fill="#ef476f" stroke="#2b2b2b" stroke-width="4"/><circle cx="20" cy="18" r="3" fill="#fff"/><circle cx="28" cy="16" r="2.6" fill="#fff"/><circle cx="25" cy="24" r="2.6" fill="#fff"/></svg>`;
+  const ROLL = { id: 'Space', icon: ballIcon, label: 'Roll', main: true, color: '#ef476f' };
+
+  Arcade.start({
+    id: 'bowl',
+    title: 'Bowling Buddies',
+    looks: { kinds: ['color', 'trail'] },      // (the Star Road: paint the ball; your trail follows it down the lane)
+    trophies: [
+      { id: 'first', name: 'Pins down', how: 'Knock a pin over' },
+      { id: 'strike', name: 'Strike!', how: 'All the pins with one ball' },
+      { id: 'spare', name: 'Spare!', how: 'All the pins with two balls' },
+      { id: 'game', name: 'Bowling buddy', how: 'Finish a game' },
+      { id: 'double', name: 'Two strikes', how: 'Two strikes in one game' },
+      { id: 'all', name: 'Every alley', how: 'Finish all 4 alleys' },
+      { id: 'hundred', name: 'Pin crusher', how: 'Knock over 100 pins' },
+      { id: 'boing', name: 'Boing boing', how: 'Bounce off the bumpers 3 times in one roll', secret: true },
+    ],
+    logo: Arcade.logo({
+      badge: Arcade.badges.bowl,
+      title: 'Bowling', title2: 'Buddies', colors: ['#ffffff', '#4cc9f0'], bg: '#9fd8ff' }),
+    view: { w: W, h: H },
+    background: '#2a1e5c',
+    littleSpeed: 1,
+    // a bouncy "roll-it... CRASH-bang!" hook that climbs, then a chorus that tumbles down like pins
+    music: { tempo: 116, root: 62, scale: 'major', prog: [[1, 5, 6, 4], [4, 5, 1, 1], [6, 4, 5, 5]], drums: 'bubble', bass: 'bounce', lead: 'kazoo', harmony: 'marimba', swing: 0.1, pad: false, arp: true, arpSound: 'marimba', seed: 6121,
+      tune: { A: '1/2 3 5/4 8/4 5/4 | 5/2 7 9/4 12/4 9/4 | 6/2 8 10/4 13/4 10/4 | 4/2 6 8/4 11/8',
+              B: '12/4 11/2 10 8/4 5/4 | 9/4 8/2 7 5/4 2/4 | 10/4 9/2 8 6/4 3/4 | 8/4 9/4 8/8',
+              C: '6/8 8/8 | 4/8 6/8 | 5/8 7/8 | 5/16' } },
+    menuMusic: { tempo: 98, root: 65, scale: 'major', prog: [[1, 6, 4, 5], [4, 5, 1, 1], [6, 4, 5, 5]], drums: 'soft', bass: 'whole', lead: 'whistle', harmony: 'uke', pad: true, arp: true, arpSound: 'uke', seed: 6122,
+      tune: { A: '5/4 5/2 6 8/4 5/4 | 6/4 6/2 8 10/8 | 6/4 4/2 6 8/4 10/4 | 9/4 7/4 5/8',
+              B: '8/4 11/4 13/8 | 12/4 11/4 9/8 | 10/4 11/4 12/8 | 8/12 r/4',
+              C: '6/4 8 10/8 | 4/4 6 8/8 | 5/4 7 9/8 | 7/4 5 2/8' } },
+    levelsTitle: 'Pick an alley',
+    // Sunny Lanes + Penguin Ice are Easy (bumpers), Duck Pond Normal, Disco Night a Challenge (little kids: always Easy)
+    levelDifficulty: (lv) => ({ sunny: 'easy', ice: 'easy', pond: 'normal', disco: 'challenge' })[lv.id] || 'normal',
+    showMe: { secs: 7, think: demoThink },
+    buttons: {
+      left: [{ id: 'ArrowLeft', icon: Arcade.icons.left, label: 'Left' }, { id: 'ArrowRight', icon: Arcade.icons.right, label: 'Right' }],
+      right: [ROLL],
+    },
+    oneThumb: {
+      buttons: { right: [ROLL] },
+      stack: ['right'],
+      howTo: [
+        { pic: Sv(LANE + `<circle cx="40" cy="66" r="9" fill="#ef476f" ${CI}/><path d="M22 66 H30 M50 66 H58" ${CI}/><path d="M24 62 L18 66 L24 70 M56 62 L62 66 L56 70" fill="none" ${CIW(3)}/>`), text: 'The ball slides by itself' },
+        { pic: Sv(`<circle cx="40" cy="44" r="26" fill="#9b1d3a" ${CI}/><circle cx="40" cy="38" r="26" fill="#ef476f" ${CI}/><circle cx="34" cy="32" r="4" fill="#fff"/><circle cx="44" cy="30" r="3.5" fill="#fff"/>`), text: 'Press to roll!' },
+      ],
+    },
+    howTo: [
+      { pic: Sv(LANE + at(A.pinInner('pin'), 32, 4, 0.16) + at(A.pinInner('penguin'), 22, 8, 0.14) + at(A.pinInner('duck'), 44, 8, 0.14) + `<circle cx="40" cy="56" r="9" fill="#ef476f" ${CI}/>` + `<path d="M40 44 V22" fill="none" ${CI} stroke-dasharray="3 6"/><path d="M34 28 L40 20 L46 28" fill="none" ${CI}/>` + HAND(42, 50)), text: 'Flick the ball up!', keys: 'or Space' },
+      { pic: Sv(LANE + `<circle cx="40" cy="62" r="9" fill="#ef476f" ${CI}/><path d="M24 70 L18 62 L24 54 M56 70 L62 62 L56 54" fill="none" ${CI}/>`), text: 'Slide to move it', keys: 'Left + Right' },
+      { pic: Sv(at(A.pinInner('pin'), 6, 30, 0.34) + `<g transform="rotate(50 50 60)">${at(A.pinInner('penguin'), 36, 26, 0.34)}</g>` + `<path d="M40 14 l3 7 7 1 -5 5 1 7 -6 -3 -6 3 1 -7 -5 -5 7 -1z" fill="#ffd166" ${CIW(2.5)}/>`), text: 'Knock them over!' },
+      { pic: Sv(`<path d="M8 20 H72 V60 H8 Z" fill="#f6d7a7" ${CI}/><path d="M8 26 H72 M8 54 H72" stroke="#ef476f" stroke-width="7"/><circle cx="30" cy="40" r="8" fill="#ef476f" ${CI}/><path d="M38 34 L50 28" ${CI}/>`), text: 'Bumpers help!', keys: 'on Easy' },
+    ],
+    controlsSteps: 2,
+    levels,
+    canvasMenus: true,
+    setup,
+    update,
+    draw: render,
+  });
+
+  // ---- test hooks ----
+  window.__bowlState = () => S && ({
+    place: S.place.id, mode: S.md, state: S.state, clock: S.clock, frame: S.frame, frames: S.frames, roll: S.roll, score: S.score, pinsDown: S.pinsDown,
+    strikes: S.strikes, spares: S.spares, bumps: S.bumps, bumpers: G ? bumpersOn(G) : false, done: !!S.done,
+    gl: !!(GL && GL.scene), glFailed, banner: S.banner && { kind: S.banner.kind, n: S.banner.n },
+    ball: { x: S.ball.x, z: S.ball.z, vx: S.ball.vx, vz: S.ball.vz, rolling: S.ball.rolling, gutter: S.ball.gutter, inPit: S.ball.inPit },
+    pins: S.pins.map(p => ({ kind: p.kind, x: p.x, z: p.z, tilt: p.tilt, down: isDown(p), gone: p.gone, out: p.out })),
+    standing: S.pins.filter(p => !isDown(p)).length, lastRoll: S.lastRoll,
+    screenBall: toScreen(S.ball.x, BALL_R, S.ball.z),
+  });
+  window.__bowlTest = {
+    roll: (speed = 9, angle = 0, x) => { if (x != null) S.ball.x = x; roll(G, speed, angle); return S.state === 'roll'; },
+    screen: (x, y, z) => toScreen(x, y, z),
+    rack, L, HEAD_Z, BALL_R,
+    // run the rules for a while at once (no drawing): for quick tests of many rolls
+    step: (sec) => { for (let i = 0; i < Math.round(sec * 120); i++) update(G, 1 / 120); return S.state; },
+    // one whole roll at once: { down, kind } (the game goes on to its next roll)
+    rollNow(speed, angle, x) {
+      if (S.state !== 'aim') return null;
+      if (x != null) S.ball.x = x;
+      roll(G, speed, angle);
+      for (let i = 0; i < 120 * 8 && S.state !== 'show'; i++) update(G, 1 / 120);
+      const r = S.banner && { kind: S.banner.kind, n: S.banner.n };
+      for (let i = 0; i < 120 * 4 && S.state !== 'aim' && S.state !== 'done'; i++) update(G, 1 / 120);
+      return r;
+    },
+    // the pixel in the middle of the 3D picture (is three.js really drawing?)
+    noGL: () => { glFailed = true; GL = null; },
+  };
+})();

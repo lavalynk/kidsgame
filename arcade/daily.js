@@ -41,11 +41,11 @@
   const NAME = {
     bike: 'Turbo Bike', rc: 'Mini RC Racers', hoops: 'Hoop Heroes', archery: 'Bullseye Adventure',
     jungle: 'Jungle Jump', trail: 'Treasure Trail', space: 'Space Defender', abc: 'Bubble School',
-    coloring: 'the Coloring Book', maze: 'Maze Explorer', fishing: 'Fishing Frenzy', piano: 'Piano Star', golf: 'Putt-Putt Park', quest: 'Potion Quest', claw: 'Claw Catch', feed: 'Feed the Animals',
+    coloring: 'the Coloring Book', maze: 'Maze Explorer', fishing: 'Fishing Frenzy', piano: 'Piano Star', golf: 'Putt-Putt Park', quest: 'Potion Quest', claw: 'Claw Catch', feed: 'Feed the Animals', bowl: 'Bowling Buddies',
   };
   const WIN_WORD = { bike: 'Finish a race', rc: 'Finish a race in the top 3', hoops: 'Win a game', archery: 'Win a level',
     jungle: 'Finish a level', trail: 'Find the treasure', space: 'Clear a sector', abc: 'Win a round', maze: 'Finish a maze',
-    fishing: 'Win a round', piano: 'Play a song to the end', golf: 'Finish a hole', quest: 'Finish a stage', claw: 'Win a prize', feed: 'Fill every heart' };
+    fishing: 'Win a round', piano: 'Play a song to the end', golf: 'Finish a hole', quest: 'Finish a stage', claw: 'Win a prize', feed: 'Fill every heart', bowl: 'Finish a game' };
 
   // ---- every challenge. kind: play / win / stars / count / games / color ----
   //   play  - finish any round of that game (win or not)

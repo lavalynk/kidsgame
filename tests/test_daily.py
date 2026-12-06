@@ -166,7 +166,7 @@ with sync_playwright() as pw:
     # ---- the sticker book: the Surprise page ----
     pg.goto((ROOT / 'stickers' / 'index.html').as_uri()); cm.wait_screen(pg, 'stickers-book')   # (Nov 21: drawn by Phaser)
     st = pg.evaluate('__bookState()')
-    check(st['pages'] == 18 and st['total'] == 76, f"book: 18 pages, 76 stickers ({st})")
+    check(st['pages'] == 19 and st['total'] == 80, f"book: 19 pages, 80 stickers ({st})")
     pg.evaluate('__bookShow("surprise-0")'); cm.wait_screen(pg, 'stickers-book')
     slots = [i for i in cm.items(pg) if i['attr'].startswith('sticker-surprise-')]
     have = [i for i in slots if pg.evaluate(f"Arcade.stickers.has('{i['attr'][8:]}')")]

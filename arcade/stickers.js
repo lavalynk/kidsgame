@@ -1,7 +1,7 @@
 // =====================================================================
 // The Sticker Book: an arcade-wide collection (Keith, Nov 5).
 //
-// Every game (16 of them) has 4 stickers, plus 4 "arcade" stickers for playing lots of
+// Every game (17 of them) has 4 stickers, plus 4 "arcade" stickers for playing lots of
 // games, and 8 "surprise" stickers (one per Daily Surprise finished).
 // Stickers are earned just by playing: no buttons to press.
 //   sticker 1 (round)   - play the game once
@@ -44,6 +44,7 @@
     { id: 'quest', name: 'Potion Quest', color: '#b8a4ff' },
     { id: 'claw', name: 'Claw Catch', color: '#ff8fab' },
     { id: 'feed', name: 'Feed the Animals', color: '#7bd389' },
+    { id: 'bowl', name: 'Bowling Buddies', color: '#9fd8ff' },
   ];
 
   // ---- the little pictures on the stickers (100 x 100 box, middle at 50,50) ----
@@ -192,6 +193,16 @@
       // a happy piggy
       `<g transform="translate(0 0) scale(0.5)"><g transform="rotate(-24 62 52)"><path d="M42 66 L62 18 L82 66 Z" fill="#ffb3c6" stroke="#2b2b2b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M52 60 L62 34 L72 60 Z" fill="#ff8fab" stroke="none"/></g><g transform="rotate(24 138 52)"><path d="M118 66 L138 18 L158 66 Z" fill="#ffb3c6" stroke="#2b2b2b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M128 60 L138 34 L148 60 Z" fill="#ff8fab" stroke="none"/></g><ellipse cx="100" cy="166" rx="46" ry="30" fill="#ffb3c6" stroke="#2b2b2b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="100" cy="172" rx="26" ry="18" fill="#ffc8d6" stroke="none"/><ellipse cx="76" cy="192" rx="17" ry="9" fill="#ffb3c6" stroke="#2b2b2b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="124" cy="192" rx="17" ry="9" fill="#ffb3c6" stroke="#2b2b2b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="100" cy="92" rx="56" ry="54" fill="#ffb3c6" stroke="#2b2b2b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="100" cy="106" rx="22" ry="15" fill="#ff8fab" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="92" cy="106" rx="4" ry="6" fill="#b5476a"/><ellipse cx="108" cy="106" rx="4" ry="6" fill="#b5476a"/><ellipse cx="64" cy="106" rx="13.5" ry="8.775" fill="#ff8fab" opacity="0.75"/><ellipse cx="136" cy="106" rx="13.5" ry="8.775" fill="#ff8fab" opacity="0.75"/><path d="M71 87 Q80 76 89 87" fill="none" stroke="#2b2b2b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M111 87 Q120 76 129 87" fill="none" stroke="#2b2b2b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M89 130 Q94.5 136 100 130 Q105.5 136 111 130" fill="none" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></g>`,
     ],
+    bowl: [
+      // a bowling ball
+      `<g transform="translate(4 4) scale(0.92)"><circle cx="50" cy="50" r="40" fill="#ef476f" stroke="#2b2b2b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="40" cy="34" r="6" fill="#fff" opacity="0.85"/><circle cx="58" cy="30" r="5" fill="#fff" opacity="0.85"/><circle cx="52" cy="46" r="5" fill="#fff" opacity="0.85"/><path d="M24 48 A28 28 0 0 1 40 22" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0.55"/></g>`,
+      // a happy pin
+      `<g transform="translate(8 6) scale(0.86)"><path d="M50 6 C62 6 66 18 62 30 C59 38 58 42 60 48 C68 60 72 74 66 88 Q64 94 50 94 Q36 94 34 88 C28 74 32 60 40 48 C42 42 41 38 38 30 C34 18 38 6 50 6 Z" fill="#fff" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M40 39 Q50 43 60 39 M40 46 Q50 50 60 46" fill="none" stroke="#ef476f" stroke-width="4.5" stroke-linecap="round"/><circle cx="44" cy="19" r="4" fill="#2b2b2b"/><circle cx="56" cy="19" r="4" fill="#2b2b2b"/><circle cx="45.6" cy="17.4" r="1.6" fill="#fff"/><circle cx="57.6" cy="17.4" r="1.6" fill="#fff"/><path d="M45 26 Q50 30 55 26" fill="none" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="39" cy="25" rx="3.5" ry="2.3" fill="#ff8fab"/><ellipse cx="61" cy="25" rx="3.5" ry="2.3" fill="#ff8fab"/></g>`,
+      // a penguin pin
+      `<g transform="translate(8 6) scale(0.86)"><ellipse cx="38" cy="92" rx="10" ry="5" fill="#ff9f1c" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="62" cy="92" rx="10" ry="5" fill="#ff9f1c" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="25" cy="62" rx="8" ry="18" fill="#2b3a67" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" transform="rotate(18 25 62)"/><ellipse cx="75" cy="62" rx="8" ry="18" fill="#2b3a67" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" transform="rotate(-18 75 62)"/><ellipse cx="50" cy="62" rx="26" ry="30" fill="#2b3a67" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="50" cy="66" rx="17" ry="22" fill="#fff"/><circle cx="50" cy="28" r="21" fill="#2b3a67" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="50" cy="31" rx="15" ry="12" fill="#fff"/><circle cx="44" cy="28" r="4.6" fill="#2b2b2b"/><circle cx="56" cy="28" r="4.6" fill="#2b2b2b"/><circle cx="45.6" cy="26.4" r="1.8399999999999999" fill="#fff"/><circle cx="57.6" cy="26.4" r="1.8399999999999999" fill="#fff"/><path d="M44 34 L56 34 L50 42 Z" fill="#ff9f1c" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="38" cy="37" rx="4" ry="2.6" fill="#ff8fab"/><ellipse cx="62" cy="37" rx="4" ry="2.6" fill="#ff8fab"/></g>`,
+      // a duck pin
+      `<g transform="translate(6 8) scale(0.86)"><path d="M78 62 Q94 52 90 70 Q86 80 76 76 Z" fill="#ffd166" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="52" cy="72" rx="32" ry="22" fill="#ffd166" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="58" cy="70" rx="15" ry="9" fill="#ffc43d" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" transform="rotate(-12 58 70)"/><circle cx="48" cy="36" r="21" fill="#ffd166" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M46 15 Q50 6 54 15" fill="none" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="48" cy="46" rx="12" ry="6" fill="#ff9f1c" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="41" cy="33" r="4.6" fill="#2b2b2b"/><circle cx="55" cy="33" r="4.6" fill="#2b2b2b"/><circle cx="42.6" cy="31.4" r="1.8399999999999999" fill="#fff"/><circle cx="56.6" cy="31.4" r="1.8399999999999999" fill="#fff"/><ellipse cx="35" cy="41" rx="4" ry="2.6" fill="#ff8fab"/><ellipse cx="61" cy="41" rx="4" ry="2.6" fill="#ff8fab"/></g>`,
+    ],
     claw: [
       // the claw
       `<path d="M50 6 V30" ${I}/><rect x="34" y="28" width="32" height="16" rx="6" fill="#ffd166" ${I}/><path d="M40 44 L26 62 L36 82 M60 44 L74 62 L64 82" fill="none" stroke="#2b2b2b" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/><path d="M40 44 L26 62 L36 82 M60 44 L74 62 L64 82" fill="none" stroke="#c9d6df" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="50" cy="36" r="4" fill="#ef476f"/>`,
@@ -252,6 +263,7 @@
     golf: ['Golf Ball', 'Flag', 'Putter', 'Windmill'], quest: ['Potion', 'Shield', 'Wizard Hat', 'Blob King'],
     claw: ['The Claw', 'Plush Bunny', 'Big Red Button', 'Golden Prize'],
     feed: ['Carrot', 'Hungry Bunny', 'Picnic Apple', 'Happy Piggy'],
+    bowl: ['Bowling Ball', 'Happy Pin', 'Penguin Pin', 'Duck Pin'],
     arcade: ['Joystick', 'Crown', 'Trophy Pile', 'My House'],
     surprise: ['Present', 'Cupcake', 'Party Hat', 'Ice Cream', 'Kite', 'Lollipop', 'Magic Wand', 'Party Popper'],
   };

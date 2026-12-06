@@ -66,6 +66,10 @@ check(KB('tone.min.js') < 400, f'Tone.js is one file under 400 KB ({KB("tone.min
 idbk = [p for p in pages if 'idb-keyval.min.js' in (ROOT / p / 'index.html').read_text()]
 check(idbk == ['coloring', 'house'], f'idb-keyval (big storage) is loaded only by the coloring book + My House ({idbk})')
 check(KB('idb-keyval.min.js') < 10, f'idb-keyval is tiny ({KB("idb-keyval.min.js")} KB)')
+# three.js (Dec 6, 20-point plan #10): our own small build, only on Bowling Buddies
+three = [p for p in pages if 'three.min.js' in (ROOT / p / 'index.html').read_text()]
+check(three == ['bowl'], f'three.js (3D) is loaded only by Bowling Buddies ({three})')
+check(KB('three.min.js') < 560, f'three.js is the small build ({KB("three.min.js")} KB, the full one is about 690 KB)')
 NKB = (ROOT / 'piano' / 'notes.js').stat().st_size // 1024
 check(NKB < 400, f'the piano notes are under 400 KB ({NKB} KB)')
 

@@ -1,0 +1,227 @@
+"""Automated test: Bowling Buddies (20-point plan #10, Dec 6: the arcade's first real 3D game, three.js).
+
+Run:  python3 tests/test_bowl.py
+Checks:
+  * the title screen is a picture; 4 alleys, only Sunny Lanes open; three.js draws the 3D alley (not a blank picture)
+  * Easy (Sunny Lanes): 6 pins, rainbow bumpers, 3 frames; a REAL mouse flick (slide sideways, then up) rolls the ball
+    the way it was flicked, the pins tumble, the banner + score count them
+  * keys: Left / Right move the ball, Space rolls it
+  * a whole game: every frame, strike / spare bonuses add up, results with 1-3 stars, the next alley opens
+  * Normal (Duck Pond): 10 pins, no bumpers, a ball rolled into the side goes down the gutter (gently: "Oops!")
+  * pins knock each other over (a pin hit by another pin falls too)
+  * little kids: a tap rolls the ball straight; Easy + bumpers always; one thumb: the ball slides by itself, Roll rolls
+  * a real finger flick on a phone; Show me rolls the ball; Disco Night + Penguin Ice draw fine
+  * without WebGL the game still draws + plays (a flat picture)
+  * no JavaScript errors
+Screenshots land in tests/out/ (bowl-*.png).
+"""
+import sys, json, pathlib
+from playwright.sync_api import sync_playwright
+import cmenu as cm
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+OUT = ROOT / 'tests' / 'out'; OUT.mkdir(exist_ok=True)
+URL = (ROOT / 'bowl' / 'index.html').as_uri()
+fails, errors = [], []
+def check(ok, what):
+    print(('PASS ' if ok else 'FAIL ') + what)
+    if not ok: fails.append(what)
+ST = lambda pg: pg.evaluate('__bowlState()')
+
+def fresh(pg, little=False, extra=None):
+    pg.goto(URL)
+    pl = {'id': 'p1', 'name': '', 'pet': 'cat', 'color': '#ef476f', 'age': 'little' if little else 'big'}
+    pg.evaluate("p => { localStorage.clear(); localStorage.setItem('kidsArcade.profiles', p); }", json.dumps({'active': 'p1', 'list': [pl]}))
+    for k, v in (extra or {}).items(): pg.evaluate("([k, v]) => localStorage.setItem(k, v)", [k, v])
+    pg.reload(); pg.wait_for_timeout(500)
+
+def play(pg, pid):
+    pg.evaluate(f'document.activeElement && document.activeElement.blur(); __game.play({{id: "{pid}"}})')
+    pg.wait_for_function("window.__bowlState && __bowlState() && __bowlState().place === '%s' && !ArcadeMenus.isOpen && __bowlState().state === 'aim'" % pid, timeout=8000)
+    # (the game is really running: its clock moves)
+    pg.wait_for_function("__bowlState().clock > 0.6 && __game.state === 'play'", timeout=10000)
+    pg.wait_for_timeout(300)
+
+def to_page(pg, x, y):
+    """view coords (960 x 540) -> page px"""
+    r = pg.evaluate("""(() => { const c = [...document.querySelectorAll('canvas')].filter(c => !c.classList.contains('ar-cmenu') && !c.classList.contains('ar-confetti') && c.offsetWidth)[0];
+        const b = c.getBoundingClientRect(); return [b.left, b.top, b.width / 960]; })()""")
+    return r[0] + x * r[2], r[1] + y * r[2]
+
+def flick(pg, side=0, up=240, dx=0, steps=6):
+    """slide the finger sideways (side view px), then flick up quickly"""
+    s = ST(pg)['screenBall']
+    x0, y0 = to_page(pg, s['x'], s['y'])
+    pg.mouse.move(x0, y0); pg.mouse.down(); pg.wait_for_timeout(40)
+    if side: pg.mouse.move(x0 + side, y0 + 2, steps=8); pg.wait_for_timeout(60)
+    for i in range(1, steps + 1):
+        pg.mouse.move(x0 + side + dx * i / steps, y0 - up * i / steps); pg.wait_for_timeout(16)
+    pg.mouse.up()
+
+def wait_state(pg, want, timeout=9000):
+    pg.wait_for_function("['%s'].includes(__bowlState().state)" % "','".join(want if isinstance(want, list) else [want]), timeout=timeout)
+
+def not_blank(pg):
+    """the middle of the game picture has several colors (three.js really drew)"""
+    return pg.evaluate("""(() => { const c = [...document.querySelectorAll('canvas')].filter(c => !c.classList.contains('ar-cmenu') && c.offsetWidth)[0];
+        const x = c.getContext('2d'), w = c.width, h = c.height, seen = new Set();
+        for (let i = 0; i < 40; i++) { const d = x.getImageData(Math.floor(w * (0.2 + 0.6 * (i % 8) / 7)), Math.floor(h * (0.3 + 0.6 * Math.floor(i / 8) / 4)), 1, 1).data; seen.add(d[0] >> 4 << 8 | d[1] >> 4 << 4 | d[2] >> 4); }
+        return seen.size; })()""")
+
+with sync_playwright() as pw:
+    b = pw.chromium.launch()
+    pg = b.new_page(viewport={'width': 1280, 'height': 720})
+    pg.on('pageerror', lambda e: errors.append(str(e)))
+    fresh(pg)
+
+    # ---- title + menus ----
+    cm.wait_screen(pg, 'tap')
+    its = cm.items(pg)
+    check(len(its) == 1 and not its[0]['label'], 'title screen = a big Play picture, no words')
+    pg.wait_for_timeout(1000); pg.screenshot(path=str(OUT / 'bowl-title.png'))
+    cm.to_title(pg)
+    cm.tap(pg, 'levels'); cm.wait_screen(pg, 'levels'); pg.wait_for_timeout(600)
+    locks = {i['attr']: i['locked'] for i in cm.items(pg) if i['attr'].startswith('level-')}
+    check(list(locks) == ['level-sunny', 'level-ice', 'level-pond', 'level-disco'], f'4 alleys ({list(locks)})')
+    check(locks.get('level-sunny') is False and all(locks[k] for k in list(locks)[1:]), f'only Sunny Lanes is open at first ({locks})')
+    pg.screenshot(path=str(OUT / 'bowl-levels.png'))
+
+    # ---- Sunny Lanes (Easy) ----
+    play(pg, 'sunny')
+    st = ST(pg)
+    check(st['gl'] and not st['glFailed'], 'three.js draws the alley (WebGL)')
+    check(len(st['pins']) == 6 and st['bumpers'] and st['frames'] == 3, f"Easy: 6 pins, bumpers, 3 frames ({len(st['pins'])}, {st['bumpers']}, {st['frames']})")
+    check(not_blank(pg) >= 5, f'the 3D picture is really drawn ({not_blank(pg)} colors)')
+    pg.screenshot(path=str(OUT / 'bowl-sunny.png'))
+
+    # a real flick: slide right first, then up and a little right
+    flick(pg, side=60, up=260, dx=40)
+    pg.wait_for_timeout(100)
+    st = ST(pg)
+    check(st['state'] == 'roll' and st['ball']['rolling'], f"a mouse flick up rolls the ball ({st['state']})")
+    lr = st['lastRoll'] or {}
+    check(lr.get('x', 0) > 0.08, f"sliding sideways first moved the ball ({lr.get('x')})")
+    check(lr.get('angle', 0) > 0, f"a flick to the right sends it right ({lr.get('angle')})")
+    pg.wait_for_timeout(1000); pg.screenshot(path=str(OUT / 'bowl-roll.png'))
+    wait_state(pg, ['show', 'sweep'])
+    st = ST(pg)
+    check(st['banner'] is not None and st['pinsDown'] == sum(p['down'] for p in st['pins']), f"the banner + count after the roll ({st['banner']}, {st['pinsDown']})")
+    check(any(p['tilt'] > 1 for p in st['pins']) or st['pinsDown'] == 0, 'knocked pins really lie down (tumbled in 3D)')
+    pg.screenshot(path=str(OUT / 'bowl-banner.png'))
+    wait_state(pg, ['aim'])
+    st = ST(pg)
+    check((st['roll'] == 1 and st['standing'] == 6 - st['pinsDown']) or (st['frame'] == 1 and st['standing'] == 6),
+          f"then the 2nd roll at the pins left (or a new frame after a strike) (roll {st['roll']}, frame {st['frame']}, standing {st['standing']})")
+
+    # keys: Left moves the ball, Space rolls it
+    pg.keyboard.down('ArrowLeft'); pg.wait_for_timeout(300); pg.keyboard.up('ArrowLeft')
+    check(ST(pg)['ball']['x'] < -0.15, f"Left moves the ball ({ST(pg)['ball']['x']:.2f})")
+    pg.keyboard.press('Space'); pg.wait_for_timeout(100)
+    check(ST(pg)['state'] == 'roll', 'Space rolls it')
+    wait_state(pg, ['aim', 'done'], 12000)
+
+    # the rest of the game at once (pretend kids: a few rolls straight down the middle)
+    for i in range(12):
+        if ST(pg)['state'] != 'aim': break
+        pg.evaluate('__bowlTest.rollNow(9, 0.01, 0.12)')
+    pg.wait_for_function('__bowlState().done', timeout=6000)
+    st = ST(pg)
+    check(st['frame'] >= 3 and st['score'] >= st['pinsDown'] + 5 * st['strikes'] + 3 * st['spares'], f"a whole game: score = pins + bonuses ({st['score']}, {st['pinsDown']} pins, {st['strikes']} strikes, {st['spares']} spares)")
+    cm.wait_screen(pg, 'results', 8000)
+    pg.wait_for_timeout(600); pg.screenshot(path=str(OUT / 'bowl-results.png'))
+    check(all(i['shown'] for i in cm.items(pg)), 'results: everything fits without scrolling')
+    rec = pg.evaluate("JSON.parse(localStorage.getItem('kidsArcade.v1')).games.bowl.levels.sunny")
+    check(rec and rec['done'] and 1 <= rec['stars'] <= 3, f'results: done with 1-3 stars ({rec})')
+    cm.tap(pg, 'menu'); pg.wait_for_timeout(900)
+    if cm.screen(pg) != 'levels': cm.tap(pg, 'levels'); cm.wait_screen(pg, 'levels'); pg.wait_for_timeout(600)
+    locks = {i['attr']: i['locked'] for i in cm.items(pg) if i['attr'].startswith('level-')}
+    check(locks.get('level-ice') is False and locks.get('level-pond') is True, f'Penguin Ice opens next ({locks})')
+
+    # ---- Duck Pond (Normal): 10 pins, no bumpers, the gutter ----
+    play(pg, 'pond')
+    st = ST(pg)
+    check(len(st['pins']) == 10 and not st['bumpers'] and st['frames'] == 5, f"Normal: 10 pins, no bumpers, 5 frames ({len(st['pins'])}, {st['bumpers']})")
+    check(all(p['kind'] == 'duck' for p in st['pins']), 'Duck Pond has duck pins')
+    pg.screenshot(path=str(OUT / 'bowl-pond.png'))
+    r = pg.evaluate('__bowlTest.rollNow(9, 0.09, 0.8)')
+    check(r and r['kind'] == 'gutter' and r['n'] == 0, f'a ball rolled hard to the side: the gutter ("Oops!", no pins) ({r})')
+    # one pin knocks the next: roll at the right-hand edge of the front pin
+    play(pg, 'pond')
+    r = pg.evaluate('__bowlTest.rollNow(10, 0, 0.18)')
+    check(r and r['n'] >= 3, f'pins knock each other over (one ball, {r and r["n"]} pins)')
+
+    # ---- Disco Night + Penguin Ice look ----
+    for pid in ['disco', 'ice']:
+        play(pg, pid)
+        st = ST(pg)
+        check(st['gl'] and not_blank(pg) >= 5, f'{pid}: drawn in 3D')
+        pg.evaluate('__bowlTest.roll(9.5, 0, 0.1)'); pg.wait_for_timeout(1700)
+        pg.screenshot(path=str(OUT / f'bowl-{pid}.png'))
+    check(set(p['kind'] for p in ST(pg)['pins']) == {'penguin'}, 'Penguin Ice has penguin pins')
+
+    # ---- without WebGL: a flat picture, still plays ----
+    play(pg, 'sunny')
+    pg.evaluate('__bowlTest.noGL()'); pg.wait_for_timeout(300)
+    check(not ST(pg)['gl'] and not_blank(pg) >= 4, 'without WebGL the alley is drawn flat')
+    r = pg.evaluate('__bowlTest.rollNow(9, 0, 0.1)')
+    check(r is not None, f'... and it still plays ({r})')
+    pg.screenshot(path=str(OUT / 'bowl-flat.png'))
+
+    # ---- little kids: a tap rolls straight; one thumb: the ball slides by itself ----
+    fresh(pg, little=True)
+    play(pg, 'pond')
+    st = ST(pg)
+    check(st['mode'] == 'easy' and st['bumpers'] and len(st['pins']) == 6, 'little kids: Easy, bumpers, 6 pins (even at the Duck Pond)')
+    xs = []
+    for i in range(8): xs.append(ST(pg)['ball']['x']); pg.wait_for_timeout(250)
+    check(max(xs) - min(xs) > 0.15, f'one thumb (little kids): the ball slides by itself ({min(xs):.2f} .. {max(xs):.2f})')
+    pg.evaluate('__game.setOneThumb && __game.setOneThumb(false)'); pg.wait_for_timeout(200)
+    s = ST(pg)['screenBall']; px, py = to_page(pg, s['x'], s['y'])
+    pg.mouse.click(px, py); pg.wait_for_timeout(120)
+    st = ST(pg)
+    check(st['state'] == 'roll' and abs(st['lastRoll']['angle']) < 1e-6, 'little kids: a tap rolls the ball straight')
+    wait_state(pg, ['show', 'sweep'])
+    check(ST(pg)['pinsDown'] > 0, f"... and knocks pins down ({ST(pg)['pinsDown']})")
+    pg.close()
+
+    # ---- a slow tablet (the computer slowed down 6 times): a flick still rolls the ball ----
+    pg = b.new_page(viewport={'width': 1280, 'height': 720}); pg.on('pageerror', lambda e: errors.append(str(e)))
+    fresh(pg)
+    play(pg, 'sunny')
+    cdp = pg.context.new_cdp_session(pg); cdp.send('Emulation.setCPUThrottlingRate', {'rate': 6})
+    pg.wait_for_timeout(500)
+    flick(pg, side=0, up=240, dx=0)
+    pg.wait_for_function("__bowlState().state !== 'aim'", timeout=4000)
+    check(ST(pg)['state'] in ('roll', 'settle', 'show'), f"slow tablet: a flick still rolls the ball ({ST(pg)['state']}, {ST(pg)['lastRoll']})")
+    cdp.send('Emulation.setCPUThrottlingRate', {'rate': 1})
+    pg.close()
+
+    # ---- a phone: a real finger flick ----
+    ctx = b.new_context(viewport={'width': 844, 'height': 390}, has_touch=True, is_mobile=True, device_scale_factor=2)
+    pg = ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e)))
+    fresh(pg)
+    play(pg, 'sunny')
+    s = ST(pg)['screenBall']; x0, y0 = to_page(pg, s['x'], s['y'])
+    cdp = ctx.new_cdp_session(pg)
+    def touch(kind, x, y):
+        cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [] if kind == 'touchEnd' else [{'x': x, 'y': y}]})
+    touch('touchStart', x0, y0)
+    for i in range(1, 7): pg.wait_for_timeout(16); touch('touchMove', x0, y0 - i * 20)
+    touch('touchEnd', x0, y0 - 120)
+    pg.wait_for_timeout(150)
+    check(ST(pg)['state'] == 'roll', f"phone: a finger flick rolls the ball ({ST(pg)['state']})")
+    pg.wait_for_timeout(1500); pg.screenshot(path=str(OUT / 'bowl-phone.png'))
+    ctx.close()
+
+    # ---- Show me ----
+    pg = b.new_page(viewport={'width': 1280, 'height': 720}); pg.on('pageerror', lambda e: errors.append(str(e)))
+    fresh(pg, extra={'kidsArcade.testShowMe': '1'})
+    pg.evaluate('document.activeElement && document.activeElement.blur(); __game.play({id: "sunny"})')
+    pg.wait_for_function('window.__showMe && __showMe() && __showMe().on', timeout=8000)
+    pg.wait_for_function("__bowlState().state !== 'aim'", timeout=6000)
+    check(True, 'Show me: the hand flicks the ball')
+    pg.wait_for_timeout(800); pg.screenshot(path=str(OUT / 'bowl-showme.png'))
+    b.close()
+
+check(not errors, f'no JavaScript errors ({errors[:3]})')
+print('\n' + ('ALL PASSED' if not fails else f'{len(fails)} FAILED'))
+sys.exit(1 if fails else 0)

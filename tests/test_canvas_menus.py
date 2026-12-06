@@ -42,6 +42,8 @@ GAMES = {
     'claw':    {'prize': None, 'end': '__game.finish({ win: true, stars: 2, score: 120, next: true })'},
     # (Nov 29: Feed the Animals)
     'feed':    {'prize': None, 'end': '__game.finish({ win: true, stars: 3, next: true })'},
+    # (Dec 6: Bowling Buddies)
+    'bowl':    {'prize': None, 'end': '__game.finish({ win: true, stars: 3, score: 30, next: true })'},
 }
 only = sys.argv[1:]
 

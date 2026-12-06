@@ -2,6 +2,25 @@
 
 Newest first. Written for humans.
 
+## 2026-12-06 (Sunday) — New game: Bowling Buddies, the arcade's first real 3D game!
+Point 10 of the 20-point plan. The 17th game is a bowling alley in real 3D:
+- **How to play:** put a finger on the ball, slide it left or right to line up, then **flick up**. A faster flick rolls a
+  faster ball, and flicking a little to one side sends it that way. On a computer: Left / Right and Space. Little kids can
+  just tap the ball and it rolls straight.
+- **Silly pins:** happy white pins with faces, penguins and ducks. They lean, wobble, fall over, slide and knock each other
+  down, and the ones that only get a nudge wobble back up. All the pins down = **STRIKE!** with confetti (+5), all of them with
+  two balls = **SPARE!** (+3).
+- **4 alleys:** Sunny Lanes, Penguin Ice (slippery, the pins slide further), Duck Pond, and Disco Night (all three kinds of pins
+  under a disco ball with colored lights). Each one opens the next.
+- **Gentle:** Easy and little kids get bouncy rainbow **bumpers** over the gutters, 6 bigger pins and a ball that curves gently
+  towards the pins. A gutter ball just says "Oops!". Every game ends with 1-3 stars, never a "you lose".
+- Like the other games: Show me (a hand flicks the ball), one-thumb mode (the ball slides by itself, press Roll), the Star
+  Road paints the ball and leaves a trail behind it, 4 stickers, 8 trophies, its own two songs, a hub tile with a little
+  moving preview (the ball rolls up and the pins tumble), and it works offline.
+- The 3D library (three.js) only loads on this one game, in a smaller version made just for it, so the rest of the arcade is
+  not slower. On a very old tablet without 3D graphics it draws a simple flat alley instead and still plays.
+- Next: the 20-point plan's next game points in order (8: letter tracing in Bubble School, 11: a pet in My House...).
+
 ## 2026-12-05 (Saturday) — New, catchier tunes: Bubble School, Piano Star, coloring + maze (the music list is done!)
 The last group on Keith's music list. All 5 songs got a new verse and chorus, each built around a short hook that keeps
 coming back (the slow middle parts stayed):

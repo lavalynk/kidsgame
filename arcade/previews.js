@@ -26,6 +26,8 @@
   const outBack = (u) => { const c = 1.7; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
   const bump = (u) => sin(PI * clamp(u));                              // 0 -> 1 -> 0
   const pop = (t, a, b) => { const u = seg(t, a, b); return u <= 0 || u >= 1 ? 1 : 0.4 + 0.6 * outBack(u); };   // pop back in
+  // (bowl) a pin knocked over at t 0.38, lying until 0.78, then it pops back up
+  const tumble = (t, r, x) => { if (t < 0.38) return {}; if (t < 0.78) { const u = smooth(seg(t, 0.38, 0.5)); return { r: r * u, x: x * u, y: 6 * u }; } return { s: pop(t, 0.78, 0.98), a: seg(t, 0.78, 0.84) }; };
   // a hop that squashes on landing: y up, sx/sy squash near the ground
   const hop = (u, h) => { const y = -h * Math.abs(sin(PI * u)); const g = 1 - Math.abs(sin(PI * u)); const sq = 0.12 * g * g * g * (u > 0 && u < 1 ? 1 : 0); return { y, sx: 1 + sq, sy: 1 - sq }; };
   // walk along a list of points (badge units) at an even speed; returns the move from the first point
@@ -174,6 +176,18 @@
           return { s: pop(t, 0.8, 1), a: seg(t, 0.8, 0.86) };
         } },
       { cut: ['<path d="M204 92', null], pivot: [204, 80], at: (t) => { const u = seg(t, 0.42, 0.8); return { s: 1 + 0.35 * bump(u * 2) + 0.2 * bump(u * 2 - 1) }; } },
+    ] },
+    // the ball rolls up the lane, the pins tumble over (strike!), then everything pops back
+    bowl: { dur: 2800, parts: [
+      { cut: ['<g transform="translate(48 38) scale(0.6)">', '</g><!--p1-->'], pivot: [78, 94], at: (t) => tumble(t, -1.3, -10) },
+      { cut: ['<g transform="translate(132 38) scale(0.6)">', '</g><!--p2-->'], pivot: [162, 94], at: (t) => tumble(t, 1.3, 10) },
+      { cut: ['<g transform="translate(88 28) scale(0.64)">', '</g><!--p3-->'], pivot: [120, 88], at: (t) => tumble(t, 1.5, 4) },
+      { cut: ['<g transform="translate(84 152) scale(0.72)">', '</g><!--ball-->'], pivot: [120, 188],
+        at: (t) => {
+          if (t < 0.4) { const u = seg(t, 0.05, 0.4); return { y: -86 * u, s: 1 - 0.55 * u, r: -6 * u }; }
+          if (t < 0.78) return { a: 0 };
+          return { s: pop(t, 0.78, 0.98), a: seg(t, 0.78, 0.84) };
+        } },
     ] },
     // the claw lifts its bunny up, swings it about and lowers it again; the sparkle twinkles
     claw: { dur: 2600, parts: [

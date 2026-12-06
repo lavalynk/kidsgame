@@ -124,8 +124,16 @@ still want React, e.g. for a grown-ups page, and a run will try it there.)
   a trail behind the snack, Show me, stickers, trophies, songs, hub tile + preview. Test `tests/test_feed.py`. Ideas for
   later: the animal says the food's name when tapped (hear the words), more places (the sea, the snow), feed your pet in
   My House (point 11).)
-- [ ] 10. **A 3D game: Bowling Buddies (library: three.js, MIT, only on that page).** Swipe to roll, pins tumble in real 3D,
+- [x] 10. **A 3D game: Bowling Buddies (library: three.js, MIT, only on that page).** Swipe to roll, pins tumble in real 3D,
   bumpers for little kids, silly pins (penguins, ducks).
+  (Dec 6: done, the 17th game and the arcade's first real 3D one. three.js is our own small build (492 KB instead of ~690 KB,
+  `tools/make_three.py`), loaded only on this page and saved for offline. Slide the finger to move the ball, flick up to roll
+  (faster flick = faster ball, flick to a side = it goes that way); Left/Right + Space too; little kids can just tap. Happy pins,
+  penguins and ducks lean, wobble, topple and knock each other over (our own little physics), STRIKE! / SPARE! with confetti.
+  4 alleys: Sunny Lanes, Penguin Ice (slippery), Duck Pond, Disco Night (all three pins under a disco ball). Easy + little
+  kids: rainbow bumpers, 6 big pins, the ball curves gently towards the pins. One thumb, Show me, Star Road (ball paint + trail),
+  stickers, trophies, two songs, hub tile + preview. Without WebGL it draws a flat alley and still plays. Test `tests/test_bowl.py`.
+  Ideas for later: spin (curve the ball with a curved flick), bowling with friends over Friends, more silly pins (frogs, robots).)
 - [ ] 11. **A pet in My House:** pick a pet, feed it, pat it, it plays with your toys and is happy to see you each day (never
   sad or sick).
 - [ ] 12. **Turbo Bike tricks:** tap in the air for a spin or a flip; landed tricks = coins and a cheer. Easy never crashes.

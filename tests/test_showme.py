@@ -38,6 +38,8 @@ GAMES = {
     'piano':   ('__pianoState()',   lambda s: s['idx'] > 0 or s['freeCount'] > 0),
     # (Nov 29: Feed the Animals: the hand drags the wanted food into a mouth)
     'feed':    ('__feedState()',    lambda s: s['fed'] > 0),
+    # (Dec 6: Bowling Buddies: the hand flicks the ball up the lane)
+    'bowl':    ('__bowlState()',    lambda s: s['pinsDown'] > 0 or s['state'] != 'aim'),
 }
 TWO_HANDS = {'bike': True, 'jungle': True, 'trail': False, 'fishing': False, 'rc': True, 'quest': True}   # True = both thumbs press at the same moment
 FREE_LEFT = {'quest'}          # (the walking finger may go a little past the middle of the screen)
