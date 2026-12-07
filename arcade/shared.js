@@ -3085,6 +3085,8 @@
     const hand = {
       key: (id, secs, side) => demoAct({ key: id, hold: secs, side }),
       drag: (x0, y0, x1, y1, dur, hold, side) => demoAct({ drag: [x0, y0, x1, y1], dur, hold, side }),   // (side 'L': the left hand drags, e.g. walking in Potion Quest)
+      // (Dec 7) a drag along a curvy path: pts = [x0, y0, x1, y1, x2, y2, ...] (view coords), at an even speed (Bubble School's tracing)
+      path: (pts, dur, hold, side) => demoAct({ drag: pts, dur, hold, side }),
       tap: (x, y, side) => demoAct({ tap: [x, y], side }),     // (side 'L': the left hand taps, e.g. Piano Star's left-hand notes)
       rest: (x, y, side) => demoAct({ rest: [x, y], side }),
       busy: (side) => !!demo && handOf(side).some(hd => hd.acts.length > 0),
@@ -3102,6 +3104,18 @@
       for (const hd of d.hands) handStep(hd, dt);
       if (d.t >= d.secs && !d.hands.some(hd => hd.acts.length)) endDemo(1.3);
     }
+    // the spot a part k (0..1) of the way along a list of points [x0, y0, x1, y1, ...] (2 points = a straight drag)
+    function alongPath(p, k) {
+      let total = 0;
+      for (let i = 2; i < p.length; i += 2) total += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
+      let want = total * k;
+      for (let i = 2; i < p.length; i += 2) {
+        const d = Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
+        if (want <= d && d > 0) return [p[i - 2] + (p[i] - p[i - 2]) * want / d, p[i - 1] + (p[i + 1] - p[i - 1]) * want / d];
+        want -= d;
+      }
+      return [p[p.length - 2], p[p.length - 1]];
+    }
     function handStep(hd, dt) {
       const a = hd.acts[0];
       if (!a) return;
@@ -3111,11 +3125,12 @@
       let to, pressing = a.age >= HAND_GO;
       if (a.key) to = { x: a.spot.x, y: a.spot.y };
       else if (a.drag) {
-        const [x0, y0, x1, y1] = a.p, m = Math.min(1, Math.max(0, (a.age - HAND_GO) / (a.dur || 0.6)));
-        const mm = m * m * (3 - 2 * m);
-        to = viewToScreen(x0 + (x1 - x0) * mm, y0 + (y1 - y0) * mm);
+        const [x0, y0] = a.p, m = Math.min(1, Math.max(0, (a.age - HAND_GO) / (a.dur || 0.6)));
+        const mm = a.p.length > 4 ? m : m * m * (3 - 2 * m);       // (a path: even speed all the way)
+        const [vx, vy] = alongPath(a.p, mm);
+        to = viewToScreen(vx, vy);
         if (pressing) {
-          const p = input.pointer, vx = x0 + (x1 - x0) * mm, vy = y0 + (y1 - y0) * mm;
+          const p = input.pointer;
           if (!a.down) { a.down = true; Object.assign(p, { x: x0, y: y0, startX: x0, startY: y0, down: true, justDown: true, id: 'demo' }); }
           else { p.x = vx; p.y = vy; }
         }

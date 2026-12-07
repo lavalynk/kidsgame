@@ -18,7 +18,7 @@
 // Friends races still need the internet (the switchboard); everything else works offline.
 // =====================================================================
 // ---- generated: start ----
-const VERSION = '202612061002';
+const VERSION = '202612071001';
 const FILES = [
   './',
   'index.html',
@@ -45,6 +45,7 @@ const FILES = [
   'stickers/index.html',
   'trail/index.html',
   'abc/abc.js',
+  'abc/trace.js',
   'arcade/badges.js',
   'arcade/canvasmenu.js',
   'arcade/daily.js',

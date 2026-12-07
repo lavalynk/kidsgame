@@ -139,7 +139,7 @@ its side of the on-screen buttons (on a computer: arrows = left hand, the rest =
 hand, so `hand.key('ArrowRight', 5)` + `hand.key('Space', 0.3)` hold Right and tap Jump at once. Also `hand.busy('L' | 'R')`,
 `hand.holding(id)`, `hand.release(id)` (let go early), `hand.done()` (end the demo now); `moves` and `keys` (the key
 pictures) can be functions of `g` (one thumb gets other moves). `g.demo` is already true in `setup()`.
-`hand.drag(x0, y0, x1, y1, dur, hold, 'L')` = the left hand drags (Potion Quest's walking finger); `showMe.sides = { ArrowUp: 'R' }` = which
+`hand.drag(x0, y0, x1, y1, dur, hold, 'L')` = the left hand drags (Potion Quest's walking finger); `hand.path([x0, y0, x1, y1, x2, y2, ...], dur, hold, side)` (Dec 7) = a drag along a curvy path at an even speed (Bubble School's tracing); `showMe.sides = { ArrowUp: 'R' }` = which
 hand presses a key on a computer (when the game has no on-screen button for it); `hand.tap(x, y, 'L')` = the left hand taps
 (Piano Star's left-hand notes; the game has ONE pointer, so let the 2nd tap come ~0.2 s after the first).
 Done: Hoop Heroes, Putt-Putt Park, Bullseye Adventure, Bubble School, Turbo Bike, Jungle Jump, Treasure Trail, Fishing Frenzy,

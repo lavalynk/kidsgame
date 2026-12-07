@@ -19,6 +19,7 @@
   const INK = D.INK;
   const W = 960, H = 540;
   const Q_PER_LEVEL = 10;
+  const nQ = () => (L && L.kind === 'trace' ? traceList.length : Q_PER_LEVEL);   // questions in this round (tracing: fewer)
 
   // ---------------------------------------------------------------
   // Pictures for "what letter does it start with?" and "spell it".
@@ -50,6 +51,10 @@
     { id: 'l1',  name: 'Count to 5',      kind: 'count', max: 5,  choices: 3, color: '#4cc9f0' },
     { id: 'l14', name: 'Colors',          kind: 'color', choices: 3, color: '#c77dff', open: true },
     { id: 'l15', name: 'Shapes',          kind: 'shape', choices: 3, color: '#2ec4b6', open: true },
+    // (Dec 7, 20-point plan #8: tracing with a finger. Open like Colors + Shapes; `per` = how many in a round;
+    //  each round goes on from where the last one stopped, so A-Z come one after another; see "Tracing" below)
+    { id: 'l16', name: 'Trace ABC',       kind: 'trace', set: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', per: 6, choices: 0, color: '#ff70a6', open: true },
+    { id: 'l17', name: 'Trace 123',       kind: 'trace', set: '1234567890', per: 5, choices: 0, color: '#70d6ff', open: true },
     { id: 'l2',  name: 'Letters A to E',  kind: 'find',  from: 'ABCDE', choices: 3, color: '#ff8fab' },
     { id: 'l3',  name: 'Count to 10',     kind: 'count', max: 10, choices: 4, color: '#06d6a0' },
     { id: 'l4',  name: 'Letters A to M',  kind: 'find',  from: 'ABCDEFGHIJKLM', choices: 4, color: '#ffd166' },
@@ -242,6 +247,7 @@
   // ---------------------------------------------------------------
   let L, q, qNum, bubbles, golden, firstTry, misses, wrongQs, wrongNow, streak, bestStreak, score, wait, popups, fx, clock,
     ollie, nGolden, fastCount, qTime, fishSeeds, friends, done, gref,
+    tr = null, traceList = [],    // tracing: the character being traced (see "Tracing") + this round's characters
     qIn, qOut;      // question card animation: qIn grows 0 -> 1 when a question arrives, qOut 0 -> 1 when it leaves
 
   // ---------------------------------------------------------------
@@ -296,21 +302,31 @@
     ollie = { mood: 'idle', t: 0, taps: 0 };
     // the sea friends you've unlocked swim around in the background
     friends = FRIENDS.filter(f => friendOpen(g, f)).map((f, i) => ({ ...f, x: Math.random() * W, y: 150 + i * 42 % 260, dir: i % 2 ? -1 : 1, sp: 18 + Math.random() * 16, ph: Math.random() * 6 }));
-    q = null;
+    q = null; tr = null;
+    traceList = L.kind === 'trace' ? traceRound(g) : [];
     nextQuestion(g);
 
     window.__abcState = () => ({ level: L.id, q: qNum, answer: q && q.answer, kind: q && q.kind, choices: q && q.choices, show: q && q.show, tints: q && q.tints, score, misses, wrongQs, done,
-      bubbles: bubbles.map(b => ({ text: b.text, x: Math.round(b.x), y: Math.round(b.y), popped: b.popped, tried: !!b.tried, hint: !!b.hint, grow: b.grow })) });
+      bubbles: bubbles.map(b => ({ text: b.text, x: Math.round(b.x), y: Math.round(b.y), popped: b.popped, tried: !!b.tried, hint: !!b.hint, grow: b.grow })),
+      trace: traceInfo(), list: traceList.slice() });
     // the playtest robot (tools/playtest.py): a pretend child answers (kidThink), fast-forward with __abcStep
     window.__abcKid = (on, seed) => kidReset(on, seed);
     window.__abcStep = (sec) => { for (let i = 0; i < sec * 120 && g.state === 'play' && !done; i++) { g.time += 1 / 120; update(g, 1 / 120); } };
     window.__abcKidReport = () => ({ level: L.id, diff: g.difficulty, little: !!g.little, done, q: qNum, misses, score, nGolden,
       wrongQs, stars: starsFor(g), kid: JSON.parse(JSON.stringify(kid.stats)) });
     window.__abcTapAt = (x, y) => { const r = tapAt(g, x, y); return r && r.text ? r.text : r || null; };   // test-only: a tap at a spot
+    window.__abcTraceChar = (ch) => { q = traceQuestion(String(ch)); startTrace(g, String(ch)); wait = 0; };   // test-only: trace this one now
     window.__abcTap = (text) => { const b = bubbles.find(b => b.text === text && !b.popped); if (b) tapBubble(g, b); return !!b; };   // test-only
   }
 
   function nextQuestion(g) {
+    if (L.kind === 'trace') {                // tracing: no bubbles, a big letter to trace instead
+      q = traceQuestion(traceList[qNum]); qNum++;
+      firstTry = true; qTime = 0; wrongNow = 0; qIn = 0; qOut = 0; bubbles = []; fishSeeds = [];
+      startTrace(g, q.answer);
+      setTimeout(() => { if (g.state === 'play') say(q.speak); }, 250);
+      return;
+    }
     q = makeQuestion(L.kind, L, L.choices + (g.difficulty === 'challenge' ? 1 : 0), q);
     qNum++;
     firstTry = true; qTime = 0; wrongNow = 0;
@@ -410,6 +426,7 @@
     // meant 5-6 bubbles on the later topics gave big kids 1 star every time)
     // (Easy is kinder: 3 stars with 2 such questions, 2 stars with up to 5)
     const stars = starsFor(g);
+    if (L.kind === 'trace') traceFinish(g);     // (remember where the next round starts, the tracing trophies)
     g.achieve('first');
     if (misses === 0) g.achieve('perfect');
     if (L.id === 'l6') g.achieve('letters');
@@ -418,16 +435,16 @@
     if ((L.id === 'l14' || L.id === 'l15') && (g.save.levels[L.id === 'l14' ? 'l15' : 'l14'] || {}).done) g.achieve('rainbow');
     g.finish({
       win: true, score, stars,
-      title: stars === 3 ? 'Super smart!' : stars === 2 ? 'Great job!' : 'You did it!',
+      title: L.kind === 'trace' ? (stars === 3 ? 'Neat writing!' : 'Great tracing!') : stars === 3 ? 'Super smart!' : stars === 2 ? 'Great job!' : 'You did it!',
       // pictures + numbers: a green tick for right first time, a flame for the streak, a golden star
       lines: [
-        { icon: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#06d6a0" stroke="#2b2b2b" stroke-width="3.5"/><path d="M12 20 L18 26 L29 14" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>', text: Math.max(0, Q_PER_LEVEL - wrongQs) + ' / ' + Q_PER_LEVEL },
+        { icon: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#06d6a0" stroke="#2b2b2b" stroke-width="3.5"/><path d="M12 20 L18 26 L29 14" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>', text: Math.max(0, nQ() - wrongQs) + ' / ' + nQ() },
         bestStreak >= 3 ? { icon: '<svg viewBox="0 0 40 40"><path d="M20 37 C6 33 8 18 16 6 Q18 16 23 14 C29 21 33 32 20 37 Z" fill="#ff8c42" stroke="#2b2b2b" stroke-width="3"/><path d="M20 34 C14 31 15 25 19 20 Q21 26 24 24 C26 29 25 32 20 34 Z" fill="#ffd166"/></svg>', text: String(bestStreak) } : null,
         nGolden ? { icon: '<svg viewBox="0 0 40 40"><path d="M20 4 l4.7 9.6 10.6 1.5 -7.7 7.5 1.8 10.5 -9.4 -5 -9.4 5 1.8 -10.5 -7.7 -7.5 10.6 -1.5z" fill="#ffd166" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round"/></svg>', text: String(nGolden) } : null,
       ].filter(Boolean),
       next: true, delay: 500,
     });
-    say(stars === 3 ? 'Super smart!' : 'Great job!');
+    say(L.kind === 'trace' ? (stars === 3 ? 'Neat writing!' : 'Great tracing!') : stars === 3 ? 'Super smart!' : 'Great job!');
     setTimeout(() => checkUnlocks(g), 900);
   }
 
@@ -456,12 +473,17 @@
     }
     // a golden starfish bubble now and then (bonus!). It drifts slowly along the sand from
     // right to left, under the answer bubbles so it never covers them, and fades in and out.
-    if (!golden && !done && wait <= 0 && Math.random() < dt / 9) golden = { x: W + 40, y: 478, wob: 0 };
+    // (not while tracing: a finger is busy on the letter)
+    if (!golden && !done && wait <= 0 && L.kind !== 'trace' && Math.random() < dt / 9) golden = { x: W + 40, y: 478, wob: 0 };
     if (golden) { golden.x -= 60 * dt; golden.wob += dt * 3; if (golden.x < 190) golden = null; }
 
     // taps (a finger, or the playtest robot's pretend finger)
     const pt = g.input.pointer;
-    if (kid.on) kidThink(g, dt);
+    if (L.kind === 'trace') {
+      if (kid.on) kidTrace(g, dt);
+      traceStep(g, kid.on ? kid.ptr : pt, dt);
+      if (!kid.on && pt.justDown && !tr.on) tapAt(g, pt.x, pt.y);     // (the question / Ollie still answer a tap)
+    } else if (kid.on) kidThink(g, dt);
     else if (pt.justDown) tapAt(g, pt.x, pt.y);
     // the Star Road (Nov 24): the worn trail follows a finger sliding over the water (or the mouse)
     g.looks.trail(pt.x, pt.y, { to: fx, key: 'finger', scale: 1.2 });
@@ -474,7 +496,7 @@
 
     if (wait > 0) {
       wait -= dt;
-      if (wait <= 0) { if (qNum >= Q_PER_LEVEL) finishLevel(g); else nextQuestion(g); }
+      if (wait <= 0) { if (qNum >= nQ()) finishLevel(g); else nextQuestion(g); }
     }
   }
 
@@ -515,6 +537,256 @@
   }
 
   // ---------------------------------------------------------------
+  // Tracing (Dec 7, 20-point plan #8): trace big letters + numbers with a finger
+  // ---------------------------------------------------------------
+  // The shapes (stroke by stroke) are in abc/trace.js (AbcTrace.glyph). How it plays:
+  //  * a white slate shows the letter as a fat pale road with dots down the middle; the stroke to
+  //    do now has orange arrows, and a green dot where it starts (with its number: 1, 2, 3...);
+  //  * put a finger on the green dot and follow the road: the letter fills with color behind the finger.
+  //    Very forgiving: the finger may wander up to `tol` px off the road and still paint; lifting the
+  //    finger is fine (put it back where the color stopped); going far off just stops the painting
+  //    (no "wrong!", no buzz: the green dot waits where the color stopped);
+  //  * every stroke done = a ding; the whole letter = sparkles and Ollie says it ("A. A is for apple!");
+  //  * stars: a letter is "neat" when most of the time the finger stayed close (`neatTol` px) to the
+  //    middle of the road; starsFor() counts the not-so-neat letters like wrong answers, so a wobbly
+  //    letter still counts, it just gives fewer stars;
+  //  * after HINT seconds without painting, a little star runs along the stroke to show the way.
+  // Each round goes on from where the last one stopped (save.data.traceAt), so A-Z come in turn.
+  const TRACE_K = 2.2;                                   // the letter box (100 x 140) -> 220 x 308 view pixels
+  const TRACE_X = W / 2 - 50 * TRACE_K, TRACE_Y = 188;   // top-left of the letter box
+  const SLATE = { x: W / 2 - 165, y: 166, w: 330, h: 354 };
+  const AHEAD = 110;          // how far along the road (px) the paint can jump to the finger in one go
+  const END = 18;             // this close (px) to the end of a stroke = done
+  const traceHint = (g) => g.little ? 3 : 4.5;
+  const tp = (p) => [TRACE_X + p[0] * TRACE_K, TRACE_Y + p[1] * TRACE_K, p[2] * TRACE_K];   // letter box -> view (+ distance)
+  const STEP_PX = () => AbcTrace.STEP * TRACE_K;
+  const idx = (st, s) => Math.max(0, Math.min(st.pts.length - 1, Math.round(s / STEP_PX())));
+  const trAt = (st, s) => st.pts[idx(st, s)];            // the road's spot at distance s
+
+  // this round's characters: the next few after where the last round stopped
+  function traceRound(g) {
+    const at = (g.save.data.traceAt || {})[L.id] || 0, n = g.little ? 4 : L.per, list = [];
+    for (let i = 0; i < n; i++) list.push(L.set[(at + i) % L.set.length]);
+    return list;
+  }
+  function traceQuestion(ch) {
+    const num = /[0-9]/.test(ch), thing = AbcTrace.THINGS[ch];
+    return { kind: 'trace', show: 'trace', key: 't' + ch, answer: ch, choices: [], thing, n: num ? +ch : 0,
+      speak: num ? 'Trace the number ' + NUM_WORDS[+ch] + '.' : 'Trace the letter ' + ch + '.',
+      well: num ? NUM_WORDS[+ch] + '!' : ch + '.' + (thing ? ' ' + ch + ' is for ' + thing + '!' : '') };
+  }
+  function startTrace(g, ch) {
+    const gl = AbcTrace.glyph(ch);
+    tr = { ch, strokes: gl.strokes.map(s => ({ len: s.len * TRACE_K, pts: s.pts.map(tp) })),
+      si: 0, s: 0, on: false, samples: 0, neat: 0, offs: 0, idle: 0, nudge: 0, pop: 0, done: false, told: false,
+      tol: g.little ? 62 : 46, neatTol: g.little ? 30 : 22 };
+  }
+  // one game step: follow the finger P ({ x, y, down, justDown }: the real one, the robot's or the demo hand's)
+  function traceStep(g, P, dt) {
+    const T = tr;
+    if (!T) return;
+    T.pop = Math.max(0, T.pop - dt * 1.4); T.nudge = Math.max(0, T.nudge - dt);
+    if (T.done || wait > 0 || done) { T.on = false; return; }
+    const st = T.strokes[T.si], here = trAt(st, T.s);
+    T.idle += dt;
+    if (T.idle > traceHint(g) && !T.told && T.s === 0) {         // stuck at the start: say where to begin (once a letter)
+      T.told = true; say(T.si === 0 ? 'Start at the green dot!' : 'Now the green dot!');
+    }
+    const near = (k) => Math.hypot(P.x - here[0], P.y - here[1]) < k;
+    const was = T.on;
+    if (P.justDown) {
+      if (near(T.tol + 12)) { T.on = true; g.tone(520, 0.06, { type: 'sine', vol: 0.1 }); }
+      else if (P.y > SLATE.y) { T.nudge = 0.8; T.idle = Math.max(T.idle, traceHint(g)); }   // the dot bounces: start here!
+    } else if (P.down && !T.on && near(T.tol * 0.7)) T.on = true;   // (slid onto the dot: that's fine too)
+    const moved = T.lx == null ? 0 : Math.hypot(P.x - T.lx, P.y - T.ly);   // how far the finger went since the last step
+    T.lx = P.down ? P.x : null; T.ly = P.y;
+    if (!P.down || !T.on) { T.on = T.on && P.down; T.at = null; return; }
+    // the nearest spot of the road a little way ahead of the paint (further when the finger is quick:
+    // a slow tablet may only see a fast finger every few centimeters)
+    const i0 = idx(st, T.s), i1 = Math.min(st.pts.length - 1, i0 + Math.ceil(Math.max(AHEAD, moved * 1.6) / STEP_PX()));
+    let best = i0, bd = 1e9;
+    for (let i = i0; i <= i1; i++) {
+      const d = Math.hypot(P.x - st.pts[i][0], P.y - st.pts[i][1]);
+      if (d < bd) { bd = d; best = i; }
+    }
+    // the paint only moves when the finger moves FORWARD along the road (T.at = where the finger was on it
+    // last step), so coming from the wrong end never paints
+    const fwd = was && T.at != null && best > T.at;
+    T.at = best;
+    if (!was) return;                               // (just started: nothing to paint yet)
+    T.samples++;
+    if (bd < T.neatTol) T.neat++;
+    if (bd < T.tol) { if (fwd && best > i0) { T.s = st.pts[best][2]; T.idle = 0; } }
+    else if (bd > T.tol * 2.3) {                    // wandered far off: the paint stops and waits at the green dot
+      T.on = false; T.offs++; misses++;
+      g.tone(330, 0.08, { type: 'sine', vol: 0.1 });
+      return;
+    }
+    if (T.s >= st.len - END) strokeDone(g, P);
+  }
+  function strokeDone(g, P) {
+    const T = tr, st = T.strokes[T.si], end = st.pts[st.pts.length - 1];
+    T.s = 0; T.si++; T.idle = 0; T.told = false; T.at = null;
+    fx.burst(end[0], end[1], { count: 10, colors: ['#ffffff', '#ffd166', L.color], speed: 160, size: 7, life: 0.5, shape: 'star' });
+    if (T.si >= T.strokes.length) { letterDone(g); return; }
+    g.sfx('plink');
+    // the next stroke starts right under the finger (e.g. a pointy W)? then keep painting
+    const n = T.strokes[T.si].pts[0];
+    T.on = !!P.down && Math.hypot(P.x - n[0], P.y - n[1]) < T.tol;
+  }
+  function letterDone(g) {
+    const T = tr, d = g.save.data;
+    T.done = true; T.on = false; T.pop = 1;
+    T.neatK = T.neat / Math.max(1, T.samples);
+    const neat = T.neatK >= (g.little ? 0.45 : 0.6);
+    if (!neat) { wrongQs++; firstTry = false; streak = 0; }
+    else { streak++; bestStreak = Math.max(bestStreak, streak); }
+    score += neat ? 150 : 100;
+    d.traced = d.traced || {}; d.traced[T.ch] = (d.traced[T.ch] || 0) + 1;
+    g.music.mood({ energy: Math.min(2, 0.4 + streak * 0.3) });
+    g.sfx('pop'); setTimeout(() => g.sfx('star'), 80); setTimeout(() => g.sfx('sparkle'), 200);
+    // sparkles all over the letter
+    for (const st of T.strokes) for (let i = 0; i < st.pts.length; i += 7)
+      fx.burst(st.pts[i][0], st.pts[i][1], { count: 2, colors: ['#ffffff', '#ffd166', L.color, '#9bf6ff'], speed: 180, size: 8, gravity: 60, life: 0.8, shape: 'star' });
+    g.looks.splash(W / 2, TRACE_Y + 154, { to: fx, count: 14, speed: 260, scale: 1.3 });   // (the Star Road trail bursts out too)
+    g.juice.stop(0.05); g.juice.pop('score', 0.4); g.juice.pop('pearls', 0.3);
+    popups.push({ text: neat ? pickOne(['Neat!', 'Beautiful!', 'Perfect!']) : pickOne(['Great!', 'Well done!', 'Yes!']), x: SLATE.x + SLATE.w + 125, y: 300, t: 0, color: '#ffd166' });   // (beside the slate, on the water: easy to read)
+    ollie.mood = 'happy'; ollie.t = 1.6;
+    say(q.well);
+    wait = 2.1;
+  }
+  // after a round: the next round goes on from here; the trophies for every letter / number traced
+  function traceFinish(g) {
+    const d = g.save.data;
+    d.traceAt = d.traceAt || {};
+    d.traceAt[L.id] = ((d.traceAt[L.id] || 0) + traceList.length) % L.set.length;
+    const got = d.traced || {};
+    if (AbcTrace.LETTERS.split('').every(c => got[c])) g.achieve('abc');
+    if (AbcTrace.NUMBERS.split('').every(c => got[c])) g.achieve('n123');
+    g.store();
+  }
+  // (tests) what the tracing is doing, in view pixels
+  function traceInfo() {
+    const T = tr;
+    if (!T) return null;
+    const st = T.strokes[Math.min(T.si, T.strokes.length - 1)];
+    return { ch: T.ch, stroke: T.si, strokes: T.strokes.length, s: Math.round(T.s), len: Math.round(st.len), on: T.on, done: T.done,
+      neat: T.samples ? T.neat / T.samples : 1, offs: T.offs, tol: T.tol, hint: T.idle > traceHint(gref), here: T.done ? null : trAt(st, T.s).slice(0, 2),
+      path: st.pts.filter((p, i) => i % 3 === 0 || i === st.pts.length - 1).map(p => [Math.round(p[0]), Math.round(p[1])]) };
+  }
+
+  function renderTrace(g, ctx, t) {
+    const T = tr;
+    if (!T) return;
+    D.box(ctx, SLATE.x, SLATE.y + 6, SLATE.w, SLATE.h, 28, 'rgba(0,0,0,0.25)', 0);
+    D.box(ctx, SLATE.x, SLATE.y, SLATE.w, SLATE.h, 28, '#fffdf4', 5);
+    ctx.save();
+    // a happy bounce when the letter is done
+    if (T.pop > 0) {
+      const k = 1 + 0.1 * Math.sin(Math.min(1, (1 - T.pop) * 2.2) * Math.PI);
+      ctx.translate(W / 2, TRACE_Y + 154); ctx.scale(k, k); ctx.translate(-W / 2, -(TRACE_Y + 154));
+    }
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const line = (st, upto, w, col) => {
+      ctx.beginPath(); ctx.moveTo(st.pts[0][0], st.pts[0][1]);
+      for (const p of st.pts) { if (p[2] > upto) break; ctx.lineTo(p[0], p[1]); }
+      ctx.lineWidth = w; ctx.strokeStyle = col; ctx.stroke();
+    };
+    // 1. the road (every stroke, fat and pale) with dots down the middle
+    for (const st of T.strokes) line(st, 1e9, 44, '#dde7fb');
+    ctx.fillStyle = '#9fb0d6';
+    for (const st of T.strokes) for (let i = 0; i < st.pts.length; i += 3) { ctx.beginPath(); ctx.arc(st.pts[i][0], st.pts[i][1], 4, 0, Math.PI * 2); ctx.fill(); }
+    // 2. the paint: the strokes done + the one being traced up to the paint
+    const painted = (i) => i < T.si ? 1e9 : i === T.si ? T.s : -1;
+    T.strokes.forEach((st, i) => { if (painted(i) > 0) line(st, painted(i), 36, INK); });
+    T.strokes.forEach((st, i) => { if (painted(i) > 0) line(st, painted(i), 27, L.color); });
+    if (!T.done) {
+      const st = T.strokes[T.si];
+      // 3. orange arrows along the stroke to do, sliding gently the way to go
+      const gap = 62, slide = Arcade.calm() ? 0 : (t * 28) % gap;   // (still in Calm motion)
+      for (let s = T.s + 40 + slide; s < st.len - 14; s += gap) {
+        const i = idx(st, s), a = st.pts[Math.max(0, i - 2)], b = st.pts[Math.min(st.pts.length - 1, i + 2)];
+        ctx.save(); ctx.translate(st.pts[i][0], st.pts[i][1]); ctx.rotate(Math.atan2(b[1] - a[1], b[0] - a[0]));
+        ctx.beginPath(); ctx.moveTo(-7, -10); ctx.lineTo(5, 0); ctx.lineTo(-7, 10);
+        ctx.lineWidth = 6; ctx.strokeStyle = '#ff8c42'; ctx.stroke(); ctx.restore();
+      }
+      // 4. where the later strokes start: little gray numbers
+      for (let i = T.si + 1; i < T.strokes.length; i++) {
+        const p = T.strokes[i].pts[0];
+        D.circle(ctx, p[0], p[1], 14, '#ffffff', 3);
+        D.text(ctx, String(i + 1), p[0], p[1] + 1, { size: 18, color: '#9fb0d6', stroke: false });
+      }
+      // 5. the green dot: where to start (pulses; bounces after a tap somewhere else), or the pen tip while tracing
+      const here = trAt(st, T.s), pulse = Math.sin(t * 5);
+      if (T.on) {
+        D.circle(ctx, here[0], here[1], 20, '#ffffff', 4);
+        D.star(ctx, here[0], here[1], 14, '#ffd166', 3);
+      } else {
+        const r = 22 + pulse * 2.5 + T.nudge * 10 * Math.abs(Math.sin(T.nudge * 12));
+        ctx.fillStyle = `rgba(56,176,0,${0.25 + 0.15 * pulse})`; ctx.beginPath(); ctx.arc(here[0], here[1], r + 10, 0, Math.PI * 2); ctx.fill();
+        D.circle(ctx, here[0], here[1], r, '#38b000', 4);
+        if (T.s === 0) D.text(ctx, String(T.si + 1), here[0], here[1] + 1, { size: 22, color: '#ffffff', lineWidth: 5 });
+      }
+      // 6. a hint: a little star runs along the stroke to show the way
+      if (T.idle > traceHint(g) && !T.on) {
+        const k = ((T.idle - traceHint(g)) % 2.4) / 1.7;
+        if (k <= 1) {
+          const p = trAt(st, T.s + (st.len - T.s) * k);
+          ctx.globalAlpha = Math.min(1, (1 - k) * 4);
+          D.star(ctx, p[0], p[1], 15, '#ffd166', 3);
+          ctx.globalAlpha = 1;
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  // the playtest robot for tracing: a pretend finger follows the road at a child's speed, wobbling side
+  // to side; little kids wobble more, lift the finger now and then and sometimes wander far off
+  function kidTrace(g, dt) {
+    const K = kid, P = K.ptr, S = K.stats, little = !!g.little, T = tr;
+    P.justDown = false; S.time += dt;
+    if (!T || T.done || wait > 0 || done) { P.down = false; return; }
+    if (K.q !== qNum) { K.q = qNum; K.si = -1; S.perQ.push(0); }
+    const st = T.strokes[T.si];
+    if (K.si !== T.si) { K.si = T.si; P.down = false; K.wait = (little ? 1.2 : 0.7) + kr() * (little ? 2 : 1); K.ph = kr() * 6; return; }
+    if (!P.down) {
+      K.wait -= dt;
+      if (K.wait > 0) return;
+      K.u = T.s;                                               // the finger goes down near the green dot
+      const p = trAt(st, K.u), wob = little ? 16 : 9;
+      P.x = p[0] + kgauss() * wob; P.y = p[1] + kgauss() * wob; P.down = P.justDown = true;
+      S.taps++; S.perQ[S.perQ.length - 1]++;
+      return;
+    }
+    if (!T.on) { P.down = false; K.wait = 0.6 + kr(); S.wrong++; return; }   // the paint stopped: start again at the dot
+    K.u = Math.min(st.len, K.u + (little ? 150 : 230) * (0.7 + 0.6 * kr()) * dt);
+    K.ph += dt * (2 + kr() * 3);
+    const i = idx(st, K.u), a = st.pts[Math.max(0, i - 1)], b = st.pts[Math.min(st.pts.length - 1, i + 1)];
+    const nx = -(b[1] - a[1]), ny = b[0] - a[0], nl = Math.hypot(nx, ny) || 1;
+    const off = Math.sin(K.ph) * (little ? 20 : 11) + kgauss() * (little ? 6 : 3);
+    P.x = st.pts[i][0] + nx / nl * off; P.y = st.pts[i][1] + ny / nl * off;
+    if (little && kr() < dt * 0.25) { P.down = false; K.wait = 0.5 + kr(); S.slips++; }            // lifts the finger
+    else if (kr() < dt * (little ? 0.12 : 0.03)) { P.x += (kr() - 0.5) * 260; P.y += (kr() - 0.5) * 260; S.other++; }   // wanders off
+  }
+
+  // "Show me" for tracing: the hand traces each stroke of the first letter, then "Your turn!"
+  function demoTrace(g, hand, t) {
+    if (t < 0.1) demoQ = -1;
+    if (!tr || done || hand.busy()) return;
+    if (tr.done) { hand.done(); return; }
+    const key = qNum + '/' + tr.si;
+    if (demoQ !== key) { demoQ = key; demoWait = tr.si === 0 ? 1.1 : 0.35; return; }
+    demoWait -= 1 / 120;
+    if (demoWait > 0) return;
+    const st = tr.strokes[tr.si], pts = [];
+    st.pts.forEach((p, i) => { if (p[2] >= tr.s && (i % 2 === 0 || i === st.pts.length - 1)) pts.push(p[0], p[1]); });
+    if (pts.length < 4) return;
+    hand.path(pts, Math.max(0.5, Math.min(1.6, (st.len - tr.s) / 260)), 0.1);
+    demoWait = 99;           // (the next stroke gets its own key)
+  }
+
+  // ---------------------------------------------------------------
   // The playtest robot (Nov 23, new plan point 5, part 5): a pretend child
   // ---------------------------------------------------------------
   // tools/playtest.py turns it on with __abcKid(true, seed) and fast-forwards with __abcStep(sec).
@@ -529,7 +801,7 @@
     sub5: [0.8, 0.35], sub10: [0.7, 0.25], first: [0.8, 0.4], lower: [0.75, 0.35], missing: [0.7, 0.3],
     color: [0.97, 0.8], shape: [0.93, 0.7],
   };
-  const kid = { on: false, seed: 1, stats: {} };
+  const kid = { on: false, seed: 1, stats: {}, ptr: { x: 0, y: 0, down: false, justDown: false } };
   function kr() {      // dice (mulberry32: the simple 16807 dice gave this pattern of draws too few "knows")
     let t = (kid.seed = (kid.seed + 0x6D2B79F5) | 0);
     t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
@@ -537,7 +809,8 @@
   }
   function kgauss() { return (kr() + kr() + kr() - 1.5) * 2; }
   function kidReset(on, seed) {
-    Object.assign(kid, { on: !!on, seed: Math.max(1, (seed | 0) % 2147483646), q: -1, wait: 0, tried: [],
+    Object.assign(kid, { on: !!on, seed: Math.max(1, (seed | 0) % 2147483646), q: -1, wait: 0, tried: [], si: -1, u: 0, ph: 0,
+      ptr: { x: 0, y: 0, down: false, justDown: false },      // (tracing: the pretend finger)
       stats: { taps: 0, wrong: 0, same: 0, slips: 0, nothing: 0, golden: 0, other: 0, hints: 0, time: 0, perQ: [] } });
   }
   function knowChance(g) {
@@ -614,6 +887,7 @@
       D.star(ctx, golden.x, gy, 19, '#ffd166', 3);
       ctx.globalAlpha = 1;
     }
+    if (L.kind === 'trace') renderTrace(g, ctx, t);   // (tracing: the slate with the big letter)
     // the answer bubbles
     for (const b of bubbles) {
       if (b.popped || b.grow <= 0 || b.alpha <= 0) continue;
@@ -644,9 +918,9 @@
     ctx.translate(W / 2, 73); ctx.scale(qs, qs); ctx.translate(-W / 2, -73);
     drawQuestion(ctx, t);
     ctx.restore();
-    // progress: 10 pearls under the question
-    for (let i = 0; i < Q_PER_LEVEL; i++) {
-      const x = W / 2 - 135 + i * 30, on = i < qNum - (wait > 0 ? 0 : 1);
+    // progress: 10 pearls under the question (tracing: one a letter)
+    for (let i = 0; i < nQ(); i++) {
+      const x = W / 2 - (nQ() - 1) * 15 + i * 30, on = i < qNum - (wait > 0 ? 0 : 1);
       const last = on && i === qNum - (wait > 0 ? 1 : 2);   // (the newest pearl boings in)
       D.circle(ctx, x, 152, 10 * (last ? g.juice.size('pearls') : 1), on ? '#ffffff' : 'rgba(255,255,255,0.25)', 3);
       if (on) D.circle(ctx, x - 3, 149, 3, '#bde0fe', 0);
@@ -714,6 +988,15 @@
     } else if (q.show === 'shapething') {
       drawShapeThing(ctx, q.thing, cx - 70, cy, 44);
       D.text(ctx, '= ?', cx + 60, cy, { size: 54, color: L.color, lineWidth: 10 });
+    } else if (q.show === 'trace') {
+      // tracing: the letter + its picture ("A is for apple"), or the number + that many fish
+      const pic = q.thing || (q.n > 0);
+      D.text(ctx, q.answer, pic ? cx - 120 : cx, cy + 4, { size: 92, color: L.color, lineWidth: 12 });
+      if (q.thing) drawThing(ctx, q.thing, cx + 60, cy, 44, t);
+      else if (q.n > 0) for (let i = 0; i < q.n; i++) {
+        const per = q.n > 5 ? Math.ceil(q.n / 2) : q.n, col = i % per, row = Math.floor(i / per), rows = Math.ceil(q.n / per);
+        drawFish(ctx, cx + 60 + (col - (per - 1) / 2) * 44, cy + (row - (rows - 1) / 2) * 40 + Math.sin(t * 3 + i) * 2, 0.55, ['#ffd166', '#ff8c42', '#ff8fab', '#06d6a0'][i % 4]);
+      }
     } else if (q.show === 'missing') {
       drawThing(ctx, q.thing, x + 80, cy, 40, t);
       D.text(ctx, q.shown, cx + 50, cy + 4, { size: 66, color: L.color, lineWidth: 10 });
@@ -977,6 +1260,13 @@
       <circle cx="32" cy="38" r="15" fill="#e63946" stroke="#2b2b2b" stroke-width="4"/><circle cx="60" cy="30" r="15" fill="#ffd60a" stroke="#2b2b2b" stroke-width="4"/><circle cx="88" cy="38" r="15" fill="#3a86ff" stroke="#2b2b2b" stroke-width="4"/></svg>`;
     if (lv.kind === 'shape') return `<svg viewBox="0 0 120 70"><rect width="120" height="70" rx="10" fill="${lv.color}"/>
       <circle cx="26" cy="38" r="14" fill="#ffd166" stroke="#2b2b2b" stroke-width="4"/><path d="M60 20 L76 52 L44 52 Z" fill="#ef476f" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round"/><rect x="82" y="24" width="26" height="26" rx="3" fill="#fff" stroke="#2b2b2b" stroke-width="4"/></svg>`;
+    if (lv.kind === 'trace') {     // a dotted letter / number with a finger tracing it
+      const ch = lv.set[0] === 'A' ? 'A' : '2';
+      return `<svg viewBox="0 0 120 70"><rect width="120" height="70" rx="10" fill="${lv.color}"/>
+      <text x="48" y="58" font-size="54" font-weight="900" text-anchor="middle" font-family="'Lilita One', 'Arial Black', sans-serif" fill="rgba(255,255,255,0.55)" stroke="#fff" stroke-width="2.5" stroke-dasharray="4 5">${ch}</text>
+      <path d="M70 66 L70 40 C70 35 77 35 77 40 L77 52 C79 49 84 50 84 53 C86 51 90 52 90 55 C92 53 96 54 96 58 L96 66 Z" fill="#fff" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="73" cy="36" r="5" fill="#ffd166" stroke="#2b2b2b" stroke-width="2.5"/></svg>`;
+    }
     const big = { count: '123', find: 'ABC', add: '1+1', sub: '3−1', first: 'A…', lower: 'aA', missing: 'C_T', mix: '?!' }[lv.kind];
     return `<svg viewBox="0 0 120 70"><rect width="120" height="70" rx="10" fill="${lv.color}"/>
       <circle cx="94" cy="50" r="12" fill="rgba(255,255,255,0.4)" stroke="#fff" stroke-width="3"/><circle cx="20" cy="18" r="8" fill="rgba(255,255,255,0.4)" stroke="#fff" stroke-width="3"/>
@@ -1054,6 +1344,7 @@
   // "Show me" (Nov 24, new plan point 6): the hand listens a moment, then taps the right bubble (2 questions).
   let demoQ = -1, demoWait = 0, demoTaps = 0;
   function demoThink(g, hand, t) {
+    if (L && L.kind === 'trace') { demoTrace(g, hand, t); return; }
     if (t < 0.1) { demoQ = -1; demoTaps = 0; }
     if (wait > 0 || done || !q || hand.busy() || demoTaps >= 2) return;
     if (demoQ !== qNum) { demoQ = qNum; demoWait = 1.3; return; }   // (listen to the question first)
@@ -1099,6 +1390,8 @@
       { id: 'golden', name: 'Star catcher', how: 'Pop 5 golden starfish' },
       { id: 'all', name: 'Bubble graduate', how: 'Finish the Brain buster' },
       { id: 'rainbow', name: 'Rainbow shapes', how: 'Finish Colors and Shapes' },
+      { id: 'abc', name: 'Alphabet writer', how: 'Trace every letter from A to Z' },
+      { id: 'n123', name: 'Number writer', how: 'Trace every number from 0 to 9' },
       { id: 'speedy', name: 'Quick thinker', how: 'Answer 10 questions super fast in one level', secret: true },
       { id: 'tickle', name: 'Tickle tickle', how: 'Tap Ollie the octopus 5 times', secret: true },
     ],

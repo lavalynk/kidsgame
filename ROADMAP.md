@@ -113,8 +113,16 @@ still want React, e.g. for a grown-ups page, and a run will try it there.)
   point 7 (color by number) moves to the END of the plan. No coloring-page batches meanwhile unless Keith asks.**
 - [ ] 7. **Color by number** (moved to the end of the plan, Keith Nov 28) (coloring book, for big kids): small numbers on the parts, matching numbered crayons, a sparkle
   when a part is right. Little kids keep free coloring.
-- [ ] 8. **Letter tracing in Bubble School:** trace big letters and numbers with a finger, dotted guide + arrows, stars for neat
+- [x] 8. **Letter tracing in Bubble School:** trace big letters and numbers with a finger, dotted guide + arrows, stars for neat
   tracing (very forgiving).
+  (Dec 7: done. Two new topics, always open: **Trace ABC** (6 letters a round, A-Z in turn: each round goes on where the last
+  stopped) and **Trace 123** (5 numbers a round). A big white slate shows the letter as a pale dotted road; the stroke to do has
+  sliding orange arrows and a green dot with its number where it starts; the letter fills with color behind the finger. Forgiving:
+  the finger can wander a good way off the road and still paint (little kids even more), lifting the finger keeps the paint, going
+  far off just stops it (no "wrong"), going the wrong way never paints. A stuck child gets a little star running along the stroke
+  and "Start at the green dot!". Letters with a picture say "A is for apple", numbers show that many fish. Neat letters = more
+  stars, never fewer than 1. Show me (the hand traces an A), the playtest robot, 2 trophies. `abc/trace.js`, test
+  `tests/test_abc_trace.py`. Ideas for later: little letters a-z, tracing your name, the letter sound when tapped.)
 - [x] 9. **A new game for the youngest: Feed the Animals.** Drag the food each animal asks for (a picture in its speech
   bubble) into its mouth; happy animals dance. No reading, no losing.
   (Nov 29: done, the 16th game. `feed/art.js` (12 original animals with 5 faces each, 13 snacks, all SVG) + `feed/feed.js`.

@@ -2,6 +2,23 @@
 
 Newest first. Written for humans.
 
+## 2026-12-07 (Monday) — Bubble School: trace letters and numbers with a finger!
+Point 8 of the 20-point plan. Two new lessons in Bubble School, open from the start:
+- **Trace ABC** and **Trace 123.** A big white board shows the letter as a pale road with dots down the middle. Put a finger
+  on the **green dot** and follow the **orange arrows**: the letter fills with color behind your finger. Letters with more than
+  one line (like A or E) show a little number where each line starts, in the order they teach at school.
+- **Very forgiving:** the finger can wobble a good way off the road and still paint (little kids even more). Lifting the
+  finger is fine: the color stays, and you go on from there. Going far off just stops the color (no "wrong!" sound), and
+  starting from the wrong end never paints, so kids learn which way the lines go.
+- **Help when stuck:** after a few seconds a little star runs along the line to show the way, and Ollie says "Start at the
+  green dot!". Tapping somewhere else makes the green dot bounce.
+- When a letter is done it sparkles and Ollie says it: "A. A is for apple!" (12 letters have a picture). Numbers show that many
+  fish. Neat tracing gives more stars, a wobbly letter still counts.
+- 6 letters a round (little kids 4), and each round goes on where the last one stopped, so playing again goes A-F, G-L...
+  Numbers go 1-5, then 6-9 and 0.
+- "Show me" works here too: the see-through hand traces an A. Two new trophies: trace every letter A-Z, trace every number 0-9.
+- Next: the 20-point plan's point 11, a pet in My House.
+
 ## 2026-12-06 (Sunday) — New game: Bowling Buddies, the arcade's first real 3D game!
 Point 10 of the 20-point plan. The 17th game is a bowling alley in real 3D:
 - **How to play:** put a finger on the ball, slide it left or right to line up, then **flick up**. A faster flick rolls a
