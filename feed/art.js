@@ -8,7 +8,7 @@
 //   PLACES    - the 4 places (= the levels): { id, name, animals: [3 ids], sky, ground... }
 //   animalSVG(id, face) - one animal as an SVG (200 x 200 box) with a face:
 //               'idle' (eyes open, smile), 'blink', 'want' (big eyes, mouth wide open), 'chew' (happy eyes,
-//               chewing), 'no' (eyes open, a wobbly "mm-mm" mouth)
+//               chewing), 'no' (eyes open, a wobbly "mm-mm" mouth), 'happy' (happy eyes, a big open smile: My House's pet)
 //   foodSVG(id, gray)  - one food (100 x 100); gray = a gray shape (not used yet)
 //   placeSVG(id)       - the level picker's picture of a place (its 3 animals)
 //
@@ -176,7 +176,7 @@ ${POINT_EAR(60, -16, '#ffb347', '#ffc8dd')}${POINT_EAR(140, 16, '#ffb347', '#ffc
     let s = '';
     for (const ex of [80, 120]) {
       const ey = 84;
-      if (face === 'chew') s += `<path d="M${ex - 9} ${ey + 3} Q${ex} ${ey - 8} ${ex + 9} ${ey + 3}" fill="none" ${I}/>`;
+      if (face === 'chew' || face === 'happy') s += `<path d="M${ex - 9} ${ey + 3} Q${ex} ${ey - 8} ${ex + 9} ${ey + 3}" fill="none" ${I}/>`;
       else if (face === 'blink') s += `<path d="M${ex - 9} ${ey} Q${ex} ${ey + 5} ${ex + 9} ${ey}" fill="none" ${I}/>`;
       else if (face === 'want') s += `<circle cx="${ex}" cy="${ey}" r="11.5" fill="${INK}"/><circle cx="${ex + 3.5}" cy="${ey - 3.5}" r="4.4" fill="#fff"/><circle cx="${ex - 3.5}" cy="${ey + 4}" r="1.9" fill="#fff"/>`;
       else s += `<circle cx="${ex}" cy="${ey}" r="9" fill="${INK}"/><circle cx="${ex + 3}" cy="${ey - 3}" r="3.4" fill="#fff"/>`;
@@ -184,7 +184,7 @@ ${POINT_EAR(60, -16, '#ffb347', '#ffc8dd')}${POINT_EAR(140, 16, '#ffb347', '#ffc
     return s;
   }
   function cheeks(face) {
-    const r = face === 'chew' ? 1.35 : 1;
+    const r = face === 'chew' || face === 'happy' ? 1.35 : 1;
     return `<ellipse cx="64" cy="106" rx="${10 * r}" ry="${6.5 * r}" fill="#ff8fab" opacity="0.75"/><ellipse cx="136" cy="106" rx="${10 * r}" ry="${6.5 * r}" fill="#ff8fab" opacity="0.75"/>`;
   }
   function mouth(a, face) {
@@ -193,10 +193,13 @@ ${POINT_EAR(60, -16, '#ffb347', '#ffc8dd')}${POINT_EAR(140, 16, '#ffb347', '#ffc
       // the duck's beak IS its mouth
       if (face === 'want') return `<path d="M72 106 Q100 132 128 106 Q118 132 100 134 Q82 132 72 106 Z" fill="#f77f00" ${I}/><ellipse cx="100" cy="114" rx="17" ry="9" fill="#6b2737" ${NO}/>
 <ellipse cx="100" cy="99" rx="31" ry="11" fill="#ff9f1c" ${I}/><circle cx="92" cy="97" r="2" fill="${INK}"/><circle cx="108" cy="97" r="2" fill="${INK}"/>`;
+      if (face === 'happy') return `<ellipse cx="100" cy="112" rx="30" ry="13" fill="#ff9f1c" ${I}/><path d="M76 110 Q100 130 124 110" fill="#6b2737" ${I4}/><circle cx="92" cy="103" r="2" fill="${INK}"/><circle cx="108" cy="103" r="2" fill="${INK}"/>`;
       const mid = face === 'chew' ? `<path d="M80 112 Q90 118 100 112 Q110 118 120 112" fill="none" ${I4}/>` : face === 'no' ? `<path d="M80 114 Q90 108 100 114 Q110 120 120 114" fill="none" ${I4}/>` : `<path d="M78 110 Q100 122 122 110" fill="none" ${I4}/>`;
       return `<ellipse cx="100" cy="112" rx="30" ry="12" fill="#ff9f1c" ${I}/>${mid}<circle cx="92" cy="104" r="2" fill="${INK}"/><circle cx="108" cy="104" r="2" fill="${INK}"/>`;
     }
     if (face === 'want') return `<ellipse cx="${x}" cy="${y + 3}" rx="15" ry="13" fill="#6b2737" ${I4}/><ellipse cx="${x}" cy="${y + 9}" rx="9" ry="4.5" fill="#ff7a90"/>`;
+    // (Dec 8, My House's pet) 'happy' = happy eyes + a big open smile
+    if (face === 'happy') return `<path d="M${x - 13} ${y - 2} Q${x} ${y + 18} ${x + 13} ${y - 2} Z" fill="#6b2737" ${I4}/><ellipse cx="${x}" cy="${y + 7}" rx="6" ry="3.5" fill="#ff7a90"/>`;
     if (face === 'chew') return `<path d="M${x - 11} ${y} Q${x - 5.5} ${y + 6} ${x} ${y} Q${x + 5.5} ${y + 6} ${x + 11} ${y}" fill="none" ${I4}/>`;
     if (face === 'no') return `<path d="M${x - 10} ${y + 3} Q${x - 5} ${y - 3} ${x} ${y + 3} Q${x + 5} ${y + 9} ${x + 10} ${y + 3}" fill="none" ${I4}/>`;
     return `<path d="M${x - 10} ${y - 1} Q${x} ${y + 9} ${x + 10} ${y - 1}" fill="none" ${I4}/>`;

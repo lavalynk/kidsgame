@@ -2,6 +2,28 @@
 
 Newest first. Written for humans.
 
+## 2026-12-08 (Tuesday) — My House: a pet of your own!
+Point 11 of the 20-point plan. My House has a new button with a paw print on the top row:
+- **Pick a pet:** a puppy, kitty, bunny, piggy, turtle or duck (the friends from Feed the Animals), each in 4 colors
+  (a gray kitty, a purple piggy, a blue turtle...). Tap one to see it big, tap the green tick to take it home.
+- **It lives in your house:** it trots around all 4 rooms, goes over to play with the toy in the room (the ball or robot in the
+  bedroom, the garden playset...) and comes to sit next to your animal. Tap it to pat it (hearts float up); drag it to carry it
+  somewhere else.
+- **Happy to see you:** the first time you open My House each day, your pet comes running in, hops three times and sends up
+  hearts.
+- **Its own little room** (tap the pet's button): a bowl, a rug and your pet.
+  - **Feed it:** 3 snacks to pick, its 2 favorites have a star. The snack flies into the bowl, the pet runs over and munches it,
+    then does a happy hop (an extra one for a favorite).
+  - **Play:** a ball, and every plush toy you won in Claw Catch. Tap one: it's thrown in and bounces, the pet chases it, picks it
+    up in its mouth and brings it back to you.
+  - **Pat it:** tap or rub the pet: it closes its eyes, smiles and purrs.
+  - Three little hearts in the corner fill up: fed, patted, played. All three in one day = a **happy day** and 1 house coin
+    (once a day).
+- **Never sad, hungry or sick.** Nothing ever goes down; skipping a day is fine, it's just as happy next time. You can pick a
+  different pet or color any time (the days together are kept).
+- A friend who visits your house (Friends) sees your pet there too.
+- Next: the 20-point plan's point 12, Turbo Bike tricks.
+
 ## 2026-12-07 (Monday) — Bubble School: trace letters and numbers with a finger!
 Point 8 of the 20-point plan. Two new lessons in Bubble School, open from the start:
 - **Trace ABC** and **Trace 123.** A big white board shows the letter as a pale road with dots down the middle. Put a finger

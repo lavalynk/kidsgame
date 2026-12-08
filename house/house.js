@@ -518,13 +518,13 @@
   };
   const ROOMS = [
     { id: 'bedroom', spots: SPOTS, me: 0, defaults: { wall: 'wall-cream', floor: 'floor-wood' },
-      layers: ['wall', 'garland', 'window', 'curtains', 'frame', 'shelf', 'floor', 'rug', 'me', 'bed', 'plant', 'lamp', 'toy', 'pet'] },
+      layers: ['wall', 'garland', 'window', 'curtains', 'frame', 'shelf', 'floor', 'rug', 'me', 'bed', 'plant', 'lamp', 'toy', 'pet', 'buddy'] },
     { id: 'garden', spots: GARDEN, me: 90, defaults: { 'g-sky': 'sky-day', 'g-ground': 'ground-grass' },
-      layers: ['g-sky', 'g-flyer', 'g-ground', 'g-fence', 'g-tree', 'g-house', 'g-play', 'g-water', 'g-flowers', 'me', 'g-pet'] },
+      layers: ['g-sky', 'g-flyer', 'g-ground', 'g-fence', 'g-tree', 'g-house', 'g-play', 'g-water', 'g-flowers', 'me', 'g-pet', 'buddy'] },
     { id: 'garage', spots: GARAGE, me: 180, defaults: { 'c-wall': 'gwall-blocks', 'c-floor': 'gfloor-concrete', 'c-door': 'door-white', 'c-stand': 'stand-mat' },
-      layers: ['c-wall', 'c-door', 'c-lights', 'c-rack', 'c-poster', 'c-floor', 'c-stand', 'car', 'c-pile', 'me', 'c-ride'] },
+      layers: ['c-wall', 'c-door', 'c-lights', 'c-rack', 'c-poster', 'c-floor', 'c-stand', 'car', 'c-pile', 'me', 'c-ride', 'buddy'] },
     { id: 'art', spots: ART, me: -70, defaults: { 'a-wall': 'awall-white', 'a-floor': 'afloor-wood', 'a-frame': 'frame-wood' },
-      layers: ['a-wall', 'a-frame', 'a-floor', 'a-rug', 'me', 'a-easel'] },
+      layers: ['a-wall', 'a-frame', 'a-floor', 'a-rug', 'me', 'a-easel', 'buddy'] },
   ];
   const ALL_SPOTS = ROOMS.reduce((a, r) => a.concat(r.spots), []);
   const itemById = (id) => { for (const sp of ALL_SPOTS) for (const it of sp.items) if (it.id === id) return { spot: sp, item: it }; return null; };
@@ -626,6 +626,109 @@
   }
 
   // ---------------------------------------------------------------
+  // The pet (Dec 8, 20-point plan #11; pictures + brain in house/pet.js).
+  // Saved as house.pet = { kind, color, since, last (the day it last said hello), days (days together),
+  //   today: { day, fed, pats, play, happy }, snacks, pats, plays }. Nothing ever goes down: it is never
+  //   sad, hungry or sick. Fed + 3 pats + played today = a happy day = +1 house coin (once a day).
+  // In the rooms it's the layer 'buddy': drawn every frame by its brain (petBrain), not as a picture.
+  // ---------------------------------------------------------------
+  const HP = window.HousePet;
+  const PET_SZ = 128;                   // (how big it is in the room, room units)
+  const today = () => (Arcade.daily && Arcade.daily._day ? Arcade.daily._day() : new Date().toISOString().slice(0, 10));
+  function myPet() {
+    const p = house().pet;
+    return p && HP && HP.PETS.some(q => q.id === p.kind) ? p : null;
+  }
+  // a friend's pet as sent ([kind, color number]): only real pets + colors
+  function petOK(v) {
+    if (!HP || !Array.isArray(v)) return null;
+    const pt = HP.PETS.find(q => q.id === v[0]);
+    return pt ? { kind: pt.id, color: pt.colors[(v[1] | 0) % pt.colors.length] } : null;
+  }
+  // today's hearts (a new day = 3 empty hearts again; the days together never go down)
+  function petToday() {
+    const p = myPet(); if (!p) return null;
+    if (!p.today || p.today.day !== today()) p.today = { day: today(), fed: 0, pats: 0, play: 0, happy: false };
+    return p.today;
+  }
+  // a heart filled (or a pat counted): all three today = a happy day
+  function petDid(what) {
+    const p = myPet(), t = petToday(); if (!p) return;
+    const was = [t.fed > 0, t.pats >= 3, t.play > 0].filter(Boolean).length;
+    if (what === 'fed') { t.fed++; p.snacks = (p.snacks || 0) + 1; }
+    if (what === 'pat') { t.pats++; p.pats = (p.pats || 0) + 1; }
+    if (what === 'play') { t.play++; p.plays = (p.plays || 0) + 1; }
+    const now = [t.fed > 0, t.pats >= 3, t.play > 0].filter(Boolean).length;
+    if (now > was) { Arcade.sfx('star'); petHearts++; }
+    if (now === 3 && !t.happy) {
+      t.happy = true;
+      Arcade.store.load().houseBonus = (Arcade.store.load().houseBonus || 0) + 1;     // (a happy day: 1 coin)
+      setTimeout(() => { Arcade.sfx('coin'); Arcade.confetti(70); Arcade.toast('', HAPPY_PIC); }, 700);
+    }
+    Arcade.store.save();
+  }
+  let petHearts = 0;
+  // the HTML page (no canvas) shows the pet standing still
+  function petLayerSVG(pet) {
+    const b = petBrain, x = b ? b.x : 500, y = b ? b.foot : 470;
+    return `<svg x="${x - PET_SZ / 2}" y="${y - PET_SZ}" width="${PET_SZ}" height="${PET_SZ}" viewBox="0 0 200 200">${HP.svg(pet.kind, pet.color, 'idle').replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>`;
+  }
+  // the pet in the room: one brain, started again next to its owner when the room (or the house) changes
+  let petBrain = null, petWhere = '';
+  function roomPet(view) {
+    const key = roomId + '|' + (visiting == null ? 'me' : visiting);
+    if (petBrain && petWhere === key) return petBrain;
+    petWhere = key;
+    const me = 400 + roomById(roomId).me + ((view && view.house.pos['me:' + roomId]) || [0])[0];
+    petBrain = new HP.Brain({ x: Math.max(80, Math.min(720, me + (me > 520 ? -150 : 150))), lo: 80, hi: 720, speed: 90, idea: petIdea });
+    petBrain.foot = 472;
+    return petBrain;
+  }
+  // now and then the pet plays with a toy in the room, or comes to say hi to you
+  const PET_TOYS = { bedroom: 'toy', garden: 'g-play', garage: 'c-ride', art: 'a-easel' };
+  function petIdea() {
+    const h = visiting == null ? house() : { placed: (peers[visiting] || {}).placed || {}, pos: (peers[visiting] || {}).pos || {} };
+    const sp = spotById(PET_TOYS[roomId]);
+    if (sp && h.placed[sp.id] && Math.random() < 0.6) {
+      const [x, , w] = sp.box, dx = (h.pos[sp.id] || [0])[0], tx = x + w / 2 + dx;
+      const to = Math.max(80, Math.min(720, tx + (tx > 400 ? -80 : 80)));
+      return [{ k: 'walk', to }, { k: 'call', fn: () => { petBrain.dir = tx > petBrain.x ? 1 : -1; } }, { k: 'play', d: 1.6 },
+        { k: 'call', fn: () => { roomHearts(5); } }, { k: 'hop', n: 1 }];
+    }
+    const l = layers.find(q => q.who === (visiting == null ? 'self' : String(visiting)));
+    if (!l) return null;
+    const mx = 400 + l.at[0], to = Math.max(80, Math.min(720, mx + (petBrain.x < mx ? -110 : 110)));
+    return [{ k: 'walk', to }, { k: 'call', fn: () => { petBrain.dir = mx > petBrain.x ? 1 : -1; } }, { k: 'happy', d: 1.2 }];
+  }
+  function roomHearts(n, x, y) {
+    const b = petBrain; if (!b) return;
+    rparts.burst(x == null ? b.x : x, y == null ? b.foot - PET_SZ * 0.75 : y, { count: n, shape: 'heart', colors: ['#ff5fa2', '#ff8fab', '#ef476f'], speed: 120, gravity: -140, life: 1.1, size: 14, angle: -Math.PI / 2, spread: 1.6 });
+    puffs += n;
+  }
+  // a tap on the pet in the room: a pat (it wiggles, hearts float up)
+  function patRoomPet(x, y) {
+    const b = petBrain; if (!b) return;
+    Arcade.audio.resume(); HP.purr();
+    roomHearts(5, x, y);
+    if (!b.busy || b.act === 'walk' || b.act === 'sit' || b.act === 'happy') b.do([{ k: 'happy', d: 1.1 }]);
+    if (visiting == null && myPet()) { if (++roomPats % 3 === 0) HP.voice(myPet().kind, 1.2); petDid('pat'); }
+  }
+  let roomPats = 0;
+  // the first visit of the day: the pet comes running in from the side, hops and says hello
+  function petHello(force) {
+    const p = myPet(); if (!p || visiting != null || !CANVAS) return false;
+    if (p.last === today() && !force) return false;
+    p.last = today(); p.days = (p.days || 0) + 1; Arcade.store.save();
+    const b = roomPet(null), l = layers.find(q => q.who === 'self'), mx = l ? 400 + l.at[0] : 400;
+    const to = Math.max(90, Math.min(710, mx + (mx > 520 ? -140 : 140)));
+    b.x = mx > 400 ? -70 : 870; b.foot = 472;
+    b.do([{ k: 'run', to }, { k: 'call', fn: () => { b.dir = mx > b.x ? 1 : -1; HP.voice(p.kind, 1.1); roomHearts(10); } }, { k: 'hop', n: 3 }, { k: 'happy', d: 1 }]);
+    petHellos++;
+    return true;
+  }
+  let petHellos = 0;
+
+  // ---------------------------------------------------------------
   // Drawing a room. view = { house, ctx, owner (player), ownerWho, guests: [{ p, who }] }
   // roomLayers() = the room as a list of LAYERS, back to front:
   //   { key, svg, at: [dx, dy] (moved by), drag: key it's dragged by (or null), who: an animal (hops),
@@ -640,6 +743,10 @@
     const out = [];
     for (const id of room.layers) {
       if (id === 'window') { out.push({ key: 'window', svg: WINDOW, at: [0, 0] }); continue; }
+      if (id === 'buddy') {      // (Dec 8) the pet: drawn by its brain on the canvas page (see "The pet" below)
+        if (view.pet) out.push({ key: 'buddy', svg: petLayerSVG(view.pet), at: [0, 0], pet: view.pet, drag: editable ? 'buddy' : null });
+        continue;
+      }
       if (id === 'car') { const p = at('car'); out.push({ key: 'car', svg: car(), at: [p[0], p[1] + (placed['c-stand'] === 'stand-podium' ? -36 : 0)], drag: editable ? 'car' : null }); continue; }
       if (id === 'me') {
         const p = at('me:' + room.id);
@@ -696,8 +803,8 @@
     let view;
     if (visiting != null && peers[visiting]) {
       const f = peers[visiting];
-      view = { house: { placed: f.placed || {}, pos: f.pos || {} }, ctx: f.ctx || {}, owner: f.who, wear: { hat: f.who && f.who.hat }, ownerWho: visiting, guests: guestsOf(visiting) };
-    } else view = { house: house(), ctx: myCtx(), owner: Arcade.profiles.active(), wear: myWear(), ownerWho: 'self', guests: net.room ? guestsOf(net.room.seat) : [] };
+      view = { house: { placed: f.placed || {}, pos: f.pos || {} }, ctx: f.ctx || {}, owner: f.who, wear: { hat: f.who && f.who.hat }, ownerWho: visiting, guests: guestsOf(visiting), pet: f.who && f.who.buddy };
+    } else view = { house: house(), ctx: myCtx(), owner: Arcade.profiles.active(), wear: myWear(), ownerWho: 'self', guests: net.room ? guestsOf(net.room.seat) : [], pet: myPet() };
     roomEl.innerHTML = roomSVG(room, view, visiting == null ? trying : null, visiting == null);
     roomEl.appendChild(visitEl);          // (the "visiting" banner sits on top of the room)
     coinEl.innerHTML = COIN + `<span>${coins()}</span>`;
@@ -913,7 +1020,8 @@
       this.t = setTimeout(() => {
         const h = house(), me = Arcade.profiles.active(), c = myCtx();
         const wr = myWear();
-        r.send({ t: 'hm', who: { pet: me.pet, color: me.color, name: (me.name || '').slice(0, 12), hat: wr.hat, trail: wr.trail }, ctx: { trophies: c.trophies, sticker: c.sticker, cup: c.cup } });
+        const mp = myPet(), mpi = mp ? HP.petById(mp.kind).colors.indexOf(mp.color) : -1;
+        r.send({ t: 'hm', who: { pet: me.pet, color: me.color, name: (me.name || '').slice(0, 12), hat: wr.hat, trail: wr.trail, pt: mp ? [mp.kind, Math.max(0, mpi)] : null }, ctx: { trophies: c.trophies, sticker: c.sticker, cup: c.cup } });
         for (const room of ROOMS) {
           const s = room.spots.map(sp => { const id = h.placed[sp.id], k = sp.items.findIndex(it => it.id === id), p = h.pos[sp.id] || [0, 0]; return [k, p[0], p[1]]; });
           const me2 = h.pos['me:' + room.id] || [0, 0]; s.push([0, me2[0], me2[1]]);
@@ -945,7 +1053,7 @@
       const r = this.room = Arcade.net.join(code);
       r.on('hello', () => { this.sendHouse(true); redraw(); });
       r.on('join', () => { this.sendHouse(true); });
-      r.on('hm', (m) => { const p = peers[m.from] = peers[m.from] || {}; const isNew = !p.who; p.who = Object.assign({}, m.who, { hat: hatOK(m.who && m.who.hat), trail: trailOK(m.who && m.who.trail) }); p.ctx = Object.assign({ car: (p.ctx || {}).car || null }, m.ctx); if (isNew) Arcade.sfx('pop'); redraw(); });
+      r.on('hm', (m) => { const p = peers[m.from] = peers[m.from] || {}; const isNew = !p.who; p.who = Object.assign({}, m.who, { hat: hatOK(m.who && m.who.hat), trail: trailOK(m.who && m.who.trail), buddy: petOK(m.who && m.who.pt) }); p.ctx = Object.assign({ car: (p.ctx || {}).car || null }, m.ctx); if (isNew) Arcade.sfx('pop'); redraw(); });
       r.on('hr', (m) => {
         const p = peers[m.from] = peers[m.from] || {}, room = ROOMS.find(x => x.id === m.r);
         if (!room || !Array.isArray(m.s)) return;
@@ -1125,13 +1233,23 @@
     let view;
     if (visiting != null && peers[visiting]) {
       const f = peers[visiting];
-      view = { house: { placed: f.placed || {}, pos: f.pos || {} }, ctx: f.ctx || {}, owner: f.who, wear: { hat: f.who && f.who.hat }, ownerWho: visiting, guests: guestsOf(visiting) };
-    } else view = { house: house(), ctx: myCtx(), owner: Arcade.profiles.active(), wear: myWear(), ownerWho: 'self', guests: net.room ? guestsOf(net.room.seat) : [] };
+      view = { house: { placed: f.placed || {}, pos: f.pos || {} }, ctx: f.ctx || {}, owner: f.who, wear: { hat: f.who && f.who.hat }, ownerWho: visiting, guests: guestsOf(visiting), pet: f.who && f.who.buddy };
+    } else view = { house: house(), ctx: myCtx(), owner: Arcade.profiles.active(), wear: myWear(), ownerWho: 'self', guests: net.room ? guestsOf(net.room.seat) : [], pet: myPet() };
+    if (view.pet) { roomPet(view); HP.warm(view.pet.kind, view.pet.color); }
     layers = roomLayers(room, view, visiting == null ? trying : null, visiting == null);
-    for (const l of layers) l.pic = layerPic(l.svg);
+    for (const l of layers) l.pic = l.pet ? PET_LAYER : layerPic(l.svg);
     const my = ++loading;
     Promise.all(layers.map(l => l.pic.ready)).then(() => { if (my === loading) dirtyRoom = true; });
     dirtyRoom = true;
+  }
+  const PET_LAYER = { ok: true, ready: Promise.resolve(), box: [0, 0, 800, 500] };     // (the pet: drawn by drawPet, not a picture)
+  // the pet, where its brain is (lifted while a finger carries it)
+  function drawPet(c, l) {
+    const b = petBrain; if (!b) return;
+    const held = cdrag && cdrag.moved && cdrag.key === 'buddy';
+    if (held) { c.save(); c.shadowColor = 'rgba(0,0,0,0.3)'; c.shadowBlur = 12 * RS; c.shadowOffsetY = 12 * RS; }
+    HP.draw(c, l.pet, b, b.x, b.foot - (held ? 18 : 0), PET_SZ);
+    if (held) c.restore();
   }
   const AWAY_ON = AWAY_PIC.replace('fill="#fff" opacity="0.85" stroke="#2b2b2b"', 'fill="#ffd6e0" stroke="#ef476f"');
   // draw the room on rcv: every layer where it is right now (+ the toy box while dragging)
@@ -1144,6 +1262,7 @@
     c.beginPath(); c.roundRect(0, 0, 800, 500, 26); c.clip();         // (rounded corners, like the HTML page's room)
     c.fillStyle = '#fff'; c.fillRect(0, 0, 800, 500);
     for (const l of layers) {
+      if (l.pet) { drawPet(c, l); continue; }
       if (!l.pic.ok) continue;
       let [dx, dy] = l.at, a = 1, rot = 0, sx = 1, sy = 1;
       const [x, y, w, h] = l.pic.box;
@@ -1188,17 +1307,29 @@
     rcv.dirty = true;
   }
   // keep drawing while something moves (only while the house screen is open)
+  let loopT = 0, roomDrawnAt = 0;
   function roomLoop(now) {
     requestAnimationFrame(roomLoop);
-    if (!ArcadeMenus.isOpen || ArcadeMenus.screen() !== 'house') return;
+    const dt = loopT ? Math.min(0.05, (now - loopT) / 1000) : 0; loopT = now;
+    const sc = ArcadeMenus.isOpen ? ArcadeMenus.screen() : '';
+    if (sc === 'house-pet' && stage) { stage.tick(now); return; }      // (the pet's own screen)
+    if (sc !== 'house') return;
     for (const k in poofs) if (now - poofs[k] > 400) delete poofs[k];
-    const moving = layers.some(l => l.trying) || Object.keys(hops).length || Object.keys(poofs).length || (cdrag && cdrag.moved) || rparts.list.length;
-    if (moving || dirtyRoom) { dirtyRoom = false; drawLayers(now); }
+    const pet = layers.some(l => l.pet) && petBrain;
+    if (pet && !(cdrag && cdrag.key === 'buddy' && cdrag.moved)) petBrain.step(dt);
+    const moving = layers.some(l => l.trying) || Object.keys(hops).length || Object.keys(poofs).length || (cdrag && cdrag.moved) || rparts.list.length || (pet && petBrain.busy);
+    // (a pet just sitting there, breathing + blinking: 15 pictures a second is plenty)
+    if (moving || dirtyRoom || (pet && now - roomDrawnAt > 66)) { dirtyRoom = false; roomDrawnAt = now; drawLayers(now); }
   }
   // what's under the finger (room units): the top-most layer with a colored pixel there
   function layerAt(px, py) {
     for (let i = layers.length - 1; i >= 0; i--) {
       const l = layers[i];
+      if (l.pet) {                                    // (the pet: a box round where its brain is)
+        const b = petBrain;
+        if (b && Math.abs(px - b.x) < PET_SZ * 0.4 && py > b.foot - PET_SZ * 0.95 && py < b.foot + 10) return l;
+        continue;
+      }
       if (!l.pic.ok || (!l.drag && l.who == null && !l.spot)) continue;
       const [x, y, w, h] = l.pic.box, lx = px - l.at[0], ly = py - l.at[1];
       if (lx < x - 4 || ly < y - 4 || lx > x + w + 4 || ly > y + h + 4) continue;
@@ -1216,6 +1347,10 @@
     const p = { x: x / RS, y: y / RS }, l = layerAt(p.x, p.y);
     cdrag = null;
     if (!l) return;
+    if (l.pet) {                                       // (the pet: a tap = a pat, a drag = carry it somewhere)
+      cdrag = { key: 'buddy', pet: true, start: p, x0: petBrain.x, y0: petBrain.foot, moved: false, canAway: false, visit: visiting != null };
+      return;
+    }
     if (visiting != null || !l.drag) {                 // (a friend's house: animals hop; a wall / floor: its spot opens)
       if (l.who != null) hopAnimal(l.who, true);
       else if (visiting == null && l.spot) pickSpot(l.spot);
@@ -1228,6 +1363,13 @@
     const d = cdrag; if (!d) return;
     const p = { x: x / RS, y: y / RS };
     if (!d.moved && Math.hypot(p.x - d.start.x, p.y - d.start.y) < 10) return;
+    if (d.pet) {                                       // (carrying the pet: it hangs there, happy)
+      if (d.visit) return;                             // (a friend's pet: only pats)
+      if (!d.moved) { d.moved = true; Arcade.sfx('tick'); petBrain.do([{ k: 'happy', d: 99 }]); }
+      petBrain.x = Math.max(60, Math.min(740, d.x0 + p.x - d.start.x));
+      petBrain.foot = Math.max(392, Math.min(486, d.y0 + p.y - d.start.y));
+      return;
+    }
     if (!d.moved) { d.moved = true; Arcade.sfx('tick'); }
     const away = dragTo(d, p);
     if (away !== !!d.away) { d.away = away; if (away) Arcade.sfx('pop'); }
@@ -1235,6 +1377,12 @@
   }
   function roomUp() {
     const d = cdrag; if (!d) return;
+    if (d.pet) {
+      cdrag = null;
+      if (!d.moved) patRoomPet(d.start.x, d.start.y - 20);
+      else { Arcade.sfx('land'); petBrain.do([{ k: 'hop', n: 1 }]); dirtyRoom = true; }
+      return;
+    }
     if (!d.moved) {                                    // just a tap
       cdrag = null;
       if (d.hop != null) hopAnimal(d.hop, true);
@@ -1277,8 +1425,11 @@
     if (Arcade.net) nav.push({ pic: net.room ? bubble(Arcade.net.FRIENDS_PIC, friendSeats().length) : Arcade.net.FRIENDS_PIC, name: '', fill: true, attr: 'friends', label: 'Friends',
       color: net.room ? '#c7f9cc' : undefined, onTap: tap(() => { Arcade.sfx('click'); showFriends(); }) });
     if (visiting == null) nav.push({ pic: coinsPic(coins()), name: '', fill: true, attr: 'coins', label: 'Coins', color: '#fff3c4', onTap: tap(() => { Arcade.sfx('coin'); showHow(); }) });
+    // (Dec 8) my pet: its happy face (no pet yet: a paw print)
+    if (visiting == null && HP) { const mp = myPet(); nav.push({ pic: mp ? HP.svg(mp.kind, mp.color, 'happy') : HP.ICON, name: '', fill: true, attr: 'pet', label: 'My pet', color: '#ffe3ee',
+      badge: mp && !petToday().happy ? HP.ICON : undefined, onTap: tap(() => { Arcade.sfx('click'); petScreen(); }) }); }
     if (visiting == null && LK) nav.push({ pic: LK.ICON, name: '', fill: true, attr: 'looks', label: 'Looks', color: '#f3e8ff', onTap: tap(() => { Arcade.sfx('click'); looksScreen(); }) });
-    const navRow = { t: 'tiles', w: T, h: T, items: nav };
+    const navRow = { t: 'tiles', w: T, h: T, items: nav, gap: wide && nav.length > 8 ? 6 : 12 };   // (Dec 8: 9 tiles with the pet: closer together, so they stay on one line)
     const roomRow = (w) => ({ t: 'live', canvas: rcv, w, attr: 'room', label: 'room', onDown: roomDown, onMove: roomMove, onUp: roomUp });
     if (visiting != null) {
       ArcadeMenus.open({ id: 'house', top: [navRow], rows: [roomRow(wide ? 520 : 420)], onKey: keys });
@@ -1339,12 +1490,88 @@
       footer: { t: 'buttons', items: [{ icon: Arcade.icons.left, label: '', color: 'white', attr: 'back', minW: 120, onTap: tap(() => { Arcade.sfx('click'); houseScreen(); }) }] },
       onKey: (c) => { if (c === 'Escape') houseScreen(); } });
   }
+  // ---- the pet's screens (Dec 8) ----
+  //   'house-pick': pick a pet + its color (tiles pet-<kind>, col-<n>; buttons back, ok)
+  //   'house-pet' : the pet on its own little stage (a live row 'stage': tap / rub it = pats, tap the floor = it trots there),
+  //                 today's 3 hearts, food tiles food-<id> (a star = a favorite), toy tiles toy-ball / toy-<claw prize>;
+  //                 footer back, swap (pick another pet)
+  const HAPPY_PIC = HP ? `<svg viewBox="0 0 96 48"><path d="M24 40 C2 26 6 8 18 8 C22 8 24 12 24 14 C24 12 26 8 30 8 C42 8 46 26 24 40 Z" fill="#ff5fa2" stroke="#2b2b2b" stroke-width="3.5" stroke-linejoin="round"/>` +
+    COIN.replace('<svg viewBox="0 0 48 48">', '<svg x="48" y="0" width="48" height="48" viewBox="0 0 48 48">') + `</svg>` : '';
+  const STAR_PIC = `<svg viewBox="0 0 48 48">${star(24, 25, 20, '#ffd166', 3.5)}</svg>`;
+  const SWAP_PIC = `<svg viewBox="0 0 48 48"><path d="M10 20 A15 15 0 0 1 37 15 M38 28 A15 15 0 0 1 11 33" fill="none" stroke="#2b2b2b" stroke-width="5" stroke-linecap="round"/>` +
+    `<path d="M30 8 L39 15 L30 21 M18 40 L9 33 L18 27" fill="none" stroke="#2b2b2b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const DAYS_PIC = `<svg viewBox="0 0 48 48"><rect x="5" y="9" width="38" height="34" rx="6" fill="#fff" stroke="#2b2b2b" stroke-width="3.5"/><path d="M5 19 H43" stroke="#2b2b2b" stroke-width="3.5"/>` +
+    `<rect x="5" y="9" width="38" height="10" rx="5" fill="#ff8fab" stroke="#2b2b2b" stroke-width="3.5"/><path d="M15 5 V13 M33 5 V13" stroke="#2b2b2b" stroke-width="4" stroke-linecap="round"/>` +
+    `<path d="M24 38 C14 32 15 24 20 24 C22 24 24 26 24 27 C24 26 26 24 28 24 C33 24 34 32 24 38 Z" fill="#ff5fa2"/></svg>`;
+  let stage = null, pick = null;
+  function petPicker() {
+    const p = myPet(), wide = innerWidth >= innerHeight;
+    if (!pick) pick = p ? { kind: p.kind, color: p.color } : { kind: HP.PETS[0].id, color: HP.PETS[0].colors[0] };
+    const pt = HP.petById(pick.kind);
+    // (wide: the 6 pets in one row; upright: two rows of 3 big ones)
+    const kindTile = (q) => ({ pic: HP.svg(q.id, q.id === pick.kind ? pick.color : q.colors[0], 'idle'), name: '', fill: true,
+      attr: 'pet-' + q.id, label: FeedArt.animalById[q.id].name, picked: q.id === pick.kind,
+      onTap: () => { Arcade.audio.resume(); if (q.id === pick.kind) return; pick = { kind: q.id, color: q.colors[0] }; HP.voice(q.id); petPicker(); } });
+    const kindRows = wide ? [{ t: 'tiles', w: 66, h: 66, items: HP.PETS.map(kindTile) }]
+      : [0, 3].map(i => ({ t: 'tiles', w: 84, h: 84, items: HP.PETS.slice(i, i + 3).map(kindTile) }));
+    const colors = { t: 'tiles', w: wide ? 76 : 84, h: wide ? 76 : 84, items: pt.colors.map((col, i) => ({ pic: HP.svg(pt.id, col, 'happy'), name: '', fill: true, color: HP.mix(col, 0.55),
+      attr: 'col-' + i, label: 'color ' + (i + 1), say: '', picked: col === pick.color,
+      onTap: () => { Arcade.audio.resume(); if (col === pick.color) return; pick.color = col; Arcade.sfx('pop'); petPicker(); } })) };
+    const big = { t: 'pics', items: [HP.svg(pick.kind, pick.color, 'happy')], size: wide ? 200 : 170, glow: true };
+    const rows = wide ? [{ t: 'cols', gap: 18, cols: [{ w: 230, rows: [big] }, { w: 470, rows: kindRows.concat([colors]) }] }] : [big].concat(kindRows, [colors]);
+    ArcadeMenus.open({ id: 'house-pick', title: p ? '' : 'My pet', rows,
+      footer: { t: 'buttons', items: [
+        { icon: Arcade.icons.left, label: '', color: 'white', attr: 'back', minW: 110, onTap: tap(() => { Arcade.sfx('click'); pick = null; if (myPet()) petScreen(); else houseScreen(); }) },
+        { icon: TICK, label: '', color: 'green', attr: 'ok', minW: 160, say: 'This one!', onTap: tap(adopt) },
+      ] },
+      onKey: (c) => { if (c === 'Escape') { pick = null; houseScreen(); } } });
+  }
+  // this one! (a new pet, or the same pet in a new color / another animal: the days together stay)
+  function adopt() {
+    const h = house(), first = !myPet();
+    h.pet = Object.assign(h.pet || { since: today(), days: 0, snacks: 0, pats: 0, plays: 0 }, { kind: pick.kind, color: pick.color });
+    pick = null;
+    Arcade.store.save(); save();
+    Arcade.sfx('unlock'); Arcade.confetti(60);
+    HP.voice(h.pet.kind, 1.15);
+    if (stage) stage.setPet(myPet());
+    petWhere = '';                                 // (the room's pet is drawn again)
+    paintRoom();
+    if (first) { houseScreen(); petHello(true); } else petScreen();
+  }
+  function petScreen() {
+    const p = myPet();
+    if (!p) { petPicker(); return; }
+    const wide = innerWidth >= innerHeight;
+    petToday();
+    if (!stage) stage = HP.stage({ pet: p, foodPic: (id) => FeedArt.foodSVG(id), toyPic: (id) => CP ? `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">${CP.byId(id).art}</svg>` : HP.BALL,
+      onFed: () => petDid('fed'), onPat: () => petDid('pat'), onPlayed: () => petDid('play'), today: () => petToday() });
+    const stageRow = (w) => ({ t: 'live', canvas: stage.canvas, w, attr: 'stage', label: 'my pet',
+      onDown: (x, y) => stage.down(x, y), onMove: (x, y) => stage.move(x, y), onUp: () => stage.up() });
+    const favs = HP.petById(p.kind).foods.slice(0, 2);
+    const foods = { t: 'tiles', w: 76, h: 76, items: HP.petById(p.kind).foods.map(id => ({ pic: FeedArt.foodSVG(id), name: '', fill: true, attr: 'food-' + id,
+      label: FeedArt.foodById[id].name, color: '#fff8e6', badge: favs.includes(id) ? STAR_PIC : undefined,
+      onTap: () => { Arcade.audio.resume(); if (!stage.feed(id)) Arcade.sfx('tick'); } })) };
+    const won = CP ? Object.keys(CP.won(Arcade.store.load())).filter(id => CP.byId(id)).slice(-5) : [];
+    const toys = { t: 'tiles', w: 76, h: 76, items: [{ id: 'ball', pic: HP.BALL, label: 'Ball' }].concat(won.map(id => ({ id, pic: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">${CP.byId(id).art}</svg>`, label: 'Toy' })))
+      .map(q => ({ pic: q.pic, name: '', fill: true, attr: 'toy-' + q.id, label: q.label, color: '#e8f6ff', onTap: () => { Arcade.audio.resume(); if (!stage.play(q.id)) Arcade.sfx('tick'); } })) };
+    const chips = { t: 'chips', items: [{ svg: DAYS_PIC, text: String(p.days || 1) }] };
+    const side = [foods, toys];
+    const footer = { t: 'buttons', items: [
+      { icon: Arcade.icons.left, label: '', color: 'white', attr: 'back', minW: 110, onTap: tap(() => { Arcade.sfx('click'); stage.up(); houseScreen(); }) },
+      { icon: SWAP_PIC, label: '', color: 'white', attr: 'swap', minW: 110, say: 'Pick a pet', onTap: tap(() => { Arcade.sfx('click'); petPicker(); }) },
+    ] };
+    if (wide) ArcadeMenus.open({ id: 'house-pet', top: [chips, { t: 'cols', keep: true, gap: 14, cols: [{ w: 470, rows: [stageRow(470)] }, { w: 270, rows: side }] }], rows: [], footer, onKey: petKeys });
+    else ArcadeMenus.open({ id: 'house-pet', top: [chips, stageRow(430)], rows: side, footer, onKey: petKeys });
+  }
+  function petKeys(c) { if (c === 'Escape') houseScreen(); }
   function keys(code) { if (code === 'Escape') { if (visiting != null) { goHome(); redraw(); } else location.href = '../index.html'; } }
   // everything changed (or a little): the room + whichever screen is open
   function canvasRedraw() {
     paintRoom();
     const sc = ArcadeMenus.isOpen ? ArcadeMenus.screen() : '';
     if (sc === 'house-room') friendsScreen();
+    else if (sc === 'house-pet' || sc === 'house-pick') return;
     else if (sc === 'house' || !sc) houseScreen();
   }
   // the Friends screens
@@ -1386,6 +1613,7 @@
   document.getElementById('how').addEventListener('click', (e) => e.currentTarget.classList.remove('show'));
   addEventListener('pagehide', () => net.leave());
   redraw();
+  if (CANVAS) setTimeout(() => petHello(), 500);       // (Dec 8: the pet comes running to say hello, once a day)
 
   // test hooks
   window.__houseState = () => ({ pictures: myGallery.length, coins: coins(), spent: house().spent, owned: house().owned.slice(), placed: Object.assign({}, house().placed), pos: JSON.parse(JSON.stringify(house().pos)),
@@ -1396,5 +1624,9 @@
     layers: layers.map(l => l.key), hopping: Object.keys(hops), wear: myWear(), puffs, bits: rparts.list.length, loaded: layers.every(l => l.pic && l.pic.ok) });
   // (tests: the open room as one SVG, and where a room spot is on the screen: x, y in room units -> CSS pixels)
   window.__houseSVG = () => roomSVG(roomById(roomId), visiting != null && peers[visiting] ? { house: { placed: peers[visiting].placed || {}, pos: peers[visiting].pos || {} }, ctx: peers[visiting].ctx || {}, owner: peers[visiting].who, wear: { hat: (peers[visiting].who || {}).hat }, ownerWho: visiting, guests: [] } : { house: house(), ctx: myCtx(), owner: Arcade.profiles.active(), wear: myWear(), ownerWho: 'self', guests: [] }, null, false);
+  // (Dec 8) the pet: what's saved, what its brain is doing in the room, and the stage's state
+  window.__housePet = () => ({ pet: myPet() && JSON.parse(JSON.stringify(myPet())), today: myPet() && Object.assign({}, petToday()), hellos: petHellos, hearts: petHearts,
+    room: petBrain && layers.some(l => l.pet) ? { x: petBrain.x, foot: petBrain.foot, act: petBrain.act, size: PET_SZ } : null, stage: stage ? stage.state() : null,
+    coins: coins(), bonus: Arcade.store.load().houseBonus || 0 });
   window.__houseItems = () => ROOMS.map(r => ({ room: r.id, spots: r.spots.map(sp => ({ id: sp.id, items: sp.items.map(it => it.id), prices: sp.items.map(it => it.price) })) }));
 })();

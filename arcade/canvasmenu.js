@@ -27,7 +27,7 @@
 //   { t: 'chips', items: [{ svg, text }] }       little picture + number chips
 //   { t: 'tiles', items: [{ pic, name, meta: [svg | text], locked, picked, onTap, attr, fill }], w, h }
 //                                                (badge: svg = a little bouncing picture on the tile's corner)
-//                                                (fill: true = a picture without a name fills the whole tile)
+//                                                (fill: true = a picture without a name fills the whole tile; row `gap` = room between, default 12)
 //   { t: 'round', items: [{ icon, label, onTap, attr, big, badge }], size, gap }   the title menu's round picture buttons
 //                                                (size = circle size in board units; label '' = no word under it)
 //   { t: 'buttons', items: [{ icon, label, color, onTap, attr }] }  a row of big buttons
@@ -1549,7 +1549,8 @@
     if (row.t === 'tiles') {
       const tw = row.w || 136, th = row.h || 150;
       // (a heading gets a line of its own: the tiles after it start on a new line)
-      const r = scene.rexUI.add.fixWidthSizer({ width: U(width), space: { item: U(12), line: U(12) }, align: 'center' });
+      const gap = row.gap != null ? row.gap : 12;                  // (Dec 8: `gap` = room between tiles; My House's top row uses 6)
+      const r = scene.rexUI.add.fixWidthSizer({ width: U(width), space: { item: U(gap), line: U(gap) }, align: 'center' });
       row.items.forEach((it, i) => {
         if (!it.heading) { r.add(tile(it, tw, th)); return; }
         if (i) r.addNewLine();

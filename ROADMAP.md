@@ -142,8 +142,17 @@ still want React, e.g. for a grown-ups page, and a run will try it there.)
   kids: rainbow bumpers, 6 big pins, the ball curves gently towards the pins. One thumb, Show me, Star Road (ball paint + trail),
   stickers, trophies, two songs, hub tile + preview. Without WebGL it draws a flat alley and still plays. Test `tests/test_bowl.py`.
   Ideas for later: spin (curve the ball with a curved flick), bowling with friends over Friends, more silly pins (frogs, robots).)
-- [ ] 11. **A pet in My House:** pick a pet, feed it, pat it, it plays with your toys and is happy to see you each day (never
+- [x] 11. **A pet in My House:** pick a pet, feed it, pat it, it plays with your toys and is happy to see you each day (never
   sad or sick).
+  (Dec 8: done. A paw tile on My House's top row opens the pet picker: puppy, kitty, bunny, piggy, turtle or duck (the Feed the
+  Animals friends), each in 4 colors. The pet lives in all 4 rooms: it trots about, goes to play with the toy in the room (the
+  bedroom toy, the garden playset...), comes to sit by your animal, and the first visit of each day it runs in, hops and sends
+  up hearts. Tap it = a pat, drag it = carry it. Its own screen: a little room with a bowl. 3 snacks (2 favorites with a star):
+  the snack flies into the bowl, the pet runs over and munches. The ball and every plush won in Claw Catch: thrown in, the pet
+  chases it, brings it back. Rub or tap it = pats. 3 hearts in the corner (fed, patted, played): all 3 in a day = a happy day,
+  +1 house coin (once a day). Nothing ever goes down. A friend visiting sees your pet. `house/pet.js`, test `tests/test_pet.py`.
+  Ideas for later: name the pet with a picture name, a pet bed + bowls in the house shop, the pet visits friends with you,
+  bath time, tricks (sit, roll over).)
 - [ ] 12. **Turbo Bike tricks:** tap in the air for a spin or a flip; landed tricks = coins and a cheer. Easy never crashes.
 - [ ] 13. **Claw Catch with friends:** take turns on the same machine over Friends (several phones).
 - [ ] 14. **Stickers come alive:** tap a sticker in the Sticker Book and it dances and makes its sound; a "sticker of the day".
