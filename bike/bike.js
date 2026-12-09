@@ -260,6 +260,19 @@
   //  * landing before a trick is done just cancels it: no slow-down, no tumble
   const TRICK_TIME = 0.4;          // seconds to finish a trick
   const TRICK_FLOAT = 0.5;         // gravity while doing a trick (half = floaty)
+  // ---- big tricks (Dec 9, 20-point plan #12): in the air, TAP THE SCREEN (or F / Enter) ----
+  //  * the 1st tap = a FLIP (the whole bike goes round backwards), the next = a SPIN (the bike turns
+  //    round to face the other way and back), then a flip again... (kept for the whole race)
+  //  * a landed trick = coins (pose tricks 1, flips + spins 2) + a cheer + a speed boost
+  //  * Easy, little kids and one thumb: the trick speeds itself up so it is ALWAYS done before the
+  //    wheels touch down, so it can never go wrong (Easy never crashes)
+  //  * Normal: the trick may hurry up to 1.8 x; still landing in the middle of it = "Almost!" and a wobble
+  //    (slower), never a tumble. A tap just before touching down does nothing.
+  //  * Challenge: landing upside down = a tumble (the same friendly "I'm OK!" as a bad landing)
+  //  * a tap on the way UP a ramp saves the trick for take-off, like Up / Down do
+  const BIG_TRICK = { flip: 0.72, spin: 0.56 };   // seconds a flip / spin takes (if nothing hurries it)
+  const TRICK_COINS = { superman: 1, nohands: 1, flip: 2, spin: 2 };
+  const isBig = (kind) => kind === 'flip' || kind === 'spin';
 
   // ---- computer riders (Keith's bike plan #4): 3 cartoon riders on the other lanes ----
   const AI_RIDERS = [
@@ -526,7 +539,7 @@
     ais = def.friends || def.daily ? [] : AI_RIDERS.map((r, i) => ({ ...r, lane: lanes[i], laneF: lanes[i], x: 300, h: 0, vy: 0, v: 0, angle: 0, air: false, wheel: 0, done: 0,
       skill: r.skill * g.pick(0.86, 0.95, 1.02) * (g.little ? 0.9 : 1) }));
     countdown = g.demo ? 1.2 : 3.2;   // ("Show me" doesn't wait so long)
-    demoLane = 1.6;
+    demoLane = 1.6; demoFlip = false;
     raceTime = 0; clock = 0;
     finished = false;
     popups = [];
@@ -540,7 +553,7 @@
     if (def.cup && !cupNow(g, def.cup)) newCup(g, def.cup);
     g.beeped = 4;
     // test-only: the playtest robot (a pretend child, see kidThink()) + fast-forward
-    window.__bikeKid = (on, seed) => { Object.assign(kid, { on: !!on, seed: Math.max(1, (seed | 0) % 2147483646), t: 0, letGo: 0.85, cool: false, air: null }); kid.keys.clear(); kid.taps.clear(); };
+    window.__bikeKid = (on, seed, tricky) => { Object.assign(kid, { on: !!on, tricky: !!tricky, seed: Math.max(1, (seed | 0) % 2147483646), t: 0, letGo: 0.85, cool: false, air: null }); kid.keys.clear(); kid.taps.clear(); };
     window.__bikeStep = (sec) => { for (let i = 0; i < sec * 120 && g.state === 'play' && !finished; i++) { update(g, 1 / 120); g.particles.update(1 / 120); } };
     window.__bikeKidReport = () => {
       const slack = g.pick(1.25, 1.0, 0.9), par = def.par || estimatePar(), t = Math.round(raceTime * 100) / 100;
@@ -549,7 +562,7 @@
         perfect: stats.perfect, tricks: stats.tricks || 0, coins: coinsGot, diff: g.difficulty, where: stats.where || [] };
     };
     // peek hook for automated tests
-    window.__bikeState = () => ({ drifts: stats.drifts || 0, level: def.id, pieces: def.pieces, theme: def.theme, ride: { top: bikeDef.top, heat: bikeDef.heat, land: bikeDef.land, mud: bikeDef.mud, color: bikeDef.color, flames: !!bikeDef.flames, sticker: bikeDef.sticker }, wallet: shopData(g).wallet, cup: def.cup ? { key: def.cup, track: def.track, race: def.raceNo, state: (g.save.data.cups || {})[def.cup], best: (g.save.data.cupBest || {})[def.cup] || null } : null, diff: g.difficulty, par: def.par || null, dark: !!theme.dark && countdown <= 0 && bike.x > 1200,
+    window.__bikeState = () => ({ hints: tapHints, trick: bike.trick ? { kind: bike.trick.kind, p: bike.trick.p, done: bike.trick.done } : null, drifts: stats.drifts || 0, level: def.id, pieces: def.pieces, theme: def.theme, ride: { top: bikeDef.top, heat: bikeDef.heat, land: bikeDef.land, mud: bikeDef.mud, color: bikeDef.color, flames: !!bikeDef.flames, sticker: bikeDef.sticker }, wallet: shopData(g).wallet, cup: def.cup ? { key: def.cup, track: def.track, race: def.raceNo, state: (g.save.data.cups || {})[def.cup], best: (g.save.data.cupBest || {})[def.cup] || null } : null, diff: g.difficulty, par: def.par || null, dark: !!theme.dark && countdown <= 0 && bike.x > 1200,
       lift: !bike.air && T.feats.some(f => f.move && bike.x > f.pts[1][0] && bike.x < f.pts[2][0]), bike, raceTime, finished, stats, finishX: T.finish, countdown, coins: coinsGot, coinCount: T.coins.length, ais: ais.map(a => ({ x: Math.round(a.x), lane: a.lane, done: a.done })), wisp: wisp ? { t: wisp.t, target: wisp.target, x: Math.round(wispAt(raceTime).x) } : null, friends: Object.keys(riders).map(k => ({ x: Math.round(riders[k].x), fin: riders[k].fin })) });
   }
 
@@ -586,6 +599,8 @@
       if (!kid.air) kid.air = { t: 0.15 + kidRand() * 0.25, n: 0, style: kidRand() < 0.55 ? 'letgo' : kidRand() < 0.6 ? 'hold' : 'tilt' };
       if ((kid.air.t -= dt) <= 0) {
         kid.air.t = 0.18 + kidRand() * 0.12;
+        // (kid.tricky: a child who has found out about tapping taps the screen once, now and then a bit late)
+        if (kid.tricky && !kid.air.tapped) { kid.air.tapped = true; if (kidRand() < 0.7) kid.taps.add('KeyF'); }
         const ahead = b.x + b.v * 0.3, gA = Math.atan(slopeAt(T, ahead, b.lane)), off = b.angle - gA;
         kid.keys.delete('ArrowLeft');
         if (kid.air.style === 'letgo') { kid.keys.delete('ArrowRight'); kid.keys.delete('Space'); }
@@ -615,7 +630,7 @@
   }
 
   // "Show me": when the next lane change may come (demo seconds)
-  let demoLane = 0;
+  let demoLane = 0, demoFlip = false, tapHints = 0;   // (tapHints: frames the "tap!" hint was drawn, for the test)
 
   // which piece of the track a spot is on ('3.bigramp' = the 4th piece; for the playtest robot)
   function pieceAt(x) { const i = T.spans.findIndex(p => x >= p.x0 && x < p.x1); return i < 0 ? (x < 600 ? 'start' : 'end') : i + '.' + T.spans[i].name; }
@@ -668,6 +683,8 @@
     const topGas = 400 * bikeDef.top, topTurbo = 590 * bikeDef.top;
 
     const brake = !finished && inp.down('ArrowLeft', 'KeyA');
+    // a tap on the game picture (not the buttons: those are their own pads) or F / Enter = a flip or a spin in the air
+    const tapTrick = !finished && ((inp.pointer && inp.pointer.justDown) || inp.hit('KeyF', 'Enter'));
     // (little kids: the bike pedals by itself; they just steer, jump and use turbo.
     //  One thumb (Nov 23): the same, and there's no gas or brake button at all, only lanes)
     const gas = !finished && (inp.down('ArrowRight', 'KeyD') || ((g.little || g.oneThumb) && !brake));
@@ -765,6 +782,8 @@
       let up = inp.hit('ArrowUp', 'KeyW'), dn = inp.hit('ArrowDown', 'KeyS');
       // going up a ramp: Up/Down = "do a trick when I fly off" (instead of changing lanes)
       if ((up || dn) && slopeAt(T, b.x, b.lane) > 0.15) { b.queued = { kind: up ? 'superman' : 'nohands', t: 0.6 }; up = dn = false; }
+      // (a tap going up a ramp, or just before one: a flip / spin at take-off. Children often tap a bit early)
+      if (tapTrick && (slopeAt(T, b.x, b.lane) > 0.15 || slopeAt(T, b.x + b.v * 0.35, b.lane) > 0.15)) b.queued = { kind: 'tap', t: 1.0 };
       if (b.queued && (b.queued.t -= dt) <= 0) b.queued = null;
       for (const [want, d] of [[up, -1], [dn, 1]]) {
         const nl = b.lane + d;
@@ -856,14 +875,34 @@
       b.airTime += dt;
       // tricks: Up = Superman, Down = No hands (the lane buttons do tricks in the air)
       const tr = b.trick;
-      if (tr) {
+      if (tr && isBig(tr.kind)) {
+        // a flip / spin: p goes 0 -> 1. On Easy (+ little kids, one thumb) it hurries if the ground is coming,
+        // so it's always finished a moment before landing.
+        //  Normal hurries too, up to 1.8 x as fast (so only a really short hop is too short); Challenge never.
+        let rate = 1 / tr.dur;
+        const easyish = g.difficulty === 'easy' || g.little || g.oneThumb;
+        if (!tr.done && (easyish || g.difficulty === 'normal')) {
+          const need = (1 - tr.p) / Math.max(0.03, timeToLand(b) - 0.08);
+          rate = Math.max(rate, easyish ? need : Math.min(need, rate * 1.8));
+        }
+        tr.t += dt; tr.p = Math.min(1, tr.p + rate * dt);
+        if (!tr.done && tr.p >= 1) { tr.done = true; b.tricksDone = (b.tricksDone || 0) + 1; b.bigDone = (b.bigDone || 0) + 1; (b.kinds = b.kinds || []).push(tr.kind); g.tone(990, 0.14, { type: 'triangle', slide: 1480, vol: 0.14 }); }
+        tr.k += ((tr.done ? 0 : 1) - tr.k) * Math.min(1, dt * 12);              // the rider tucks in, then sits up again
+        // a ring of little stars whooshes round the bike while it goes round
+        if (!tr.done && Math.random() < dt * 40) {
+          const a = tr.p * Math.PI * 2 * (tr.kind === 'flip' ? -1 : 1), cx = b.x - camX, cy = laneY(b.laneF) - b.h - 34;
+          g.particles.burst(cx + Math.cos(a) * 44, cy + Math.sin(a) * 44 * (tr.kind === 'spin' ? 0.35 : 1), { count: 1, colors: ['#ffd166', '#ffffff', '#f15bb5'], speed: 30, gravity: 0, size: 9, life: 0.35, shape: 'star' });
+        }
+      } else if (tr) {
         tr.t += dt * (g.little ? 1.5 : 1);
-        if (!tr.done && tr.t >= TRICK_TIME) { tr.done = true; b.tricksDone = (b.tricksDone || 0) + 1; g.tone(880, 0.12, { type: 'triangle', slide: 1320, vol: 0.14 }); }
+        if (!tr.done && tr.t >= TRICK_TIME) { tr.done = true; b.tricksDone = (b.tricksDone || 0) + 1; (b.kinds = b.kinds || []).push(tr.kind); g.tone(880, 0.12, { type: 'triangle', slide: 1320, vol: 0.14 }); }
         tr.k += ((tr.done && tr.t > TRICK_TIME + 0.12 ? 0 : 1) - tr.k) * Math.min(1, dt * 14);   // into the pose, hold, back out
       }
-      const kind = inp.hit('ArrowUp', 'KeyW') ? 'superman' : inp.hit('ArrowDown', 'KeyS') ? 'nohands' : null;
+      const kind = inp.hit('ArrowUp', 'KeyW') ? 'superman' : inp.hit('ArrowDown', 'KeyS') ? 'nohands' : tapTrick ? 'tap' : null;
       // (a new trick once the last one is done; never on a tiny hop over a bump)
-      if (kind && (!tr || tr.done) && (b.h - groundH(T, b.x, b.lane) > 14 || b.vy > 80)) startTrick(g, kind);
+      // (a flip / spin tap when the wheels are about to touch down anyway does nothing, except on Easy where it always works)
+      const tooLate = kind === 'tap' && !(g.difficulty === 'easy' || g.little || g.oneThumb) && timeToLand(b) < 0.22;
+      if (kind && !tooLate && (!tr || tr.done) && (b.h - groundH(T, b.x, b.lane) > 14 || b.vy > 80)) startTrick(g, kind);
       b.x += b.v * dt;
       b.vy -= G * dt * (b.trick && !b.trick.done ? TRICK_FLOAT : 1);    // floaty while doing a trick
       b.h += b.vy * dt;
@@ -885,18 +924,36 @@
         const bounced = b.bounce; b.bounce = false;
         if (inSplash(T, b.x)) { const snowy = splashIsSnow(T, b.x); g.sfx(snowy ? 'poof' : 'splash'); g.particles.burst(b.x - camX, laneY(b.laneF) - 4, { count: 26, angle: -Math.PI / 2, spread: 2.2, colors: SPRAY[snowy ? 'snow' : 'water'], speed: 320, gravity: 700, size: 11, life: 0.8 }); b.wet = true; }
         if (b.trick) b.angle = gA + (b.angle - gA) * 0.3;      // (coming out of a trick the bike straightens up for the landing)
+        // a flip / spin still going round when the wheels touch down (Normal / Challenge only: Easy always finishes)
+        const big = b.trick && isBig(b.trick.kind) && !b.trick.done ? b.trick : null;
+        const easyish = g.difficulty === 'easy' || g.little || g.oneThumb;
+        const bigFail = big && !easyish && big.p < 0.7 && big.p > 0.12;   // (nearly round counts; only just started = it just stops)
+        if (big && !bigFail) { if (big.p >= 0.7 || easyish) { b.tricksDone = (b.tricksDone || 0) + 1; (b.kinds = b.kinds || []).push(big.kind); } b.trick = null; }
         // (landing on or just after a moving ramp is extra forgiving: it's hard to know where the ground will be)
         const nearLift = T.feats.some(f => f.move && b.x > f.x - 20 && b.x < f.end + 220);
         const rawOff = Math.abs(b.angle - gA), off = Math.max(0, rawOff - (nearLift ? 0.3 : 0));
         // tricks: finished ones = bonus; one nearly finished counts too; anything less just stops
         let trickBonus = (b.tricksDone || 0), halfTrick = false;
-        if (b.trick && !b.trick.done) { if (b.trick.t >= TRICK_TIME * 0.6) trickBonus++; else halfTrick = true; }
+        if (b.trick && !b.trick.done && !big) { if (b.trick.t >= TRICK_TIME * 0.6) { trickBonus++; (b.kinds = b.kinds || []).push(b.trick.kind); } else halfTrick = true; }
+        const kinds = b.kinds || []; b.kinds = [];
         const sx = b.x - camX, sy = laneY(b.laneF) - gh;
         if (b.airTime > 0.9) { stats.bigAir++; popup('Big air!', sx, sy - 110, '#f15bb5'); g.achieve('bigair'); }
-        b.trickLanding = !!b.trick; b.trick = null; b.tricksDone = 0;
+        b.trickLanding = !!b.trick || trickBonus > 0; b.trick = null; b.tricksDone = 0;
         g.juice.squash('bike').hit(math.clamp(0.14 + b.airTime * 0.22, 0.14, 0.45));   // (game feel: squash onto the wheels)
         const safe = b.handsOff && g.difficulty !== 'challenge' ? 0.4 : 0;        // (hands off on Easy / Normal, see above)
-        if (off > tol + safe && !b.trickLanding) {
+        if (bigFail && g.difficulty === 'challenge' && !g.little && !g.oneThumb) {
+          // Challenge: came down halfway round a flip / spin = a tumble (back up again in a moment)
+          b.crash = g.pick(0.8, 1.1, 1.2); b.vy = 420; b.h = gh; stats.crashes++; (stats.where = stats.where || []).push(pieceAt(b.x) + ':trick');
+          g.sfx('crash'); g.sfx('thud'); g.juice.stop(0.07); g.juice.shake(7);
+          g.juice.dust(sx, sy, { count: 8, colors: [theme.dirt2, '#e6c39a', '#ffffff'], size: 20 });
+          popup('Oops!', sx, sy - 100, '#ffafcc');
+        } else if (bigFail) {
+          // Normal: halfway round = a wobble ("Almost!"), never a tumble
+          b.v *= 0.65; stats.wobbles = (stats.wobbles || 0) + 1; stats.almost = (stats.almost || 0) + 1;
+          g.sfx('bonk'); popup('Almost!', sx, sy - 90, '#ffd166'); g.juice.squash('bike').hit(0.35);
+          g.juice.dust(sx, sy, { count: 7, colors: [theme.dirt2, '#e6c39a'] });
+          b.air = false; b.h = gh; b.angle = gA; b.w = 0;
+        } else if (off > tol + safe && !b.trickLanding) {
           b.crash = g.pick(0.8, 1.1, 1.4); b.vy = 420; b.h = gh; stats.crashes++; b.trick = null; (stats.where = stats.where || []).push(pieceAt(b.x) + ':tumble' + (kid.on && kid.air ? '/' + kid.air.style + '/' + rawOff.toFixed(2) + '/' + Math.round(b.x - T.spans.find(p => b.x >= p.x0 && b.x < p.x1).x0) : ''));
           g.sfx('crash'); g.sfx('thud');
           g.juice.stop(0.07); g.juice.shake(7);
@@ -906,10 +963,20 @@
         } else {
           if (halfTrick && !trickBonus) { g.sfx('hit'); popup('Almost!', sx, sy - 90, '#ffd166'); }
           else if (trickBonus) {
-            // landed a trick (or several): speed boost, a cheer, and confetti
+            // landed a trick (or several): speed boost, coins, a cheer, and confetti
             b.v = Math.min(780, b.v + 60 + 50 * trickBonus); stats.tricks = (stats.tricks || 0) + trickBonus;
-            popup(trickBonus > 1 ? trickBonus + ' tricks!' : 'Trick!', sx, sy - 100, '#f15bb5');
-            g.sfx('star'); cheer(g);
+            const flips = kinds.filter(k => k === 'flip').length, spins = kinds.filter(k => k === 'spin').length;
+            stats.flips = (stats.flips || 0) + flips; stats.spins = (stats.spins || 0) + spins;
+            const coins = kinds.reduce((n, k) => n + (TRICK_COINS[k] || 1), 0) || trickBonus;
+            gainCoins(g, coins); stats.trickCoins = (stats.trickCoins || 0) + coins; g.juice.pop('coins', 0.5);
+            popup(trickBonus > 1 ? trickBonus + ' tricks!' : flips ? 'Flip!' : spins ? 'Spin!' : 'Trick!', sx, sy - 100, '#f15bb5');
+            popup('+' + coins, sx + 60, sy - 64, '#ffd166');
+            g.particles.burst(sx, sy - 40, { count: 4 + coins * 2, colors: ['#ffc93c', '#ffe066'], speed: 240, gravity: 500, size: 11, life: 0.7, angle: -Math.PI / 2, spread: 1.4 });
+            g.sfx('star'); cheer(g); if (flips + spins) setTimeout(() => g.sfx('coin'), 120);
+            if (flips + spins >= 2) cheer(g);                       // (a combo: the crowd cheers twice)
+            if (flips + spins) { const d = g.save.data; d.bigTricks = (d.bigTricks || 0) + flips + spins; }
+            if (flips) g.achieve('flipper'); if (spins) g.achieve('spinner');
+            if (flips + spins >= 2) g.achieve('combo');
             g.juice.stop(0.05); g.juice.flash('#ffd166', 0.2);
             g.juice.sparkle(sx, sy - 30, { count: 18, colors: ['#f15bb5', '#ffd166', '#ffffff'], size: 13 });
             if (stats.tricks >= 5) g.achieve('tricky');
@@ -986,9 +1053,21 @@
   const TRICK_ICON = '<svg viewBox="0 0 40 40"><path d="M20 4 l4.7 9.6 10.6 1.5 -7.7 7.5 1.8 10.5 -9.4 -5 -9.4 5 1.8 -10.5 -7.7 -7.5 10.6 -1.5z" fill="#f15bb5" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round"/></svg>';
   const placeIcon = (n) => `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="${['#ffc93c', '#c9d6df', '#e09f5a', '#ffffff'][n - 1]}" stroke="#2b2b2b" stroke-width="3.5"/><text x="20" y="27" font-size="20" font-weight="900" text-anchor="middle" fill="#2b2b2b" font-family="sans-serif">${n}</text></svg>`;
   function startTrick(g, kind) {
-    bike.trick = { kind, t: 0, k: 0, done: false };
+    if (kind === 'tap') { kind = bike.nextSpin ? 'spin' : 'flip'; bike.nextSpin = !bike.nextSpin; }   // (taps take turns: flip, spin, flip...)
+    // p = how far round a flip / spin is (0..1); dur = how long it takes
+    bike.trick = { kind, t: 0, k: 0, done: false, p: 0, dur: BIG_TRICK[kind] || TRICK_TIME };
     if (bike.vy < 60) bike.vy = Math.max(bike.vy, 60);       // a little lift as the trick starts
-    g.tone(520, 0.1, { type: 'triangle', slide: 900, vol: 0.15 });
+    if (isBig(kind)) {
+      stats.tried = (stats.tried || 0) + 1;
+      g.sfx('whoosh'); g.tone(kind === 'flip' ? 440 : 660, 0.22, { type: 'triangle', slide: kind === 'flip' ? 1320 : 990, vol: 0.13 });
+      g.juice.squash('bike').hit(-0.18);
+    } else g.tone(520, 0.1, { type: 'triangle', slide: 900, vol: 0.15 });
+  }
+  // Seconds until the bike lands (from its height above the ground now, its speed up, and the floaty
+  // trick gravity). Used to hurry a flip / spin on Easy so it's done in time.
+  function timeToLand(b) {
+    const a = G * TRICK_FLOAT, above = Math.max(0, b.h - groundH(T, b.x + b.v * 0.15, b.lane));
+    return (b.vy + Math.sqrt(Math.max(0, b.vy * b.vy + 2 * a * above))) / a;
   }
   // One step round a loop-de-loop, for your bike and the computer riders (o = the rider).
   // th = how far round (0 .. 2 pi). The circle's middle is LOOP_R above the start, so:
@@ -1023,22 +1102,26 @@
       if (c.got || c.lane !== lane || Math.abs(c.x - b.x) > 26 || Math.abs(c.h - mid) > 38) continue;
       c.got = true;
       const n = c.star ? 5 : 1;
-      coinsGot += n;
-      shopData(g).wallet += n;                                     // coins to spend in the Bike Shop
-      if (Arcade.daily) Arcade.daily.add('bike', 'coins', n);     // a "collect coins" daily surprise
+      gainCoins(g, n);
       g.tone(c.star ? 1320 : 990 + (coinsGot % 6) * 60, 0.08, { type: 'square', vol: 0.1 });
       if (c.star) { g.sfx('star'); popup('+5', c.x - camX, laneY(lane) - c.h - 30, '#ffd166'); }
       if (c.star) g.juice.sparkle(c.x - camX, laneY(lane) - c.h, { count: 14, size: 12 });
       else g.particles.burst(c.x - camX, laneY(lane) - c.h, { count: 5, colors: ['#ffc93c', '#fff'], speed: 120, gravity: 0, size: 8, life: 0.4, shape: 'star' });
       g.juice.pop('coins', c.star ? 0.5 : 0.3);                              // (the coin counter boings)
-      // lifetime coins -> house coins
-      const d = g.save.data;
-      d.coinsAll = (d.coinsAll || 0) + n;
-      while (d.coinsAll >= 25 * ((d.houseCoinsGiven || 0) + 1)) {
-        d.houseCoinsGiven = (d.houseCoinsGiven || 0) + 1;
-        const st = Arcade.store.load(); st.houseBonus = (st.houseBonus || 0) + 1;
-        g.toast('+1 house coin!', '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="#ffc93c" stroke="#2b2b2b" stroke-width="4"/></svg>');
-      }
+    }
+  }
+  // n coins for this race: the counter, the Bike Shop wallet, the Daily Surprise, and
+  // every 25 coins you ever get = 1 coin for your house. (Track coins AND landed tricks, Dec 9.)
+  function gainCoins(g, n) {
+    coinsGot += n;
+    shopData(g).wallet += n;                                     // coins to spend in the Bike Shop
+    if (Arcade.daily) Arcade.daily.add('bike', 'coins', n);     // a "collect coins" daily surprise
+    const d = g.save.data;
+    d.coinsAll = (d.coinsAll || 0) + n;
+    while (d.coinsAll >= 25 * ((d.houseCoinsGiven || 0) + 1)) {
+      d.houseCoinsGiven = (d.houseCoinsGiven || 0) + 1;
+      const st = Arcade.store.load(); st.houseBonus = (st.houseBonus || 0) + 1;
+      g.toast('+1 house coin!', '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="#ffc93c" stroke="#2b2b2b" stroke-width="4"/></svg>');
     }
   }
 
@@ -1992,6 +2075,25 @@
     return 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')';
   }
 
+  // A finger tapping (with rings going out): "tap now for a trick!" (no words needed)
+  function drawTapHint(ctx, x, y, t) {
+    const k = (t * 2.2) % 1, calm = Arcade.calm && Arcade.calm();
+    ctx.save(); ctx.translate(x, y); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    for (const r of calm ? [] : [k, (k + 0.5) % 1]) {               // rings going out from the fingertip
+      ctx.globalAlpha = 1 - r; ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(0, 0, 10 + r * 26, 0, 7); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    const dy = calm ? 0 : Math.max(0, Math.sin(t * 2.2 * Math.PI * 2)) * 7;   // the finger presses down + up
+    ctx.translate(0, -dy);
+    // a pointing hand: finger up from a round fist
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 4;
+    D.rr(ctx, -6, -2, 13, 30, 6.5); ctx.fill(); ctx.stroke();
+    D.rr(ctx, -14, 20, 30, 24, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(-4, 18, 9, 6);          // (joins the finger onto the fist)
+    ctx.restore();
+  }
+
   // The bike + rider, drawn around the point between the wheels on the ground.
   function drawBike(ctx, x, y, angle, color, opts = {}) {
     ctx.save();
@@ -1999,6 +2101,16 @@
     ctx.rotate(-angle + (opts.spin || 0));
     if (opts.alpha != null) ctx.globalAlpha = opts.alpha;
     ctx.scale(1.25, 1.25);
+    // a flip (Dec 9): the whole bike goes round backwards (nose up first) round its middle;
+    // a spin: it turns round to face the other way and back (squeezed sideways = seen turning)
+    const tk = opts.trick;
+    if (tk && tk.p > 0 && tk.p < 1 && (tk.kind === 'flip' || tk.kind === 'spin')) {
+      const e = tk.p * tk.p * (3 - 2 * tk.p);
+      ctx.translate(0, -30);
+      if (tk.kind === 'flip') ctx.rotate(-e * Math.PI * 2);
+      else { const c = Math.cos(e * Math.PI * 2); ctx.scale(Math.abs(c) < 0.06 ? Math.sign(c || 1) * 0.06 : c, 1); }
+      ctx.translate(0, 30);
+    }
     const L = 3.5;
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     // wheels with spinning spokes
@@ -2045,6 +2157,8 @@
     const POSES = {
       superman: { hip: [-34, -46], sh: [2, -44], head: [14, -48], hand: [16, -37], hand2: [16, -37], knee: [-50, -48], foot: [-66, -50] },
       nohands:  { hip: [-8, -32], sh: [-4, -50], head: [-2, -64], hand: [-18, -80], hand2: [12, -80], knee: [2, -22], foot: [0, -16] },
+      flip:     { hip: [-6, -32], sh: [6, -42], head: [16, -48], hand: [16, -37], hand2: [16, -37], knee: [12, -32], foot: [2, -20] },   // tucked in tight
+      spin:     { hip: [-8, -32], sh: [-2, -47], head: [2, -59], hand: [16, -37], hand2: [-12, -68], knee: [2, -22], foot: [0, -16] },   // one hand waves
     };
     const t = opts.trick, k = t ? t.k * t.k * (3 - 2 * t.k) : 0;          // (eased: starts and ends gently)
     const P = {};
@@ -2179,6 +2293,10 @@
     ctx.save();
     g.juice.squash('bike').apply(ctx, b.x - camX, laneY(b.laneF) - b.h - hop);   // (game feel: squash + stretch round the wheels)
     drawBike(ctx, b.x - camX, laneY(b.laneF) - b.h - hop, b.angle, g.looks.paint() || bikeDef.color, { flames: bikeDef.flames, sticker: bikeDef.sticker, wheel: b.wheel, lean: b.lean, spin: b.crash > 0 ? b.crashSpin : 0, trick: b.trick, hat: g.looks.hat });
+    // "tap!" hint (Dec 9): high in the air with no trick going, a pulsing finger-tap picture over the bike
+    // shows a new rider they can tap for a flip (until they've landed 3 flips / spins)
+    if (b.air && !b.loop && !b.bounce && !b.trick && b.crash <= 0 && !finished && (g.save.data.bigTricks || 0) < 3 && b.airTime > 0.08 &&
+        b.h - groundH(T, b.x, b.lane) > 34) tapHints++, drawTapHint(ctx, b.x - camX + 46, laneY(b.laneF) - b.h - 104, clock);
     ctx.restore();
     // speed lines
     ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
@@ -2684,6 +2802,7 @@
     canvases: () => scene ? scene.strips.map(s => s.c) : [],
     LOOP,
   };
+  window.__bikeTrick = (kind) => startTrick(window.__game, kind || 'tap');   // test-only: start a trick now ('flip', 'spin', 'tap'...)
   window.__bikeTrack = (id) => ({ ...(TRACKS.find(t => t.id === id) || (id === WINTER_TRACK.id ? WINTER_TRACK : null)) });     // test-only: a track's level, for g.play()
   window.__bikeGhost = { track: (little) => ghostTrack(!!little).id, sim: (k) => simRider(k).t, play: () => playGhost(window.__game) };
   function openEditor(g) {
@@ -2755,6 +2874,9 @@
       { id: 'clean', name: 'Not a scratch', how: 'No tumbles and no overheating in a race', secret: true },
       { id: 'hothead', name: 'Hot hot hot!', how: 'Overheat 3 times in one race', secret: true },
       { id: 'tricky', name: 'Trick star', how: 'Land 5 tricks in one race' },
+      { id: 'flipper', name: 'Flip!', how: 'Tap in the air and land a flip' },
+      { id: 'spinner', name: 'Spin!', how: 'Land a spin' },
+      { id: 'combo', name: 'Flip + spin', how: 'Land two big tricks in one jump' },
       { id: 'winner', name: 'First place', how: 'Beat Zip, Moxie and Bolt' },
       { id: 'boing', name: 'Boing!', how: 'Bounce off a jelly pad' },
       { id: 'looper', name: 'Loop-de-loop', how: 'Ride round a loop' },
@@ -2796,6 +2918,7 @@
       { pic: S(`<path d="M20 30 L40 12 L60 30 M20 50 L40 68 L60 50" fill="none" stroke="#2b2b2b" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`), text: 'Change lanes', keys: 'Up / Down' },
       { pic: S(`<path d="M10 66 L40 30 L70 66 Z" fill="#e0a465" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round"/><path d="M26 20 Q40 6 56 18" fill="none" stroke="#118ab2" stroke-width="5" stroke-linecap="round"/><path d="M50 12 L57 19 L48 22" fill="none" stroke="#118ab2" stroke-width="5" stroke-linecap="round"/>`), text: 'In the air: tilt to land flat on the ramp', keys: 'Left / Right' },
       { pic: S(`<path d="M10 64 L40 34 L70 64" fill="none" stroke="#2b2b2b" stroke-width="6" stroke-linecap="round"/><path d="M40 8 L46 22 L60 22 L49 31 L53 45 L40 37 L27 45 L31 31 L20 22 L34 22 Z" fill="#f15bb5" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round"/>`), text: 'In the air: Up or Down = a trick!', keys: 'Up / Down' },
+      { pic: S(`<path d="M8 66 L34 40 L52 66" fill="none" stroke="#2b2b2b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M58 30 A 18 18 0 1 1 40 12" fill="none" stroke="#f15bb5" stroke-width="6" stroke-linecap="round"/><path d="M34 4 L44 12 L34 20" fill="none" stroke="#f15bb5" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="58" cy="30" r="9" fill="#ffd166" stroke="#2b2b2b" stroke-width="3.5"/><circle cx="58" cy="30" r="15" fill="none" stroke="#2b2b2b" stroke-width="2.5" stroke-dasharray="4 4"/>`), text: 'In the air: tap = flip or spin! Coins!', keys: 'Tap / F' },
       { pic: S(`<circle cx="22" cy="40" r="12" fill="#ffc93c" stroke="#2b2b2b" stroke-width="4"/><circle cx="46" cy="40" r="12" fill="#ffc93c" stroke="#2b2b2b" stroke-width="4"/><path d="M66 26 L69 34 L77 34 L71 39 L73 47 L66 42 L59 47 L61 39 L55 34 L63 34 Z" fill="#ffd166" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round"/>`), text: 'Grab coins (25 = a house coin)' },
       { pic: S([18, 38, 58].map(x => `<path d="M${x} 28 L${x + 16} 40 L${x} 52 L${x + 6} 40 Z" fill="#8ecae6" stroke="#2b2b2b" stroke-width="3"/>`).join('')), text: 'Blue arrows cool your engine' },
       { pic: S(`<rect x="8" y="28" width="64" height="24" rx="10" fill="#ff8c42" stroke="#2b2b2b" stroke-width="4"/>` + [18, 36, 54].map(x => `<path d="M${x} 32 L${x + 10} 40 L${x} 48 L${x + 5} 40 Z" fill="#ffd166" stroke="#2b2b2b" stroke-width="2.5"/>`).join('')), text: 'Orange pads: Zoom!' },
@@ -2827,6 +2950,13 @@
       ],
       // a lane change towards the middle now and then, only with both wheels on the ground (in the air Up / Down are tricks)
       think(g, hand, t) {
+        // (Dec 9) high in the air: the left hand taps the screen above the bike = a flip
+        //  (the hand takes ~0.35 s to get there, so it taps as the bike comes up to a ramp: saved for take-off.
+        //   Any spot on the picture works: the left hand taps up on the left, one thumb's right hand up on the right)
+        const b0 = bike, side = g.oneThumb ? 'R' : 'L';
+        if (countdown <= 0 && !demoFlip && !b0.air && b0.v > 200 && slopeAt(T, b0.x, b0.lane) < 0.1 && slopeAt(T, b0.x + b0.v * 0.55, b0.lane) > 0.15 && !hand.busy(side)) {
+          demoFlip = true; hand.tap(side === 'L' ? W * 0.22 : W * 0.72, H * 0.3, side); return;
+        }
         if (countdown > 0 || bike.air || t < demoLane || hand.busy(g.oneThumb ? 'R' : 'L')) return;
         // (where the bike will be when the finger gets there: both lanes flat and the same height?)
         const b = bike, nl = b.lane <= 1 ? b.lane + 1 : b.lane - 1, at = b.x + b.v * 0.45;

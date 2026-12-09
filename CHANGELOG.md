@@ -2,6 +2,23 @@
 
 Newest first. Written for humans.
 
+## 2026-12-09 (Wednesday) — Turbo Bike: flips and spins!
+Point 12 of the 20-point plan. Jumps in Turbo Bike are now for showing off:
+- **Tap the screen while the bike is in the air** (anywhere on the picture, not the buttons): the bike does a **flip**, all the way
+  round backwards. Tap on the next jump and it does a **spin** (it turns round to face the other way and back). They take turns:
+  flip, spin, flip... A good big jump has room for both. On a computer: F or Enter.
+- Tapping a little early (going up the ramp, or just before it) is fine: the trick waits and starts as the bike takes off.
+- **Landed tricks pay coins:** 2 coins for a flip or a spin (the old Superman and No-hands tricks now pay 1). They count in the race
+  and go into the Bike Shop money, so they also help towards house coins. "Flip!" / "Spin!", "+2", a burst of coins and the crowd
+  cheers (twice for two big tricks in one jump).
+- **Easy never crashes:** on Easy, for little kids and in one-thumb mode the trick speeds itself up so it is always finished before
+  the wheels touch down. On Normal a trick can still be cut short on a tiny hop: that's just "Almost!" and a little wobble, never a
+  fall. Only Challenge has a tumble if you land upside down (the same "I'm OK!" pop-back as a bad landing).
+- **Easy to find out about:** while new riders are high in the air, a little finger taps over the bike (no words). It goes away once
+  they have landed 3 flips or spins. "Show me" taps a flip too, and the how-to pages have a flip picture.
+- 3 new trophies: Flip!, Spin! and Flip + spin (two big tricks in one jump).
+- Next: the 20-point plan's point 13, Claw Catch with friends.
+
 ## 2026-12-08 (Tuesday) — My House: a pet of your own!
 Point 11 of the 20-point plan. My House has a new button with a paw print on the top row:
 - **Pick a pet:** a puppy, kitty, bunny, piggy, turtle or duck (the friends from Feed the Animals), each in 4 colors

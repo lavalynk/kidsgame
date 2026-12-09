@@ -18,7 +18,7 @@
 // Friends races still need the internet (the switchboard); everything else works offline.
 // =====================================================================
 // ---- generated: start ----
-const VERSION = '202612080942';
+const VERSION = '202612091021';
 const FILES = [
   './',
   'index.html',

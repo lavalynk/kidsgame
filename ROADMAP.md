@@ -153,7 +153,15 @@ still want React, e.g. for a grown-ups page, and a run will try it there.)
   +1 house coin (once a day). Nothing ever goes down. A friend visiting sees your pet. `house/pet.js`, test `tests/test_pet.py`.
   Ideas for later: name the pet with a picture name, a pet bed + bowls in the house shop, the pet visits friends with you,
   bath time, tricks (sit, roll over).)
-- [ ] 12. **Turbo Bike tricks:** tap in the air for a spin or a flip; landed tricks = coins and a cheer. Easy never crashes.
+- [x] 12. **Turbo Bike tricks:** tap in the air for a spin or a flip; landed tricks = coins and a cheer. Easy never crashes.
+  (Dec 9: done. In the air, a tap anywhere on the game picture (or F / Enter) = a **flip** (the whole bike goes round backwards),
+  the next tap a **spin** (the bike turns round and back), taking turns; a tap going up a ramp or just before one is saved for
+  take-off. Landed: 2 coins each (Superman / No hands now pay 1), into the race count + the Bike Shop wallet, a cheer, a star burst,
+  "Flip!" / "Spin!", two big tricks in one jump = a double cheer. Easy, little kids + one thumb: the trick speeds itself up so it's
+  always done before landing (never a tumble); Normal: may hurry up to 1.8x, else "Almost!" + a wobble, never a tumble; Challenge:
+  landing upside down = the usual friendly tumble. A pulsing tap-finger shows over the bike in the air until a child has landed 3.
+  Show me taps a flip, 3 new trophies, the how-to has a flip picture. Test `tests/test_bike_tricks.py`. Ideas for later: the
+  computer riders doing flips too, a trick for the Ghost Race.)
 - [ ] 13. **Claw Catch with friends:** take turns on the same machine over Friends (several phones).
 - [ ] 14. **Stickers come alive:** tap a sticker in the Sticker Book and it dances and makes its sound; a "sticker of the day".
 - [ ] 15. **Jungle Jump world 5** (2 new levels) with a new trick (bouncy clouds or slippery ice).
