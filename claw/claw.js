@@ -58,7 +58,7 @@
   const PIC = 100 / 34;
 
   let G = null, S = null;
-  const machineOf = (lv) => P.MACHINES.find(m => m.id === (lv && lv.id)) || P.MACHINES[0];
+  const machineOf = (lv) => P.MACHINES.find(m => m.id === (lv && (lv.machine || lv.id))) || P.MACHINES[0];
   const rnd = () => S.rand();
   const holdFor = (g) => HOLD[g.little ? 'easy' : g.difficulty] || HOLD.normal;
 
@@ -106,11 +106,11 @@
     M.Composite.add(engine.world, tips);
     return { engine, tips, spring: null };
   }
-  function newToy(id, x, y) {
-    const rare = P.byId(id).rare, r = rare ? 36 : 37 + rnd() * 6;
+  function newToy(id, x, y, r0, uid) {
+    const rare = P.byId(id).rare, r = r0 || (rare ? 36 : 37 + rnd() * 6);
     const body = M.Bodies.circle(x, y, r * BODY, { restitution: 0.12, friction: 0.4, frictionStatic: 0.7, frictionAir: 0.025, density: 0.0012, slop: 0.3 });
     M.Body.setAngle(body, (rnd() - 0.5) * 0.5);
-    const t = { id, x, y, r, rot: body.angle, held: false, chute: false, t: 0, body, kind: 'pile', sq: 0, sqv: 0, vy0: 0, vx0: 0 };
+    const t = { uid: uid != null ? uid : S.uid++, id, x, y, r, rot: body.angle, held: false, chute: false, t: 0, body, kind: 'pile', sq: 0, sqv: 0, vy0: 0, vx0: 0 };
     setKind(t, 'pile');
     M.Composite.add(S.w.engine.world, body);
     return t;
@@ -199,8 +199,9 @@
       tries: TRIES[g.difficulty] || 7, used: 0, won: [], misses: 0, streak: 0, best: 0,
       held: null, plan: null, lucky: false, show: null, refill: 0, sway: 0, moving: false,
       idle: 0, auto: 1, oops: 0, glow: 0, btnDown: 0, lastHit: null,
-      oL: 1, oR: 1, shutL: 0, shutR: 0, target: null, squishes: 0, w: newWorld(),
+      oL: 1, oR: 1, shutL: 0, shutR: 0, target: null, squishes: 0, w: newWorld(), uid: 0,
     };
+    friendsSetup(g, level);
     fillPile(m);
     g.music.mood({ energy: 1 });
   }
@@ -221,7 +222,7 @@
   }
 
   function dropClaw(g) {
-    if (S.phase !== 'aim') return;
+    if (S.phase !== 'aim' || !myTurn()) return;
     S.phase = 'down'; S.pt = 0; S.used++;
     const u = under(S.cx); aimAt(u && u.t);
     S.aimed = u && { t: u.t, off: u.off };     // (what the child aimed at, see 'down')
@@ -239,9 +240,12 @@
     S.btnDown = Math.max(0, S.btnDown - dt);
     S.oops = Math.max(0, S.oops - dt);
     S.luckyNew = Math.max(0, (S.luckyNew || 0) - dt);
-    physics(dt);
     if (S.show) { S.show.t += dt; if (S.show.t > 1.8) S.show = null; }
+    // Friends: whose turn is it? A friend's turn = this phone only shows their machine (see "Friends" below)
+    if (F.on) { friendsTick(g, dt); if (!myTurn()) return; }
+    physics(dt);
     if (S.refill > 0) { S.refill -= dt; if (S.refill <= 0) refill(); }
+    if (F.on && (F.sendT -= dt) <= 0) { F.sendT = SNAP_EVERY; party().tell(snapshot('s')); }
     S.sway *= 0.97;
 
     const ph = S.phase;
@@ -294,7 +298,7 @@
       S.open = Math.min(1, S.open + dt * 3); S.oL = Math.max(S.oL, S.open); S.oR = Math.max(S.oR, S.open);
       const d = HOME - S.cx;
       S.cx += Math.sign(d) * Math.min(Math.abs(d), 380 * dt);
-      if (Math.abs(d) < 1 && !S.show && !S.toys.some(t => t.chute)) nextTry(g);
+      if (Math.abs(d) < 1 && !S.show && !S.toys.some(t => t.chute) && S.refill <= 0) nextTry(g);
     }
     // toys that reached the bottom of the chute: a prize!
     for (const t of S.toys.slice()) if (t.chute && t.y >= FLOOR - t.r * BODY - 4) { t.t += dt; if (t.t > 0.15) prize(g, t); }
@@ -335,7 +339,7 @@
     }
     S.cx = clamp(S.cx, WALL + 10, CL_MAX);
     // the aiming clock (Normal / Challenge, big kids only): out of time = the claw drops by itself
-    const lim = g.little || g.oneThumb ? 0 : AIM_TIME[g.difficulty] || 0;
+    const lim = aimLimit(g);
     S.aimT += dt;
     if (lim && S.aimT >= lim) dropClaw(g);
   }
@@ -405,7 +409,8 @@
     if (S.lucky) g.achieve('lucky');
     S.won.push(t.id); S.misses = 0; S.lucky = false; S.streak++;
     S.best = Math.max(S.best, S.streak);
-    S.show = { id: t.id, t: 0, isNew, rare };
+    S.show = { id: t.id, t: 0, isNew, rare, who: F.on ? F.mySeat : null };
+    if (F.on) { (F.won[F.mySeat] = F.won[F.mySeat] || []).push(t.id); party().tell({ t: 'score', id: t.id }); }
     g.sfx(rare ? 'win' : 'star'); if (isNew) setTimeout(() => g.sfx('sparkle'), 180);
     g.music.stinger(rare ? 'treasure' : 'streak');
     g.particles.burst(CHUTE_X, FLOOR + 30, { count: rare ? 50 : 28, colors: rare ? ['#ffd166', '#fff', '#ffe59a'] : ['#ef476f', '#ffd166', '#06d6a0', '#4cc9f0', '#fff'], shape: 'star', speed: 320, angle: -Math.PI / 2, spread: 1.4 });
@@ -430,6 +435,7 @@
     G.sfx('swish');
   }
   function nextTry(g) {
+    if (F.on) { endTurn(g); return; }        // Friends: one drop a turn, then the next player
     if (S.used >= S.tries) { finishRound(g); return; }
     S.phase = 'aim'; S.pt = 0; S.aimT = 0; S.idle = 0;
   }
@@ -451,6 +457,263 @@
   }
 
   // ---------------------------------------------------------------
+  // Friends (20-point plan #13, Dec 10): take turns on the SAME machine on
+  // several phones (arcade/net.js). One drop a turn, FR_TRIES turns each.
+  //
+  // Physics can't be made to run exactly alike on different phones, so only
+  // the phone whose turn it is runs the machine. It sends a "snapshot" ten
+  // times a second (where the claw is + where every toy is, `snapshot()`); the
+  // other phones just draw that, gliding between snapshots (`friendsTick()`).
+  // When a turn ends, its last snapshot goes with the 'done' message and the
+  // next player's phone builds its own physics pile from it (`adopt()`), so
+  // everyone keeps playing on the same pile of toys.
+  // Messages: 'move' = a snapshot, 'score' = a prize came out (whose: m.from),
+  // 'done' = my turn is over (+ the snapshot). Whoever wins a toy keeps it on
+  // their own Prize Shelf. Each player's lucky claw is their own.
+  // ---------------------------------------------------------------
+  const FR_TRIES = 4;            // turns (drops) each
+  const FR_AIM = 20;             // seconds to aim, then the claw drops by itself (so nobody waits forever)
+  const SNAP_EVERY = 0.1;        // seconds between snapshots
+  const party = () => Arcade.net && Arcade.net.party;
+  let F = { on: false };
+  let fWired = false;
+  const FR_LEVELS = P.MACHINES.map(m => ({ id: 'fr-' + m.id, machine: m.id, name: m.name, friends: true }));
+  const myTurn = () => !F.on || activeSeat() === F.mySeat;
+  const aimLimit = (g) => F.on ? FR_AIM : g.little || g.oneThumb ? 0 : AIM_TIME[g.difficulty] || 0;
+  // whose turn: the seat with the fewest turns done (ties: seat order). null = everyone has had all their turns.
+  function activeSeat() {
+    let best = null;
+    for (const s of F.order) if ((F.done[s] || 0) < FR_TRIES && (best === null || (F.done[s] || 0) < (F.done[best] || 0))) best = s;
+    return best;
+  }
+  const peerOf = (seat) => seat === F.mySeat ? Arcade.profiles.active()
+    : Object.assign({ pet: 'cat', color: '#4cc9f0', name: '' }, (party() && party().peers[seat]) || {});
+
+  function friendsMenu(g) {
+    if (!party()) return;
+    if (!fWired) {
+      fWired = true;
+      party().on('move', (m) => { if (F.on && m.k === 's' && m.from === activeSeat() && m.from !== F.mySeat) showSnap(m); });
+      party().on('score', (m) => { if (F.on && typeof m.id === 'string' && P.byId(m.id)) friendPrize(m.from, m.id); });
+      party().on('done', (m) => {
+        if (!F.on || m.from === F.mySeat) return;
+        F.done[m.from] = Math.max(F.done[m.from] || 0, m.n | 0);
+        if (m.snap) { F.snap = m.snap; showSnap(m.snap); }
+      });
+      party().on('leave', (m) => { if (F.on) F.order = F.order.filter(s => s !== m.from); });
+    }
+    party().menu(g, {
+      choices: FR_LEVELS.map((lv, i) => ({ id: lv.machine, name: lv.name, pic: machinePic(P.MACHINES[i], P.MACHINES[i].prizes[i === 0 ? 0 : 1]) })),
+      onStart: (id) => g.play(Object.assign({}, FR_LEVELS.find(l => l.machine === id) || FR_LEVELS[0])),
+      onBack: () => g.menu(),
+    });
+  }
+  function friendsSetup(g, level) {
+    F = { on: false };
+    if (!level || !level.friends) return;
+    const r = party() && party().room;
+    const mySeat = r && r.seat != null ? r.seat : 0;
+    F = { on: true, mySeat, order: (r && r.players.length ? r.players.slice() : [mySeat]).sort((a, b) => a - b),
+      done: {}, won: {}, snap: null, sendT: 0, lastTurn: undefined, turnT: 0, myLucky: false, myMisses: 0, endT: 0, snaps: 0, sentLen: 0, view: null };
+    for (const s of F.order) { F.done[s] = 0; F.won[s] = []; }
+    S.tries = FR_TRIES;
+  }
+
+  // ---- the snapshot: the claw + every toy, short numbers only (the switchboard passes at most 1 KB) ----
+  const IDX = (id) => P.LIST.findIndex(p => p.id === id);
+  function snapshot(k) {
+    const R = Math.round;
+    const m = { t: 'move', k, p: S.phase, c: [R(S.cx), R(S.drop), R(S.oL * 100), R(S.oR * 100), R(S.sway * 100)],
+      l: S.lucky ? 1 : 0, h: S.held ? S.held.toy.uid : -1, w: S.held && S.held.wobble ? 1 : 0, o: S.oops > 0 ? 1 : 0,
+      toys: S.toys.map(t => [t.uid, IDX(t.id), R(t.r * 10) / 10, R(t.x), R(t.y), R(t.rot * 100), t.chute ? 1 : 0]) };
+    F.sentLen = JSON.stringify(m).length;
+    return m;
+  }
+  // a friend's snapshot: this phone's toys become pictures that glide to where the friend's toys are
+  function showSnap(m) {
+    if (!m || !m.toys) return;
+    F.snaps++;
+    if (S.toys.some(t => t.body)) { clearToys(); S.toys = []; }   // (my own physics pile goes away: theirs is the real one now)
+    const byUid = {};
+    for (const t of S.toys) byUid[t.uid] = t;
+    const held = m.h;
+    S.toys = m.toys.map(([uid, idx, r, x, y, rot, ch]) => {
+      const id = (P.LIST[idx] || P.LIST[0]).id;
+      let t = byUid[uid];
+      if (!t || t.id !== id) t = { uid, id, r, x, y, rot: rot / 100, sq: 0, sqv: 0, kind: 'show' };
+      t.r = r; t.tx = x; t.ty = y; t.trot = rot / 100; t.chute = !!ch; t.held = uid === held;
+      return t;
+    });
+    const h = S.toys.find(t => t.held);
+    S.held = h ? { toy: h, wobble: !!m.w } : null;
+    S.phase = m.p || 'aim';
+    S.lucky = !!m.l;
+    if (m.o && S.oops <= 0) S.oops = 1.2;
+    F.view = { cx: m.c[0], drop: m.c[1], oL: m.c[2] / 100, oR: m.c[3] / 100, sway: m.c[4] / 100 };
+  }
+  // every toy's physics body out of the world (before a friend's pile is shown, or mine is rebuilt)
+  function clearToys() {
+    for (const t of S.toys) if (t.body) { M.Composite.remove(S.w.engine.world, t.body); t.body = null; }
+    if (S.w.spring) { M.Composite.remove(S.w.engine.world, S.w.spring); S.w.spring = null; }
+    S.held = null; S.target = null; S.plan = null;
+  }
+  // my turn: build my physics pile from the last snapshot (where every toy was when the friend's turn ended)
+  function adopt(snap) {
+    clearToys();
+    S.toys = [];
+    let top = 0;
+    for (const [uid, idx, r, x, y, rot] of snap.toys) {
+      const id = (P.LIST[idx] || P.LIST[0]).id;
+      const t = newToy(id, x, y, r, uid);
+      M.Body.setAngle(t.body, rot / 100); t.rot = rot / 100;
+      S.toys.push(t);
+      top = Math.max(top, uid + 1);
+    }
+    S.uid = Math.max(S.uid, top);
+    S.cx = clamp(snap.c ? snap.c[0] : HOME, WALL + 10, CL_MAX);
+  }
+
+  // every step while playing with friends: turns, the friend's machine, the end
+  function friendsTick(g, dt) {
+    F.turnT = Math.max(0, F.turnT - dt);
+    const cur = activeSeat();
+    if (cur !== F.lastTurn) {
+      const was = F.lastTurn;
+      F.lastTurn = cur;
+      if (cur === null) { S.phase = 'wait'; F.endT = 1.6; }
+      else if (cur === F.mySeat) {
+        // my turn! (my own pile if nobody has played yet, else the pile as the last turn left it)
+        if (F.snap && was !== undefined) adopt(F.snap);
+        S.drop = 0; S.oL = S.oR = S.open = 1; S.sway = 0; S.show = null;
+        S.lucky = F.myLucky; S.misses = F.myMisses;
+        S.phase = 'aim'; S.pt = 0; S.aimT = 0; S.idle = 0; F.sendT = 0;
+        F.turnT = 1.6; g.sfx('unlock');
+      } else { F.turnT = 1.6; if (was !== undefined) g.sfx('tick'); }
+    }
+    if (cur === null) {
+      F.endT -= dt;
+      if (F.endT <= 0 && S.phase !== 'over') friendsResults(g);
+      return;
+    }
+    if (cur === F.mySeat) return;
+    // a friend's turn: glide the claw + toys to the friend's last snapshot
+    const v = F.view, k = Math.min(1, dt * 14);
+    if (v) {
+      S.cx += (v.cx - S.cx) * k; S.drop += (v.drop - S.drop) * k;
+      S.oL += (v.oL - S.oL) * k; S.oR += (v.oR - S.oR) * k; S.sway += (v.sway - S.sway) * k;
+      S.open = Math.max(S.oL, S.oR);
+    }
+    for (const t of S.toys) if (t.tx != null) {
+      t.x += (t.tx - t.x) * k; t.y += (t.ty - t.y) * k; t.rot += (t.trot - t.rot) * k;
+    }
+  }
+  // my drop is over (the claw is home, the chute is empty): the next player's turn
+  function endTurn(g) {
+    S.phase = 'wait';
+    F.done[F.mySeat] = (F.done[F.mySeat] || 0) + 1;
+    F.myLucky = S.lucky; F.myMisses = S.misses;
+    for (const t of S.toys) if (!t.held) { M.Body.setVelocity(t.body, { x: 0, y: 0 }); }
+    const snap = snapshot('s');
+    F.snap = snap;
+    party().tell({ t: 'done', n: F.done[F.mySeat], snap });
+  }
+  // a friend won a toy: everyone sees it big (with the friend's face); it goes on THEIR shelf, not mine
+  function friendPrize(seat, id) {
+    (F.won[seat] = F.won[seat] || []).push(id);
+    const rare = P.byId(id).rare;
+    S.show = { id, t: 0, isNew: false, rare, who: seat };
+    G.sfx(rare ? 'win' : 'star');
+    G.particles.burst(CHUTE_X, FLOOR + 30, { count: 24, colors: ['#ef476f', '#ffd166', '#06d6a0', '#4cc9f0', '#fff'], shape: 'star', speed: 300, angle: -Math.PI / 2, spread: 1.4 });
+  }
+  // the end: everyone's prizes, most first, with their animal face
+  function friendsResults(g) {
+    S.phase = 'over';
+    const all = F.order.slice();
+    if (!all.includes(F.mySeat)) all.push(F.mySeat);
+    const rows = all.map(s => ({ seat: s, who: peerOf(s), ids: F.won[s] || [], mine: s === F.mySeat }))
+      .sort((a, b) => b.ids.length - a.ids.length || a.seat - b.seat);
+    const top = rows[0] ? rows[0].ids.length : 0;
+    const winners = rows.filter(r => r.ids.length === top);
+    const iWon = top > 0 && winners.some(r => r.mine);
+    const mineN = (F.won[F.mySeat] || []).length;
+    g.achieve('pals');
+    g.finish({
+      win: true, stars: iWon ? 3 : mineN > 0 ? 2 : 1, rowsTop: true, starsRow: false,   // (the standings picture says it all)
+      title: iWon ? (winners.length > 1 ? 'A tie!' : 'You won!') : top === 0 ? 'Nice try!' : 'Great catching!',
+      rows: [{ t: 'pics', items: [standingsSVG(rows, top)], size: 560 }],   // (size = the picture's longest side: its width)
+      next: false, delay: 300,
+      buttons: [{ icon: Arcade.icons.again, label: 'Again', cls: 'big', onClick: () => party().start(S.m.id) },
+        { icon: Arcade.net.FRIENDS_PIC, label: 'Friends', cls: 'blue', onClick: () => friendsMenu(g) }],
+    });
+  }
+  // the results picture: one glossy row per player: place, face, how many prizes, the prizes themselves
+  function standingsSVG(rows, top) {
+    const GL = Arcade.svgGloss, Wd = 640, RH = 90;
+    let s = GL.defs();
+    rows.forEach((r, i) => {
+      const y = i * RH + 6, n = r.ids.length, best = n === top && top > 0;
+      s += GL.pill(4, y, Wd - 8, RH - 12, best ? 'gold' : r.mine ? 'me' : 'white');
+      s += `<text x="44" y="${y + 52}" font-family="Arial Black, Arial" font-weight="900" font-size="30" text-anchor="middle" fill="#2b2b2b">${i + 1}.</text>`;
+      s += Arcade.profiles.avatar(r.who).replace('<svg ', `<svg x="74" y="${y + 6}" width="66" height="66" `);
+      s += `<circle cx="107" cy="${y + 39}" r="33" fill="none" stroke="#2b2b2b" stroke-width="4"/>`;
+      // (me: a little white star on my face, like on the friends' bar)
+      if (r.mine) s += `<path d="M136 ${y + 2} l4.5 9 10 1.5 -7 7 1.5 10 -9 -4.5 -9 4.5 1.5 -10 -7 -7 10 -1.5 z" fill="#fff" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round"/>`;
+      s += `<text x="186" y="${y + 52}" font-family="Arial Black, Arial" font-weight="900" font-size="32" text-anchor="middle" fill="#2b2b2b">${n}</text>`;
+      if (best) s += `<path d="M228 ${y + 22} l6 13 14 2 -10 10 2 14 -12 -7 -12 7 2 -14 -10 -10 14 -2 z" fill="#ff9f1c" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round"/>`;
+      r.ids.slice(0, 6).forEach((id, j) => { s += `<g transform="translate(${270 + j * 60} ${y + 8}) scale(0.62)">${P.byId(id).art}</g>`; });
+    });
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Wd} ${rows.length * RH + 6}">${s}</svg>`;
+  }
+
+  // each player's animal face as a picture for the canvas (made once per look)
+  const avatarPics = {};
+  function avatarPic(who) {
+    const key = who.pet + who.color;
+    if (!avatarPics[key]) {
+      const img = new Image();
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(Arcade.profiles.avatar(who).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" '));
+      avatarPics[key] = img;
+    }
+    return avatarPics[key];
+  }
+  function drawAvatar(ctx, who, x, y, r) {
+    const img = avatarPic(who);
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = who.color || '#4cc9f0'; ctx.fill(); ctx.clip();
+    if (img.complete && img.naturalWidth) ctx.drawImage(img, x - r, y - r, r * 2, r * 2);
+    ctx.restore();
+    D.circle(ctx, x, y, r, null, 4);
+  }
+  // the friends' bar (left of the machine): everyone's face + how many prizes; the one whose turn it is glows and hops
+  function drawFriends(g, ctx) {
+    const cur = activeSeat();
+    F.order.forEach((s, i) => {
+      const x = 58, y = 116 + i * 104, on = s === cur;
+      const hop = on ? Math.abs(Math.sin(S.glow * 4)) * 6 : 0;
+      if (on) { ctx.fillStyle = `rgba(255,209,102,${0.55 + 0.2 * Math.sin(S.glow * 5)})`; ctx.beginPath(); ctx.arc(x, y - hop, 40, 0, Math.PI * 2); ctx.fill(); }
+      drawAvatar(ctx, peerOf(s), x, y - hop, 30);
+      if (s === F.mySeat) D.star(ctx, x + 26, y - 26 - hop, 10, '#ffd166', 3);
+      // turns left: little coins under the face
+      const left = FR_TRIES - (F.done[s] || 0);
+      for (let k = 0; k < FR_TRIES; k++) D.circle(ctx, x - 21 + k * 14, y + 40, 5, k < left ? '#ffd166' : 'rgba(255,255,255,0.35)', 2);
+      const n = (F.won[s] || []).length;
+      if (n) D.text(ctx, '' + n, x + 34, y + 14, { size: 26, color: '#fff' });
+    });
+    // whose claw it is: their face rides on the claw's carriage
+    if (cur !== null && cur !== undefined) drawAvatar(ctx, peerOf(cur), S.cx + 52, RAIL_Y + 2, 20);
+    // a new turn: the player's face pops up big in the middle ("your turn" = with a star burst of light)
+    if (F.turnT > 0 && cur !== null) {
+      const u = Math.min(1, (1.6 - F.turnT) / 0.3), out = F.turnT < 0.3 ? F.turnT / 0.3 : 1, r = 70 * (0.5 + 0.5 * u) * out;
+      ctx.save(); ctx.globalAlpha = out;
+      const gl = ctx.createRadialGradient(W / 2 + 40, 240, 10, W / 2 + 40, 240, r * 2);
+      gl.addColorStop(0, 'rgba(255,255,255,0.9)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(W / 2 + 40, 240, r * 2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      if (r > 4) drawAvatar(ctx, peerOf(cur), W / 2 + 40, 240, r);
+      if (cur === F.mySeat) D.text(ctx, 'Your turn!', W / 2 + 40, 240 + r + 34, { size: 40, color: '#ffd166' });
+    }
+  }
+
+  // ---------------------------------------------------------------
   // Drawing
   // ---------------------------------------------------------------
   function render(g, ctx) {
@@ -461,7 +724,7 @@
     bg.addColorStop(0, m.dark); bg.addColorStop(1, '#2a1e66');
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     // little lights on the wall
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 9 && !F.on; i++) {     // (friends: the players' faces stand there instead)
       const on = (Math.floor(S.glow * 3) + i) % 3 === 0;
       ctx.fillStyle = on ? '#ffd166' : 'rgba(255,255,255,0.25)';
       ctx.beginPath(); ctx.arc(30 + i * 8 + (i > 4 ? 860 : 0), 140 + (i % 5) * 70, 6, 0, Math.PI * 2); ctx.fill();
@@ -516,15 +779,16 @@
     D.circle(ctx, 0, -38, 13, '#ef476f', 4); ctx.restore();
     D.box(ctx, 590, FLOOR + 46, 44, 12, 6, '#2b2b2b', 0);
     // the big red button (pushed in when pressed; pulses while you can press it)
-    const push = S.btnDown > 0 ? 6 : 0, pulse = S.phase === 'aim' ? 1 + Math.sin(S.glow * 5) * 0.05 : 1;
+    const push = S.btnDown > 0 ? 6 : 0, pulse = S.phase === 'aim' && myTurn() ? 1 + Math.sin(S.glow * 5) * 0.05 : 1;
     D.circle(ctx, BTN.x, BTN.y + 6, BTN.r, '#9b1d3a', 4);
-    D.circle(ctx, BTN.x, BTN.y + push, BTN.r * pulse, S.phase === 'aim' ? '#ef476f' : '#c9a0ab', 4);
+    D.circle(ctx, BTN.x, BTN.y + push, BTN.r * pulse, S.phase === 'aim' && myTurn() ? '#ef476f' : '#c9a0ab', 4);
     ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.ellipse(BTN.x - 9, BTN.y - 10 + push, 9, 5, -0.5, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(BTN.x - 10, BTN.y - 4 + push); ctx.lineTo(BTN.x + 10, BTN.y - 4 + push); ctx.lineTo(BTN.x, BTN.y + 9 + push); ctx.fill();
     // HUD: coins left (big top middle, under the sign) and the prizes won
     drawHud(g, ctx);
     if (S.oops > 0) D.text(ctx, 'Oops!', S.cx, RAIL_Y + 150 - (1.2 - S.oops) * 30, { size: 40, color: '#ffd166' });
     if (S.luckyNew > 0) { D.text(ctx, 'Lucky claw!', W / 2, 200, { size: 46, color: '#ffd166' }); }
+    if (F.on) drawFriends(g, ctx);
     if (S.show) drawShow(ctx);
   }
   function drawToy(ctx, t) {
@@ -586,8 +850,8 @@
     S.won.slice(-4).forEach((id, i) => { const im = toyImg(id); if (im.complete) ctx.drawImage(im, CH0 + 4 + i * 26, CH_TOP - 52 - (i === Math.min(3, S.won.length - 1) ? (k - 1) * 30 : 0), 40, 40); });
     if (S.won.length) D.text(ctx, '' + S.won.length, CH1 - 14, CH_TOP - 20, { size: 26 * k });
     // the aiming clock (a ring that empties)
-    const lim = g.little || g.oneThumb ? 0 : AIM_TIME[g.difficulty] || 0;
-    if (lim && S.phase === 'aim') {
+    const lim = aimLimit(g);
+    if (lim && S.phase === 'aim' && myTurn()) {
       const f = 1 - S.aimT / lim;
       ctx.lineWidth = 8; ctx.strokeStyle = INK; ctx.beginPath(); ctx.arc(BTN.x + 58, BTN.y, 15, 0, Math.PI * 2); ctx.stroke();
       ctx.lineWidth = 5; ctx.strokeStyle = f < 0.3 ? '#ef476f' : '#06d6a0';
@@ -611,6 +875,7 @@
     ctx.restore();
     ctx.globalAlpha = Math.max(0, out);
     if (sh.isNew) D.text(ctx, 'New!', cx, cy - s * 0.62, { size: 38, color: '#ffd166' });
+    if (sh.who != null && F.on) drawAvatar(ctx, peerOf(sh.who), cx + s * 0.55, cy + s * 0.3, Math.max(4, s * 0.2));   // (friends: whose prize)
     D.text(ctx, P.byId(sh.id).name, cx, cy + s * 0.66, { size: 30, color: '#fff' });
     ctx.globalAlpha = 1;
   }
@@ -709,6 +974,7 @@
       { id: 'perfect', name: 'Every coin a prize', how: 'Win a prize with every coin in a round', secret: true },
       { id: 'lucky', name: 'Lucky claw', how: 'Win a prize with the golden lucky claw', secret: true },
       { id: 'slip', name: 'Oopsie!', how: 'A toy slipped out of the claw', secret: true },
+      { id: 'pals', name: 'Claw pals', how: 'Take turns on a machine with friends' },
     ],
     logo: Arcade.logo({
       badge: Arcade.badges.claw,
@@ -730,7 +996,7 @@
               C: '6/8 4/8 | 5/8 8/8 | 7/8 5/8 | 5/16' } },
     levelsTitle: 'Pick a machine',
     // the Toy Box is Easy, the Ocean + Candy Shop Normal, Star Station a Challenge (little kids: always Easy)
-    levelDifficulty: (lv) => ({ toys: 'easy', sea: 'normal', sweets: 'normal', space: 'challenge' })[lv.id] || 'normal',
+    levelDifficulty: (lv) => lv.friends ? 'normal' : ({ toys: 'easy', sea: 'normal', sweets: 'normal', space: 'challenge' })[lv.id] || 'normal',
     showMe: { secs: 8, think: demoThink },
     howTo: [
       { pic: Sv(clawPic(true) + `<path d="M8 70 H28 M52 70 H72 M8 70 l8 -6 M8 70 l8 6 M72 70 l-8 -6 M72 70 l-8 6" fill="none" ${CI}/>`), text: 'Slide the claw', keys: 'Arrows · or drag a finger' },
@@ -753,6 +1019,7 @@
     levels,
     menuExtras: (g) => [{ icon: shelfIcon(), label: 'Prizes', attr: 'data-shelf', onClick: () => openShelf(g) }],
     canvasMenus: true,
+    friends: (g) => friendsMenu(g),   // take turns on the same machine on several phones (arcade/net.js, "Friends" above)
     setup,
     update,
     draw: render,
@@ -768,6 +1035,8 @@
     engine: 'matter', bodies: M.Composite.allBodies(S.w.engine.world).length, fingers: [S.oL, S.oR],
     spring: S.w.spring && { stiffness: S.w.spring.stiffness }, squishes: S.squishes,
     tips: S.w.tips.map(b => ({ x: Math.round(b.position.x), y: Math.round(b.position.y) })),
+    friends: F.on && { order: F.order.slice(), mySeat: F.mySeat, turn: activeSeat(), done: Object.assign({}, F.done),
+      won: JSON.parse(JSON.stringify(F.won)), snaps: F.snaps, sentLen: F.sentLen, mine: myTurn(), uids: S.toys.map(t => t.uid), physics: S.toys.filter(t => t.body).length },
   });
   window.__clawTest = {
     // move the claw over x (view px) at once

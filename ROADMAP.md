@@ -162,7 +162,16 @@ still want React, e.g. for a grown-ups page, and a run will try it there.)
   landing upside down = the usual friendly tumble. A pulsing tap-finger shows over the bike in the air until a child has landed 3.
   Show me taps a flip, 3 new trophies, the how-to has a flip picture. Test `tests/test_bike_tricks.py`. Ideas for later: the
   computer riders doing flips too, a trick for the Ghost Race.)
-- [ ] 13. **Claw Catch with friends:** take turns on the same machine over Friends (several phones).
+- [x] 13. **Claw Catch with friends:** take turns on the same machine over Friends (several phones).
+  (Dec 10: done. Claw Catch's title menu has the Friends button: make a room, pick one of the 4 machines, and everyone takes
+  turns on ONE machine: 4 drops each, one drop a turn. Every phone shows the same claw and the same pile of toys: the phone
+  whose turn it is runs the machine and sends where everything is 10 times a second; when the turn passes, the next phone
+  carries on with the toys exactly where they were. Everyone's face stands left of the machine (the one whose turn it is
+  glows and hops, little coins = turns left, a number = prizes won) and also rides on the claw; a new turn pops the player's
+  face up big ("Your turn!" on your own phone). A prize shows big on every phone with the winner's face, and goes on the
+  winner's own Prize Shelf. Each player keeps their own lucky claw. 20 s to aim, then it drops by itself (nobody waits
+  forever). The end: everyone's prizes in a row, most first; Again / Friends. New trophy "Claw pals". Test
+  `tests/test_claw_friends.py`. Ideas for later: a "both at once" mode with two claws, watch-only seats for little brothers.)
 - [ ] 14. **Stickers come alive:** tap a sticker in the Sticker Book and it dances and makes its sound; a "sticker of the day".
 - [ ] 15. **Jungle Jump world 5** (2 new levels) with a new trick (bouncy clouds or slippery ice).
 - [ ] 16. **Maze for two:** two kids on one tablet, each with a friend, both race to the treat (top + bottom of the screen).

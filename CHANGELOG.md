@@ -2,6 +2,23 @@
 
 Newest first. Written for humans.
 
+## 2026-12-10 (Thursday) — Claw Catch with friends!
+Point 13 of the 20-point plan. Claw Catch now has the Friends button on its title menu (the same rooms as the other games:
+make a room, friends tap its 3 pictures):
+- **Everyone plays the same machine.** The room maker picks one of the 4 machines, then you **take turns**: one drop each, round
+  and round, 4 drops each. Every phone shows the same claw and the same pile of toys, so when your friend drops the claw you
+  see it go down, grab (or slip) and carry the toy to the chute, and on your turn the toys are exactly where they left them.
+- **Easy to follow without reading:** everyone's animal face stands to the left of the machine. The one whose turn it is glows
+  and hops, little coins under each face show the turns left, and a number shows prizes won. The player's face also rides on
+  the claw. When a new turn starts, that player's face pops up big in the middle; on your own phone it says "Your turn!".
+- **Prizes:** a toy that comes out of the chute shows big on every phone with the winner's face next to it, and it goes on the
+  **winner's own Prize Shelf** (and into My House). Each player has their own lucky golden claw after misses.
+- Nobody waits forever: after 20 seconds of aiming the claw drops by itself.
+- **The end:** everyone's prizes in a row, most first, with a star for the winner (or "A tie!"). Again = everyone plays the
+  same machine again; Friends = back to the room.
+- A new trophy: Claw pals.
+- Next: the 20-point plan's point 14, stickers come alive (tap a sticker in the Sticker Book and it dances and makes its sound).
+
 ## 2026-12-09 (Wednesday) — Turbo Bike: flips and spins!
 Point 12 of the 20-point plan. Jumps in Turbo Bike are now for showing off:
 - **Tap the screen while the bike is in the air** (anywhere on the picture, not the buttons): the bike does a **flip**, all the way
