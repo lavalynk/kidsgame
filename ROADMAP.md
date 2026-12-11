@@ -172,7 +172,16 @@ still want React, e.g. for a grown-ups page, and a run will try it there.)
   winner's own Prize Shelf. Each player keeps their own lucky claw. 20 s to aim, then it drops by itself (nobody waits
   forever). The end: everyone's prizes in a row, most first; Again / Friends. New trophy "Claw pals". Test
   `tests/test_claw_friends.py`. Ideas for later: a "both at once" mode with two claws, watch-only seats for little brothers.)
-- [ ] 14. **Stickers come alive:** tap a sticker in the Sticker Book and it dances and makes its sound; a "sticker of the day".
+- [x] 14. **Stickers come alive:** tap a sticker in the Sticker Book and it dances and makes its sound; a "sticker of the day".
+  (Dec 11: done. Tap a sticker you have in the Sticker Book: it opens big on a little stage and **dances** with its **own
+  sound**: the wheel spins and goes vroom, the piggy wiggles and oinks, the bee shakes and buzzes, the lantern swings and
+  chimes, the rocket floats up with a whoosh... 8 dances (hop, wiggle, spin, jelly, float, shake, swing, flip) and 67
+  different sounds for the 80 stickers, with stars / notes / hearts / bubbles / leaves / confetti flying out. Tap it again
+  or the pink star button = another dance. **Sticker of the day:** a round button at the top of the book (a bouncing star on
+  it, and on its tile in the book): one of your own stickers, the same all day, a different one tomorrow; it opens with a
+  party (two dances, more confetti). No stickers yet = a sticker to find (how to get it + Play). Calm motion: just a small
+  hop. `stickers/alive.js`, test `tests/test_sticker_alive.py`. Ideas for later: stickers dancing in the "New sticker!" toast,
+  a sticker parade (all your stickers dance in a row), put stickers in My House.)
 - [ ] 15. **Jungle Jump world 5** (2 new levels) with a new trick (bouncy clouds or slippery ice).
 - [ ] 16. **Maze for two:** two kids on one tablet, each with a friend, both race to the treat (top + bottom of the screen).
 - [ ] 17. **Nicer sound effects (library: ZzFX, MIT, tiny).** Every game's sounds re-made with one small sound maker, each game

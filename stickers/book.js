@@ -168,6 +168,7 @@
       const tiles = stickers.map(s => {
         const have = ST.has(s.id);
         return { pic: ST.svg(s, !have), fill: have, attr: 'sticker-' + s.id, label: have ? s.name : '?', say: have ? s.name : 'A sticker to find', picked: fresh.includes(s.id),
+          badge: AL && AL.today().s.id === s.id ? AL.STAR : null,         // (Dec 11: the sticker of the day has a star)
           color: have ? null : Arcade.mixWhite(s.color, 0.05),        // (the dotted "?" is white: it needs a colored tile)
           meta: have ? [] : s.n ? [{ text: String(s.n) }] : [{ svg: ST.hintPic(s) }],
           onTap: () => zoomScreen(s) };
@@ -191,9 +192,9 @@
         onTap: (o) => { if (!turn(d)) { Arcade.sfx('pop'); CM.wiggle(o); } } });
       CM.open({ id: 'stickers-book', tab: spreadNo,
         top: [
-          { t: 'chips', items: [{ svg: BOOK }, { svg: ST.svg(ST.list[0], false), text: `${got} / ${total}` }] },
+          topRow(),
           { t: 'pics', items: [dots(groups.length, spreadNo)], size: groups.length * 26 },
-        ],
+        ].filter(Boolean),
         rows: groups[spreadNo].map(pageRow),
         footer: { t: 'buttons', items: [arrow(-1, 'prev', Arcade.icons.left),
           { icon: Arcade.icons.home, label: '', attr: 'home', color: 'big', minW: 110, onTap: () => { Arcade.sfx('click'); location.href = '../index.html'; } },
@@ -204,23 +205,52 @@
       });
     }
     // one sticker, big (yours: its name + confetti; not yet: how to get it + a Play button for that game)
-    function zoomScreen(s) {
+    function zoomScreen(s, party) {
       Arcade.audio.resume();
+      stopStage();
       const have = ST.has(s.id);
-      Arcade.sfx(have ? 'star' : 'pop');
       const wide = innerWidth >= innerHeight;
-      const rows = [{ t: 'pics', items: [have ? ST.svg(s, false) : lockedBig(s)], size: wide ? 250 : 260 }];
+      const rows = [];
+      if (have && AL) {
+        // (Dec 11, plan #14) stickers come alive: it dances + makes its own sound; tap it to dance again
+        stageNow = AL.stage(s, { party });
+        rows.push({ t: 'live', canvas: stageNow.canvas, w: wide ? 280 : 380, attr: 'dancer', label: s.name, frame: false, onTap: () => stageNow && stageNow.dance() });
+        setTimeout(() => { if (stageNow && CM.screen() === 'stickers-one') stageNow.dance(); }, 260);
+      } else {
+        Arcade.sfx(have ? 'star' : 'pop');
+        rows.push({ t: 'pics', items: [have ? ST.svg(s, false) : lockedBig(s)], size: wide ? 250 : 260 });
+      }
       if (have) rows.push({ t: 'text', text: s.name, size: 34, big: true, color: '#ffd166' });
       else {
         // how to get it: the game's picture + the hint picture (big), and the number for "8 surprises" kinds
         rows.push({ t: 'pics', items: [own(s.game) ? null : onCard(badge(s.game), 0), onCard(ST.hintPic(s), 14)].filter(Boolean), size: 96 });
         if (s.n) rows.push({ t: 'text', text: String(s.n), size: 40, big: true, color: '#ffd166' });
       }
-      const close = () => { Arcade.sfx('click'); bookScreen(); };
+      const close = () => { Arcade.sfx('click'); stopStage(); bookScreen(); };
       const items = [{ icon: X, label: '', attr: 'close', color: 'white', minW: 120, onTap: close }];
+      if (have && stageNow) items.push({ icon: DANCE, label: '', attr: 'dance', say: 'Dance again', color: 'pink', minW: 140, onTap: () => stageNow && stageNow.dance() });
       if (!have && !own(s.game)) items.push({ icon: Arcade.icons.play, label: '', attr: 'play', color: 'big', minW: 140, onTap: () => goPlay(s.game) });
-      CM.open({ id: 'stickers-one', rows, footer: { t: 'buttons', items }, onKey: (code) => { if (code === 'Escape' || code === 'Enter' || code === 'Space') close(); } });
-      if (have) Arcade.confetti(40);
+      CM.open({ id: 'stickers-one', rows, footer: { t: 'buttons', items },
+        onKey: (code) => { if (code === 'Escape' || code === 'Enter') close(); else if (code === 'Space' && stageNow) stageNow.dance(); else if (code === 'Space') close(); } });
+      if (have) Arcade.confetti(party ? 60 : 40);
+    }
+    // ---- Stickers come alive (Dec 11, 20-point plan #14; the dancing + sounds are in stickers/alive.js) ----
+    const AL = window.StickerAlive || null;
+    let stageNow = null;
+    function stopStage() { if (stageNow) stageNow.stop(); stageNow = null; }
+    // a dancing-star picture for the "dance again" button
+    const DANCE = `<svg viewBox="0 0 48 48"><path d="M24 6 L29 17 L41 18 L32 26 L35 38 L24 32 L13 38 L16 26 L7 18 L19 17 Z" fill="#ffd166" stroke="#2b2b2b" stroke-width="3.5" stroke-linejoin="round" transform="rotate(-12 24 24)"/><path d="M4 30 Q8 26 6 22 M44 30 Q40 26 42 22 M10 44 Q14 41 12 37 M38 44 Q34 41 36 37" fill="none" stroke="#2b2b2b" stroke-width="3" stroke-linecap="round"/></svg>`;
+    // the sticker of the day, at the top of the book: a round button with the sticker (or a "?" to find) + a bouncing star
+    // (the count chips with it on one line)
+    function topRow() {
+      const chips = { t: 'chips', items: [{ svg: BOOK }, { svg: ST.svg(ST.list[0], false), text: `${got} / ${total}` }] };
+      if (!AL) return chips;
+      return { t: 'cols', keep: true, gap: 14, cols: [{ w: 250, rows: [chips] }, { w: 104, rows: [todayRow()] }] };
+    }
+    function todayRow() {
+      const t = AL.today();
+      return { t: 'round', size: 92, items: [{ icon: t.have ? ST.svg(t.s, false) : lockedBig(t.s), label: '', attr: 'today', badge: AL.STAR,
+        say: 'Sticker of the day', onTap: () => zoomScreen(t.s, t.have) }] };
     }
     // ---- My Looks (Nov 24, the Star Road, point 8 part 5) ----
     // Every game's looks (hats, colors, trails earned with stars) on one page each, like the stickers:

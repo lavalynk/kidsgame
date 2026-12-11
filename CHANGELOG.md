@@ -2,6 +2,22 @@
 
 Newest first. Written for humans.
 
+## 2026-12-11 (Friday) — Stickers come alive!
+Point 14 of the 20-point plan. The Sticker Book is no longer just pictures:
+- **Tap a sticker you have:** it opens big and **dances, with its own sound.** The Wheel spins and goes "vroom", the Happy
+  Piggy wiggles and oinks, the Busy Bee shakes and buzzes, the Lantern swings like it hangs on a string and chimes, the
+  Rocket floats up with a whoosh, the Duck Pin quacks, the Drum does a drum roll, the Songbird tweets... Every one of the
+  80 stickers has its own (8 kinds of dance, 67 different sounds), and little stars, music notes, hearts, bubbles, leaves or
+  confetti fly out.
+- **Again!** Tap the sticker again (or the pink star button) and it dances again. On a computer: Space.
+- **Sticker of the day:** a round button at the top of the book with a little smiling star on it. Every day it's a different
+  one of your own stickers (the same one all day, never the same two days running), and it has the star on its spot in the
+  book too. Tapping it = a party: it dances twice and the confetti comes out.
+- A child with no stickers yet gets a sticker to find as the sticker of the day (how to get it + the Play button).
+- Holding the new buttons says "Sticker of the day" / "Dance again". With Calm motion on, the stickers only do a small hop
+  (they still make their sound).
+- Next: the 20-point plan's point 15, Jungle Jump world 5.
+
 ## 2026-12-10 (Thursday) — Claw Catch with friends!
 Point 13 of the 20-point plan. Claw Catch now has the Friends button on its title menu (the same rooms as the other games:
 make a room, friends tap its 3 pictures):
