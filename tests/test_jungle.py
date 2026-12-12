@@ -1,14 +1,17 @@
-"""Automated test: Jungle Jump (4 worlds, 2 levels each).
+"""Automated test: Jungle Jump (5 worlds, 2 levels each).
 
 Run:  python3 tests/test_jungle.py
 Checks:
-  * the level picker shows 8 picture tiles; a new player has only Leafy Forest open
+  * the level picker shows 10 picture tiles; a new player has only Leafy Forest open
   * finishing a world's 1st level opens its 2nd level AND the next world; "Next" goes 1st -> 2nd -> next world
-  * old saves (only the 4 old levels done) keep everything: all 8 tiles open, stars + treasures still shown,
+  * old saves (only the 4 old levels done) keep everything: all 8 old tiles + Cloud Kingdom open, stars + treasures still shown,
     the big Play button carries on with the first new level
   * EVERY level can be finished: the game's own robot (__jungleBot: it presses the same buttons a child has
-    and tries moves on a pretend hero first) plays all 8, as a big kid and as a little kid (always Easy);
-    in the 4 new levels the big kid's robot also climbs the trees, rides the winds and finds the treasure
+    and tries moves on a pretend hero first) plays all 10, as a big kid and as a little kid (always Easy);
+    in the 2nd levels + world 5 the big kid's robot also climbs the trees, rides the winds, bounces on the clouds and finds the treasure
+  * world 5, Cloud Kingdom (Dec 12): bouncy clouds bounce you (smaller each time, then you stand), jump held = a super
+    bounce way up high, a jump from a cloud goes higher than from the ground, you jump up THROUGH a cloud from below;
+    the old levels keep their difficulty; trophies Super bounce + Head in the clouds
   * the new ideas work: lanterns count left to right, the wind lifts you while you hold jump (and only then),
     the jelly pit bounces you back out, Glow Cave is dark and the other levels are not
   * the picker fits on a phone held sideways (844 x 390); no JavaScript errors
@@ -26,7 +29,9 @@ def check(ok, what):
 ST = lambda pg: pg.evaluate('(() => { const s = __jungleState(); delete s.botLog; return s; })()')
 OLD = ['forest', 'cave', 'snow', 'candy']                    # the levels from before (their ids must never change)
 NEW = ['forest2', 'cave2', 'snow2', 'candy2']
-ORDER = ['forest', 'forest2', 'cave', 'cave2', 'snow', 'snow2', 'candy', 'candy2']
+WORLD5 = ['sky', 'sky2']                                       # Cloud Kingdom (Dec 12)
+ORDER = ['forest', 'forest2', 'cave', 'cave2', 'snow', 'snow2', 'candy', 'candy2', 'sky', 'sky2']
+NAMES = ['Leafy Forest', 'Treetop Trail', 'Crystal Cave', 'Glow Cave', 'Snowy Hills', 'Windy Peak', 'Candy Land', 'Jelly Hills', 'Cloud Kingdom', 'Rainbow Castle']
 
 # Where the robot should go: [column, row] tiles to stand on, in order; after the last one it heads for the balloon.
 # (No route = straight to the balloon.) The big kid's routes visit each new level's special places + its treasure.
@@ -35,6 +40,8 @@ ROUTES = {
     'cave2':   [[40, 8], [63, 5], [70, 8], [62, 8]],                                           # the tunnel, over the big rock, back into the secret room
     'snow2':   [[14, 14], [21, 6], [24, 10], [36, 6], [55, 10], [64, 6], [76, 3]],                    # into wind 1, all the way up (treasure), every terrace, the wind in the gap, the peak
     'candy2':  [[47, 3], [81, 10], [88, 5]],                                                   # the cake hill, then the super bounce (jump held) up to the treasure
+    'sky':     [[33, 8], [61, 8], [80, 3], [89, 8]],                                           # lantern 1, over the wall (super bounce), the treasure cloud, lantern 3
+    'sky2':    [[20, 13], [17, 0], [42, 3], [84, 13]],                                         # up the cloud tower to the treasure, the rainbow bridge + island, over the castle
 }
 LITTLE_ROUTES = {
     'forest2': [[53, 16], [59, 4]],                          # stay on the ground and take the lift up the hill
@@ -116,11 +123,11 @@ with sync_playwright() as pw:
     fresh(pg)
     open_picker(pg)
     ts = tiles_state(pg)
-    check(len(ts) == 8 and all(t['pic'] for t in ts), f'picker: 8 levels, each with a picture ({len(ts)})')
-    check([t['locked'] for t in ts] == [False] + [True] * 7, 'new player: only Leafy Forest is open')
-    check([t['name'] for t in ts] == ['Leafy Forest', 'Treetop Trail', 'Crystal Cave', 'Glow Cave', 'Snowy Hills', 'Windy Peak', 'Candy Land', 'Jelly Hills'], 'each world is followed by its 2nd level')
+    check(len(ts) == 10 and all(t['pic'] for t in ts), f'picker: 10 levels, each with a picture ({len(ts)})')
+    check([t['locked'] for t in ts] == [False] + [True] * 9, 'new player: only Leafy Forest is open')
+    check([t['name'] for t in ts] == NAMES, 'each world is followed by its 2nd level')
     ids = pg.evaluate('__jungleDebug.LEVELS.map(l => l.id)')
-    check(ids == ORDER and all(pg.evaluate(f"!!__jungleDebug.MAPS['{i}']") for i in ids), 'the 4 old level ids are unchanged, 4 new ones added')
+    check(ids == ORDER and all(pg.evaluate(f"!!__jungleDebug.MAPS['{i}']") for i in ids), 'the old level ids are unchanged, world 5 added at the end')
     tap(pg, 'level-forest2'); pg.wait_for_timeout(400)
     check(screen(pg) == 'levels', 'a locked tile does not start')
 
@@ -135,7 +142,7 @@ with sync_playwright() as pw:
     check(ST(pg)['level']['id'] == 'forest2', f"Next after Leafy Forest = Treetop Trail ({ST(pg)['level']['id']})")
     pg.evaluate('__game.menu()'); pg.wait_for_timeout(500)
     open_picker(pg)
-    check([t['locked'] for t in tiles_state(pg)] == [False, False, False, True, True, True, True, True], 'after Leafy Forest: Treetop Trail + Crystal Cave open, the rest locked')
+    check([t['locked'] for t in tiles_state(pg)] == [False, False, False] + [True] * 7, 'after Leafy Forest: Treetop Trail + Crystal Cave open, the rest locked')
 
     # ---- finish Treetop Trail: nothing else opens (worlds still open the old way); Next goes to Crystal Cave ----
     st, _ = bot_play(pg, 'forest2', ROUTES['forest2'])
@@ -143,7 +150,7 @@ with sync_playwright() as pw:
     check(ST(pg)['level']['id'] == 'cave', f"Next after Treetop Trail = Crystal Cave ({ST(pg)['level']['id']})")
     pg.evaluate('__game.menu()'); pg.wait_for_timeout(500)
     open_picker(pg)
-    check([t['locked'] for t in tiles_state(pg)] == [False, False, False, True, True, True, True, True], 'a 2nd level does not open the next world by itself')
+    check([t['locked'] for t in tiles_state(pg)] == [False, False, False] + [True] * 7, 'a 2nd level does not open the next world by itself')
 
     # ---- old saves: the 4 old levels done, nothing else ----
     old = {'levels': {k: {'done': True, 'stars': 2 + (i % 2), 'score': 1500} for i, k in enumerate(OLD)}, 'best': 1500, 'unlocked': ['hero-frog'],
@@ -151,8 +158,8 @@ with sync_playwright() as pw:
     fresh(pg, save=old)
     open_picker(pg)
     ts = tiles_state(pg)
-    check(not any(t['locked'] for t in ts), 'old save (4 old levels done): all 8 levels are open')
-    check([t['stars'] for t in ts] == [4, 0, 3, 0, 3, 0, 3, 0], f"old save: stars (and the treasure) still show on the old levels ({[t['stars'] for t in ts]})")
+    check([t['locked'] for t in ts] == [False] * 9 + [True], 'old save (4 old levels done): all 8 old levels + Cloud Kingdom are open, Rainbow Castle not yet')
+    check([t['stars'] for t in ts] == [4, 0, 3, 0, 3, 0, 3, 0, 0, 0], f"old save: stars (and the treasure) still show on the old levels ({[t['stars'] for t in ts]})")
     sv = pg.evaluate('__game.save')
     check(sv['data']['hero'] == 'frog' and 'hero-frog' in sv['unlocked'] and sv['levels']['candy']['done'], 'old save: hero, unlocks and progress kept')
     pg.screenshot(path=str(OUT / 'jungle-picker.png'))
@@ -162,7 +169,7 @@ with sync_playwright() as pw:
     # only the first world done (an old save in the middle of the game)
     fresh(pg, save={'levels': {'forest': {'done': True, 'stars': 1}, 'cave': {'done': True, 'stars': 1}}, 'best': 0, 'unlocked': [], 'data': {}, 'achievements': []})
     open_picker(pg)
-    check([t['locked'] for t in tiles_state(pg)] == [False, False, False, False, False, True, True, True], 'old save with 2 worlds done: both their 2nd levels + Snowy Hills open')
+    check([t['locked'] for t in tiles_state(pg)] == [False] * 5 + [True] * 5, 'old save with 2 worlds done: both their 2nd levels + Snowy Hills open')
 
     # ---- the new ideas, one by one ----
     fresh(pg); open_picker(pg)               # (through the menus first, like a child: the title screen listens for Space)
@@ -204,21 +211,69 @@ with sync_playwright() as pw:
     play(pg, 'cave'); pg.wait_for_timeout(300)
     check(ST(pg)['dark'] == 0 and ST(pg)['lanterns'] == 2, 'Crystal Cave (the old level) is as before: not dark, 2 lanterns')
 
+    # ---- world 5: bouncy clouds (real key presses, the real game's physics) ----
+    play(pg, 'sky')
+    # drop into the first pit (a cloud at the bottom): a bounce or two, then you stand on the cloud
+    pg.evaluate('__jungleTest.teleport(17 * 48, 6 * 48)'); pg.wait_for_timeout(2500)
+    st = ST(pg)
+    check(st['cloudBounces'] >= 2 and st['onGround'] and st['groundTile'] == '@', f"Cloud Kingdom: a cloud bounces you, smaller each time, then you stand on it ({st['cloudBounces']} bounces, standing on {st['groundTile']!r})")
+    check(st['hearts'] == st['maxHearts'], 'Cloud Kingdom: a cloud pit is not an ouch')
+    # a jump from the cloud goes higher than a jump from the ground
+    def peak(press_ms=900):
+        y0 = ST(pg)['y']; top = y0
+        pg.keyboard.down('Space')
+        for _ in range(press_ms // 30):
+            pg.wait_for_timeout(30); top = min(top, ST(pg)['y'])
+        pg.keyboard.up('Space')
+        return y0 - top
+    pg.evaluate('__jungleTest.teleport(17 * 48, 9 * 48)'); pg.wait_for_timeout(1500)
+    cloud_jump = peak(450)
+    pg.wait_for_timeout(2500)
+    pg.evaluate('__jungleTest.teleport(5 * 48, 8 * 48 - 42 + 40)'); pg.wait_for_timeout(1200)
+    ground_jump = peak(450)
+    check(cloud_jump > ground_jump + 30, f'Cloud Kingdom: a jump from a cloud goes higher than from the ground ({round(cloud_jump)} px vs {round(ground_jump)} px)')
+    # hold jump while landing on a cloud: a SUPER BOUNCE (way higher than any jump), + the trophy
+    pg.evaluate('__jungleTest.teleport(17 * 48, 6 * 48)'); pg.wait_for_timeout(100)
+    pg.keyboard.down('Space'); pg.wait_for_timeout(500)
+    y0 = 10 * 48 - 42; top = 1e9
+    for _ in range(40):
+        pg.wait_for_timeout(30); top = min(top, ST(pg)['y'])
+    pg.keyboard.up('Space')
+    st = ST(pg)
+    pg.screenshot(path=str(OUT / 'jungle-sky-bounce.png'))
+    check(st['superBounces'] >= 1 and y0 - top > 5 * 48, f'Cloud Kingdom: jump held as you land = a super bounce ({round((y0 - top) / 48, 1)} tiles up)')
+    pg.wait_for_timeout(2500)
+    check('cloud' in pg.evaluate('__game.save.achievements'), 'trophy: Super bounce')
+    # clouds are one-way: from under the high treasure cloud a jump goes up THROUGH it and lands on top
+    pg.evaluate('__jungleTest.teleport(80 * 48, 9 * 48 - 42)'); pg.wait_for_timeout(1200)
+    under = ST(pg)
+    check(under['groundTile'] == '@', f"Cloud Kingdom: standing on the low cloud under the treasure ({under['groundTile']!r})")
+    pg.keyboard.down('Space'); pg.wait_for_timeout(2600); pg.keyboard.up('Space'); pg.wait_for_timeout(1800)
+    st = ST(pg)
+    check(st['onGround'] and abs(st['y'] + 42 - 4 * 48) < 6 and st['treasure'], f"Cloud Kingdom: a super bounce goes up through the high cloud, you land on top and get the treasure (feet at row {round((st['y'] + 42) / 48, 2)})")
+    # each level keeps its own difficulty (world 5 must not shift the old ones)
+    want = {'forest': 'easy', 'cave': 'easy', 'cave2': 'normal', 'snow2': 'normal', 'candy': 'challenge', 'candy2': 'challenge', 'sky': 'normal', 'sky2': 'normal'}
+    got = {}
+    for lid in want:
+        play(pg, lid); got[lid] = ST(pg)['difficulty']
+    check(got == want, f'big kid: each level plays at its own difficulty, the old ones as before ({got})')
+
     # ---- a big kid's robot plays all 8 levels (new levels: the special route + the treasure) ----
     fresh(pg); open_picker(pg)
-    SHOTS = {'forest2': 62, 'cave2': 44, 'snow2': 54, 'candy2': 60}
+    SHOTS = {'forest2': 62, 'cave2': 44, 'snow2': 54, 'candy2': 60, 'sky': 66, 'sky2': 42}
     for lid in ORDER:
         st, agains = bot_play(pg, lid, ROUTES.get(lid), shot_at=SHOTS.get(lid), shot=f'jungle-{lid}.png' if lid in SHOTS else None)
+        if lid in WORLD5: check(st['cloudBounces'] >= 2, f"big kid: {lid}: the robot bounced on clouds ({st['cloudBounces']}, {st['superBounces']} super)")
         ok = st['finished'] and not st['dead']
         check(ok, f"big kid: the robot finishes {lid} ({st['difficulty']}, {round(st['clock'])} s, {st['stars']}/{st['starsTotal']} goodies, lantern {st['checkpoint'] + 1}/{st['lanterns']}" + (f', Again x{agains}' if agains else '') + ')')
-        if lid in NEW:
+        if lid in NEW + WORLD5:
             check(st['treasure'], f'big kid: {lid}: the robot found the treasure')
             check(st['checkpoint'] >= 1, f'big kid: {lid}: lanterns were lit on the way')
         if ok: results(pg)
     sv = pg.evaluate('__game.save')
-    check(all(sv['levels'].get(i, {}).get('done') for i in ORDER), 'all 8 levels are saved as done')
-    check('tour' in sv['achievements'], 'trophy: World tour (all 8 levels)')
-    check(all((sv['data'].get('best') or {}).get(i, {}).get('treasure') for i in NEW), 'the 4 new treasures are saved')
+    check(all(sv['levels'].get(i, {}).get('done') for i in ORDER), 'all 10 levels are saved as done')
+    check('tour' in sv['achievements'] and 'sky' in sv['achievements'], 'trophies: World tour (all 10 levels) + Head in the clouds')
+    check(all((sv['data'].get('best') or {}).get(i, {}).get('treasure') for i in NEW + WORLD5), 'the treasures of the 2nd levels + world 5 are saved')
     tap(pg, 'next'); pg.wait_for_timeout(600)
     check(screen(pg) in ('title', 'levels'), 'Next after the last level goes back to the menu')
 
@@ -244,7 +299,7 @@ with sync_playwright() as pw:
     open_picker(ph)
     ph.screenshot(path=str(OUT / 'jungle-picker-phone.png'))
     boxes = [[i['x'], i['y'], i['x'] + i['w'], i['y'] + i['h']] for i in items(ph) if i['attr'].startswith('level-')]
-    check(len(boxes) == 8 and all(x0 >= 0 and y0 >= 0 and x1 <= 844 and y1 <= 390 for x0, y0, x1, y1 in boxes), 'phone: all 8 tiles are on the screen')
+    check(len(boxes) == 10 and all(x0 >= 0 and y0 >= 0 and x1 <= 844 and y1 <= 390 for x0, y0, x1, y1 in boxes), 'phone: all 10 tiles are on the screen')
     check(all(x1 - x0 >= 70 and y1 - y0 >= 70 for x0, y0, x1, y1 in boxes), 'phone: tiles are big enough for small fingers')
     bk = next(i for i in items(ph) if i['attr'] == 'back')
     check(bk['y'] + bk['h'] <= 390, 'phone: the Back button is on the screen too')

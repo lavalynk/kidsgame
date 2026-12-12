@@ -1,5 +1,5 @@
 // =====================================================================
-// Jungle Jump — a side-scrolling platformer through four worlds.
+// Jungle Jump — a side-scrolling platformer through five worlds.
 //
 // Built on PHASER 3 (Nov 20, Keith): Phaser's Arcade Physics runs the game world
 // (the hero, critters and moving platforms are Phaser bodies; Phaser moves them
@@ -31,6 +31,11 @@
 //    and each has one idea of its own: Treetop Trail (climb the trees, then one long
 //    glide), Glow Cave (dark: lanterns light it up), Windy Peak (wind lifts your leaf)
 //    and Jelly Hills (bouncy jelly everywhere).
+//  * World 5, Cloud Kingdom (Dec 12, 20-point plan #15): BOUNCY CLOUDS ('@').
+//    Land on one and it boings you back up (each bounce a bit smaller, until you
+//    stand on it); hold jump as you land = a SUPER BOUNCE; a jump from a cloud goes
+//    higher than a jump from the ground. Clouds are like thin planks: jump up through
+//    them from below. See cloudLand().
 // =====================================================================
 (function () {
   const { draw, icons, math } = Arcade;
@@ -60,6 +65,10 @@
     rollCool: 0.25,
     springV: 1180,               // springs launch you ~8 tiles high
     jellyV: 760, jellyHoldV: 980, // bouncy candy (hold jump to bounce higher)
+    // bouncy clouds (Cloud Kingdom): a landing faster than cloudMin bounces back up at cloudKeep of the speed
+    // (at most cloudV), so the bounces get smaller and you end up standing; jump held as you land = cloudHoldV
+    // (a super bounce, ~6.5 tiles); a jump from a cloud = cloudJumpV (~4.5 tiles instead of ~3.3)
+    cloudMin: 380, cloudKeep: 0.8, cloudV: 820, cloudHoldV: 1070, cloudJumpV: 900,
   };
 
   // ---------------------------------------------------------------
@@ -81,6 +90,8 @@
   // Only in the second levels:
   //   L  leafy treetop (solid, you stand on it)     t  tree trunk (just a picture behind you)
   //   u  wind blowing UP: hold jump inside it and your leaf carries you up
+  // Cloud Kingdom (world 5):
+  //   @  bouncy cloud: jump up through it, land on it and BOING (hold jump = super bounce)
   // Falling off the bottom of the map = fell in a pit.
   // ---------------------------------------------------------------
   const MAPS = {
@@ -209,6 +220,42 @@
       '#############ooo########.....#############################eeeeeeeeeeeeeeeee########oo######oo#################################',
       '########################ooooo#############################eeeeeeeeeeeeeeeee###################################################',
     ],
+    // ---- world 5: Cloud Kingdom (Dec 12) ----
+    // Cloud Kingdom: meet the bouncy clouds: a cloud pit, floating clouds, a wall you can only get over with a
+    // super bounce, clouds over thorns, and the treasure up on a high cloud (super bounce straight up from below).
+    sky: [
+      '................................................................................................................',
+      '................................................................................................................',
+      '................................................................................................................',
+      '..........................................**...........***......................C...............................',
+      '.................**.......................**.........*.###..........**........@@@@@.............................',
+      '.................**...................*.............*..###......**......***....................***..............',
+      '.................**..........***.........@@@...........###..........@@.........*.*..............................',
+      '.....***.....................###.....@@@.....@@........###......@@......@@@..................h>>>>..............',
+      '..P......x................c..###.K.....................###...K..^^^^^^^^^^^..........c...K.............x...G....',
+      '###############......###############eeeeeeeeeee####@@@@########################@@@###########eeeeeeee###########',
+      '###############@@@@@@###############...........##############################################........###########',
+    ],
+    // Rainbow Castle (sunset): bounce up the cloud tower for the goodies and the treasure (or just walk underneath),
+    // cross the rainbow bridge, and ride the updraft up the castle wall. No pits until the castle.
+    sky2: [
+      '.................C..........................................................................................................',
+      '...............@@@@.......................................................**................................................',
+      '......................*.....*...*...*................................uu.*.....*.............................................',
+      '.....................@@@.=============....K.x..........**............uu##########...........................................',
+      '................**....................#########...**.........***.....uu##########...........................................',
+      '...............@@@....................#########.......@@@..########..uu##########...........................................',
+      '.................................................@@@.......########..uu##########...........................................',
+      '....................**...............................................uu##########...........................................',
+      '...................@@@...............................................uu##########...........................................',
+      '.....................................................................uu##########...........................................',
+      '...............**...................***..............................uu##########.....................***...................',
+      '..............@@@..................@@@@@......**.....................uu##########.............***...........................',
+      '.....***.............................................................uu##########...................h>>>>...................',
+      '..P.................K......c.....x..^^^...............c...*.*.*......uu##########...K.....c....^^...............x....G......',
+      '########@@@#################################......##################################################eeeeeeee################',
+      '############################################@@@@@@##################################################........################',
+    ],
   }; // ---- end of level maps ----
 
   // Each world has its own colors. (Drawing code below reads these.)
@@ -234,6 +281,12 @@
         tune: { A: '8/2 8 8 10 12/4 8 | 8/2 8 8 10 13/4 10 | 6/2 6 6 8 11/4 8 | 9/2 7 5 7 9/8',
                 B: '10/4 13 10/2 8 6/4 | 11/4 13 11/2 8 6/4 | 12/4 10 12/2 13 12/4 | 12/4 9 7/8',
                 C: '2/4 4 6/8 | 3/4 5 7/8 | 4/4 6 8/8 | 5/4 7 9/8' } },
+    // (Dec 12, Cloud Kingdom: a floaty "boing... boing... BOING!" hook that bounces up a step each time, an answer that
+    //  drifts back down, then a chorus that leaps up high like a super bounce; a dreamy, slower bridge)
+    sky:    { tempo: 116, root: 62, scale: 'major', prog: [[1, 5, 6, 4], [4, 5, 3, 6], [2, 5, 1, 1]], drums: 'bubble', bass: 'bounce', lead: 'bell', harmony: 'marimba', lead2: 'flute', pad: 'choir', arp: true, arpSound: 'bell', seed: 1506,
+        tune: { A: '5/2 r 8/2 r 10/4 12/4 | 9/2 r 12/2 r 7/4 5/4 | 10/2 r 13/2 r 13/4 10/4 | 11/4 9 8/8',
+                B: '8/4 11 8/2 6 4/4 | 9/4 12 9/2 7 5/4 | 10/4 12 10/2 12 13/4 | 13/8 10/4 r/4',
+                C: '9/8 11 | 12/8 9 | 8/4 10 12/8 | 8/16' } },
   };
   const WORLDS = {
     forest: {
@@ -260,27 +313,38 @@
       plank: '#f6d39a', plat: '#ffe08a', block: '#ffd166', spike: '#9b5de5',
       critter: '#7bd389', spots: '#4caf68',
     },
+    sky: {   // (Dec 12) Cloud Kingdom: the ground is soft cloud, the planks are rainbows
+      sky: ['#8ecbff', '#eaf6ff'], bg: '#8ecbff', far: '#e6f1ff', mid: '#ffffff', trunk: '#ffffff',
+      dirt: '#dfe6ff', dirtDot: '#c9d3f7', top: '#ffffff', topDark: '#dbe4fb', hollow: '#9aa8e6',
+      plank: '#ffd166', plat: '#ffffff', block: '#e6ecff', spike: '#b48cff',
+      critter: '#ffffff', spots: '#7d6b8f',
+    },
   };
 
   // What you collect in each world (it's all "stars" in the code and saves).
-  const GOODIES = { forest: 'berries', cave: 'gems', snow: 'snowflakes', candy: 'sweets' };
+  const GOODIES = { forest: 'berries', cave: 'gems', snow: 'snowflakes', candy: 'sweets', sky: 'rainbow drops' };
 
   // The levels, in the order the "Next" button walks through them: each world has two.
   //   after: the level you must finish first (the 2nd level of a world opens when you
   //          finish its 1st; the next WORLD also opens then, just like before)
   //   two:   this is a world's second level (new picture; its song plays a step higher)
   //   dark:  how dark the cave is (0 = not at all, 1 = pitch black)
-  //   time:  a time of day for the background ('evening' / 'dawn' / 'twilight', see TIMES)
+  //   time:  a time of day for the background ('evening' / 'dawn' / 'twilight' / 'sunset', see TIMES)
+  //   diff:  how hard it plays for big kids (little kids always get Easy). Written down (Dec 12) so that adding
+  //          a world never changes the old levels (the kit used to work it out from the position in the list).
   // (Never rename an id: the saves use them.)
   const LEVELS = [
-    { id: 'forest',  world: 'forest', name: 'Leafy Forest' },
-    { id: 'forest2', world: 'forest', name: 'Treetop Trail', after: 'forest', two: true, time: 'evening' },
-    { id: 'cave',    world: 'cave',   name: 'Crystal Cave',  after: 'forest' },
-    { id: 'cave2',   world: 'cave',   name: 'Glow Cave',     after: 'cave', two: true, dark: 0.76 },
-    { id: 'snow',    world: 'snow',   name: 'Snowy Hills',   after: 'cave' },
-    { id: 'snow2',   world: 'snow',   name: 'Windy Peak',    after: 'snow', two: true, time: 'dawn' },
-    { id: 'candy',   world: 'candy',  name: 'Candy Land',    after: 'snow' },
-    { id: 'candy2',  world: 'candy',  name: 'Jelly Hills',   after: 'candy', two: true, time: 'twilight' },
+    { id: 'forest',  world: 'forest', name: 'Leafy Forest',  diff: 'easy' },
+    { id: 'forest2', world: 'forest', name: 'Treetop Trail', after: 'forest', two: true, time: 'evening', diff: 'easy' },
+    { id: 'cave',    world: 'cave',   name: 'Crystal Cave',  after: 'forest', diff: 'easy' },
+    { id: 'cave2',   world: 'cave',   name: 'Glow Cave',     after: 'cave', two: true, dark: 0.76, diff: 'normal' },
+    { id: 'snow',    world: 'snow',   name: 'Snowy Hills',   after: 'cave', diff: 'normal' },
+    { id: 'snow2',   world: 'snow',   name: 'Windy Peak',    after: 'snow', two: true, time: 'dawn', diff: 'normal' },
+    { id: 'candy',   world: 'candy',  name: 'Candy Land',    after: 'snow', diff: 'challenge' },
+    { id: 'candy2',  world: 'candy',  name: 'Jelly Hills',   after: 'candy', two: true, time: 'twilight', diff: 'challenge' },
+    // world 5 (Dec 12): opens after Candy Land, like every world opens after the one before
+    { id: 'sky',     world: 'sky',    name: 'Cloud Kingdom', after: 'candy', diff: 'normal' },
+    { id: 'sky2',    world: 'sky',    name: 'Rainbow Castle', after: 'sky', two: true, time: 'sunset', diff: 'normal' },
   ];
 
   // Heroes you can play as. The monkey is free; the rest are unlocked.
@@ -294,7 +358,8 @@
 
   // Which letters are solid, and which you can stand on.
   const SOLID = { '#': 1, '~': 1, 'B': 1, 'o': 1, 'L': 1 };
-  const STAND = { '#': 1, '~': 1, 'B': 1, 'o': 1, 'L': 1, '=': 1 };
+  const STAND = { '#': 1, '~': 1, 'B': 1, 'o': 1, 'L': 1, '=': 1, '@': 1 };
+  const THIN = { '=': 1, '@': 1 };     // one-way: you jump up through them and land on top (planks, clouds)
 
   // ---------------------------------------------------------------
   // Building a level from its text map
@@ -317,7 +382,7 @@
         const cx = c * T + T / 2, bottom = (r + 1) * T;
         let tile = '.';
         switch (k) {
-          case '#': case '~': case '=': case 'B': case 'o': case 'F': case '^': case 'L': case 't': case 'u': tile = k; break;
+          case '#': case '~': case '=': case 'B': case 'o': case 'F': case '^': case 'L': case 't': case 'u': case '@': tile = k; break;
           case 'e': tile = easy ? '#' : '.'; break;
           case 'S': w.springs.push({ x: c * T + 6, y: bottom - 26, w: T - 12, h: 26, squish: 0 }); break;
           case '*':
@@ -430,7 +495,7 @@
       if (top >= prevBottom - 0.01 - dy) {
         for (let c = c0; c <= c1; c++) {
           const t = tileAt(w, c, r);
-          if (SOLID[t] || (t === '=' && prevBottom <= top + 0.01)) {
+          if (SOLID[t] || (THIN[t] && prevBottom <= top + 0.01)) {
             if (top < landY || (top === landY && c === Math.floor((p.x + p.w / 2) / T))) { landY = top; landTile = t; }
           }
         }
@@ -494,9 +559,11 @@
 
     // 6) move: sideways first, then up/down
     moveX(w, p, p.vx * dt);
-    const wasGround = p.onGround;
+    const wasGround = p.onGround, fallV = p.vy;
     moveY(w, p, p.vy * dt, ev);
     if (wasGround && !p.onGround && p.vy >= 0) p.coyote = cfg.coyote; // walked off a ledge: coyote timer starts now
+    // 6a) bouncy clouds (the same rule as the real game: cloudLand)
+    if (p.onGround && !wasGround && p.groundTile === '@') cloudLand(p, fallV, inp.jumpHeld, ev);
 
     // 6) bouncy candy blocks
     if (p.onGround && p.groundTile === 'o') {
@@ -533,7 +600,7 @@
     if (inp.jumpPressed) p.buffer = cfg.buffer;
     if (p.onGround) p.coyote = cfg.coyote;
     if (p.buffer > 0 && p.coyote > 0) {
-      p.vy = -PHYS.jumpV;
+      p.vy = -(p.onGround && p.groundTile === '@' ? PHYS.cloudJumpV : PHYS.jumpV);    // (a cloud gives a springier jump)
       p.jumping = true; p.boost = false;
       p.coyote = 0; p.buffer = 0;
       p.onGround = false; p.plat = -1;
@@ -557,6 +624,25 @@
       if (p.vy > -PHYS.windUp) p.vy = Math.max(-PHYS.windUp, p.vy - PHYS.windPull * dt);
       p.gliding = true; p.jumping = false; p.boost = true;
     }
+  }
+
+  // BOUNCY CLOUDS (Dec 12, world 5). The hero just landed on a cloud, falling at `impact` px/s.
+  //  * jump held as you land: a SUPER BOUNCE (way up high; you can float down with the leaf after it)
+  //  * a fast landing: bounce back up, a bit lower each time (it rises with "short hop" gravity),
+  //    so a few boings later you are just standing on the cloud
+  //  * a soft landing: you stand on it (and a jump from there goes higher than from the ground)
+  // Shared by the real game (stepWorld) and the robot's pretend hero (stepPlayer). Returns true = bounced.
+  function cloudLand(p, impact, held, ev) {
+    let v = 0;
+    if (held) v = PHYS.cloudHoldV;
+    else if (impact > PHYS.cloudMin) v = Math.min(PHYS.cloudV, impact * PHYS.cloudKeep);
+    if (!v) return false;
+    p.vy = -v;
+    p.boost = held; p.jumping = false; p.onGround = false; p.plat = -1; p.coyote = 0; p.buffer = 0;
+    p.cb = (p.cb || 0) + 1;                          // (how many cloud bounces: the robot + tests count them)
+    if (held) p.cbBig = (p.cbBig || 0) + 1;
+    if (ev && ev.cloud) ev.cloud(Math.floor((p.x + p.w / 2) / T), Math.floor((p.y + p.h + 4) / T), held, v);
+    return true;
   }
 
   // Thorn hit box: the lower part of a '^' tile.
@@ -627,26 +713,26 @@
 
     // ---- solid ground: rectangles of one kind ('#' ground, '~' ice, 'o' jelly, 'L' treetop) ----
     eng.solids = keep(phys.add.staticGroup());
-    eng.thin = keep(phys.add.staticGroup());          // '=' thin platforms: solid from above only
+    eng.thin = keep(phys.add.staticGroup());          // '=' thin platforms + '@' clouds: solid from above only
     const rects = [];
     for (let r = 0; r < w.rows; r++) {
       for (let c = 0; c < w.cols;) {
         const k = w.grid[r][c];
-        if (!SOLID[k] && k !== '=') { c++; continue; }
+        if (!SOLID[k] && !THIN[k]) { c++; continue; }
         let c2 = c;
         if (k !== 'B') while (c2 + 1 < w.cols && w.grid[r][c2 + 1] === k) c2++;   // (boulders stay one each: they can be smashed)
         // the same run on the row above? then just make that rectangle taller
-        const up = k === 'B' || k === '=' ? null : rects.find(q => q.k === k && q.c0 === c && q.c1 === c2 && q.r1 === r - 1);
+        const up = k === 'B' || THIN[k] ? null : rects.find(q => q.k === k && q.c0 === c && q.c1 === c2 && q.r1 === r - 1);
         if (up) up.r1 = r; else rects.push({ k, c0: c, c1: c2, r0: r, r1: r });
         c = c2 + 1;
       }
     }
     for (const q of rects) {
       const x = q.c0 * T, y = q.r0 * T, ww = (q.c1 - q.c0 + 1) * T;
-      const hh = q.k === '=' ? 16 : (q.r1 - q.r0 + 1) * T;
+      const hh = THIN[q.k] ? 16 : (q.r1 - q.r0 + 1) * T;
       const z = s.add.zone(x + ww / 2, y + hh / 2, ww, hh);
       z.kind = q.k;
-      if (q.k === '=') {
+      if (THIN[q.k]) {                                  // planks + clouds: stand on top, jump up through
         eng.thin.add(z);
         Object.assign(z.body.checkCollision, { down: false, left: false, right: false });
       } else eng.solids.add(z);
@@ -775,12 +861,16 @@
       }
     }
     p.groundTile = eng.under ? (eng.under.kind || '=') : '.';
-    if (b.blocked.up || b.touching.up) { p.jumping = false; p.boost = false; }
+    // a head bump: only when Phaser really stopped us going up (Dec 12: jumping while touching the SIDE of a block
+    // made Phaser say "touching up" without stopping us, so the jump was cut short to ~2.5 tiles instead of ~3.3)
+    if ((b.blocked.up || b.touching.up) && p.vy > -1) { p.jumping = false; p.boost = false; }
     if (p.onGround) {
       p.vy = 0; p.jumping = false; p.boost = false;
       if (!wasGround && ev.land) ev.land(fallSpeed);
     }
     if (wasGround && !p.onGround && p.vy >= 0) p.coyote = cfg.coyote;   // walked off a ledge: coyote time starts now
+    // bouncy clouds (Cloud Kingdom): only on a fresh landing (see cloudLand)
+    if (p.onGround && !wasGround && p.groundTile === '@') cloudLand(p, fallSpeed, inp.jumpHeld, ev);
     // bouncy jelly blocks
     if (p.onGround && p.groundTile === 'o') {
       p.vy = -(inp.jumpHeld ? PHYS.jellyHoldV : PHYS.jellyV);
@@ -892,6 +982,7 @@
       cam: { x: cam.x, y: cam.y }, time: g.time, clock, inWind: !!p.inWind, gliding: p.gliding,
       lanterns: world.flags.length, dark: world.def.dark || 0, difficulty: g.difficulty, bot: bot.on, botSpot: bot.wi, botLog: bot.log,
       ouches: ouchLog.slice(), oneThumb: !!g.oneThumb, goalX: world.goal.x,
+      cloudBounces: p.cb || 0, superBounces: p.cbBig || 0, groundTile: p.groundTile,
     });
     // test-only: let the robot play. route = [[column, row], ...] tiles to stand on, in order
     // (none = head straight for the balloon); fast = how many game steps per step.
@@ -900,6 +991,7 @@
       bot.kid = on === 'kid'; bot.little = !!g.little; bot.rng = seed || 11; bot.kt = { still: 0, press: 0, wait: 0.6, hold: 0, next: 1 };
       bot.on = !!on; bot.fast = on ? (fast || 1) : 1; bot.plan = null; bot.wi = 0; bot.best = -Infinity; bot.bestAt = clock; bot.seed = 7;
       bot.route = (route || []).map(([c, r]) => ({ x: c * T + T / 2, y: (r + 1) * T }));
+      bot.spotWi = -1; bot.spotAt = clock;
     };
     window.__jungleTest = {
       // test-only: jump the hero somewhere (world px, top-left of the hit box)
@@ -988,6 +1080,21 @@
       smash(c, r) { g.achieve('smash'); breakBlock(g, c, r); popup('Smash!', c * T + T / 2, r * T, '#ffd166'); },
       roll() { g.sfx('whoosh'); sq.hit(0.2); dust(g, p.x + PW / 2, p.y + PH, 5, -p.face); },
       spring() { g.sfx('spring'); sq.hit(-0.35); g.juice.sparkle(p.x + PW / 2, p.y + PH, { to: fx, count: 6, colors: ['#ffd166', '#ffffff'] }); },
+      // a bouncy cloud: a soft "boing" (a bigger one + sparkles for a super bounce); the cloud squishes (world.bounce)
+      cloud(c, r, big, v) {
+        if (big) {
+          g.tone(196, 0.32, { slide: 880, type: 'sine', vol: 0.32 }); g.sfx('sparkle'); sq.hit(-0.38);
+          g.juice.sparkle(p.x + PW / 2, p.y + PH, { to: fx, count: 9, colors: ['#ffd166', '#ffffff', '#ff8fc8', '#7bd3f7'] });
+          if (!finished) g.achieve('cloud');
+          if (!bot.on && (g.save.data.superBounces = (g.save.data.superBounces || 0) + 1) <= 3) popup('Super bounce!', p.x + PW / 2, p.y - 20, '#ffffff');
+        } else {
+          g.tone(240 + v * 0.12, 0.18, { slide: 420 + v * 0.3, type: 'sine', vol: 0.12 + v / 4000 });   // smaller bounce = a quieter, lower boing
+          sq.hit(-0.12 - v / 4000);
+        }
+        for (let k = -1; k <= 1; k++) if (tileAt(world, c + k, r) === '@') world.bounce[(c + k) + ',' + r] = big ? 1 : Math.min(1, v / 820);
+        p.thumbGlide = false;                      // (one thumb: the leaf stays shut after a bounce unless the child holds on)
+        g.juice.dust(p.x + PW / 2, p.y + PH, { to: fx, count: big ? 8 : 4, colors: ['#ffffff', '#e6ecff'], size: 14 });
+      },
       jelly(c, r) {
         g.tone(330, 0.2, { slide: 660, type: 'sine', vol: 0.3 });
         world.bounce[c + ',' + r] = 1;
@@ -1022,7 +1129,7 @@
 
   // soft dust puffs at the hero's feet (the kit's g.juice.dust, in the world: `to: fx`); dir = puff sideways
   function dust(g, x, y, n, dir) {
-    const col = theme.dark ? ['#b9a8ff', '#8a78d0'] : world.def.world === 'snow' ? ['#ffffff', '#e2f1ff'] : ['#ffffff', '#f0e2c8'];
+    const col = theme.dark ? ['#b9a8ff', '#8a78d0'] : world.def.world === 'snow' || world.def.world === 'sky' ? ['#ffffff', '#e2f1ff'] : ['#ffffff', '#f0e2c8'];
     g.juice.dust(x, y, { to: fx, count: n, colors: col, dir: dir || 0, size: 13 });
   }
 
@@ -1165,6 +1272,7 @@
     if (got === world.starsTotal) g.achieve('all-goodies');
     if (hearts === maxHearts) g.achieve('no-ouch');
     if (world.def.id === 'candy') g.achieve('candy');
+    if (world.def.id === 'sky') g.achieve('sky');
     // (this level counts as done even though the kit only writes it down in g.finish, below)
     if (LEVELS.every(l => l.id === world.def.id || (g.save.levels[l.id] || {}).done)) g.achieve('tour');
     if (bonks === 0) g.achieve('gentle');
@@ -1219,6 +1327,16 @@
     { dir: 1, jump: 'hold', back: 0.3 },
     { dir: 1, jump: 'rise', back: 0.7 },
     { dir: 1, jump: 'hold', back: 0.7 },
+    // bouncy clouds (Dec 12): hold jump until ONE super bounce off a cloud, then let go (no leaf) and land
+    { dir: 1, jump: 'bounce' },
+    { dir: 0, jump: 'bounce' },
+    { dir: 0, jump: 'bounce', then: 1, T: 0.6 },
+    { dir: 0, jump: 'bounce', then: 1, T: 1.1 },
+    { dir: 1, jump: 'bounce', back: 0.3 },
+    // a wind just behind (Dec 12): walk back into it, ride it up, then drift on (only tried near a wind)
+    { dir: 0, jump: 'hold', back: 0.9, then: 1, T: 1.8, wind: true },
+    { dir: 0, jump: 'hold', back: 1.1, then: 1, T: 1.8, wind: true },
+    { dir: 0, jump: 'hold', back: 1.3, then: 1, T: 2.2, wind: true },
   ];
   // the buttons a move presses, `t` seconds after it started
   function botInput(m, t, q, dt) {
@@ -1230,7 +1348,8 @@
     return {
       dir, run: false,
       jumpPressed: !!m.jump && m.jump !== 'held' && t < dt * 1.5,
-      jumpHeld: m.jump === 'hold' || m.jump === 'held' || (m.jump === 'rise' && (q.vy < 0 || t < 0.1)) || (m.jump === 'tap' && t < 0.08),
+      jumpHeld: m.jump === 'hold' || m.jump === 'held' || (m.jump === 'rise' && (q.vy < 0 || t < 0.1)) || (m.jump === 'tap' && t < 0.08) ||
+        (m.jump === 'bounce' && ((q.cbBig || 0) <= (m.cb0 || 0) || q.vy < 0)),      // held until a super bounce, then only while going up
       rollPressed: !!m.roll && t < dt * 1.5,
     };
   }
@@ -1263,12 +1382,28 @@
     }
     return -botDist(q, tg) - (q.onGround ? 0 : 300);
   }
+  // any bouncy cloud within a few tiles of the hero? (the robot only tries its cloud moves then)
+  function cloudsNear() {
+    const c0 = Math.floor(p.x / T), r0 = Math.floor(p.y / T);
+    for (let c = c0 - 3; c <= c0 + 5; c++) for (let r = r0 - 1; r <= r0 + 4; r++) if (tileAt(world, c, r) === '@') return true;
+    return false;
+  }
+  // a wind a few tiles behind the hero (on the far side from where it's heading)?
+  function windBehind(side) {
+    const c0 = Math.floor((p.x + PW / 2) / T), r0 = Math.floor((p.y + PH / 2) / T);
+    for (let k = 1; k <= 8; k++) if (tileAt(world, c0 - side * k, r0) === 'u') return true;
+    return false;
+  }
   function botControl(dt) {
     const r = bot.route || [];
     // standing on the next spot of the route (or on a later one)? Then head for the one after it.
     if (p.onGround) for (let i = bot.wi; i < r.length; i++) {
       if (Math.abs(p.x + PW / 2 - r[i].x) < 60 && Math.abs(p.y + PH - r[i].y) < 30) bot.wi = i + 1;
     }
+    // chasing the same spot for 25 s (it bounced past a hill and can't get back up from below)? Give up on it and
+    // go on to the next one, like a child would. (Dec 12: the big kids' treasure checks still notice a skipped treasure.)
+    if (bot.wi !== bot.spotWi) { bot.spotWi = bot.wi; bot.spotAt = clock; }
+    if (bot.wi < r.length && Math.abs(clock - bot.spotAt) > 25) { bot.wi++; bot.spotWi = bot.wi; bot.spotAt = clock; bot.plan = null; if (bot.log) bot.log.push(['skip', bot.wi - 1]); }
     // popped back at a lantern (or fell a long way): carry on from the nearest spot of the route
     if (bot.lost) {
       bot.lost = false; bot.plan = null; bot.wi = 0;
@@ -1283,7 +1418,9 @@
       const side = Math.sign(dx) || 1;
       let bestScore = -Infinity, bestMove = null;
       for (const m0 of BOT_MOVES) {
-        const m = Object.assign({ side }, m0);
+        const m = Object.assign({ side, cb0: p.cbBig || 0 }, m0);
+        if (m.jump === 'bounce' && !cloudsNear()) continue;      // (no clouds about: skip the cloud moves, they're slow to try)
+        if (m.wind && !windBehind(side)) continue;               // (the same for the walk-back-into-the-wind moves)
         const sc = botTry(m, tg, dt);
         if (sc > bestScore + 0.5) { bestScore = sc; bestMove = m; }
       }
@@ -1292,7 +1429,7 @@
       if (bestScore > (bot.best || -Infinity) + 4 || bot.bestWi !== bot.wi) { bot.best = bestScore; bot.bestWi = bot.wi; bot.bestAt = clock; }
       if (clock - bot.bestAt > 3) {
         bot.seed = ((bot.seed || 7) * 1103515245 + 12345) & 0x7fffffff;
-        const m = Object.assign({}, BOT_MOVES[bot.seed % BOT_MOVES.length], { side: (bot.seed >> 8) % 2 ? 1 : -1 });
+        const m = Object.assign({ cb0: p.cbBig || 0 }, BOT_MOVES[bot.seed % BOT_MOVES.length], { side: (bot.seed >> 8) % 2 ? 1 : -1 });
         if (botTry(m, tg, dt) > -1e4) bestMove = m;                 // (as long as it is not an ouch)
         if (clock - bot.bestAt > 8) { bot.best = -Infinity; bot.lost = true; }   // really lost: pick the nearest spot of the route again
       }
@@ -1326,7 +1463,7 @@
     const L = bot.little ? 1 : 0;
     // (sometimes the second-best move, as long as the robot thinks it isn't an ouch)
     if (kidRnd() < KID.second[L]) {
-      const side = pl.m.side, ranked = BOT_MOVES.map(m0 => Object.assign({ side }, m0)).map(m => [botTry(m, tg, dt), m]).sort((a, b) => b[0] - a[0]);
+      const side = pl.m.side, ranked = BOT_MOVES.map(m0 => Object.assign({ side, cb0: p.cbBig || 0 }, m0)).map(m => [botTry(m, tg, dt), m]).sort((a, b) => b[0] - a[0]);
       if (ranked[1] && ranked[1][0] > -1e4) pl.m = ranked[1][1];
     }
     if (pl.m.jump && pl.m.jump !== 'held') pl.late = kidRnd() * KID.late[L];
@@ -1389,7 +1526,7 @@
       tt += dt; updatePlats(w, tt);
       stepPlayer(w, q, { dir: 1, jumpHeld: true, jumpPressed: false, run: false }, dt, cfg, {});
       if (q.y > world.height || thornHit(w, q)) break;
-      if (q.onGround && !q.inWind) { ok = true; break; }
+      if ((q.onGround || (q.cb || 0) > (p.cb || 0)) && !q.inWind) { ok = true; break; }   // (a cloud bounce = landed on something safe)
     }
     glideMemo = { at: clock, ok };
     return ok;
@@ -1414,7 +1551,7 @@
       // a critter where we come down (from the side, not landing on its head)? Not safe either.
       const t = (i + 1) * dt;
       if (world.critters.some(cr => cr.alive && overlap(q, cr.x + cr.dir * critterSpeed * t - 6, cr.y, cr.w + 12, cr.h) && !(q.vy > 0 && q.y + q.h - cr.y < 20))) break;
-      if (q.onGround || q.inWind) { ok = true; break; }
+      if (q.onGround || q.inWind || (q.cb || 0) > (p.cb || 0)) { ok = true; break; }   // (a cloud bounce = landed on something safe)
     }
     airMemo.ok[key] = ok;
     return ok;
@@ -1615,6 +1752,7 @@
     evening:  { sky: ['#6f7fe0', '#f6a38f', '#ffd59a'], glow: 'rgba(255,186,120,0.6)', tint: ['#ff8a4c', 0.2], cloud: ['#ffe3d2', '#f2a88f'] },
     dawn:     { sky: ['#93aef2', '#f6bfd6', '#fff1d8'], glow: 'rgba(255,220,190,0.6)', tint: ['#ffa8c4', 0.15], cloud: ['#fff2f6', '#efc3d6'] },
     twilight: { sky: ['#40338a', '#9b74d6', '#ffb8dc'], glow: 'rgba(255,170,230,0.45)', tint: ['#5d46a8', 0.26], cloud: ['#ece0ff', '#b9a4ea'], stars: true },
+    sunset:   { sky: ['#7d74de', '#ff9fb6', '#ffd9a3'], glow: 'rgba(255,196,140,0.65)', tint: ['#ff9468', 0.16], cloud: ['#fff0e6', '#f6b9c6'] },   // (Rainbow Castle)
   };
   // The scenery clock: stands still in Calm motion (Arcade.calm), so clouds stop and nothing floats.
   let sceneT = null;                 // (tests and the preview can pin it)
@@ -1669,6 +1807,24 @@
         const y = ((i * 53 + t * (30 + (i % 4) * 12) - camY * 0.7) % 580 + 580) % 580 - 20;
         ctx.beginPath(); ctx.arc(x, y, 2 + (i % 3), 0, Math.PI * 2); ctx.fill();
       }
+    } else if (kind === 'sky') {
+      // little birds gliding by (a "v" that flaps now and then) + twinkles drifting in the air
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (let i = 0; i < Math.round(n * 0.5); i++) {
+        const x = wrapX(i * 233 + t * (26 + (i % 3) * 9) - camX * 0.35, W + 120);
+        const y = 60 + (i * 97) % 220 + Math.sin(t * 0.9 + i) * 14 - camY * 0.1;
+        const flap = Math.sin(t * (5 + i % 2) + i * 2) * 0.5 + 0.5, s2 = 6 + (i % 3) * 2;
+        ctx.beginPath(); ctx.moveTo(x - s2, y - s2 * 0.3 - flap * s2 * 0.5); ctx.quadraticCurveTo(x - s2 * 0.4, y - s2 * 0.5, x, y);
+        ctx.quadraticCurveTo(x + s2 * 0.4, y - s2 * 0.5, x + s2, y - s2 * 0.3 - flap * s2 * 0.5);
+        ctx.strokeStyle = time ? 'rgba(90,60,110,0.6)' : 'rgba(70,90,140,0.55)'; ctx.lineWidth = 2.6; ctx.stroke();
+      }
+      for (let i = 0; i < n; i++) {
+        const x = wrapX(i * 151 + Math.sin(t * 0.6 + i) * 30 - camX * 0.55, W + 120);
+        const y = ((i * 83 - t * (10 + (i % 3) * 5)) % (H + 40) + H + 40) % (H + 40) - 20;
+        const tw = Math.max(0, Math.sin(t * 2 + i * 1.9));
+        if (tw > 0.05) { ctx.globalAlpha = tw; D.star(ctx, x, y, 3 + tw * 3, i % 3 ? '#ffffff' : '#fff3b0', 0); }
+      }
+      ctx.globalAlpha = 1;
     } else if (kind === 'candy') {
       // soap bubbles floating up, wobbling a little
       for (let i = 0; i < Math.round(n * 0.7); i++) {
@@ -1711,6 +1867,7 @@
     const SKY = tm ? tm.sky : {
       forest: ['#5cc8ff', '#a8e6ff', '#e9fff4'], cave: ['#120a2e', '#2a1b5c', '#3d2a78'],
       snow: ['#6fb6f5', '#b9dcff', '#f1f8ff'], candy: ['#ff9fd2', '#ffc8e6', '#fff2fa'],
+      sky: ['#6fbcff', '#b9e2ff', '#fff3fa'],
     }[kind];
     // (the sky + its glow never change: painted once per world / time / size into a hidden canvas, then copied:
     //  two full-screen color blends every frame were the slowest part of the picture. Nov 24, point 9 part 2)
@@ -1819,6 +1976,26 @@
           for (const [gx, col] of [[620, '#9b5de5'], [670, '#06d6a0']]) gumdrop(cx, o + gx, h - 4, 1.2, col);
         });
       });
+    } else if (kind === 'sky') {
+      // (Dec 12, Cloud Kingdom) far cloud banks, cloud castles on the horizon, big puffy clouds close by
+      layer(ctx, 'y1', 960, 300, 0.05, 190 + yOff(0.04), (cx, w, h) => {
+        hillPath(cx, w, h, 30, 120, 4); cx.fillStyle = '#f2f7ff'; cx.fill();
+        hillPath(cx, w, h, 100, 70, 3, 1.3); cx.fillStyle = '#dfe9ff'; cx.fill();
+      }, '#dfe9ff');
+      layer(ctx, 'y2', 780, 300, 0.14, 150 + yOff(0.1), (cx, w, h) => {       // two little cloud castles far away
+        wrap3(w, (o) => {
+          skyCastle(cx, o + 170, h - 70, 1.0);
+          skyCastle(cx, o + 560, h - 50, 0.75);
+          for (const [px, py, r] of [[60, h - 40, 46], [170, h - 60, 70], [300, h - 34, 50], [470, h - 40, 52], [560, h - 44, 60], [690, h - 30, 48]]) {
+            cx.fillStyle = '#eef3ff'; cx.beginPath(); cx.arc(o + px, py + 30, r, 0, Math.PI * 2); cx.fill();
+          }
+        });
+        cx.fillStyle = '#eef3ff'; cx.fillRect(0, h - 30, w, 30);
+      }, '#eef3ff');
+      layer(ctx, 'y3', 720, 300, 0.36, 250 + yOff(0.3), (cx, w, h) => {       // big shaded puffs
+        wrap3(w, (o) => { for (let i = 0; i < 4; i++) puff(cx, o + i * 180 + 80, h - 60 - (i % 2) * 26, 56 + (i % 3) * 8, i % 2 ? '#ffffff' : '#f6f8ff', 'rgba(110,120,180,0.45)'); });
+        cx.fillStyle = '#f6f8ff'; cx.fillRect(0, h - 40, w, 40);
+      }, '#f6f8ff');
     }
     // a little atmosphere haze over the background (keeps it behind the action)
     ctx.fillStyle = kind === 'cave' ? 'rgba(20,10,50,0.18)' : 'rgba(255,255,255,0.12)'; ctx.fillRect(0, 0, W, H);
@@ -1850,6 +2027,9 @@
         ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(43,43,43,0.5)'; ctx.stroke();
         ctx.fillStyle = '#d6e8fb'; ctx.beginPath(); ctx.ellipse(70, -6, 70, 14, 0, Math.PI, 0); ctx.fill();
         ctx.fillStyle = '#fff'; for (const [sx, sy] of [[40, -44], [96, -32]]) D.star(ctx, sx, sy, 5 + Math.abs(Math.sin(t * 3 + sx)) * 3, '#ffffff', 0);
+      } else if (kind === 'sky') {
+        puff(ctx, 40, 8, 46, '#ffffff', 'rgba(90,100,170,0.5)');
+        puff(ctx, 110, 18, 30, '#f2f5ff', 'rgba(90,100,170,0.5)');
       } else {
         gumdrop(ctx, 34, 8, 1.6, '#ff6fb5');
         gumdrop(ctx, 92, 6, 1.05, '#9b5de5');
@@ -1861,10 +2041,28 @@
     ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
     ctx.beginPath();
     ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.arc(30, -14, 30, 0, Math.PI * 2); ctx.arc(62, 0, 24, 0, Math.PI * 2); ctx.rect(0, 0, 62, 22);
-    ctx.fillStyle = tm ? tm.cloud[0] : kind === 'candy' ? '#fff0f8' : '#ffffff'; ctx.fill();
+    ctx.fillStyle = tm ? tm.cloud[0] : kind === 'candy' ? '#fff0f8' : '#ffffff'; ctx.fill();   // (sky: plain white)
     ctx.clip();
-    ctx.fillStyle = tm ? tm.cloud[1] : kind === 'candy' ? '#f7cfe6' : kind === 'snow' ? '#d5e6f8' : '#d7ecf7';
+    ctx.fillStyle = tm ? tm.cloud[1] : kind === 'candy' ? '#f7cfe6' : kind === 'snow' ? '#d5e6f8' : kind === 'sky' ? '#dde6ff' : '#d7ecf7';
     ctx.beginPath(); ctx.ellipse(31, 26, 60, 14, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  // a little castle made of cloud-stone towers with pennants (Cloud Kingdom's far background)
+  function skyCastle(ctx, x, y, s) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    const tower = (tx, tw, th, roof) => {
+      ctx.fillStyle = '#c9d0f6'; ctx.fillRect(tx - tw / 2, -th, tw, th);
+      ctx.fillStyle = '#b6bfee'; ctx.fillRect(tx + tw / 6, -th, tw / 3, th);                // shady side
+      ctx.beginPath(); ctx.moveTo(tx - tw / 2 - 6, -th); ctx.lineTo(tx, -th - tw * 1.1); ctx.lineTo(tx + tw / 2 + 6, -th); ctx.closePath();
+      ctx.fillStyle = roof; ctx.fill();
+      ctx.strokeStyle = 'rgba(80,80,140,0.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(tx, -th - tw * 1.1); ctx.lineTo(tx, -th - tw * 1.1 - 18); ctx.stroke();
+      ctx.fillStyle = roof; ctx.beginPath(); ctx.moveTo(tx, -th - tw * 1.1 - 18); ctx.lineTo(tx + 14, -th - tw * 1.1 - 13); ctx.lineTo(tx, -th - tw * 1.1 - 8); ctx.fill();
+      ctx.fillStyle = '#8f98d8'; ctx.beginPath(); ctx.arc(tx, -th * 0.6, tw * 0.14, Math.PI, 0); ctx.lineTo(tx + tw * 0.14, -th * 0.6 + 12); ctx.lineTo(tx - tw * 0.14, -th * 0.6 + 12); ctx.fill();
+    };
+    tower(-46, 34, 90, '#f7a8c8'); tower(46, 34, 90, '#a8c8f7');
+    ctx.fillStyle = '#d3d9f8'; ctx.fillRect(-46, -70, 92, 70);
+    tower(0, 46, 140, '#ffd27f');
+    ctx.fillStyle = '#8f98d8'; ctx.beginPath(); ctx.arc(0, -26, 14, Math.PI, 0); ctx.lineTo(14, 0); ctx.lineTo(-14, 0); ctx.fill();   // the door
     ctx.restore();
   }
   function pine(ctx, x, y, s) {
@@ -2089,6 +2287,17 @@
         leafBlock(ctx, c, r, g);
       }
     }
+    // bouncy clouds (Cloud Kingdom): one fluffy cloud per run of '@'; drawn every picture (they squish when you land)
+    if (mode !== 'still') for (let r = r0; r <= r1; r++) {
+      let c = c0;
+      while (c <= c1) {
+        if (g(c, r) !== '@') { c++; continue; }
+        let s = c; while (s - 1 >= 0 && g(s - 1, r) === '@') s--;
+        let e = c; while (e + 1 < world.cols && g(e + 1, r) === '@') e++;
+        cloudRun(ctx, s, e, r);
+        c = e + 1;
+      }
+    }
     // thin platforms: one long plank per run of '='
     if (!live) for (let r = r0; r <= r1; r++) {
       let c = c0;
@@ -2100,6 +2309,54 @@
         c = e + 1;
       }
     }
+  }
+
+  // A bouncy cloud (Cloud Kingdom): columns s..e of row r are one cloud. Fluffy bumps on top (you stand on the
+  // tile's top line, so the feet sink into the fluff a little), a lavender shade underneath, and a sleepy smiling
+  // face that opens its mouth "o" when you bounce on it. world.bounce makes it squish down and wobble back.
+  function cloudRun(ctx, s, e, r) {
+    const x0 = s * T, x1 = (e + 1) * T, y = r * T, n = e - s + 1;
+    let b = 0; for (let c = s; c <= e; c++) b = Math.max(b, world.bounce[c + ',' + r] || 0);
+    const sq = Math.sin(b * Math.PI * 3) * b * 8;                 // the squish: down, up, settle
+    const top = y + 2 + sq, bot = y + 30;
+    const path = new Path2D();
+    path.moveTo(x0 + 8, bot);
+    path.quadraticCurveTo(x0 - 10, bot - 2, x0 - 4, top + 12);             // round left end
+    path.quadraticCurveTo(x0 - 2, top - 6, x0 + 14, top - 4);
+    for (let i = 0; i < n; i++) {                                             // two bumps per tile along the top
+      const bx = x0 + i * T;
+      path.quadraticCurveTo(bx + 12 + (i ? 0 : 6), top - 14, bx + 26, top - 3);
+      path.quadraticCurveTo(bx + 38, top - 12, i === n - 1 ? x1 - 14 : bx + T + 4, top - 4);
+    }
+    path.quadraticCurveTo(x1 + 2, top - 6, x1 + 4, top + 12);                 // round right end
+    path.quadraticCurveTo(x1 + 10, bot - 2, x1 - 8, bot);
+    for (let i = n - 1; i >= 0; i--) path.quadraticCurveTo(x0 + i * T + T / 2, bot + 8, x0 + i * T + (i ? 0 : 8), bot);   // soft bumps underneath
+    path.closePath();
+    // its shadow on whatever is below
+    ctx.fillStyle = 'rgba(80,90,160,0.12)'; ctx.beginPath(); ctx.ellipse((x0 + x1) / 2, bot + 18, (x1 - x0) * 0.45, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.fill(path);
+    ctx.save(); ctx.clip(path);
+    ctx.fillStyle = '#dfe5ff'; ctx.fillRect(x0 - 12, bot - 9, x1 - x0 + 24, 20);            // lavender underside
+    ctx.fillStyle = '#ffd6ea'; ctx.fillRect(x0 - 12, bot - 2, x1 - x0 + 24, 12);            // a pink glow at the very bottom
+    ctx.restore();
+    ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.lineJoin = 'round'; ctx.stroke(path);
+    // the face (clouds 2+ tiles long), in the middle
+    if (n >= 2) {
+      const fx0 = (x0 + x1) / 2, fy = top + 12;
+      ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+      ctx.fillStyle = 'rgba(255,128,170,0.55)';
+      for (const sg of [-1, 1]) { ctx.beginPath(); ctx.ellipse(fx0 + sg * 15, fy + 6, 4, 2.6, 0, 0, Math.PI * 2); ctx.fill(); }
+      if (b > 0.25) {                                             // bounced on: eyes squeezed shut + an "o"
+        for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(fx0 + sg * 8 - 3, fy - 3); ctx.lineTo(fx0 + sg * 8 + 1 * sg, fy); ctx.lineTo(fx0 + sg * 8 - 3, fy + 3); ctx.stroke(); }
+        ctx.beginPath(); ctx.ellipse(fx0, fy + 7, 3, 3.6, 0, 0, Math.PI * 2); ctx.fillStyle = '#c8344f'; ctx.fill(); ctx.stroke();
+      } else {                                                    // sleepy happy eyes + a smile
+        for (const sg of [-1, 1]) { ctx.beginPath(); ctx.arc(fx0 + sg * 8, fy - 1, 3.4, Math.PI + 0.3, -0.3); ctx.stroke(); }
+        ctx.beginPath(); ctx.arc(fx0, fy + 3, 4, 0.3, Math.PI - 0.3); ctx.stroke();
+      }
+    }
+    // shine
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.beginPath(); ctx.ellipse(x0 + 14, top + 4, 6, 3, -0.4, 0, Math.PI * 2); ctx.fill();
   }
 
   // A leafy treetop block (Treetop Trail): a bushy green cushion you can stand on.
@@ -2162,7 +2419,7 @@
   function groundTile(ctx, c, r, g) {
     const x = c * T, y = r * T, kind = world.def.world;
     let d = 0; while (d < 3 && groundLike(g(c, r - 1 - d))) d++;          // how deep below the surface
-    ctx.fillStyle = tint(theme.dirt, -0.09 * d); ctx.fillRect(x - 0.5, y - 0.5, T + 1, T + 1);
+    ctx.fillStyle = tint(theme.dirt, (kind === 'sky' ? -0.045 : -0.09) * d); ctx.fillRect(x - 0.5, y - 0.5, T + 1, T + 1);   // (cloud ground stays light)
     if (d === 0) { ctx.fillStyle = tint(theme.dirt, 0.12); ctx.fillRect(x - 0.5, y + 10, T + 1, 10); }    // a lighter band under the top
     const hsh = hash(c, r);
     // specks
@@ -2171,7 +2428,7 @@
     // a pebble (or a chocolate chip / ice chunk) with a highlight
     if (hsh % 3 !== 0) {
       const px = x + 10 + (hsh % 26), py = y + 18 + ((hsh >> 5) % 20), pr = 4 + (hsh >> 9) % 3;
-      ctx.fillStyle = kind === 'candy' ? '#5a2f18' : kind === 'snow' ? '#e3f1ff' : kind === 'cave' ? '#3d2f6e' : '#8d6e5a';
+      ctx.fillStyle = kind === 'candy' ? '#5a2f18' : kind === 'snow' ? '#e3f1ff' : kind === 'cave' ? '#3d2f6e' : kind === 'sky' ? '#f4f6ff' : '#8d6e5a';
       ctx.beginPath(); ctx.ellipse(px, py, pr + 2, pr, 0, 0, Math.PI * 2); ctx.fill();
       ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(43,43,43,0.45)'; ctx.stroke();
       ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.arc(px - 2, py - 2, 1.6, 0, Math.PI * 2); ctx.fill();
@@ -2220,7 +2477,7 @@
     const n = 3;
     for (let i = n; i >= 0; i--) {
       const px = x + (T / n) * i;
-      const deep = kind === 'candy' ? (hash(c, i) % 3 === 0 ? 24 : 14) : kind === 'snow' ? 18 : 15;
+      const deep = kind === 'candy' ? (hash(c, i) % 3 === 0 ? 24 : 14) : kind === 'snow' || kind === 'sky' ? 18 : 15;
       if (i < n) ctx.quadraticCurveTo(px + T / n / 2, y + deep + 6, px, y + 11);
       else ctx.lineTo(x1, y + 11);
     }
@@ -2250,6 +2507,11 @@
     } else if (kind === 'snow') {
       if (hsh % 3 === 0) D.star(ctx, x + 10 + (hsh % 28), y + 3, 2.5 + (hsh % 2), '#ffffff', 0);
       ctx.fillStyle = 'rgba(120,170,230,0.35)'; ctx.fillRect(x, y + 11, T, 3);
+    } else if (kind === 'sky') {
+      // fluffy cloud bumps along the top (a white half-circle per tile, outlined only round the bump)
+      ctx.beginPath(); ctx.arc(x + 14 + (hsh % 20), y, 9 + (hsh % 4), Math.PI, 0);
+      ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
+      if (hsh % 4 === 0) D.star(ctx, x + 36, y + 4, 3, '#ffe27a', 0);
     } else if (kind === 'cave') {
       if (hsh % 2 === 0) { ctx.fillStyle = 'rgba(94,230,208,0.8)'; ctx.beginPath(); ctx.arc(x + 12 + (hsh % 24), y + 3, 2.2, 0, Math.PI * 2); ctx.fill(); }
     } else if (kind === 'candy') {
@@ -2276,6 +2538,14 @@
     for (let px = x + T; px < x + w - 4; px += T) { ctx.moveTo(px, y + 3); ctx.lineTo(px, y + 13); }
     ctx.stroke();
     if (kind === 'snow') { ctx.fillStyle = '#ffffff'; D.rr(ctx, x + 2, y - 5, w - 4, 8, 4); ctx.fill(); }
+    if (kind === 'sky') {          // Cloud Kingdom: the planks are RAINBOW bridges, with a puff of cloud at each end
+      ctx.save(); D.rr(ctx, x + 1, y, w - 2, 16, 7); ctx.clip();
+      RAINBOW.forEach((col, i) => { ctx.fillStyle = col; ctx.fillRect(x, y + i * 16 / 6, w, 16 / 6 + 0.6); });
+      ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(x, y + 1, w, 3);
+      ctx.restore();
+      ctx.lineWidth = 4; ctx.strokeStyle = INK; D.rr(ctx, x + 1, y, w - 2, 16, 7); ctx.stroke();
+      for (const ex of [x + 4, x + w - 4]) { D.circle(ctx, ex, y + 9, 11, '#ffffff', 3.5); D.circle(ctx, ex + (ex > x + 10 ? -9 : 9), y + 13, 8, '#ffffff', 3.5); }
+    }
   }
 
   function thorns(ctx, x, y) {
@@ -2313,6 +2583,7 @@
     ctx.restore();
   }
 
+  const RAINBOW = ['#ff6b8b', '#ffa94d', '#ffe066', '#69db7c', '#5cb8ff', '#b197fc'];   // (Cloud Kingdom's rainbow colors)
   // The fake walls are drawn last, over the secret room, and fade when you go in.
   function drawFakeWalls(ctx, c0, c1, r0, r1) {
     const pc = (p.x + PW / 2) / T, pr = (p.y + PH / 2) / T;
@@ -2360,6 +2631,13 @@
       ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(d.x - 5, d.y - 61, 2.5, 0, 7); ctx.arc(d.x + 5, d.y - 61, 2.5, 0, 7); ctx.fill();
       ctx.fillStyle = '#ff8c42'; ctx.beginPath(); ctx.moveTo(d.x, d.y - 56); ctx.lineTo(d.x + 14, d.y - 53); ctx.lineTo(d.x, d.y - 51); ctx.fill();
       ctx.fillStyle = '#ef476f'; ctx.fillRect(d.x - 15, d.y - 46, 30, 6);
+    } else if (kind === 'sky') {     // a little rainbow standing on two puffs of cloud
+      ctx.lineCap = 'butt';
+      ['#ff6b8b', '#ffa94d', '#ffe066', '#69db7c', '#5cb8ff'].forEach((col, i) => {
+        ctx.beginPath(); ctx.arc(d.x, d.y - 6, 34 - i * 5, Math.PI, 0); ctx.strokeStyle = col; ctx.lineWidth = 5.4; ctx.stroke();
+      });
+      ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(d.x, d.y - 6, 37, Math.PI, 0); ctx.stroke(); ctx.beginPath(); ctx.arc(d.x, d.y - 6, 12, Math.PI, 0); ctx.stroke();
+      for (const sg of [-1, 1]) { D.circle(ctx, d.x + sg * 26, d.y - 8, 11, '#ffffff', 3); D.circle(ctx, d.x + sg * 36, d.y - 5, 8, '#ffffff', 3); }
     } else {
       lollipop(ctx, d.x, d.y, 0.55, ['#ff6fb5', '#7bd3f7', '#ffd166'][d.k]);
     }
@@ -2387,6 +2665,16 @@
     ctx.beginPath(); ctx.moveTo(pl.x0 + PLAT_W / 2, pl.y0 + PLAT_H / 2); ctx.lineTo(pl.x0 + pl.dx + PLAT_W / 2, pl.y0 + pl.dy + PLAT_H / 2); ctx.stroke();
     ctx.restore();
     const x = pl.x, y = pl.y;
+    if (world.def.world === 'sky') {             // Cloud Kingdom: a little cloud that drifts (it's not bouncy: just ride it)
+      ctx.fillStyle = 'rgba(80,90,160,0.14)'; ctx.beginPath(); ctx.ellipse(x + PLAT_W / 2, y + PLAT_H + 14, PLAT_W * 0.42, 6, 0, 0, Math.PI * 2); ctx.fill();
+      const cl = new Path2D();
+      cl.moveTo(x + 10, y + PLAT_H + 4); cl.quadraticCurveTo(x - 10, y + PLAT_H, x + 4, y + 4); cl.quadraticCurveTo(x + 14, y - 12, x + 34, y - 4);
+      cl.quadraticCurveTo(x + 50, y - 18, x + 70, y - 6); cl.quadraticCurveTo(x + 92, y - 16, x + 106, y + 2); cl.quadraticCurveTo(x + PLAT_W + 10, y + 8, x + PLAT_W - 8, y + PLAT_H + 4);
+      cl.quadraticCurveTo(x + PLAT_W / 2, y + PLAT_H + 12, x + 10, y + PLAT_H + 4); cl.closePath();
+      ctx.fillStyle = '#ffffff'; ctx.fill(cl);
+      ctx.save(); ctx.clip(cl); ctx.fillStyle = '#dde4ff'; ctx.fillRect(x - 10, y + PLAT_H - 6, PLAT_W + 20, 16); ctx.restore();
+      ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.lineJoin = 'round'; ctx.stroke(cl);
+    } else {
     const sh = ctx.createLinearGradient(0, y + PLAT_H, 0, y + PLAT_H + 16);
     sh.addColorStop(0, 'rgba(0,0,0,0.22)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = sh; ctx.fillRect(x + 8, y + PLAT_H, PLAT_W - 16, 16);
     const gr = ctx.createLinearGradient(0, y, 0, y + PLAT_H);
@@ -2394,6 +2682,7 @@
     D.box(ctx, x, y, PLAT_W, PLAT_H, 9, gr, 4);
     ctx.fillStyle = 'rgba(255,255,255,0.45)'; D.rr(ctx, x + 8, y + 4, PLAT_W - 16, 5, 3); ctx.fill();
     for (const bx of [x + 14, x + PLAT_W - 14]) D.circle(ctx, bx, y + 14, 3.5, '#ffffff', 2);
+    }
     // little arrows show which way it moves
     ctx.fillStyle = 'rgba(43,43,43,0.55)';
     const mx = x + PLAT_W / 2, my = y + 13;
@@ -2446,6 +2735,15 @@
         ctx.restore();
       }
       D.circle(ctx, 0, 0, 5, '#ffffff', 2.5);
+    } else if (kind === 'sky') {           // a rainbow drop: a shiny drop with rainbow stripes
+      ctx.rotate(Math.sin(t * 2) * 0.12);
+      const dp = new Path2D(); dp.moveTo(0, -17); dp.bezierCurveTo(6, -8, 13, -1, 13, 6); dp.arc(0, 6, 13, 0, Math.PI); dp.bezierCurveTo(-13, -1, -6, -8, 0, -17); dp.closePath();
+      // (the stripes are ONE fill: a color blend with hard steps, cheaper than six fills; see test_speed)
+      const rb = ctx.createLinearGradient(0, -18, 0, 20);
+      RAINBOW.forEach((col, i) => { rb.addColorStop(i / 6, col); rb.addColorStop((i + 1) / 6 - 0.001, col); });
+      ctx.fillStyle = rb; ctx.fill(dp);
+      ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke(dp);
+      ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.ellipse(-5, 2, 3.2, 6, 0.3, 0, Math.PI * 2); ctx.fill();
     } else if (kind === 'candy') {         // a wrapped sweet
       ctx.rotate(Math.sin(t * 2) * 0.25);
       for (const sg of [-1, 1]) {
@@ -2707,6 +3005,41 @@
       eyes(-5, by - 2, 5.5, 4.8, false);
       cheeks(-4, by + 6, 10);
       smile(-5, by + 7, 3.4);
+    } else if (kind === 'sky') {
+      // ---- a cloud lamb (Dec 12): a fluffy white body, a soft gray-purple face + ears, little legs
+      const by = -24 - hop;
+      ctx.beginPath();                                                 // four little legs, two at a time step (one path)
+      [-9, -1, 7, 14].forEach((lx, i) => { const lift = ((step + i) % 2) * 3; ctx.moveTo(lx, by + 8); ctx.lineTo(lx, -3 - lift); });
+      ctx.strokeStyle = INK; ctx.lineWidth = 7.5; ctx.stroke();
+      ctx.strokeStyle = theme.spots; ctx.lineWidth = 4; ctx.stroke();
+      const fluff = new Path2D();                                      // the woolly body: a ring of bumps
+      for (let k = 0; k < 9; k++) {
+        const a = k / 9 * Math.PI * 2, bx = 3 + Math.cos(a) * 14, bby = by + Math.sin(a) * 10;
+        fluff.moveTo(bx + 9, bby); fluff.arc(bx, bby, 9, 0, Math.PI * 2);
+      }
+      fluff.moveTo(3 + 15, by); fluff.ellipse(3, by, 15, 11, 0, 0, Math.PI * 2);
+      ctx.save(); ctx.lineWidth = 7; ctx.strokeStyle = INK; ctx.stroke(fluff); ctx.restore();   // (outline first, then the white on top: no lines inside)
+      ctx.fillStyle = '#ffffff'; ctx.fill(fluff);
+      ctx.fillStyle = '#e2e7fb'; ctx.beginPath(); ctx.ellipse(6, by + 9, 18, 5, 0, 0, Math.PI * 2); ctx.fill();
+      // ears + head (in front, facing left)
+      const ears = new Path2D(), inner = new Path2D();                  // floppy ears with pink insides
+      for (const s of [-1, 1]) {
+        ears.moveTo(-15 + s * 10 + 7, by - 4); ears.ellipse(-15 + s * 10, by - 4, 7, 3.8, s * 0.5, 0, Math.PI * 2);
+        inner.moveTo(-15 + s * 11 + 3.6, by - 4); inner.ellipse(-15 + s * 11, by - 4, 3.6, 1.6, s * 0.5, 0, Math.PI * 2);
+      }
+      ctx.fillStyle = theme.spots; ctx.fill(ears); outline(ears, 3);
+      ctx.fillStyle = '#ffb3cf'; ctx.fill(inner);
+      blob(-15, by - 1, 10, 11.5, theme.spots);
+      // a tuft of wool on top of the head
+      const tuft = new Path2D();
+      for (const [tx, ty] of [[-20, by - 12], [-14, by - 14], [-9, by - 11]]) { tuft.moveTo(tx + 4.6, ty); tuft.arc(tx, ty, 4.6, 0, Math.PI * 2); }
+      outline(tuft, 6); ctx.fillStyle = '#ffffff'; ctx.fill(tuft);       // (outline first, then white: one fluffy tuft)
+      eyes(-17, by - 1, 4.4, 4, true);
+      ctx.fillStyle = 'rgba(255,150,190,0.7)';
+      for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(-17 + s * 6.5, by + 6, 2.6, 1.8, 0, 0, 7); ctx.fill(); }
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.2;
+      if (oof) { ctx.beginPath(); ctx.ellipse(-17, by + 7, 2.2, 2.6, 0, 0, 7); ctx.fillStyle = '#c8344f'; ctx.fill(); ctx.stroke(); }
+      else { ctx.beginPath(); ctx.arc(-17, by + 5, 2.8, 0.3, Math.PI - 0.3); ctx.stroke(); }
     } else {
       // ---- a gumdrop: a wobbly jelly dome with sugar sprinkles
       const wob = Math.sin(t * 7 + cr.x0) * 1.6;
@@ -3219,9 +3552,12 @@
       forest2: `<rect x="60" y="34" width="7" height="18" fill="${wd.trunk}" ${K}/><rect x="48" y="24" width="31" height="13" rx="6" fill="#56b85a" ${K}/><rect x="92" y="18" width="7" height="34" fill="${wd.trunk}" ${K}/><rect x="80" y="8" width="31" height="13" rx="6" fill="#56b85a" ${K}/>`,
       cave2: `<rect width="120" height="70" fill="#0d0722"/><circle cx="88" cy="30" r="26" fill="#ffd166" opacity="0.3"/><circle cx="88" cy="30" r="15" fill="#ffd166" opacity="0.4"/><rect x="72" y="14" width="5" height="38" rx="2" fill="#9a6235" ${K}/><path d="M76 17 H88 V22" fill="none" ${K}/><rect x="81" y="22" width="14" height="17" rx="5" fill="#ffd166" ${K}/><path d="M52 50 L57 34 L62 50 Z" fill="#5ee6d0" ${K}/>`,
       snow2: `<path d="M56 50 L88 6 L120 50 Z" fill="#ffffff" ${K}/><path d="M42 46 q7 -8 0 -16 M52 38 q7 -8 0 -16 M42 24 q7 -8 0 -14" fill="none" stroke="#3f8fd8" stroke-width="6" stroke-linecap="round"/><path d="M42 46 q7 -8 0 -16 M52 38 q7 -8 0 -16 M42 24 q7 -8 0 -14" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>`,
+      // world 5 (Dec 12): a smiling bouncy cloud with a bounce arc / the castle with a rainbow
+      sky: `<path d="M40 44 q-8 0 -6 -8 q2 -9 12 -7 q4 -8 13 -5 q8 -6 15 2 q9 -1 9 8 q6 6 -3 10 Z" fill="#ffffff" ${K}/><path d="M52 37 q3 3 6 0 M62 37 q3 3 6 0" fill="none" stroke="#2b2b2b" stroke-width="2.4" stroke-linecap="round"/><path d="M56 41 q4 3 8 0" fill="none" stroke="#2b2b2b" stroke-width="2.4" stroke-linecap="round"/><path d="M60 26 q8 -26 22 -6" fill="none" stroke="#5cb8ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 6"/><path d="M84 12 l3 5 6 1 -4 4 1 6 -6 -3 -6 3 1 -6 -4 -4 6 -1 Z" fill="#ffe066" stroke="#2b2b2b" stroke-width="2" stroke-linejoin="round"/>`,
+      sky2: `<path d="M20 52 A40 40 0 0 1 100 52" fill="none" stroke="#ff6b8b" stroke-width="5"/><path d="M25 52 A35 35 0 0 1 95 52" fill="none" stroke="#ffe066" stroke-width="5"/><path d="M30 52 A30 30 0 0 1 90 52" fill="none" stroke="#5cb8ff" stroke-width="5"/><rect x="64" y="22" width="12" height="30" fill="#d3d9f8" ${K}/><rect x="84" y="22" width="12" height="30" fill="#d3d9f8" ${K}/><rect x="70" y="32" width="20" height="20" fill="#d3d9f8" ${K}/><path d="M62 22 L70 8 L78 22 Z M82 22 L90 8 L98 22 Z" fill="#f7a8c8" ${K}/>`,
       candy2: `<rect x="46" y="38" width="16" height="13" rx="5" fill="#ff6fb5" ${K}/><rect x="70" y="26" width="16" height="13" rx="5" fill="#ff6fb5" ${K}/><rect x="94" y="14" width="16" height="13" rx="5" fill="#ff6fb5" ${K}/><path d="M54 32 q4 -12 14 -10 M78 20 q4 -12 14 -10" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 6"/>`,
     }[lv.id];
-    const sky = lv.dark ? '#0d0722' : wd.sky[0];
+    const sky = lv.dark ? '#0d0722' : lv.time === 'sunset' ? '#ffb4a8' : wd.sky[0];
     return `<svg viewBox="0 0 120 70"><rect width="120" height="70" fill="${sky}"/>${extra}<rect x="0" y="52" width="120" height="18" fill="${wd.dirt}"/><rect x="0" y="50" width="120" height="7" fill="${wd.top}" stroke="#2b2b2b" stroke-width="3"/><ellipse cx="22" cy="18" rx="20" ry="16" fill="#ef476f" stroke="#2b2b2b" stroke-width="2.5"/><path d="M12 6 V30 M22 2 V34 M32 6 V30" stroke="#ffd166" stroke-width="3"/><rect x="15" y="38" width="14" height="9" rx="2" fill="#c68b59" stroke="#2b2b2b" stroke-width="2"/></svg>`;
   }
   const chestSVG = `<svg viewBox="0 0 48 40" style="width:24px;height:22px;vertical-align:middle"><rect x="6" y="18" width="36" height="18" rx="3" fill="#b5651d" stroke="#2b2b2b" stroke-width="3"/><path d="M6 19 V12 Q24 0 42 12 V19 Z" fill="#c97a2b" stroke="#2b2b2b" stroke-width="3"/><rect x="20" y="14" width="8" height="9" rx="2" fill="#ffc93c" stroke="#2b2b2b" stroke-width="2"/></svg>`;
@@ -3305,9 +3641,9 @@
   const monkeySVG = (x, y) => `<g transform="translate(${x} ${y})"><circle cx="-13" cy="-22" r="6" fill="#b5764a" ${L}/><circle cx="13" cy="-22" r="6" fill="#b5764a" ${L}/><circle cx="0" cy="-14" r="15" fill="#b5764a" ${L}/><ellipse cx="2" cy="-11" rx="9" ry="8" fill="#f5d3a6"/><circle cx="-2" cy="-17" r="2.5" fill="#2b2b2b"/><circle cx="6" cy="-17" r="2.5" fill="#2b2b2b"/></g>`;
   const ROLL_ICON = `<svg viewBox="0 0 48 48"><circle cx="28" cy="26" r="13" fill="#b5764a" stroke="#2b2b2b" stroke-width="4"/><path d="M22 20 A7 7 0 1 1 28 33" fill="none" stroke="#2b2b2b" stroke-width="3"/><path d="M4 18 H12 M2 26 H11 M4 34 H12" stroke="#2b2b2b" stroke-width="4" stroke-linecap="round"/></svg>`;
   const LINK = 'stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';   // outline style for the logo picture
-  // the level picker: 8 levels = 2 tidy rows of 4 (one column per world's pair would be nice too, but 4 across fits phones)
+  // the level picker (HTML fallback): 10 levels = 2 tidy rows of 5
   bootPhaser();     // start Phaser right away (it takes a moment), so it's ready before the first level
-  document.head.appendChild(Arcade.h('style', {}, `.ar-panel .ar-grid:not(.ar-trophies) { grid-template-columns: repeat(4, minmax(0, 1fr)); }`));
+  document.head.appendChild(Arcade.h('style', {}, `.ar-panel .ar-grid:not(.ar-trophies) { grid-template-columns: repeat(5, minmax(0, 1fr)); }`));
   Arcade.start({
     id: 'jungle',
     looks: { kinds: ['hat', 'trail'] },   // (Nov 24, the Star Road: stars unlock hats + trails; see arcade/README.md)
@@ -3319,7 +3655,9 @@
       { id: 'treasure', name: 'Treasure hunter', how: 'Find a hidden treasure chest' },
       { id: 'all-goodies', name: 'Got them all', how: 'Collect every goodie in a world' },
       { id: 'candy', name: 'Sweet ending', how: 'Finish Candy Land' },
-      { id: 'tour', name: 'World tour', how: 'Finish all 8 levels' },
+      { id: 'tour', name: 'World tour', how: 'Finish all 10 levels' },
+      { id: 'cloud', name: 'Super bounce', how: 'Hold jump as you land on a bouncy cloud' },
+      { id: 'sky', name: 'Head in the clouds', how: 'Finish Cloud Kingdom' },
       { id: 'no-ouch', name: 'No ouchies', how: 'Finish a world with all your hearts', secret: true },
       { id: 'gentle', name: 'Gentle giant', how: 'Finish a world without booping anyone', secret: true },
     ],   // the trophy room (secret ones show '???' until earned)
@@ -3351,6 +3689,7 @@
       { pic: S(`<rect x="16" y="40" width="48" height="26" rx="4" fill="#b5651d" ${L}/><path d="M16 41 V30 Q40 12 64 30 V41 Z" fill="#c97a2b" ${L}/><rect x="34" y="34" width="12" height="12" rx="3" fill="#ffc93c" ${L}/><path d="M66 12 L69 18 L75 19 L70 23 L72 29 L66 26 L60 29 L62 23 L57 19 L63 18 Z" fill="#fff" ${L} stroke-width="2"/>`), text: 'Find the secret treasure' },
       { pic: S(`<circle cx="40" cy="52" r="18" fill="#ef476f" ${L}/><circle cx="34" cy="48" r="6" fill="#fff" ${L} stroke-width="3"/><circle cx="33" cy="48" r="2.5" fill="#2b2b2b"/><path d="M40 14 V30 M33 22 L40 14 L47 22" fill="none" stroke="#06d6a0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`), text: 'Critters are bouncy: land on them to bounce' },
       { pic: S(`<rect x="20" y="14" width="8" height="60" rx="3" fill="#9a6235" ${L}/><rect x="36" y="26" width="24" height="28" rx="7" fill="#ffd166" ${L}/><rect x="33" y="22" width="30" height="7" rx="3" fill="#ef476f" ${L} stroke-width="3"/>`), text: 'Lanterns save your spot' },
+      { pic: S(`<path d="M16 72 q-8 0 -6 -7 q2 -8 11 -6 q4 -7 12 -4 q8 -6 15 1 q9 -1 9 7 q5 5 -3 9 Z" fill="#ffffff" ${L}/><path d="M40 52 V18 M31 28 L40 16 L49 28" fill="none" stroke="#5cb8ff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>${monkeySVG(62, 34)}`), text: 'Bouncy clouds! Hold jump to bounce way up', keys: 'Hold Space' },
       { pic: S(`<ellipse cx="40" cy="28" rx="22" ry="24" fill="#ef476f" ${L}/><path d="M30 6 V50 M50 6 V50" stroke="#ffd166" stroke-width="6"/><ellipse cx="40" cy="28" rx="22" ry="24" fill="none" ${L}/><path d="M28 48 L32 60 M52 48 L48 60" stroke="#2b2b2b" stroke-width="3"/><rect x="28" y="58" width="24" height="16" rx="4" fill="#c68b59" ${L}/>`), text: 'Reach the balloon to fly home!' },
     ],
     buttons: {
@@ -3377,6 +3716,8 @@
       think: (g, hand, t) => demoThink(g, hand, t),
     },
     levels,
+    // each level says how hard it plays (LEVELS `diff`), so a new world never changes the old ones
+    levelDifficulty: (lv) => lv.diff || 'normal',
     extraMenu,
     extraRows,
     canvasMenus: true,            // (Nov 20) the menus are drawn with Phaser + Rex UI (arcade/canvasmenu.js)

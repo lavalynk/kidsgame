@@ -17,7 +17,7 @@ JS = r'''(K) => {
   const CW = 100, RH = 110;
   const poses = [['idle', 0, 0.5], ['run', 0.6, 1], ['run', 2.2, 1.3], ['jump', 0, 0], ['fall', 0, 0.4],
                  ['glide', 0, 0.3], ['hurt', 0, 0], ['idle', 0, 0, true], ['roll']];
-  c.width = (poses.length + 1) * CW * K; c.height = (A.HEROES.length + 5) * RH * K;
+  c.width = (poses.length + 1) * CW * K; c.height = (A.HEROES.length + Object.keys(A.WORLDS).length + 1) * RH * K;   // (a row per world's critter)
   const ctx = c.getContext('2d'); ctx.scale(K, K);
   ctx.fillStyle = '#bfe8ff'; ctx.fillRect(0, 0, c.width, c.height);
   A.HEROES.forEach((h, r) => poses.forEach(([st, ph, t, blink], i) => {

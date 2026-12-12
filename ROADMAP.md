@@ -182,7 +182,18 @@ still want React, e.g. for a grown-ups page, and a run will try it there.)
   party (two dances, more confetti). No stickers yet = a sticker to find (how to get it + Play). Calm motion: just a small
   hop. `stickers/alive.js`, test `tests/test_sticker_alive.py`. Ideas for later: stickers dancing in the "New sticker!" toast,
   a sticker parade (all your stickers dance in a row), put stickers in My House.)
-- [ ] 15. **Jungle Jump world 5** (2 new levels) with a new trick (bouncy clouds or slippery ice).
+- [x] 15. **Jungle Jump world 5** (2 new levels) with a new trick (bouncy clouds or slippery ice).
+  (Dec 12: done. **Cloud Kingdom**, opens after Candy Land. The new trick is **bouncy clouds** (slippery ice was already in
+  Snowy Hills): land on a cloud and it goes BOING, a bit lower each time until you're standing on it; **hold jump as you land =
+  a super bounce** way up high (more than 6 tiles); a jump from a cloud goes higher than from the ground; you can jump up
+  through a cloud from underneath. The clouds have sleepy smiling faces that go "o" when you bounce. Level 1, **Cloud Kingdom**:
+  a cloud at the bottom of the first pit, floating clouds over a gap, a wall you can only get over with a super bounce, clouds
+  over a row of thorns, the treasure on a high cloud (super bounce straight up through it). Level 2, **Rainbow Castle** (at
+  sunset): bounce up a tower of clouds for drops + the treasure (or walk underneath), a rainbow bridge, and an updraft that
+  carries you up the castle wall. New: cloud ground, rainbow bridges, drifting clouds, a cloud lamb critter, rainbow drops to
+  collect, little rainbows, cloud castles in the sky, its own song, 2 trophies (Super bounce, Head in the clouds), a how-to
+  picture. Old levels keep their difficulty. Fixed on the way: jumping while touching the side of a block was cut short.
+  Test `tests/test_jungle.py`. Ideas for later: a cloud that only appears when you hit a switch, rain clouds you ride.)
 - [ ] 16. **Maze for two:** two kids on one tablet, each with a friend, both race to the treat (top + bottom of the screen).
 - [ ] 17. **Nicer sound effects (library: ZzFX, MIT, tiny).** Every game's sounds re-made with one small sound maker, each game
   its own set; only kept where it sounds better side by side.

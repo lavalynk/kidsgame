@@ -2,6 +2,29 @@
 
 Newest first. Written for humans.
 
+## 2026-12-12 (Saturday) — Jungle Jump: world 5, Cloud Kingdom!
+Point 15 of the 20-point plan. Jungle Jump has a 5th world up in the sky. It opens after Candy Land (a child who already
+finished Candy Land finds it open straight away):
+- **Bouncy clouds** are the new trick. Land on a cloud and it goes *boing!*, bouncing you back up a little lower each time
+  until you're standing on it. **Hold jump while you land and it's a SUPER BOUNCE**, way up high (more than twice a normal
+  jump). A jump from a cloud also goes higher than one from the ground, and you can jump up through a cloud from below
+  and land on top. The clouds have sleepy smiley faces that squeeze their eyes shut and go "o!" when you bounce on them.
+- **Cloud Kingdom** (level 1): a cloud at the bottom of the very first pit (you can't get hurt, just bounce out), clouds
+  floating over a big gap, a wall that's too tall to jump (super bounce over it!), cloud stepping stones over a row of
+  thorns, and the treasure up on a high cloud (stand under it and super bounce straight up through it).
+- **Rainbow Castle** (level 2, at sunset): bounce up a tower of clouds for rainbow drops and the treasure (or just walk
+  along underneath), cross a rainbow bridge, and ride an updraft up the castle wall before the balloon.
+- The world looks like a sky: the ground is soft cloud with fluffy bumps, the planks are rainbow bridges, moving platforms
+  are little drifting clouds, the critters are fluffy cloud lambs, you collect rainbow drops, little rainbows stand about,
+  and cloud castles float in the distance with birds and twinkles drifting by. It has its own floaty song.
+- 2 new trophies: Super bounce and Head in the clouds. The how-to pages have a cloud picture.
+- Little kids (one thumb): holding the jump button as they land on a cloud gives them the super bounce too, and the helper
+  that keeps them out of pits counts a cloud as a safe landing.
+- The 8 older levels play exactly as hard as before.
+- A small fix everywhere in Jungle Jump: jumping while touching the side of a block or wall used to come out lower (about
+  2.5 tiles instead of 3.3). Now every jump is the full height.
+- Next: the 20-point plan's point 16, Maze for two (two kids on one tablet).
+
 ## 2026-12-11 (Friday) — Stickers come alive!
 Point 14 of the 20-point plan. The Sticker Book is no longer just pictures:
 - **Tap a sticker you have:** it opens big and **dances, with its own sound.** The Wheel spins and goes "vroom", the Happy

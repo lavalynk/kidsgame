@@ -73,9 +73,9 @@ with sync_playwright() as pw:
     # ---------------- Jungle Jump ----------------
     fresh(pg, 'jungle')
     levels = pg.evaluate('__jungleScene.levels')
-    check(len(levels) == 8, f'Jungle Jump: 8 levels ({[l["id"] for l in levels]})')
+    check(len(levels) == 10, f'Jungle Jump: 10 levels ({[l["id"] for l in levels]})')
     times = {l['id']: l['time'] for l in levels}
-    check(times.get('forest2') == 'evening' and times.get('snow2') == 'dawn' and times.get('candy2') == 'twilight',
+    check(times.get('forest2') == 'evening' and times.get('snow2') == 'dawn' and times.get('candy2') == 'twilight' and times.get('sky2') == 'sunset',
           f'times of day on the 2nd levels ({times})')
     for l in levels:
         a = pg.evaluate(JD, [l['id'], 900, 2.0])
@@ -94,7 +94,7 @@ with sync_playwright() as pw:
       return out; }''')
     bad = {k: round(v, 1) for k, v in seams.items() if v > 12}
     check(len(seams) >= 20 and not bad, f'jungle: all {len(seams)} strips join up with themselves (bad: {bad})')
-    for one, two in (('forest', 'forest2'), ('snow', 'snow2'), ('candy', 'candy2')):
+    for one, two in (('forest', 'forest2'), ('snow', 'snow2'), ('candy', 'candy2'), ('sky', 'sky2')):
         d1, d2 = pg.evaluate(JD, [one, 0, 1.0]), pg.evaluate(JD, [two, 0, 1.0])
         check(diff(d1, d2) > 12, f'jungle {two} ({times[two]}) looks different from {one} ({diff(d1, d2):.1f})')
     ms = pg.evaluate('''() => { const c = document.createElement('canvas'); c.width = 1920; c.height = 1080; const x = c.getContext('2d'); x.scale(2, 2);
@@ -183,7 +183,7 @@ with sync_playwright() as pw:
 
     # ---------------- Calm motion: nothing moves by itself ----------------
     fresh(pg, 'jungle', calm=True)
-    for lid in ('forest', 'forest2', 'cave', 'snow2', 'candy2'):
+    for lid in ('forest', 'forest2', 'cave', 'snow2', 'candy2', 'sky', 'sky2'):
         a = pg.evaluate(JD, [lid, 500, 1.0]); b = pg.evaluate(JD, [lid, 500, 5.0])
         check(diff(a, b) == 0, f'jungle {lid}: in Calm motion the background stands still ({diff(a, b):.2f})')
     fresh(pg, 'trail', calm=True)

@@ -120,9 +120,11 @@ JUNGLE_ROUTES = {
     'big': {'forest2': [[24, 14], [29, 12], [34, 10], [42, 10], [47, 8], [51, 6], [59, 4], [90, 10]],
             'cave2': [[40, 8], [63, 5], [70, 8], [62, 8]],
             'snow2': [[14, 14], [21, 6], [24, 10], [36, 6], [55, 10], [64, 6], [76, 3]],
-            'candy2': [[47, 3], [81, 10], [88, 5]]},
+            'candy2': [[47, 3], [81, 10], [88, 5]],
+            'sky': [[33, 8], [61, 8], [80, 3], [89, 8]],
+            'sky2': [[20, 13], [17, 0], [42, 3], [84, 13]]},
 }
-JUNGLE_LEVELS = ['forest', 'forest2', 'cave', 'cave2', 'snow', 'snow2', 'candy', 'candy2']
+JUNGLE_LEVELS = ['forest', 'forest2', 'cave', 'cave2', 'snow', 'snow2', 'candy', 'candy2', 'sky', 'sky2']
 def jungle(pw, runs=3, who=('big', 'little')):
     """Each pretend child plays every level `runs` times (a different dice each time), tapping Again after a
     "Nice try!" (at most 6). Big kids steer with both thumbs; little kids play one thumb (the game walks).

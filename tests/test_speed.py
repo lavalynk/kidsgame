@@ -205,7 +205,7 @@ with sync_playwright() as pw:
 
     if not sys.argv[1:] or 'jungle' in want:
         ctx, pg = game_page('jungle', calm=True)
-        for i in (0, 2, 6):                                           # Treetop Trail, Glow Cave, Jelly Hills
+        for i in (0, 2, 6, 8):                                        # Leafy Forest, Crystal Cave, Candy Land, Cloud Kingdom (its clouds are drawn live)
             pg.evaluate(f"document.activeElement && document.activeElement.blur(); __game.play(__jungleDebug.LEVELS[{i}])")
             pg.wait_for_function("__game.state === 'play'", timeout=10000)
             pg.evaluate('__jungleBot(true)'); pg.wait_for_timeout(1500)
