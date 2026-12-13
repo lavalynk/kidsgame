@@ -2,6 +2,25 @@
 
 Newest first. Written for humans.
 
+## 2026-12-13 (Sunday) — Maze for two!
+Point 16 of the 20-point plan. Two kids can now race through a maze together on one tablet:
+- **On the maze map**, next to the dice, there's a new picture of two friends side by side. Tap it, and each child picks
+  their own friend (two colored cards: blue for player 1, pink for player 2; a little tablet picture shows which half is
+  theirs). Then the big play button.
+- **The screen splits in two**, with the very same maze in each half. Held upright, one maze is at the top and one at the
+  bottom, and **the top one is turned round** so the child sitting across the table sees it the right way up. Held
+  sideways, the two mazes sit side by side (two kids next to each other). Turning the tablet mid-race just works.
+- **Both drag at the same time**: every finger works by itself, so nobody waits for a turn. Each friend leaves their own
+  colored trail and ticks in their own little voice.
+- **Nobody loses:** the first one to reach their treat gets a **gold cup with a 1** and a big cheer; the other keeps going
+  (their next steps start sparkling after a few seconds, to help them along) and gets a **silver cup with a 2** and a cheer
+  of their own. Gems are in the same places in both mazes, and each child collects their own (they show under the cup).
+- When both are there, the big green arrow in the middle pulses: tap it for a new maze. The back arrow goes to the map.
+- The race mazes are a little bigger than the first one-player mazes (so a race lasts a while), with no locked doors,
+  bridges, dark caves or hopping treats: just a fair, simple race. Little kids get a smaller maze with one gem.
+- On a computer: W A S D move player 1, the arrow keys move player 2.
+- Next: the 20-point plan's point 17, nicer sound effects (ZzFX).
+
 ## 2026-12-12 (Saturday) — Jungle Jump: world 5, Cloud Kingdom!
 Point 15 of the 20-point plan. Jungle Jump has a 5th world up in the sky. It opens after Candy Land (a child who already
 finished Candy Land finds it open straight away):

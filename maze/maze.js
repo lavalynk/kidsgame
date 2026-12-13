@@ -315,6 +315,7 @@ let overTrailEl;      // the bit of trail that goes over a bridge (drawn on top 
 let hopsLeft = 0;     // the cheeky treat (Nov 22): how many more times it hops away
 let made = null;      // playing a maze you made yourself (the Maze Maker, Nov 22): { slot, t }, else null
 let making = false;   // the Maze Maker is open (digging, not playing)
+let noBridges = false; // Maze for two (maze/duo.js) makes its mazes without bridges
 
 const key = (x, y) => x + ',' + y;
 const unkey = k => k.split(',').map(Number);
@@ -424,7 +425,7 @@ function makeMaze(shape, tries = 0) {
 // How many bridges a maze gets: none in the first 3 mazes, then 1 (Easy),
 // 1-2 (Normal) or 2 (Challenge). Little kids: 1 (it's fun, never hard).
 function bridgeCount() {
-  if (level < 3) return 0;
+  if (level < 3 || noBridges) return 0;
   if (LITTLE || saved.diff === 'easy') return 1;
   if (saved.diff === 'challenge') return 2;
   return level >= 6 ? 2 : 1;
@@ -787,6 +788,7 @@ function step(k) {
   else maybeHop();
 }
 const s0 = t => t[t.length - 1];
+const duoNow = () => !!(window.MazeDuo && MazeDuo.on());   // Maze for two is on the screen (maze/duo.js)
 
 // Bump into the locked door: it wiggles and goes "knock knock".
 function knock() {
@@ -846,7 +848,7 @@ function resetIdle() {
   hintBtn.classList.remove('nudge');
   if (won) return;
   idleTimer = setTimeout(() => {
-    if (won || mapOpen() || mineOpen() || making) return;
+    if (won || mapOpen() || mineOpen() || making || duoNow()) return;
     showHint(3);
     hintBtn.classList.add('nudge');
     resetIdle.again = setTimeout(resetIdle, 3600);   // and again later if still stuck
@@ -927,6 +929,7 @@ function nextDiff() {
 addEventListener('keydown', (e) => {
   const dirs = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   if (making) { if (e.key === 'Escape') makerBack(); return; }   // (the Maze Maker: fingers only)
+  if (duoNow()) return;   // (Maze for two has its own keys, in maze/duo.js)
   if (e.key === 'Enter' && won && !mapOpen() && !mineOpen()) { nextBtn.click(); return; }
   if (mapOpen() || mineOpen()) return;   // (the map has its own keys: Escape = back)
   if (!dirs[e.key] || won) return;
@@ -1037,6 +1040,8 @@ function openMap() {
     buddies.push({ pic: buddyPic(f, ok), fill: ok, attr: 'buddy-' + f.id, locked: !ok, picked: ok && !mixOn && saved.buddy === f.id,
       onTap: (o) => { if (ok) pick(f.id); else { CM.wiggle(o); tone(220, 0, 0.12, 0.05); } } });   // (locked: a "not yet" wobble)
   }
+  // Maze for two (Dec 13, maze/duo.js): two friends side by side = two kids on one tablet, racing
+  if (window.MazeDuo) buddies.splice(1, 0, { pic: MazeDuo.ICON, fill: true, attr: 'two', say: 'Maze for two', onTap: MazeDuo.picker });
   const stones = [];
   for (let i = 0; i <= saved.top; i++) {
     stones.push({ pic: stonePic(i), attr: 'level-' + i, say: 'Maze ' + (i + 1), picked: i === level, fill: true,

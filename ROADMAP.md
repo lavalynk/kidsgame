@@ -194,7 +194,14 @@ still want React, e.g. for a grown-ups page, and a run will try it there.)
   collect, little rainbows, cloud castles in the sky, its own song, 2 trophies (Super bounce, Head in the clouds), a how-to
   picture. Old levels keep their difficulty. Fixed on the way: jumping while touching the side of a block was cut short.
   Test `tests/test_jungle.py`. Ideas for later: a cloud that only appears when you hit a switch, rain clouds you ride.)
-- [ ] 16. **Maze for two:** two kids on one tablet, each with a friend, both race to the treat (top + bottom of the screen).
+- [x] 16. **Maze for two:** two kids on one tablet, each with a friend, both race to the treat (top + bottom of the screen).
+  (Dec 13: done. A "two friends" tile on the maze map (next to the dice) opens a picker: each child picks a friend (blue card
+  = player 1, pink = player 2). The screen splits: the same maze twice; upright = top + bottom with the top maze turned round
+  for the child across the table; sideways = side by side. Both drag at once (each finger on its own). First there = a gold
+  cup "1", the other keeps going with a sparkle help and gets a silver "2": nobody loses. Same gems in both, each collects
+  their own. The big arrow = a new maze. No doors / bridges / dark caves / hopping treats in a race; little kids a smaller
+  maze. Keys: W A S D + arrows. `maze/duo.js`, test `tests/test_maze_duo.py` (two real fingers at once). Ideas for later:
+  "together" mode (both friends in ONE maze, meeting in the middle), a race over Friends on two tablets, a tally of wins.)
 - [ ] 17. **Nicer sound effects (library: ZzFX, MIT, tiny).** Every game's sounds re-made with one small sound maker, each game
   its own set; only kept where it sounds better side by side.
 - [ ] 18. **Bop's sticker calendar on the hub:** play any day = a stamp; 7 stamps = a surprise look.

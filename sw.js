@@ -18,7 +18,7 @@
 // Friends races still need the internet (the switchboard); everything else works offline.
 // =====================================================================
 // ---- generated: start ----
-const VERSION = '202612121048';
+const VERSION = '202612130923';
 const FILES = [
   './',
   'index.html',
@@ -86,6 +86,7 @@ const FILES = [
   'jukebox/jukebox.js',
   'jukebox/songs.js',
   'jungle/jungle.js',
+  'maze/duo.js',
   'maze/maze.js',
   'parent/parent.js',
   'piano/notes.js',

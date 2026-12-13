@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Kids Arcade">
   <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
   <title>Maze</title>
-  <link rel="stylesheet" href="../css/style.css?v=202612121048">
+  <link rel="stylesheet" href="../css/style.css?v=202612130923">
   <!-- (Nov 24, plan point 9: start fetching the two menu fonts right away, not after the big scripts;
        only from a web address: a page opened from the disk can't preload fonts) -->
   <script>if (/^http/.test(location.protocol)) for (const f of ['LilitaOne', 'Fredoka-600']) document.write('<link rel="preload" href="../arcade/fonts/' + f + '.woff2" as="font" type="font/woff2" crossorigin>');</script>
@@ -155,6 +155,39 @@
     .spot { fill: #fff; stroke: var(--ink); opacity: 0.55; }
     .mk-wiggle { animation: nudge 0.5s ease-in-out 1; }
 
+    /* ---- Maze for two (Dec 13, maze/duo.js): two halves, one maze each ---- */
+    #duo { display: none; position: fixed; inset: 0; z-index: 20; flex-direction: row; gap: 0;
+           padding: var(--safe-t, 0px) var(--safe-r, 0px) var(--safe-b, 0px) var(--safe-l, 0px); }
+    body.duo #duo { display: flex; }
+    body.duo .top, body.duo .stage, body.duo #next, body.duo #winStars { visibility: hidden; }
+    #duo.up { flex-direction: column; }
+    .duo-half { flex: 1; min-width: 0; min-height: 0; position: relative; display: grid; place-items: center;
+                padding: 2.5vmin; container-type: size; border-radius: 28px; margin: 1.2vmin; }
+    #duo0 { box-shadow: inset 0 0 0 7px #3a86ff; background: rgba(58, 134, 255, 0.10); }
+    #duo1 { box-shadow: inset 0 0 0 7px #f15bb5; background: rgba(241, 91, 181, 0.10); }
+    .duo-half svg { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); touch-action: none; overflow: visible; }
+    .duo-mid { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; }
+    #duo.up .duo-mid { flex-direction: row; }
+    .duo-mid .round-btn { width: 64px; height: 64px; }
+    .duo-mid .round-btn svg { width: 36px; height: 36px; }
+    #duoAgain { background: #06d6a0; }
+    #duo.both #duoAgain { width: 92px; height: 92px; }
+    #duo.both #duoAgain svg { width: 54px; height: 54px; animation: pulse 1s ease-in-out infinite; }
+    /* the cup / medal pops up in the middle of your half (turned round for the top player) */
+    .duo-badge { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
+                 pointer-events: none; }
+    .duo-badge.show { display: flex; }
+    .duo-badge.flip { transform: rotate(180deg); }
+    .duo-badge > svg { width: min(38cqw, 38cqh); height: min(38cqw, 38cqh); filter: drop-shadow(0 4px 6px rgba(0,0,0,.3));
+                       animation: starpop 0.6s cubic-bezier(.3, 1.8, .5, 1) both; animation-delay: 0.5s; }
+    .duo-gems { display: flex; gap: 4px; margin-top: 4px; }
+    .duo-gems svg { width: min(9cqw, 9cqh); height: min(9cqw, 9cqh); animation: starpop 0.5s cubic-bezier(.3, 1.8, .5, 1) both; animation-delay: 0.9s; }
+    .d-hero { transition: transform 0.12s ease-out; }
+    .d-hero.wiggle-me > .anim { animation: hint 1.6s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+    .d-hero.happy > .anim { animation: hop 0.5s ease-in-out 3; transform-box: fill-box; transform-origin: bottom; }
+    .d-goal > .anim { animation: bob 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    html.ar-phone body.duo { padding: 0; }
+
     /* phones: use 90% of the screen, a 5% border all round (Keith) */
     html.ar-phone body { padding: 5vh 5vw; }
   </style>
@@ -228,14 +261,15 @@
 
   <div id="winStars" class="winstars"></div>
 
-  <script src="../arcade/gsap.min.js?v=202612121048"></script>  <!-- GSAP: bouncy menu animations (arcade/LIBRARIES.md) -->
-  <script src="../arcade/shared.js?v=202612121048"></script> <!-- only for saving progress to the arcade -->
-  <script src="../arcade/stickers.js?v=202612121048"></script>  <!-- the sticker book -->
-  <script src="../arcade/daily.js?v=202612121048"></script>  <!-- the daily surprise -->
-  <script src="../arcade/parent.js?v=202612121048"></script>  <!-- play time + time limit (the Parent corner) -->
-  <script src="../arcade/phaser.min.js?v=202612121048"></script>  <!-- Phaser 3: draws the map menu -->
-  <script src="../arcade/rexui.min.js?v=202612121048"></script>  <!-- Rex UI: buttons, grids and scrolling panels for Phaser -->
-  <script src="../arcade/canvasmenu.js?v=202612121048"></script>  <!-- the menus, drawn by Phaser (arcade/canvasmenu.js) -->
-  <script src="maze.js?v=202612121048"></script>
+  <script src="../arcade/gsap.min.js?v=202612130923"></script>  <!-- GSAP: bouncy menu animations (arcade/LIBRARIES.md) -->
+  <script src="../arcade/shared.js?v=202612130923"></script> <!-- only for saving progress to the arcade -->
+  <script src="../arcade/stickers.js?v=202612130923"></script>  <!-- the sticker book -->
+  <script src="../arcade/daily.js?v=202612130923"></script>  <!-- the daily surprise -->
+  <script src="../arcade/parent.js?v=202612130923"></script>  <!-- play time + time limit (the Parent corner) -->
+  <script src="../arcade/phaser.min.js?v=202612130923"></script>  <!-- Phaser 3: draws the map menu -->
+  <script src="../arcade/rexui.min.js?v=202612130923"></script>  <!-- Rex UI: buttons, grids and scrolling panels for Phaser -->
+  <script src="../arcade/canvasmenu.js?v=202612130923"></script>  <!-- the menus, drawn by Phaser (arcade/canvasmenu.js) -->
+  <script src="maze.js?v=202612130923"></script>
+  <script src="duo.js?v=202612130923"></script>  <!-- Maze for two (two kids, one tablet) -->
 </body>
 </html>
