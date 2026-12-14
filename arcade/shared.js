@@ -460,8 +460,98 @@
       src.connect(f).connect(g).connect(this.sfxGain);
       src.start(t);
     },
-    // Ready-made sound effects. Games call Arcade.sfx('jump') etc.
-    sfx(name) {
+    // ---- Sound effects made with ZzFX (Dec 14, 20-point plan #17) ----
+    // Games call Arcade.sfx('jump') etc. Since Dec 14 each name is a RECIPE in arcade/sounds.js: one or
+    // more ZzFX layers (20 numbers each, see arcade/zzfx.js). ZzFX works the sound out sample by sample once
+    // (we keep it: `zzCache`), then we play it through the arcade's own mixing desk (volume knob, mute, room
+    // reverb). Every game can have its own SET (ArcadeSounds.games[<game id>]): a name it has there wins over
+    // the kit's sound, so a coin in Space Defender sounds different from a coin in Jungle Jump.
+    // The old sounds (sfxClassic below) still play when: the Parent corner says "Classic", ZzFX didn't load,
+    // or a name has no recipe.
+    zzCache: new Map(), zzSet: null, zzGame: '',
+    zzStyle() { return (Arcade.parent && Arcade.parent.soundsStyle) ? Arcade.parent.soundsStyle() : 'new'; },
+    // which game's set to use (the kit's start() calls this with config.id; pages call it themselves)
+    useSounds(game) {
+      const S = window.ArcadeSounds;
+      this.zzGame = game || ''; this.zzSet = S && S.games && S.games[game] || null;
+    },
+    // the recipe for a name: the game's own first, then the kit's (null = play the classic one)
+    zzRecipe(name) {
+      const S = window.ArcadeSounds;
+      if (!S || !window.ZZFX) return null;
+      return (this.zzSet && this.zzSet[name]) || S.kit[name] || null;
+    },
+    // the loudness trim for a name (arcade/sounds.js "loudness trims"): the game's own sound's, else the kit's
+    zzTrim(name) {
+      if (this.zzNoTrim) return 1;
+      const T = window.ArcadeSounds.trim || {};
+      const own = this.zzSet && this.zzSet[name];
+      const t = own ? (T[this.zzGame] || {})[name] : (T.kit || {})[name];
+      return t == null ? 1 : t;
+    },
+    // one layer's samples, made once (randomness is left out here: it's added as a tiny pitch wobble when played)
+    zzSamples(z) {
+      const key = z.join(',');
+      let got = this.zzCache.get(key);
+      if (!got) {
+        const p = z.slice(); p[1] = 0;
+        got = { data: ZZFX.buildSamples(...p), buf: null, ctx: null };
+        this.zzCache.set(key, got);
+      }
+      return got;
+    },
+    // play a recipe: a list of layers; a layer is the ZzFX numbers, or { z: [...], at: seconds later, pan: -1..1 }
+    zzPlay(recipe, opts) {
+      const c = this.ensure(); if (!c) return false;
+      opts = opts || {};
+      for (const L of recipe) {
+        const plain = Array.isArray(L), z = plain ? L : L.z;      // (careful: a plain list has its own .at, so check first)
+        const s = this.zzSamples(z);
+        if (s.ctx !== c) {                                          // hand the samples to this audio context once
+          const d = s.data || s.buf.getChannelData(0);
+          if (!d.length) continue;
+          const buf = c.createBuffer(1, d.length, ZZFX.sampleRate); buf.getChannelData(0).set(d);
+          s.buf = buf; s.ctx = c; s.data = null;                    // (only one copy kept: about 5 MB for a game's sounds)
+        }
+        const src = c.createBufferSource(); src.buffer = s.buf;
+        const rnd = z[1] == null ? 0.05 : z[1];                     // ZzFX's randomness: a little different each time
+        src.playbackRate.value = (opts.rate || 1) * (1 + rnd * (Math.random() * 2 - 1));
+        let out = src;
+        const pan = (plain ? 0 : L.pan || 0) + (opts.pan || 0);
+        if (pan) out = this.pan(src, Math.max(-1, Math.min(1, pan)));
+        const g = c.createGain(); g.gain.value = this.ZZ_GAIN * (opts.vol == null ? 1 : opts.vol);
+        out.connect(g).connect(this.sfxGain);
+        src.start(c.currentTime + (opts.delay || 0) + (plain ? 0 : L.at || 0));
+      }
+      return true;
+    },
+    ZZ_GAIN: 0.3,                         // ZzFX's own loudness (its "master volume" .3), then our sfx knob
+    // make every sound of the kit + this game's set ahead of time (a quiet moment after a page opens)
+    zzWarm() {
+      const S = window.ArcadeSounds; if (!S || !window.ZZFX) return;
+      const all = Object.values(S.kit).concat(Object.values(this.zzSet || {}));
+      let i = 0;
+      const step = () => {
+        const t0 = performance.now();
+        while (i < all.length && performance.now() - t0 < 6) { for (const L of all[i++]) this.zzSamples(Array.isArray(L) ? L : L.z); }
+        if (i < all.length) setTimeout(step, 30);
+      };
+      setTimeout(step, 400);
+    },
+    // Games call Arcade.sfx('jump') etc.
+    sfx(name, opts) {
+      if (this.zzStyle() !== 'classic') {
+        const r = this.zzRecipe(name);
+        if (r) {
+          this.zzLast = name;
+          const o = Object.assign({}, opts); o.vol = (o.vol == null ? 1 : o.vol) * this.zzTrim(name);
+          if (this.zzPlay(r, o)) return;
+        }
+      }
+      this.sfxClassic(name);
+    },
+    // The classic sounds (before Dec 14): built from oscillators on the fly.
+    sfxClassic(name) {
       // Each sound is a few layers played together: a main tone, a soft body
       // underneath, a bit of noise for texture, and a sparkle on top. They all
       // go through the room reverb a little, so they sound round instead of beepy.
@@ -1240,6 +1330,23 @@
       this.play(name, opts);
     },
 
+    // For tests + tools/listen_sfx.py: record one sound effect (style 'new' or 'classic', in a game's set)
+    // without the speakers. Returns the recorded sound (an AudioBuffer, 2 s, with the room reverb).
+    async renderSfx(name, style, game, secs, noTrim) {
+      const keep = { ctx: this.ctx, master: this.master, sfxGain: this.sfxGain, musicGain: this.musicGain, limiter: this.limiter,
+        verb: this.verb, sfxVerb: this.sfxVerb, verbOut: this.verbOut, zzGame: this.zzGame, zzStyle: this.zzStyle };
+      const oc = new OfflineAudioContext(2, Math.ceil(44100 * (secs || 2)), 44100);
+      this.build(oc);
+      this.sfxGain.gain.value = 0.8 * 0.7; this.master.gain.value = 1;
+      this.useSounds(game || '');
+      this.zzStyle = () => style || 'new'; this.zzNoTrim = !!noTrim;
+      this.sfx(name);
+      this.zzNoTrim = false;
+      const buf = await oc.startRendering();
+      Object.assign(this, keep); this.useSounds(keep.zzGame);
+      return buf;
+    },
+
     // For tests: play `secs` seconds of a song into a recording instead of the speakers
     // (much faster than real time). Returns the recorded sound (an AudioBuffer).
     // (fromStep: start that many 16ths into the song's loop instead of at the intro)
@@ -1841,6 +1948,7 @@
     const settings = store.settings();
     const save = store.game(config.id);
     store.markPlayed(config.id);           // shows up in "play again" on the hub
+    audio.useSounds(config.id); audio.zzWarm();   // this game's own sound effects (arcade/sounds.js)
     // today's Daily Surprise is in this game? A little present pops up to say so (see arcade/daily.js)
     if (Arcade.daily) {
       const t = Arcade.daily.today();
@@ -3878,5 +3986,6 @@
       winterNow, giftsFor, giftsOf, FLAKE };
   })();
 
-  window.Arcade = { start, setZoom, popIn, guardTaps, store, profiles, escapeHTML, audio, sfx: (n) => audio.sfx(n), Particles, draw, icons, math, toast, confetti, summary, starsHTML, h, logo, titleScreen, mixWhite, pageMusic, calm, shakeK, juice: makeJuice, svgGloss, looks, perf, season, winter };
+  audio.zzWarm();      // make the kit's sound effects ready while the page settles (the games add their own set in start())
+  window.Arcade = { start, setZoom, popIn, guardTaps, store, profiles, escapeHTML, audio, sfx: (n, o) => audio.sfx(n, o), Particles, draw, icons, math, toast, confetti, summary, starsHTML, h, logo, titleScreen, mixWhite, pageMusic, calm, shakeK, juice: makeJuice, svgGloss, looks, perf, season, winter };
 })();

@@ -160,6 +160,14 @@
     const l2 = Arcade.h('label', {}, 'Drawing quality '); l2.appendChild(sel); row2.appendChild(l2);
     card.appendChild(row2);
     card.appendChild(Arcade.h('p', { class: 'hint' }, 'Fast draws the action games a little less sharp so they run smoothly on older tablets and phones. Automatic switches by itself when a game runs slowly.'));
+    // new or classic sound effects (Dec 14)
+    const row5 = Arcade.h('div', { class: 'row' });
+    const ssel = Arcade.h('select', { 'data-sounds': '1', 'aria-label': 'Sound effects' },
+      [['new', 'New'], ['classic', 'Classic']].map(([v, t]) => `<option value="${v}"${PA.soundsStyle() === v ? ' selected' : ''}>${t}</option>`).join(''));
+    ssel.addEventListener('change', () => { PA.setSounds(ssel.value); Arcade.sfx('coin'); render(); });
+    const l5 = Arcade.h('label', {}, 'Sound effects '); l5.appendChild(ssel); row5.appendChild(l5);
+    card.appendChild(row5);
+    card.appendChild(Arcade.h('p', { class: 'hint' }, SOUNDS_HINT));
     // calm motion (Nov 22)
     const row3 = Arcade.h('div', { class: 'row' });
     const msel = Arcade.h('select', { 'data-motion': '1', 'aria-label': 'Motion' },
@@ -181,6 +189,7 @@
 
   // what "Calm" does, for the grown-up (both versions of the page show it)
   const HEAR_HINT = 'For children who can\'t read yet: keep a finger on any menu button for a moment and the device says its name out loud. Letting go then doesn\'t press it, so they can listen first and tap after. Uses the device\'s own voice; nothing is said while all sound is off.';
+  const SOUNDS_HINT = 'New sounds are made fresh by a tiny sound maker (ZzFX), and some games have their own (Space Defender, Jungle Jump, Mini RC Racers, Bubble School so far). Classic brings back the sounds from before.';
   const MOTION_HINT = 'Calm is for children who find a lot of movement too much: menus appear without bouncing, nothing pulses or floats, no confetti, and no screen shake in the games. The games themselves still move.';
 
   // ---- help: report a problem, clear the play time ----
@@ -365,6 +374,10 @@
         onTap: tapDo(() => { s.muted = !s.muted; Arcade.store.save(); pageScreen(); }) }] },
       heading('Sound effects'),
       { t: 'slider', icon: Arcade.icons.sound, value: +s.sfx || 0, attr: 'sfx', label: 'Sound effects volume', onChange: (v) => { s.sfx = Math.round(v * 20) / 20; Arcade.store.save(); } },
+      // New or classic sound effects (Dec 14, 20-point plan #17): tapping one plays a little sample in that style
+      { t: 'buttons', items: [['new', 'New sounds'], ['classic', 'Classic sounds']].map(([v, label]) => ({ label, attr: 'sounds-' + v, color: PA.soundsStyle() === v ? 'yellow' : 'white',
+        onTap: tapDo(() => { PA.setSounds(v); pageScreen(); [['coin', 0], ['star', 0.35]].forEach(([n, at]) => setTimeout(() => Arcade.sfx(n), at * 1000)); }) })) },
+      { t: 'text', size: 17, text: SOUNDS_HINT },
       heading('Drawing quality'),
       { t: 'buttons', items: [['auto', 'Automatic'], ['fast', 'Always fast'], ['sharp', 'Always sharp']].map(([v, label]) => ({ label, attr: 'gfx-' + v, color: d.gfx === v ? 'yellow' : 'white',
         onTap: tapDo(() => { const x = PA.load(); x.gfx = v; if (v === 'auto') x.slow = false; PA.save(x); pageScreen(); }) })) },

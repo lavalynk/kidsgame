@@ -2,6 +2,26 @@
 
 Newest first. Written for humans.
 
+## 2026-12-14 (Monday) — Nicer sound effects, part 1
+Point 17 of the 20-point plan. The arcade's sound effects are now made by **ZzFX**, a tiny sound maker (7 KB, free to use,
+MIT license), instead of the old home-made beeps:
+- **All 32 of the shared sounds are new**: the menu "tock", coins, stars, jumps, boings, pops, bonks, whooshes, splashes, the
+  "Go!" chord, the win fanfare and the soft "aww". They're rounder and more toy-like, and each is exactly as loud as the old
+  one it replaces (a little tool measures both and evens them out), so no game got suddenly louder or quieter. The airy
+  whooshes and footsteps are a touch louder than before, because they were hard to hear.
+- **Four games have their own sounds now:** Space Defender (soft "pew" lasers, enemies go *bloop* into sparkles, a
+  glassy coin ping, the shield goes "bwong"), Jungle Jump (a springier jump, goodies sound like a marimba, a leafy wind),
+  Mini RC Racers (a little motor that revs up for a boost, rubbery bumper boings, its own "Go!" chord) and Bubble School
+  (real bubble pops, and a wrong answer is only a soft "boop", never a buzzer). A coin in Space Defender now sounds
+  different from a coin in Jungle Jump.
+- **Grown-ups can switch back:** Parent corner -> This device -> **New sounds / Classic sounds**. Tapping one plays a coin
+  and a star so you can hear the difference.
+- **To compare them yourself**, open https://lavalynk.github.io/kidsgame/tools/sounds.html on a phone: every sound with a
+  Classic, a New and a Both button. It's not linked from the arcade (it's for you).
+- Nothing else changed in the games. Next: the other games get their own sounds (Turbo Bike, Hoop Heroes, Putt-Putt Park,
+  Archery, Treasure Trail, Potion Quest, Fishing, Feed the Animals, Claw Catch, Bowling...), then the special sounds games
+  make themselves (like RC's engine and item sounds).
+
 ## 2026-12-13 (Sunday) — Maze for two!
 Point 16 of the 20-point plan. Two kids can now race through a maze together on one tablet:
 - **On the maze map**, next to the dice, there's a new picture of two friends side by side. Tap it, and each child picks

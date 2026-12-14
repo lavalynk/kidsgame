@@ -27,6 +27,7 @@
 //     time:  { p1: { '2026-11-16': { rc: 310, hub: 40 } } },   seconds per game per day
 //     gfx: 'auto' | 'fast' | 'sharp',            drawing quality (see the kit's "lite" mode in shared.js)
 //     slow: true,                                the kit noticed this device is slow (gfx 'auto' then starts fast)
+//     sounds: 'new' | 'classic',                 Sound effects (Dec 14): the new ZzFX ones or the classic ones
 //     motion: 'auto' | 'calm',                   Calm motion (Nov 22): no bouncing menus, confetti or screen shake
 //                                                (see Arcade.calm in shared.js; 'auto' = calm only if the device asks)
 //     hear: 'on' | 'off' }                       Hold to hear (Nov 27): holding a menu button says its name out loud
@@ -54,7 +55,7 @@
   function load() {
     let d = null;
     try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) { d = null; }
-    d = Object.assign({ limit: {}, extra: {}, bed: {}, late: {}, time: {}, gfx: 'auto', slow: false, motion: 'auto', hear: 'on' }, d || {});
+    d = Object.assign({ limit: {}, extra: {}, bed: {}, late: {}, time: {}, gfx: 'auto', slow: false, motion: 'auto', hear: 'on', sounds: 'new' }, d || {});
     return d;
   }
   function save(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* private mode etc. */ } }
@@ -311,6 +312,9 @@
     // Hold to hear (Nov 27, 20-point plan #2): on unless a grown-up switched it off
     hearOn() { return load().hear !== 'off'; },
     setHear(on) { const d = load(); d.hear = on ? 'on' : 'off'; save(d); },
+    // Sound effects (Dec 14, 20-point plan #17): 'new' (ZzFX, arcade/sounds.js) or 'classic' (the sounds from before)
+    soundsStyle() { return load().sounds === 'classic' ? 'classic' : 'new'; },
+    setSounds(v) { const d = load(); d.sounds = v === 'classic' ? 'classic' : 'new'; save(d); },
     deviceCalm() { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } },
     _tick: tick, MORE_MIN, KEEP_DAYS,
   };

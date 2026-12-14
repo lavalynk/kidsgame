@@ -204,6 +204,14 @@ still want React, e.g. for a grown-ups page, and a run will try it there.)
   "together" mode (both friends in ONE maze, meeting in the middle), a race over Friends on two tablets, a tally of wins.)
 - [ ] 17. **Nicer sound effects (library: ZzFX, MIT, tiny).** Every game's sounds re-made with one small sound maker, each game
   its own set; only kept where it sounds better side by side.
+  (Dec 14, part 1: done. `arcade/zzfx.js` (ZzFX 1.4.0's sound maker, 7 KB, on every page) + `arcade/sounds.js` (the recipes):
+  all 32 of the kit's sounds re-made, each as loud as the classic one (`tools/listen_sfx.py --trim`), and the first 4 games'
+  own sets: Space Defender (soft lasers, sparkly poofs, shield "bwong"), Jungle Jump (springy jump, marimba goodies, leafy wind),
+  Mini RC Racers (revving motor, rubbery bumpers), Bubble School (real bubbles, a soft "boop" for a wrong answer). Parent
+  corner -> This device -> New / Classic sounds. `tools/sounds.html` = classic vs new side by side for Keith. Test
+  `tests/test_sfx.py`. Next parts: the other games' sets (Turbo Bike, Hoops, Putt-Putt, Archery, Treasure Trail, Potion Quest,
+  Fishing, Feed, Claw, Bowling, Piano Star's menus, My House + the Sticker Book), then the sounds games make themselves with
+  `audio.tone()` (RC has 40). Keith: listen on tools/sounds.html and say which ones should stay classic.)
 - [ ] 18. **Bop's sticker calendar on the hub:** play any day = a stamp; 7 stamps = a surprise look.
 - [ ] 19. **A helper buddy for little kids** in Space Defender and Potion Quest: a small computer friend that flies / walks along
   and helps (shoots a little, picks up hearts).

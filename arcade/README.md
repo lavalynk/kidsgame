@@ -232,6 +232,22 @@ tests: `Arcade.perf.draws` / `.menuFrames`, `ArcadeMenus.pacing()`; test `tests/
   the gameplay, a real win/lose/complete condition, scoring, results via `g.finish`.
 - Expose a small test hook, e.g. `window.__mygameState = () => ({...})`, for automated tests.
 
+## Sound effects (Dec 14, 20-point plan #17: ZzFX)
+
+`Arcade.sfx(name, opts)` / `g.sfx(name)` play a RECIPE from `arcade/sounds.js`: a list of ZzFX layers (21 numbers each,
+explained at the top of that file; `{ z, at, pan }` for a later / panned layer). The game's own set
+(`ArcadeSounds.games[config.id]`, picked by `audio.useSounds(id)` in `start()`) wins over the kit's set (`ArcadeSounds.kit`);
+no recipe = the classic sound (`audio.sfxClassic(name)`, the oscillator sounds from before). Parent corner -> This device ->
+New / Classic sounds (`Arcade.parent.soundsStyle()`). `opts`: `vol`, `rate`, `pan`, `delay`.
+- Samples are made once (`audio.zzCache`; `zzWarm()` makes the kit's + the game's set in small slices after the page opens).
+- **Loudness:** after adding or changing a recipe run `python3 tools/listen_sfx.py <kit | game id> --trim`: it records the
+  classic and new sound and writes a trim into sounds.js so the new one is as loud (the games' volumes were tuned around the
+  classic ones). Without `--trim` it prints the numbers and makes `tests/out/sfx/<set>.mp3` (classic, then new, each sound).
+- A game's set may only hold names the game plays (`tests/test_sfx.py` checks). A brand-new name with only a game recipe
+  works, but with Classic sounds on it plays the classic default beep, so prefer adding a classic case too.
+- `tools/sounds.html` = every sound, Classic / New / Both buttons, for listening on a phone (not linked from the arcade).
+- Keep them round and short: sine / triangle, square only with a filter (20 = a negative number), noise with a low filter.
+
 ## Music
 
 Songs are recipes plus a hand-written tune (see the long comment above `songs:` in
