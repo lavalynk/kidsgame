@@ -252,9 +252,11 @@ with sync_playwright() as pw:
     pg.wait_for_function('typeof __spaceTest === "object" && __game.state === "play"', timeout=10000)
     pg.evaluate('__spaceTest.god(true)')
     before = pg.evaluate(INFO)
-    for k in range(12):
+    pg.evaluate('__spaceTest.kid(true, 3)')          # (the pretend child steers: a ship that stands still only hits by luck)
+    for k in range(25):
         pg.evaluate('__spaceTest.step(1)')
         if pg.evaluate(INFO)['poof'] - before['poof'] >= 2: break
+    pg.evaluate('__spaceTest.kid(false)')
     i = pg.evaluate(INFO)
     check(i['poof'] - before['poof'] >= 2 and i['pop'] > before['pop'], f"Space: popped enemies poof + the score boings ({i['poof'] - before['poof']} poofs)")
     pg.evaluate("__spaceTest.god(false); __spaceTest.give('speed')")
