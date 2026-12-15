@@ -161,6 +161,7 @@
     'claw-0': ['swing', 'claw', 'stars'], 'claw-1': ['hop', 'squeak', 'hearts'], 'claw-2': ['jelly', 'button', 'confetti'], 'claw-3': ['spin', 'win', 'stars'],
     'feed-0': ['wiggle', 'crunch', 'leaves'], 'feed-1': ['hop', 'munch', 'hearts'], 'feed-2': ['hop', 'crunch', 'hearts'], 'feed-3': ['wiggle', 'oink', 'hearts'],
     'bowl-0': ['spin', 'roll', 'stars'], 'bowl-1': ['wiggle', 'clonk', 'stars'], 'bowl-2': ['hop', 'penguin', 'hearts'], 'bowl-3': ['wiggle', 'quack', 'hearts'],
+    'ski-0': ['swing', 'whoosh', 'stars'], 'ski-1': ['jelly', 'boing', 'hearts'], 'ski-2': ['spin', 'sparkle', 'stars'], 'ski-3': ['shake', 'rustle', 'leaves'],
     'arcade-0': ['shake', 'power', 'stars'], 'arcade-1': ['float', 'fanfare', 'stars'], 'arcade-2': ['hop', 'coins', 'stars'], 'arcade-3': ['hop', 'doorbell', 'hearts'],
     'surprise-0': ['jelly', 'tada', 'confetti'], 'surprise-1': ['hop', 'party', 'confetti'], 'surprise-2': ['spin', 'horn', 'confetti'], 'surprise-3': ['wiggle', 'slurp', 'hearts'],
     'surprise-4': ['float', 'wind', 'confetti'], 'surprise-5': ['spin', 'pop', 'confetti'], 'surprise-6': ['swing', 'magic', 'stars'], 'surprise-7': ['shake', 'popper', 'confetti'],

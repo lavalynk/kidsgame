@@ -2,6 +2,29 @@
 
 Newest first. Written for humans.
 
+## 2026-12-15 (Tuesday) — New game: Snowy Slopes!
+Keith asked for "a game like the old SkiFree". The arcade's 18th game is a ski game, with one big change: in SkiFree a
+yeti chases you and eats you, which is far too scary for our kids. Here it's **Fluff**, a round, fluffy snow buddy with blue
+ear-muffs, and if he catches you he gives you a **big snowy hug**.
+- **Ski down the mountain:** you go down by yourself; lean left and right with the arrows (or hold a finger on that side of
+  the screen), tap the snow (or Space) to hop, hold Down to go faster. Your skis leave two little tracks behind you.
+- **On the slope:** pine trees, rocks, stumps, friendly snowmen, bumpy moguls (they bounce you up), snowflakes to collect,
+  and **ramps**: fly off one and tap in the air to do a **spin**. Woods along both sides keep you on the hill.
+- **Bumping into something** is a cute tumble: you land on your back with stars going round, then you get up and ski on.
+  Never "game over".
+- **Fluff:** near the end he wakes up ("Here comes Fluff!", a little arrow shows where) and runs after you. Ski straight down
+  to stay ahead (zig-zagging is slower); tumbles let him catch up. Caught = hearts, a hug, "Tag! Nice try!". Reach the
+  checkered FINISH first = "You beat Fluff!".
+- **Stars:** 1 for skiing, 1 for picking up half the snowflakes (on Flag Run: going through half the gates), 1 for beating Fluff.
+- **4 hills,** each opens after the one before: Bunny Hill (Easy), Pine Woods (Easy: rows of trees with lanes), Flag Run
+  (Normal: 16 flag gates) and Big Mountain (Challenge, at night with falling snow).
+- **For the little ones:** Easy has fewer things and a gentle helper that steers you round trees and rocks. Little kids
+  (one thumb) ski all by themselves towards the snowflakes; their one big button is the hop.
+- Everything the other games have: Show me (a see-through hand shows how), the Star Road (a hat on your beanie and a trail
+  behind you), 4 stickers (Little Skier, Fluff, Snowflake, Snowy Pine) that dance in the Sticker Book, 10 trophies, 2 new
+  songs (also in the Jukebox), a hub tile whose little preview zig-zags down the hill, works offline.
+- Ideas for later: a Friends race down the same hill, a chairlift, more of Fluff (a coloring page?).
+
 ## 2026-12-14 (Monday) — Nicer sound effects, part 1
 Point 17 of the 20-point plan. The arcade's sound effects are now made by **ZzFX**, a tiny sound maker (7 KB, free to use,
 MIT license), instead of the old home-made beeps:

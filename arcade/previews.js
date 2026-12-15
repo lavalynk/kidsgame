@@ -195,6 +195,18 @@
         at: (t) => { const u = seg(t, 0.05, 0.95); return { y: -26 * bump(u), r: 0.12 * sin(2 * PI * 2 * u) * bump(u) }; } },
       { cut: ['<path d="M198 92 l4', null], pivot: [198, 105], at: (t) => { const u = smooth(seg(t, 0.4, 0.95)); return { r: 2 * PI * u, s: 1 + 0.4 * bump(u) }; } },
     ] },
+    // (Dec 15) the skier zig-zags down the hill and swoops back up; Fluff hops up and down, waving
+    ski: { dur: 3000, parts: [
+      { cut: ['<!--fl0-->', '<!--fluff-->'], pivot: [58, 104], at: (t) => { const u = seg(t, 0.1, 0.9); return u > 0 && u < 1 ? hop((u * 3) % 1, 14) : {}; } },
+      { cut: ['<!--sk0-->', '<!--skier-->'], pivot: [129, 210],
+        at: (t) => {
+          const u = seg(t, 0.05, 0.95);
+          if (u <= 0 || u >= 1) return {};
+          // down the slope in a zig-zag, then back up (smaller, far away) and home
+          const d = bump(u);
+          return { x: sin(u * PI * 4) * 34, y: d * 14, r: cos(u * PI * 4) * 0.18, s: 1 - d * 0.06 };
+        } },
+    ] },
   };
 
   // the text of one cut out of a badge (null when it isn't there: the badge was changed, the test notices)

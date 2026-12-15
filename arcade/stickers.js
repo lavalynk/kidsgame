@@ -1,7 +1,7 @@
 // =====================================================================
 // The Sticker Book: an arcade-wide collection (Keith, Nov 5).
 //
-// Every game (17 of them) has 4 stickers, plus 4 "arcade" stickers for playing lots of
+// Every game (18 of them) has 4 stickers, plus 4 "arcade" stickers for playing lots of
 // games, and 8 "surprise" stickers (one per Daily Surprise finished).
 // Stickers are earned just by playing: no buttons to press.
 //   sticker 1 (round)   - play the game once
@@ -45,6 +45,7 @@
     { id: 'claw', name: 'Claw Catch', color: '#ff8fab' },
     { id: 'feed', name: 'Feed the Animals', color: '#7bd389' },
     { id: 'bowl', name: 'Bowling Buddies', color: '#9fd8ff' },
+    { id: 'ski', name: 'Snowy Slopes', color: '#9bd0ff' },
   ];
 
   // ---- the little pictures on the stickers (100 x 100 box, middle at 50,50) ----
@@ -203,6 +204,17 @@
       // a duck pin
       `<g transform="translate(6 8) scale(0.86)"><path d="M78 62 Q94 52 90 70 Q86 80 76 76 Z" fill="#ffd166" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="52" cy="72" rx="32" ry="22" fill="#ffd166" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="58" cy="70" rx="15" ry="9" fill="#ffc43d" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" transform="rotate(-12 58 70)"/><circle cx="48" cy="36" r="21" fill="#ffd166" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M46 15 Q50 6 54 15" fill="none" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="48" cy="46" rx="12" ry="6" fill="#ff9f1c" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="41" cy="33" r="4.6" fill="#2b2b2b"/><circle cx="55" cy="33" r="4.6" fill="#2b2b2b"/><circle cx="42.6" cy="31.4" r="1.8399999999999999" fill="#fff"/><circle cx="56.6" cy="31.4" r="1.8399999999999999" fill="#fff"/><ellipse cx="35" cy="41" rx="4" ry="2.6" fill="#ff8fab"/><ellipse cx="61" cy="41" rx="4" ry="2.6" fill="#ff8fab"/></g>`,
     ],
+    ski: [
+      // a little skier
+      `<g transform="translate(12 6) scale(0.8)"><path d="M18 96 L46 108 M54 108 L84 94" stroke="#ef476f" stroke-width="9" stroke-linecap="round"/><path d="M18 96 L46 108 M54 108 L84 94" fill="none" stroke="#2b2b2b" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/><path d="M16 60 L10 100 M84 60 L90 100" stroke="#2b2b2b" stroke-width="4" stroke-linecap="round"/><g transform="translate(10 4)"><path d="M24 58 Q22 82 30 90 H50 Q58 82 56 58 Z" fill="#3a86ff" stroke="#2b2b2b" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M40 90 V70" stroke="#2b2b2b" stroke-width="3.5" stroke-linecap="round"/><path d="M18 40 Q16 30 28 28 H52 Q64 30 62 40 L64 60 Q40 68 16 60 Z" fill="#ef476f" stroke="#2b2b2b" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M40 30 V62" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0.7"/><circle cx="40" cy="20" r="16" fill="#ffd8b0" stroke="#2b2b2b" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M24 18 Q24 2 40 2 Q56 2 56 18 Q48 12 40 12 Q32 12 24 18 Z" fill="#ffd166" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="40" cy="2" r="5" fill="#ef476f" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="27" y="14" width="26" height="10" rx="5" fill="#8ecae6" stroke="#2b2b2b" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M31 17 H36" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M35 29 Q40 32 45 29" fill="none" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="30" cy="27" r="2.6" fill="#ff8fab"/><circle cx="50" cy="27" r="2.6" fill="#ff8fab"/></g></g>`,
+      // Fluff the snow buddy
+      `<g transform="translate(2 0) scale(0.8)"><path d="M104.0 64.0 Q112.0 74.3 100.7 80.8 Q104.1 93.4 91.1 95.1 Q89.4 108.1 76.8 104.7 Q70.3 116.0 60.0 108.0 Q49.7 116.0 43.2 104.7 Q30.6 108.1 28.9 95.1 Q15.9 93.4 19.3 80.8 Q8.0 74.3 16.0 64.0 Q8.0 53.7 19.3 47.2 Q15.9 34.6 28.9 32.9 Q30.6 19.9 43.2 23.3 Q49.7 12.0 60.0 20.0 Q70.3 12.0 76.8 23.3 Q89.4 19.9 91.1 32.9 Q104.1 34.6 100.7 47.2 Q112.0 53.7 104.0 64.0 Z" fill="#ffffff" stroke="#2b2b2b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M30 40 Q60 22 90 40" fill="none" stroke="#e3f1ff" stroke-width="8" stroke-linecap="round"/><path d="M22 56 Q22 14 60 14 Q98 14 98 56" fill="none" stroke="#3a86ff" stroke-width="7" stroke-linecap="round"/><circle cx="20" cy="60" r="12" fill="#4cc9f0" stroke="#2b2b2b" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="100" cy="60" r="12" fill="#4cc9f0" stroke="#2b2b2b" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="17" cy="56" r="3.5" fill="#fff" opacity="0.8"/><circle cx="97" cy="56" r="3.5" fill="#fff" opacity="0.8"/><ellipse cx="44" cy="54" rx="11" ry="13" fill="#2b2b2b"/><ellipse cx="76" cy="54" rx="11" ry="13" fill="#2b2b2b"/><circle cx="48" cy="49" r="4.5" fill="#fff"/><circle cx="80" cy="49" r="4.5" fill="#fff"/><circle cx="41" cy="60" r="2" fill="#fff"/><circle cx="73" cy="60" r="2" fill="#fff"/><ellipse cx="30" cy="74" rx="9" ry="6" fill="#ffafcc"/><ellipse cx="90" cy="74" rx="9" ry="6" fill="#ffafcc"/><path d="M48 72 Q60 92 72 72 Z" fill="#ef476f" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M54 82 Q60 78 66 82" fill="none" stroke="#ff8fab" stroke-width="4" stroke-linecap="round"/></g>`,
+      // a snowflake
+      `<g transform="translate(5 5) scale(1.6)"><circle cx="28" cy="28" r="24" fill="#bde0fe" opacity="0.6"/><path d="M28 6 V50 M9 17 L47 39 M9 39 L47 17" stroke="#3a86ff" stroke-width="7" stroke-linecap="round"/><path d="M28 6 V50 M9 17 L47 39 M9 39 L47 17" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/><path d="M22 10 L28 16 L34 10 M22 46 L28 40 L34 46" fill="none" stroke="#3a86ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28" cy="28" r="6" fill="#ffd166" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></g>`,
+      // a snowy pine
+      `<g transform="translate(21 6) scale(0.68)"><rect x="43" y="104" width="14" height="22" rx="4" fill="#8d5a3b" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M50 6 L80 52 Q82 56 76 56 L68 56 L90 90 Q92 96 86 96 L74 96 L96 110 Q98 116 92 116 L8 116 Q2 116 4 110 L26 96 L14 96 Q8 96 10 90 L32 56 L24 56 Q18 56 20 52 Z" fill="#2a9d8f" stroke="#2b2b2b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M30 70 L46 58 M58 82 L74 92 M26 104 L40 96" fill="none" stroke="#21867a" stroke-width="5" stroke-linecap="round"/><path d="M50 6 L64 28 Q56 34 50 28 Q44 34 36 28 Z" fill="#fff" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M32 56 Q40 62 46 56 Q54 62 62 56 Q66 60 70 56" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/></g>`,
+    ],
+
     claw: [
       // the claw
       `<path d="M50 6 V30" ${I}/><rect x="34" y="28" width="32" height="16" rx="6" fill="#ffd166" ${I}/><path d="M40 44 L26 62 L36 82 M60 44 L74 62 L64 82" fill="none" stroke="#2b2b2b" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/><path d="M40 44 L26 62 L36 82 M60 44 L74 62 L64 82" fill="none" stroke="#c9d6df" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="50" cy="36" r="4" fill="#ef476f"/>`,
@@ -264,6 +276,7 @@
     claw: ['The Claw', 'Plush Bunny', 'Big Red Button', 'Golden Prize'],
     feed: ['Carrot', 'Hungry Bunny', 'Picnic Apple', 'Happy Piggy'],
     bowl: ['Bowling Ball', 'Happy Pin', 'Penguin Pin', 'Duck Pin'],
+    ski: ['Little Skier', 'Fluff', 'Snowflake', 'Snowy Pine'],
     arcade: ['Joystick', 'Crown', 'Trophy Pile', 'My House'],
     surprise: ['Present', 'Cupcake', 'Party Hat', 'Ice Cream', 'Kite', 'Lollipop', 'Magic Wand', 'Party Popper'],
   };

@@ -40,6 +40,8 @@ GAMES = {
     'feed':    ('__feedState()',    lambda s: s['fed'] > 0),
     # (Dec 6: Bowling Buddies: the hand flicks the ball up the lane)
     'bowl':    ('__bowlState()',    lambda s: s['pinsDown'] > 0 or s['state'] != 'aim'),
+    # (Dec 15: Snowy Slopes: the hand leans left + right)
+    'ski':     ('__skiState()',     lambda s: abs(s['you']['x']) > 30 or s['hops'] > 0),
 }
 TWO_HANDS = {'bike': True, 'jungle': True, 'trail': False, 'fishing': False, 'rc': True, 'quest': True}   # True = both thumbs press at the same moment
 FREE_LEFT = {'quest'}          # (the walking finger may go a little past the middle of the screen)

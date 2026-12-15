@@ -7,6 +7,16 @@ things off anytime — or leave notes below.
 
 _(Add requests here, e.g. "make the dragon bigger" — the next run handles these first.)_
 
+**Keith, Dec 15 (live): "And a game like the old SkiFree for Microsoft."** He picked a friendly snow buddy instead of the
+yeti (SkiFree's yeti eats you: too scary for our ages).
+- [x] (Dec 15: **Snowy Slopes**, the 18th game. Ski down 4 hills (Bunny Hill, Pine Woods, Flag Run, Big Mountain at night):
+  zig-zag past trees, rocks, stumps and snowmen, bump over moguls, pick up snowflakes, ski between flag gates, fly off
+  ramps and tap in the air to spin. Near the end Fluff the snow buddy runs after you: caught = a big snowy hug
+  ("Tag! Nice try!"), beat him to the finish = the 3rd star. Tumbles are a cute moment on your back, never game over.
+  Easy + little kids: a helper steers you round things; one thumb skis by itself (the button hops). Show me, Star Road
+  (hat + trail), 4 stickers, 10 trophies, 2 songs, hub tile + preview. Ideas for later: a Friends race down the same
+  hill, a chairlift between runs, Fluff's own hat, a snowy coloring page of Fluff.)
+
 **Keith, Nov 30 (live): "New, catchier tunes, game by game."** One game (or a few small ones) per run, BEFORE the 20-point
 plan's next point. Each song: a short 1-bar hook that comes back, call + answer, a chorus that climbs or jumps, a slower
 bridge; `python3 tests/test_tunes.py` must pass (strong beats on chord notes); make before/after mp3s with

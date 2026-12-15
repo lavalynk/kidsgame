@@ -54,7 +54,7 @@ with sync_playwright() as pw:
         const q = f(p); for (const v of Object.values(q)) if (typeof v === 'number' && !isFinite(v)) ds.push(k); }
       return { n: Arcade.stickers.list.length, moves: Object.keys(A.MOVES).length, bad, broke, ds,
         sounds: new Set(Object.values(A.MOVES).map(m => m[1])).size }; })()""")
-    check(r['n'] == 80 and not r['bad'], f"every one of the {r['n']} stickers has a dance + sound + bits ({r['bad']})")
+    check(r['n'] == 84 and not r['bad'], f"every one of the {r['n']} stickers has a dance + sound + bits ({r['bad']})")
     check(not r['broke'], f"every sound plays ({r['broke']})")
     check(not r['ds'], 'every dance gives real numbers')
     check(r['sounds'] >= 50, f"lots of different sounds ({r['sounds']})")

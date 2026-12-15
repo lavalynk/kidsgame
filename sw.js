@@ -18,7 +18,7 @@
 // Friends races still need the internet (the switchboard); everything else works offline.
 // =====================================================================
 // ---- generated: start ----
-const VERSION = '202612141045';
+const VERSION = '202612150100';
 const FILES = [
   './',
   'index.html',
@@ -41,6 +41,7 @@ const FILES = [
   'piano/index.html',
   'quest/index.html',
   'rc/index.html',
+  'ski/index.html',
   'space/index.html',
   'stickers/index.html',
   'trail/index.html',
@@ -99,6 +100,8 @@ const FILES = [
   'quest/quest.js',
   'rc/builder.js',
   'rc/rc.js',
+  'ski/art.js',
+  'ski/ski.js',
   'space/art.js',
   'space/data.js',
   'space/space.js',
