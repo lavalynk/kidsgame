@@ -128,6 +128,7 @@
   let lives, startLives, score, combo, comboT, bestCombo, hitsTaken, defeated, potential, sinceDrop;
   let part, waveIdx, waveT, waveLen, waveList, spawnQueue, phase, phaseT, banner, boss, chim, finished, clock, endlessLoop, checkpoint, pulseT, zapT;
   let fireCD, beamOn, song, shake;
+  let pal = null;          // Dot, the helper buddy (little kids only)
   let resume = null;       // where "carry on from the checkpoint" starts
   const test = { god: false };   // test-only: ignore hits
 
@@ -186,7 +187,7 @@
     ship = { x: 150, y: H / 2, vx: 0, vy: 0, inv: 0, bonk: 0, shield: 0, speed: 0, tilt: 0,
              dragX: 0, dragY: 0, px: 0, py: 0, weapon: { id: 'bubble', lv: 1 } };
     shots = []; enemies = []; groups = []; ebullets = []; powerups = []; capsules = []; floaters = []; hearts = []; popups = [];
-    rings = []; bolts = []; drones = [];
+    rings = []; bolts = []; drones = []; newPal(g);
     lives = startLives = K.lives;
     score = 0; combo = 0; comboT = 0; bestCombo = 0; hitsTaken = 0; defeated = 0; potential = 0; sinceDrop = 0;
     part = 1; waveIdx = -1; waveT = 0; waveList = []; spawnQueue = []; boss = null; chim = null; finished = false; clock = 0; endlessLoop = 0;
@@ -214,6 +215,7 @@
       bullets: ebullets.length, shots: shots.length, powerups: powerups.length, capsules: capsules.length,
       weapon: { ...ship.weapon }, found: found(g).slice(), checkpoint,
       power: { shield: ship.shield, speed: ship.speed },
+      pal: pal && { x: pal.x, y: pal.y, act: pal.act, shots: pal.shots, brought: pal.brought, guarded: pal.guarded },
       hits: hitsTaken, defeated, bestCombo, finished, god: test.god, time: clock,
     });
     window.__spaceTest = {
@@ -241,6 +243,7 @@
       bobber() { const e = { type: 'bobber', x: ship.x + 20, y0: ship.y, y: ship.y, r: 23, hp: 1, max: 1, vx: -60, amp: 0, color: theme.enemy[0], t: 0, flash: 0, phase: 0, slow: 0 }; addEnemy(e); },
       rockHp() { const e = enemies.find(x => x.test); return e ? Math.max(0, e.hp) : 0; },
       skipToPart2() { checkpoint = 1; boss = null; startPart(G, 2); },
+      pal: () => pal,
       bonk() { ship.inv = 0; ship.shield = 0; hitShip(G); },
       ship: () => ship,
       // positions, so a test bot can aim and dodge
@@ -411,6 +414,7 @@
     if (chim) updateChimera(g, dt);
     updateBullets(g, dt);
     updatePickups(g, dt);
+    if (pal) updatePal(g, dt);
     updateFx(dt);
 
     // combo slowly runs out if you stop bubbling things
@@ -505,6 +509,68 @@
       if (firing && d.cd <= 0) { d.cd = w.droneGap[lv - 1]; shots.push({ x: d.x + 16, y: d.y, vx: 700, vy: 0, r: 7, dmg: 0.8, pierce: 0, kind: 'bubble', life: 2, t: 0 }); }
     });
   }
+  // ---------------------------------------------------------------
+  // Dot, the helper buddy (Dec 15, 20-point plan #19): little kids only (the drawing: arcade/buddy.js)
+  //   flies along just behind the ship and, slowly enough that the child still does the playing:
+  //   - shoots a little star at the nearest robot (PAL.shoot seconds apart)
+  //   - fetches a present the child didn't get to (after PAL.wait s on screen) and carries it to the ship
+  //   - now and then (PAL.guard s apart) zooms in front of a bubble that's about to hit the ship and pops it
+  //   Nothing can hurt Dot.
+  // ---------------------------------------------------------------
+  const PAL = { shoot: 1.5, wait: 1.6, rest: 4, guard: 8, near: 125 };
+  function newPal(g) {
+    pal = g.little && Arcade.buddy ? { x: -60, y: H / 2 - 40, act: 'fly', cd: 2, rest: 2, guardT: 3, item: null, bub: null, happy: 0, shots: 0, brought: 0, guarded: 0, tilt: 0 } : null;
+    if (pal) Arcade.buddy.hello(g);
+  }
+  function palGo(x, y, speed, dt) {                 // fly towards a spot; returns how far it still is
+    const d = math.dist(pal.x, pal.y, x, y), k = Math.min(1, speed * dt / (d || 1));
+    pal.tilt = math.lerp(pal.tilt, math.clamp((x - pal.x) / 300, -0.3, 0.3), 0.1);
+    pal.x += (x - pal.x) * k; pal.y += (y - pal.y) * k;
+    return d * (1 - k);
+  }
+  function updatePal(g, dt) {
+    const p = pal, s = ship, above = s.y > 120 ? -1 : 1;
+    p.cd -= dt; p.guardT -= dt; p.rest -= dt; if (p.happy > 0) p.happy -= dt;
+    if (finished) { p.happy = 1; p.act = 'fly'; p.item = p.bub = null; }
+    // a bubble is about to hit the ship: zoom!
+    if (!p.bub && p.guardT <= 0 && !finished && s.inv <= 0 && s.shield <= 0) {
+      const b = ebullets.find(q => !q.gone && math.dist(q.x, q.y, s.x, s.y) < PAL.near && (q.x - s.x) * q.vx + (q.y - s.y) * q.vy < 0);
+      if (b) { p.bub = b; p.act = 'guard'; }
+    }
+    if (p.bub) {
+      if (p.bub.gone || !ebullets.includes(p.bub)) { p.bub = null; p.act = 'fly'; }
+      else if (palGo(p.bub.x, p.bub.y, 950, dt) < 24) {
+        p.bub.gone = true; popBullet(p.bub); g.sfx('pop'); p.bub = null; p.act = 'fly'; p.guardT = PAL.guard; p.happy = 0.8; p.guarded++;
+      }
+      return;
+    }
+    // a present nobody got yet: fetch it, carry it to the ship (the ship's magnet takes it from there)
+    if (p.item && (p.item.got || !(powerups.includes(p.item) || capsules.includes(p.item)))) {
+      if (p.act === 'carry') { p.brought++; p.happy = 1.2; }
+      p.item = null; p.act = 'fly'; p.rest = PAL.rest;
+    }
+    if (!p.item && p.rest <= 0 && !finished)
+      p.item = powerups.concat(capsules).find(q => !q.stay && q.t > PAL.wait && q.x < W - 90 && q.x > 70 && math.dist(q.x, q.y, s.x, s.y) > 130) || null;
+    if (p.item) {
+      if (p.act !== 'carry') { p.act = 'fetch'; if (palGo(p.item.x, p.item.y, 380, dt) < 22) { p.act = 'carry'; g.sfx('swish'); } }
+      else { palGo(s.x, s.y, 330, dt); p.item.x = p.x; p.item.y = p.y + 26; }
+      return;
+    }
+    // else: fly along, and a little star at the nearest robot now and then
+    p.act = 'fly';
+    palGo(s.x - 52, s.y + above * 46 + Math.sin(clock * 3) * 6, Math.max(120, math.dist(p.x, p.y, s.x - 52, s.y + above * 46) * 5), dt);
+    if (p.cd > 0 || finished || phase === 'intro' || phase === 'chimeraIntro') return;
+    let to = null, best = 560;
+    for (const e of enemies) if (!e.dead && !e.friendly && e.x > p.x + 30 && e.x < W - 20) { const d = math.dist(p.x, p.y, e.x, e.y); if (d < best) { best = d; to = e; } }
+    if (!to && boss && boss.hp > 0 && boss.mode !== 'enter' && boss.mode !== 'defeated') to = boss;
+    if (!to && chim && chim.fighting && !chim.beaten) to = chimHit();
+    if (!to) return;
+    const a = Math.atan2(to.y - p.y, to.x - p.x);
+    shots.push({ x: p.x + 14, y: p.y, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, r: 8, dmg: 1, pierce: 0, kind: 'dot', life: 1.6, t: 0 });
+    g.tone(1320, 0.05, { type: 'sine', slide: 500, vol: 0.05 });
+    p.cd = PAL.shoot; p.shots++;
+  }
+
   // Star Spinner: stars that circle the ship (they hit enemies and block bubbles)
   function orbitStars() {
     const w = WEAPON[ship.weapon.id];
@@ -1802,6 +1868,7 @@
     const y = s.dy != null ? s.dy : s.y;
     switch (s.kind) {
       case 'heart': ART.heart(ctx, s.x, y, 9, '#ff5fa2', 2.5); break;
+      case 'dot': D.star(ctx, s.x, y, 10, '#ffd166', 2.5); break;        // (Dot's little star)
       case 'ball': D.circle(ctx, s.x, y, s.r, '#9b5de5', 3); D.circle(ctx, s.x - 3, y - 3, 3, '#fff', 0); break;
       case 'laser':
         ctx.fillStyle = '#ff3d6e'; ctx.fillRect(s.x - 26, y - 4, 40, 8); ctx.fillStyle = '#fff'; ctx.fillRect(s.x - 24, y - 1.5, 36, 3); break;
@@ -1996,6 +2063,7 @@
     // drones and orbiting stars
     for (const d of drones) { D.circle(ctx, d.x, d.y, 11, '#adb5bd', 3); D.circle(ctx, d.x + 3, d.y, 4, '#06d6a0', 0); }
     for (const st of orbitStars()) D.star(ctx, st.x, st.y, 11, '#ffc93c', 3);
+    if (pal) Arcade.buddy.draw(ctx, pal.x, pal.y, 38, { t: clock, happy: pal.happy > 0, tilt: pal.tilt, helmet: true });
     // ship (flashes while it can't be hit)
     const s = ship;
     const show = s.inv <= 0 || finished || Math.floor(s.inv * 12) % 2 === 0;

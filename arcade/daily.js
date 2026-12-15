@@ -18,6 +18,13 @@
 //   Arcade.daily.add('fishing', 'fish', 1)   (Fishing Frenzy, every catch)
 // The maze and the coloring book call Arcade.daily.report() themselves.
 //
+// Bop's sticker calendar (Dec 15, 20-point plan #18) lives here too: the first round finished on a day = a stamp on
+// Bop's card. 7 stamps = a present: a look only Bop gives (Arcade.looks.BOP), then a new card. The days needn't be in a
+// row and nothing is ever lost: a child who skips a week just goes on where they were.
+//   Arcade.daily.card()     -> { n: stamps on this card (0-7), days: ['2026-12-15', ...], full, fresh }
+//   Arcade.daily.openCard() -> full card: opens the present: { look } or { coins } (all looks found), else null
+//   Saved as  bop: { day, n: stamps ever, opened: presents opened, seen: stamps already looked at, days: [], looks: [ids] }
+//
 // Saved in each player's arcade save as
 //   daily: { day: '2026-11-08', key: 'win:bike', n: 0, games: [], done: false, total: 0 }
 // (total = how many surprises this player has finished, ever).
@@ -117,6 +124,7 @@
   function report(game, result) {
     if (A.demoOn) return;                 // (the "Show me" demo doesn't count)
     result = result || {};
+    stamp();
     const b = box();
     if (b.done) return;
     const ch = byKey(b.key);
@@ -131,6 +139,38 @@
     else if (ch.kind === 'color') bump(1);
     else A.store.save();
   }
+  // ---- Bop's sticker calendar ----
+  const CARD = 7, CARD_COINS = 5;
+  function bop() {
+    const d = A.store.load();
+    return (d.bop = Object.assign({ day: '', n: 0, opened: 0, seen: 0, days: [], looks: [] }, d.bop || {}));
+  }
+  // the first round of the day: a stamp
+  function stamp() {
+    const b = bop(), day = dayStr();
+    if (b.day === day) return;
+    b.day = day; b.n++; b.days.push(day);
+    A.store.save();
+    // (a moment later, so the surprise's and the stickers' own messages are seen first)
+    const full = card().full;
+    setTimeout(() => A.toast(full ? 'A present from Bop!' : 'A stamp from Bop!', full ? gift(false) : stampPic(b.n - 1)), 4200);
+  }
+  function card() {
+    const b = bop(), left = b.n - b.opened * CARD;
+    return { n: Math.min(CARD, left), days: b.days.slice(0, CARD), full: left >= CARD, fresh: b.n > b.seen, first: b.opened * CARD, size: CARD };
+  }
+  function seenCard() { const b = bop(); if (b.seen !== b.n) { b.seen = b.n; A.store.save(); } }
+  // open the present on a full card: the next of Bop's looks, or coins for My House once they're all found
+  function openCard() {
+    if (!card().full) return null;
+    const b = bop(), id = A.looks.BOP.find(x => !b.looks.includes(x));
+    b.opened++; b.days = b.days.slice(CARD);
+    if (id) b.looks.push(id);
+    else { const d = A.store.load(); d.houseBonus = (d.houseBonus || 0) + CARD_COINS; }
+    A.store.save();
+    return id ? { look: A.looks.find(id) } : { coins: CARD_COINS };
+  }
+
   // count coins / fish for a 'count' challenge
   function add(game, what, n) {
     if (A.demoOn) return;                 // (the "Show me" demo doesn't count)
@@ -198,7 +238,24 @@
       `<circle cx="17" cy="6" r="3" fill="#4cc9f0" stroke="#2b2b2b" stroke-width="1.5"/><circle cx="40" cy="6" r="2.5" fill="#06d6a0" stroke="#2b2b2b" stroke-width="1.5"/>`);
   }
 
-  A.daily = { today, report, add, pic, words, say, gift, names: NAME, REWARD_COINS,
+  // Bop's 7 stamps: round and bright, each a different picture (i = which stamp ever, so the cards differ a little)
+  const DISC = (col, x) => S(`<circle cx="24" cy="24" r="21" fill="${col}" ${I}/><circle cx="24" cy="24" r="16.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-dasharray="3 3"/>` + x);
+  const STAMPS = [
+    DISC('#4cc9f0', STAR(24, 25, 13)),
+    DISC('#ffafcc', `<path d="M24 36 C8 25 12 13 19 13 Q23 13 24 18 Q25 13 29 13 C36 13 40 25 24 36 Z" fill="#ef476f" ${I} stroke-width="3"/>`),
+    DISC('#caffbf', [0, 72, 144, 216, 288].map(a => `<circle cx="${(24 + Math.sin(a * Math.PI / 180) * 7.5).toFixed(1)}" cy="${(24 - Math.cos(a * Math.PI / 180) * 7.5).toFixed(1)}" r="5.8" fill="#ff8fab" stroke="#2b2b2b" stroke-width="2.4"/>`).join('') + '<circle cx="24" cy="24" r="4.6" fill="#ffd166" stroke="#2b2b2b" stroke-width="2.4"/>'),
+    DISC('#bde0fe', ['#ef476f', '#ffd166', '#06d6a0'].map((c, i) => `<path d="M${11 + i * 4} 31 A${13 - i * 4} ${13 - i * 4} 0 0 1 ${37 - i * 4} 31" fill="none" stroke="${c}" stroke-width="4.4"/>`).join('') + '<path d="M9 31 H39" stroke="#2b2b2b" stroke-width="3" stroke-linecap="round"/>'),
+    DISC('#5a4fcf', `<path d="M29 12 A13 13 0 1 0 36 31 A11 11 0 0 1 29 12 Z" fill="#fff3b0" ${I} stroke-width="3"/>`),
+    DISC('#ff9f1c', `<path d="M13 33 L11 17 L19 24 L24 13 L29 24 L37 17 L35 33 Z" fill="#ffd166" ${I} stroke-width="3"/>`),
+    // the 7th: Bop himself
+    DISC('#c77dff', `<path d="M24 15 V9" stroke="#2b2b2b" stroke-width="2.6"/><circle cx="24" cy="8" r="3" fill="#ff5fa2" stroke="#2b2b2b" stroke-width="2"/><circle cx="24" cy="26" r="12" fill="#ffd166" ${I} stroke-width="3"/><ellipse cx="19.5" cy="24" rx="2.2" ry="3" fill="#2b2b2b"/><ellipse cx="28.5" cy="24" rx="2.2" ry="3" fill="#2b2b2b"/><path d="M19 30 Q24 35 29 30" fill="none" ${I} stroke-width="2.6"/>`),
+  ];
+  const stampPic = (i) => STAMPS[i % CARD];
+  // an empty spot on the card: a dashed ring; the 7th one shows the present you're going for
+  const spotPic = (i) => S(`<circle cx="24" cy="24" r="20" fill="#fff" opacity="0.7"/><circle cx="24" cy="24" r="20" fill="none" stroke="#8a7fb5" stroke-width="3.5" stroke-dasharray="6 6" stroke-linecap="round"/>` +
+    (i === CARD - 1 ? gift(false).replace('<svg viewBox="0 0 48 48" aria-hidden="true">', '<svg x="10" y="10" width="28" height="28" viewBox="0 0 48 48">') : ''));
+
+  A.daily = { card, openCard, seenCard, stampPic, spotPic, today, report, add, pic, words, say, gift, names: NAME, REWARD_COINS,
     // (for tests: every challenge, and the one a given day would pick)
     _all: ALL, _pick: pickFor, _key: keyOf, _day: dayStr };
 })();

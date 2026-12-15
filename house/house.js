@@ -1466,7 +1466,7 @@
     const row = (kind) => {
       const have = LK.owned(kind).map(x => x.id);
       // (Nov 28: a winter present only shows once you have it, or while it's winter)
-      const list = LK.KINDS[kind].filter(x => !x.winter || have.includes(x.id) || (LK.winterNow && LK.winterNow()));
+      const list = LK.KINDS[kind].filter(x => LK.shows(x, have));
       return { t: 'tiles', w: list.length > 4 ? (wide ? 74 : 64) : wide ? 84 : 80, h: 92, items: list.map(x => ({
         pic: x.svg, name: '', label: x.name, attr: kind + '-' + x.id, picked: w[kind] === x.id, locked: !have.includes(x.id),
         color: have.includes(x.id) ? undefined : '#e8e2d4',
@@ -1483,7 +1483,7 @@
     const lists = [{ t: 'heading', text: LK.NAMES.hat }, row('hat'), { t: 'heading', text: LK.NAMES.trail }, row('trail')];
     const pic = { t: 'pics', items: [preview], size: wide ? 210 : 190, glow: true };
     const nGotIds = LK.owned('hat').concat(LK.owned('trail')).map(x => x.id), nGot = nGotIds.length;
-    const chips = { t: 'chips', items: [{ svg: LK.ICON, text: nGot + ' / ' + LK.HATS.concat(LK.TRAILS).filter(x => !x.winter || nGotIds.includes(x.id) || (LK.winterNow && LK.winterNow())).length }] };
+    const chips = { t: 'chips', items: [{ svg: LK.ICON, text: nGot + ' / ' + LK.HATS.concat(LK.TRAILS).filter(x => LK.shows(x, nGotIds)).length }] };
     const rows = wide ? [chips, { t: 'cols', gap: 20, cols: [{ w: 230, rows: [pic] }, { w: 420, rows: lists }] }] : [chips, pic].concat(lists);
     if (!ArcadeMenus.lockIcon) ArcadeMenus.lockIcon = Arcade.icons.lock;     // (the padlock on looks still to earn)
     ArcadeMenus.open({ id: 'house-looks', title: 'Looks', rows,

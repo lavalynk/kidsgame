@@ -227,9 +227,21 @@ still want React, e.g. for a grown-ups page, and a run will try it there.)
   Sounds that used to be almost silent (the rolling bowling ball, the net, the arrow, the fishing line) can be heard now, always
   quieter than a coin (`lift` in `arcade/sounds.js`). Next parts: My House + Sticker Book + Piano Star's menus, then the sounds
   games make themselves with `audio.tone()` (RC has 40).)
-- [ ] 18. **Bop's sticker calendar on the hub:** play any day = a stamp; 7 stamps = a surprise look.
-- [ ] 19. **A helper buddy for little kids** in Space Defender and Potion Quest: a small computer friend that flies / walks along
+- [x] 18. **Bop's sticker calendar on the hub:** play any day = a stamp; 7 stamps = a surprise look.
+  (Dec 15, Keith live: done. The first round finished on a day, in any game, the maze or the coloring book = a **stamp** from Bop. The
+  card is on the surprise screen (the present in the hub's bar, or tap Bop): 7 spots with the date under each stamp; the 7th
+  shows the present. A full card: tap the present = a look only Bop gives: star band, confetti trail, propeller cap, cloud trail,
+  kitty ears, rainbow paint (one a card; after those, 5 house coins). It works in every game that has that kind of look and in
+  My House; "Wear it!" puts it on everywhere at once. **Days needn't be in a row and nothing is ever lost.** Each player has a
+  card of their own. Test `tests/test_bop_card.py`. Ideas for later: a stamp album of old cards, special stamps on holidays.)
+- [x] 19. **A helper buddy for little kids** in Space Defender and Potion Quest: a small computer friend that flies / walks along
   and helps (shoots a little, picks up hearts).
+  (Dec 15, Keith live: done. **Dot**, Bop's little mint-green sibling, comes along when a little kid (age 3-5) plays. Space Defender:
+  Dot flies by the ship in a glass helmet, shoots a little star now and then, carries over a present the child missed, and every
+  8 s or so pops a bubble that was about to hit the ship. Potion Quest: Dot flutters behind the hero, gives a baddie one little
+  bonk every 3 s, brings potions / coins / apples left lying, and an apple when only 2 hearts are left. Nothing can hurt Dot.
+  The pretend children play about as long as before, so the child still does the work. `arcade/buddy.js`, test
+  `tests/test_buddy.py`. Ideas for later: Dot in Jungle Jump + Treasure Trail, a switch so big kids can have Dot too.)
 - [ ] 20. **The big check:** every new thing on phones, tablets and computers, upright and sideways, offline, Calm motion,
   older tablets; the playtest robot on the new games; fix what it finds.
 

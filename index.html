@@ -12,11 +12,11 @@
   <meta name="apple-mobile-web-app-title" content="Kids Arcade">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <title>Kids Arcade</title>
-  <link rel="stylesheet" href="css/style.css?v=202612151114">
+  <link rel="stylesheet" href="css/style.css?v=202612151557">
   <!-- (Nov 24, plan point 9: start fetching the two menu fonts right away, not after the big scripts;
        only from a web address: a page opened from the disk can't preload fonts) -->
   <script>if (/^http/.test(location.protocol)) for (const f of ['LilitaOne', 'Fredoka-600']) document.write('<link rel="preload" href="arcade/fonts/' + f + '.woff2" as="font" type="font/woff2" crossorigin>');</script>
-  <link rel="stylesheet" href="arcade/shared.css?v=202612151114">
+  <link rel="stylesheet" href="arcade/shared.css?v=202612151557">
   <style>
     /* The arcade hub: a dark arcade room, the Kids Arcade logo, and a game box for each game */
     html, body { height: auto; min-height: 100%; overflow-x: hidden; overflow-y: auto; }
@@ -322,23 +322,23 @@
   <footer class="grownups" id="grownups"></footer>   <!-- the door to the Parent corner: hold for 3 seconds -->
   <div class="pl-overlay" id="howadd" hidden><div class="pl-panel" id="howaddpanel"></div></div>
 
-  <script src="arcade/gsap.min.js?v=202612151114"></script>  <!-- GSAP: bouncy menu animations (arcade/LIBRARIES.md) -->
+  <script src="arcade/gsap.min.js?v=202612151557"></script>  <!-- GSAP: bouncy menu animations (arcade/LIBRARIES.md) -->
 
-  <script src="arcade/zzfx.js?v=202612151114"></script>
+  <script src="arcade/zzfx.js?v=202612151557"></script>
 
-  <script src="arcade/sounds.js?v=202612151114"></script>
+  <script src="arcade/sounds.js?v=202612151557"></script>
 
-  <script src="arcade/shared.js?v=202612151114"></script>
+  <script src="arcade/shared.js?v=202612151557"></script>
 
-  <script src="arcade/stickers.js?v=202612151114"></script>  <!-- the sticker book -->
-  <script src="arcade/daily.js?v=202612151114"></script>  <!-- the daily surprise -->
-  <script src="arcade/parent.js?v=202612151114"></script>  <!-- play time + time limit (the Parent corner) -->
-  <script src="arcade/badges.js?v=202612151114"></script>
-  <script src="arcade/mascot.js?v=202612151114"></script>  <!-- Bop, the arcade's mascot (waves on the hub) -->
-  <script src="arcade/previews.js?v=202612151114"></script>  <!-- the tiny moving previews on the game tiles -->
-  <script src="arcade/phaser.min.js?v=202612151114"></script>  <!-- Phaser 3: draws the hub's menus -->
-  <script src="arcade/rexui.min.js?v=202612151114"></script>  <!-- Rex UI: buttons, grids and scrolling panels for Phaser -->
-  <script src="arcade/canvasmenu.js?v=202612151114"></script>  <!-- the menus, drawn by Phaser (arcade/canvasmenu.js) -->
+  <script src="arcade/stickers.js?v=202612151557"></script>  <!-- the sticker book -->
+  <script src="arcade/daily.js?v=202612151557"></script>  <!-- the daily surprise -->
+  <script src="arcade/parent.js?v=202612151557"></script>  <!-- play time + time limit (the Parent corner) -->
+  <script src="arcade/badges.js?v=202612151557"></script>
+  <script src="arcade/mascot.js?v=202612151557"></script>  <!-- Bop, the arcade's mascot (waves on the hub) -->
+  <script src="arcade/previews.js?v=202612151557"></script>  <!-- the tiny moving previews on the game tiles -->
+  <script src="arcade/phaser.min.js?v=202612151557"></script>  <!-- Phaser 3: draws the hub's menus -->
+  <script src="arcade/rexui.min.js?v=202612151557"></script>  <!-- Rex UI: buttons, grids and scrolling panels for Phaser -->
+  <script src="arcade/canvasmenu.js?v=202612151557"></script>  <!-- the menus, drawn by Phaser (arcade/canvasmenu.js) -->
   <script>
     // The games. Each card: picture, name, one line, Play, and progress.
     // "dir" is the game's folder; "id" is its save name (see arcade/shared.js).
@@ -863,7 +863,7 @@
         const M = Arcade.mascot;
         if (M && D) rows.push({ t: 'mascot', logo, logoSize: wide ? 110 : 128, size: wide ? 100 : 104, parts: M, attr: 'mascot', label: M.name,
           dress: season && M.dress ? M.dress[season] : null,   // (Nov 25: earmuffs + a scarf in winter, a flower crown in spring...)
-          bubble: M.bubble(D.gift(today.done)), hello: !bopSaidHi,
+          bubble: M.bubble(D.card().full ? D.gift(false) : D.card().fresh ? D.stampPic(D.card().first + D.card().n - 1) : D.gift(today.done)), hello: !bopSaidHi,
           onTap: sel(() => { Arcade.sfx('pop'); setTimeout(dailyScreen, 380); }) });
         else rows.push({ t: 'pics', items: [logo], size: wide ? 110 : 140 });
         bopSaidHi = true;                        // (he says hello once per visit, not every time the hub is drawn again)
@@ -902,7 +902,7 @@
       const bar = { t: 'round', size: wide ? 78 : 74, gap: wide ? 14 : 8, items: [
         { icon: P.avatar(me), label: '', attr: 'who', onTap: sel(() => { Arcade.sfx('click'); hearting = false; showPlayers(false); }) },
         // the Daily Surprise's present (a "!" until it's done): opens the surprise screen
-        ...(D ? [{ icon: withBubble(D.gift(today.done), today.done ? '' : '!', '#ff5fa2'), label: '', attr: 'daily', onTap: sel(() => { Arcade.sfx('pop'); dailyScreen(); }) }] : []),
+        ...(D ? [{ icon: withBubble(D.gift(today.done), today.done && !D.card().fresh && !D.card().full ? '' : '!', '#ff5fa2'), label: '', attr: 'daily', onTap: sel(() => { Arcade.sfx('pop'); dailyScreen(); }) }] : []),
         { icon: withBubble(BOOK_PIC, nav.fresh || '', '#ff5fa2'), label: '', attr: 'book', onTap: go('stickers/index.html') },
         { icon: withBubble(HOUSE_PIC, nav.coins, '#ffd166'), label: '', attr: 'house', onTap: go('house/index.html') },
         { icon: JUKE_PIC, label: '', attr: 'juke', onTap: go('jukebox/index.html') },
@@ -915,7 +915,8 @@
     function dailyScreen() {
       const D = Arcade.daily, t = D.today(), ch = t.ch, game = GAMES.find(g => g.id === ch.game);
       const counting = ch.kind === 'count' || ch.kind === 'games';
-      const said = () => D.say(t.done ? 'You did it! A new surprise comes tomorrow.' : 'Today\'s surprise. ' + D.words(ch));
+      const news = D.card().fresh || D.card().full ? cardWords(D.card()) + ' ' : '';      // (a new stamp on Bop's card: that first)
+      const said = () => D.say(news + (t.done ? 'You did it! A new surprise comes tomorrow.' : 'Today\'s surprise. ' + D.words(ch)));
       const say = sel(() => { Arcade.sfx('pop'); said(); });
       const next = Arcade.stickers.list.find(s => s.game === 'surprise' && s.n === t.total + (t.done ? 0 : 1));
       const items = [{ pic: D.gift(t.done), attr: 'daily-say', label: 'Hear it', fill: true, onTap: say }];
@@ -925,10 +926,40 @@
       items.push({ pic: next ? Arcade.stickers.svg(next, !t.done) : COIN_SMALL, attr: 'daily-prize', label: 'Prize', color: next && !t.done ? '#c77dff' : null,   // (a mystery sticker: "?" on purple)
         meta: [{ svg: COIN_SMALL }, { text: String(D.REWARD_COINS) }], onTap: say });
       const wide = innerWidth >= innerHeight;
-      CM.open({ id: 'hub-daily', rows: [{ t: 'tiles', bg: t.done ? '#d8f8e1' : '#fff3b0', items, w: wide ? 180 : 132, h: wide ? 190 : 150 }],
+      // Bop's sticker calendar (Dec 15, 20-point plan #18): one stamp for every day you play, 7 = a present.
+      // Seven spots, the date under each stamp; a full card: the last spot is the present (tap anywhere on the card).
+      const C = D.card(), spots = [];
+      const tapCard = sel(() => { if (D.card().full) { presentScreen(); return; } Arcade.sfx('pop'); D.say(cardWords(D.card())); });
+      for (let i = 0; i < C.size; i++) {
+        const got = i < C.n, isGift = C.full && i === C.size - 1;
+        spots.push({ pic: isGift ? D.gift(false) : got ? D.stampPic(C.first + i) : D.spotPic(i), attr: 'stamp-' + i, label: isGift ? 'Open the present!' : got ? 'A stamp' : i === C.size - 1 ? 'Bop\'s present' : 'A spot for a stamp',
+          meta: got && C.days[i] ? [{ text: String(+C.days[i].slice(8)) }] : [], picked: isGift || (C.fresh && i === C.n - 1), onTap: tapCard });
+      }
+      D.seenCard();
+      CM.open({ id: 'hub-daily', rows: [{ t: 'tiles', bg: t.done ? '#d8f8e1' : '#fff3b0', items, w: wide ? 170 : 110, h: wide ? 172 : 136 },
+          { t: 'tiles', bg: '#e8dcff', gap: wide ? 6 : 8, items: spots, w: wide ? 88 : 82, h: 112 }],
         footer: { t: 'buttons', items: [{ icon: PIC.no, label: '', attr: 'close', color: 'white', minW: 120, onTap: sel(() => { Arcade.sfx('click'); hubScreen(); }) }] },
         onKey: (code) => { if (code === 'Escape') hubScreen(); } });
       said();
+    }
+    function cardWords(C) {
+      if (C.full) return 'Seven stamps! Open your present from Bop!';
+      const left = C.size - C.n;
+      return (C.n ? C.n + (C.n === 1 ? ' stamp! ' : ' stamps! ') : '') + left + ' more ' + (left === 1 ? 'day' : 'days') + ' of playing, and Bop has a present for you.';
+    }
+    // The card is full: the present opens. A look only Bop gives (for every game + My House), or coins once they're all found.
+    function presentScreen() {
+      const D = Arcade.daily, got = D.openCard();
+      if (!got) { dailyScreen(); return; }
+      Arcade.sfx('unlock'); setTimeout(() => Arcade.confetti(160), 200);
+      const pic = got.look ? got.look.svg : COIN_SMALL, name = got.look ? got.look.name : '+' + got.coins;
+      const done = () => hubScreen();
+      const btns = [{ icon: Arcade.icons.next, label: 'OK', color: got.look ? 'white' : 'big', attr: 'ok', onTap: sel(() => { Arcade.sfx('click'); done(); }) }];
+      if (got.look) btns.unshift({ icon: pic, label: 'Wear it!', color: 'big', attr: 'wear', onTap: sel(() => { Arcade.looks.wearAll(got.look.id); Arcade.sfx('sparkle'); done(); }) });
+      CM.open({ id: 'hub-present', banner: 'From Bop!', bannerColor: '#ff5fa2', fit: true,
+        rows: [{ t: 'pics', items: [pic], size: 220, glow: true }, { t: 'text', text: name + '!', size: 34, big: true, color: '#ffd166' }],
+        footer: { t: 'buttons', items: btns }, onKey: (c) => { if (c === 'Escape' || c === 'Enter') done(); } });
+      D.say(got.look ? 'A present from Bop: ' + got.look.name + '!' : got.coins + ' coins for your house!');
     }
     // "Who's playing?": a big picture for every player and a + for a new one; the pencil = change a player
     function playersScreen(editing) {

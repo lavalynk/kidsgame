@@ -139,6 +139,7 @@
       S.hero.x = st.waves[back.wave].at - 420; S.cam = Math.max(0, S.hero.x - W * 0.4);
       S.jars = S.jars.filter(j => j.x > S.hero.x - 100);
     }
+    S.pal = newPal(g);
     S.potions = back ? Math.max(back.potions, back.wave > 0 ? 2 : 0) : on ? on.potions : 0;
     if (g.demo) S.potions = 2;                         // ("Show me": enough potions for a little magic)
     window.__questState = () => ({
@@ -159,6 +160,7 @@
     window.__questTest = { engine: () => ({ ready: eng.ready, phaser: window.Phaser ? Phaser.VERSION : '', bodies: eng.world ? eng.world.bodies.size : 0,
       foes: eng.foes ? eng.foes.getChildren().length : 0, drops: eng.drops ? eng.drops.getChildren().length : 0 }),
       win: () => { S.won = true; S.endT = 0; },
+      pal: () => S.pal, noDrops: () => { S.drops.length = 0; },
       ouch: () => { S.hero.hurt = 0; hurtHero(S.hero.x - 1); },                                        // (tests: the hero gets bumped)
       hurtBoss: (n) => { const f = S.foes.find(isBoss); if (f) hitFoe(f, n, f.x - 1, true); },      // (tests: bonk the boss n times at once)
       spots: () => S.foes.filter(onGround).map(f => ({ x: f.x, y: f.y, type: f.type })) };
@@ -411,6 +413,68 @@
     // pick things up by walking over them (with Phaser running, Phaser notices that: see stepWorld)
     if (!eng.ready) for (const d of S.drops.slice()) if (Math.hypot(d.x - h.x, (d.y - h.y) * 1.4) <= 52) pickUp(d);
   }
+  // ---------------------------------------------------------------
+  // Dot, the helper buddy (Dec 15, 20-point plan #19): little kids only (the drawing: arcade/buddy.js)
+  //   flutters along behind the hero and, slowly enough that the child still does the bonking:
+  //   - darts at the nearest baddie and gives it one little bonk (PAL.bonk seconds apart; bosses PAL.boss)
+  //   - fetches pickups that have been lying there a while and brings them
+  //   - the hero is down to 2 hearts: brings an apple (at most once every PAL.apple s)
+  //   Baddies don't notice Dot.
+  // ---------------------------------------------------------------
+  const PAL = { bonk: 3, boss: 5, wait: 2.5, rest: 3, apple: 25 };
+  function newPal(g) {
+    if (!g.little || !Arcade.buddy) return null;
+    Arcade.buddy.hello(g);
+    return { x: S.hero.x - 130, y: S.hero.y - 10, z: 62, face: 1, act: 'fly', cd: 2, rest: 1, appleT: 4, item: null, foe: null, happy: 0, bonks: 0, brought: 0, apples: 0 };
+  }
+  function updatePal(g, dt) {
+    const p = S.pal, h = S.hero;
+    p.cd -= dt; p.rest -= dt; p.appleT -= dt; if (p.happy > 0) p.happy -= dt;
+    // fly towards a spot on the ground at a height z; returns how far it still is
+    const go = (x, y, z, speed) => {
+      const d = Math.hypot(x - p.x, y - p.y), k = Math.min(1, speed * dt / (d || 1));
+      if (Math.abs(x - p.x) > 6) p.face = x > p.x ? 1 : -1;
+      p.x += (x - p.x) * k; p.y += (y - p.y) * k; p.z += (z - p.z) * Math.min(1, dt * 10);
+      return d * (1 - k);
+    };
+    if (S.lost) { go(h.x - 50, h.y, 55, 200); return; }
+    // few hearts left: an apple, out of nowhere
+    if (p.appleT <= 0 && h.hearts <= 2 && !p.item && p.act === 'fly') {
+      const a = { kind: 'apple', x: p.x, y: math.clamp(p.y, Y0, Y1), z: 0, vz: 0, t: 1 };
+      S.drops.push(a); p.item = a; p.act = 'carry'; p.appleT = PAL.apple; p.apples++; p.happy = 2;
+      g.sfx('sparkle'); sparkle(p.x, p.y - p.z, { count: 10, shape: 'star', speed: 160, size: 8, life: 0.6, gravity: 0 });
+    }
+    // bring a pickup (one the hero can use)
+    const wanted = (d) => (d.kind !== 'potion' || S.potions < MAX_POTIONS) && (d.kind !== 'apple' || h.hearts < h.max);
+    if (p.item && !S.drops.includes(p.item)) { if (p.act === 'carry') { p.brought++; p.happy = 1.2; } p.item = null; p.act = 'fly'; p.rest = PAL.rest; }
+    if (p.item && !wanted(p.item)) { p.item = null; p.act = 'fly'; }
+    if (!p.item && p.act === 'fly' && p.rest <= 0) {
+      p.item = S.drops.find(d => d.t > PAL.wait && wanted(d) && Math.abs(d.x - h.x) < 600 && Math.hypot(d.x - h.x, d.y - h.y) > 70) || null;
+      if (p.item) p.act = 'fetch';
+    }
+    if (p.item) {
+      if (p.act === 'fetch') { if (go(p.item.x, p.item.y, 40, 340) < 12) { p.act = 'carry'; g.sfx('swish'); } }
+      else if ((p.item.x = p.x, p.item.y = p.y, go(h.x, h.y, 60, 300)) < 40) pickUp(p.item);
+      return;
+    }
+    // a little bonk
+    if (p.act === 'fly' && p.cd <= 0) {
+      const f = alive().filter(q => Math.abs(q.x - h.x) < 290 && q.x > S.cam + 30 && q.x < S.cam + W - 30 && !(q.type === 'shell' && q.state === 'hide')).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+      if (f) { p.foe = f; p.act = 'dart'; }
+    }
+    if (p.act === 'dart') {
+      const f = p.foe;
+      if (!f || f.state === 'poof' || !S.foes.includes(f)) { p.foe = null; p.act = 'fly'; p.cd = 1; }
+      else if (go(f.x, f.y, f.r + (f.z || 0), 520) < f.r + 12) {
+        p.cd = isBoss(f) ? PAL.boss : PAL.bonk; p.bonks++; p.happy = 0.7; p.foe = null; p.act = 'fly';
+        hitFoe(f, 1, p.x);
+      }
+      return;
+    }
+    const back = h.x - h.face * 66;
+    go(back, math.clamp(h.y - 12, Y0 - 10, Y1), 62 + Math.sin(S.t * 3) * 7, Math.max(90, Math.hypot(back - p.x, h.y - 12 - p.y) * 4));
+  }
+
   function pickUp(d) {
     const g = G, h = S.hero;
     if (d.t < 0.3 || S.drops.indexOf(d) < 0) return;
@@ -755,6 +819,7 @@
       return;
     }
     if (!S.lost) updateHero(g, dt);
+    if (S.pal) updatePal(g, dt);
 
     // the camera follows the hero until it reaches the next wave's stopping place
     const wave = st.waves[S.wave];
@@ -882,10 +947,15 @@
     // (game feel: anyone with a squash spring is drawn squashed around their feet: see squash())
     const squashed = (who, x, y, fn) => { const s = G.juice.squash(who); if (!s.a) return fn(); ctx.save(); s.apply(ctx, x, y); fn(); ctx.restore(); };
     for (const j of S.jars) things.push({ y: j.y, d: () => Art.jar(ctx, j.x, j.y, t, j.wob) });
-    for (const d of S.drops) things.push({ y: d.y, d: () => Art.pickup(ctx, d, t) });
+    for (const d of S.drops) if (!(S.pal && S.pal.act === 'carry' && S.pal.item === d)) things.push({ y: d.y, d: () => Art.pickup(ctx, d, t) });
     for (const b of S.balls) things.push({ y: b.y, d: () => Art.snowball(ctx, b, t) });
     for (const f of S.foes) if (f.state !== 'poof') things.push({ y: f.y, d: () => squashed(f, f.x, f.y, () => Art.foe(ctx, f, t)) });
     things.push({ y: 440, d: () => Art.chest(ctx, st.len - 110, 440, S.chest, t) });
+    if (S.pal) { const p = S.pal; things.push({ y: p.y, d: () => {
+      ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, 17, 6, 0, 0, 7); ctx.fill();
+      Arcade.buddy.draw(ctx, p.x, p.y - p.z, 42, { t, face: p.face, happy: p.happy > 0 || S.won, feet: true });
+      if (p.act === 'carry' && p.item) Art.pickup(ctx, Object.assign({}, p.item, { x: p.x, y: p.y - p.z + 46, z: 0 }), t);
+    } }); }
     things.push({ y: h.y, d: () => {
       if (h.bonk >= 0 && !h.def.bolt) Art.swoosh(ctx, h.x, h.y, h.face, h.def.range, h.bonk, h.def.color);
       squashed(h, h.x, h.y, () => Art.hero(ctx, h.def.id, h.x, h.y, t, { face: h.face, walk: h.walk, bonk: h.bonk, hurt: h.hurt > 0, cheer: S.won, magic: !!S.spell, hat: g.looks.hat }));

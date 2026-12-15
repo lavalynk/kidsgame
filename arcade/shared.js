@@ -2329,6 +2329,8 @@
       const L = lookSave();
       L.best = Math.max(L.best || 0, starsNow());
       const fresh = starRoad().filter(r => L.best >= r.stars && !L.got.includes(r.id));
+      // (Dec 15) Bop's presents (his sticker calendar on the hub) are here too, with a NEW badge on the Looks button
+      for (const r of looks.bopFor((config.looks.kinds || ['hat', 'trail']).filter(k => looks.KINDS[k]), config.id)) if (!L.got.includes(r.id)) { L.got.push(r.id); L.fresh.push(r.id); }
       if (gifts && looks.winterNow()) fresh.push(...giftRoad().filter(r => !L.got.includes(r.id)));
       for (const r of fresh) { L.got.push(r.id); L.fresh.push(r.id); }
       if (fresh.length) store.save();
@@ -2403,7 +2405,7 @@
     function looksScreen(back) {
       const L = lookSave(), nx = nextLook();
       // (Nov 28) + the winter presents: the ones you have, or (in winter) still to unwrap: tap = yours right away
-      const road = starRoad().concat(giftRoad().filter(r => L.got.includes(r.id) || looks.winterNow()));
+      const road = starRoad().concat(giftRoad().filter(r => L.got.includes(r.id) || looks.winterNow()), looks.bopFor(config.looks.kinds || ['hat', 'trail'], config.id));
       const rows = [];
       const chips = [{ svg: icons.star(true), text: String(L.best || 0) }];
       if (nx) chips.push({ svg: nx.svg, text: (L.best || 0) + '/' + nx.stars });
@@ -3845,6 +3847,21 @@
         [26, 38, 50, 62, 74].map(x => `<path d="M${x} 74 L${x} 85" stroke="#ffafcc" stroke-width="4" stroke-linecap="round"/>`).join('') +
         `<circle cx="50" cy="20" r="13" fill="#fff" ${O}/>` +
         `<path d="M42 16 Q45 11 50 11" stroke="#bde0fe" stroke-width="3.5" stroke-linecap="round" fill="none"/>`) },
+      // (Dec 15, Bop's sticker calendar, 20-point plan #18) `bop: true` = a present from Bop for 7 stamps, never on the
+      // Star Road: see BOP below. (Always add them after the first four: those ARE the Star Road.)
+      { id: 'antenna', name: 'Bop star band', bop: true, svg: SV(
+        `<path d="M36 74 Q24 50 28 30 M64 74 Q76 50 72 30" fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>` +
+        star(27, 24, 17, '#ff5fa2') + star(73, 24, 17, '#ff5fa2') + `<circle cx="22" cy="19" r="3" fill="#fff"/><circle cx="68" cy="19" r="3" fill="#fff"/>` +
+        `<path d="M17 86 Q50 58 83 86" fill="none" stroke="${INK}" stroke-width="17" stroke-linecap="round"/><path d="M17 86 Q50 58 83 86" fill="none" stroke="#ffd166" stroke-width="8" stroke-linecap="round"/>`) },
+      { id: 'propeller', name: 'Propeller cap', bop: true, svg: SV(
+        `<path d="M18 82 Q16 38 50 36 Q84 38 82 82 Z" fill="#ffd166"/><path d="M18 82 Q16 38 50 36 Q34 48 35 82 Z" fill="#ef476f"/><path d="M82 82 Q84 38 50 36 Q66 48 65 82 Z" fill="#4cc9f0"/>` +
+        `<path d="M50 36 Q34 48 35 82 M50 36 Q66 48 65 82" fill="none" stroke="${INK}" stroke-width="3.5"/><path d="M18 82 Q16 38 50 36 Q84 38 82 82 Z" fill="none" ${O}/>` +
+        `<rect x="13" y="74" width="74" height="15" rx="7.5" fill="#06d6a0" ${O}/><path d="M50 36 V22" stroke="${INK}" stroke-width="6"/>` +
+        `<ellipse cx="31" cy="20" rx="20" ry="8" fill="#ef476f" ${O}/><ellipse cx="69" cy="20" rx="20" ry="8" fill="#4cc9f0" ${O}/><circle cx="50" cy="20" r="7" fill="#fff" ${O}/>`) },
+      { id: 'catears', name: 'Kitty ears', bop: true, svg: SV(
+        `<path d="M20 76 L17 24 Q18 18 24 22 L48 54 Z" fill="#9d4edd" ${O}/><path d="M80 76 L83 24 Q82 18 76 22 L52 54 Z" fill="#9d4edd" ${O}/>` +
+        `<path d="M25 60 L24 36 L37 54 Z M75 60 L76 36 L63 54 Z" fill="#ffafcc"/>` +
+        `<path d="M17 86 Q50 50 83 86" fill="none" stroke="${INK}" stroke-width="17" stroke-linecap="round"/><path d="M17 86 Q50 50 83 86" fill="none" stroke="#c77dff" stroke-width="8" stroke-linecap="round"/>`) },
     ];
     // Trails: what floats out behind you. `bit` = how one piece flies (Particles.burst options).
     const RAINBOW = ['#ef476f', '#f78c6b', '#ffd166', '#06d6a0', '#4cc9f0', '#9d4edd'];
@@ -3880,6 +3897,11 @@
       { id: 'snowflakes', name: 'Snowflake trail', winter: true, every: 0.09,
         bit: { shape: 'snowflake', colors: ['#ffffff', '#e0f2ff', '#cdeaff'], size: 15, speed: 25, life: 1.1, gravity: 35, count: 1 },
         svg: trailPic(flake(20, 74, 8) + flake(44, 56, 12) + flake(72, 32, 16)) },
+      // (Dec 15) from Bop's sticker calendar
+      { id: 'confetti', name: 'Confetti trail', bop: true, every: 0.06, bit: { shape: 'square', colors: RAINBOW, size: 10, speed: 70, life: 0.9, gravity: 90, count: 2 },
+        svg: trailPic([[16, 78, 9, 0], [30, 62, 11, 1], [48, 66, 9, 3], [52, 42, 13, 2], [72, 46, 10, 4], [76, 22, 14, 5], [92, 34, 9, 0]].map(([x, y, s, c]) => `<rect x="${-s / 2}" y="${-s / 2}" width="${s}" height="${s}" rx="1.5" transform="translate(${x} ${y}) rotate(${x * 7})" fill="${RAINBOW[c]}" stroke="${INK}" stroke-width="2.5"/>`).join('')) },
+      { id: 'clouds', name: 'Cloud trail', bop: true, every: 0.09, bit: { shape: 'puff', colors: ['#ffffff', '#e0f2ff', '#ffe5f1'], size: 20, speed: 18, life: 0.9, gravity: -12, count: 1 },
+        svg: trailPic([[20, 76, 0.55], [46, 56, 0.8], [76, 30, 1.1]].map(([x, y, k]) => `<path transform="translate(${x} ${y}) scale(${k})" d="M-14 9 Q-24 8 -21 -1 Q-18 -9 -10 -7 Q-6 -18 5 -14 Q12 -13 13 -6 Q23 -6 22 3 Q21 9 13 9 Z" fill="#fff" stroke="${INK}" stroke-width="${(3.5 / k).toFixed(1)}" stroke-linejoin="round"/>`).join('')) },
     ];
     // Colors (Nov 24, part 3): a paint job for a bike or a car that slowly shifts between its colors.
     // A game asks Arcade.looks.colorAt(id, time) for the color to paint with right now.
@@ -3897,6 +3919,8 @@
       // (Nov 28, Winter Wonderland) a winter present: icy blue that glints white (it twinkles like Galaxy)
       { id: 'frost', name: 'Frosty', winter: true, colors: ['#90e0ef', '#e0f7ff', '#a2d2ff'], twinkle: true,
         svg: paintDrop('frost', ['#90e0ef', '#e0f7ff', '#a2d2ff'], flake(60, 66, 11)) },
+      // (Dec 15) from Bop's sticker calendar: all the rainbow's colors, one after the other
+      { id: 'rainbowpaint', name: 'Rainbow paint', bop: true, colors: RAINBOW, svg: paintDrop('rainbowpaint', RAINBOW) },
     ];
     // the color to paint with at time t (seconds): it glides from one of the look's colors to the next and back round
     const hexRGB = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -3954,6 +3978,7 @@
     function owned(kind) {
       const all = new Set();
       for (const g in GAMES) for (const id of gotIn(g)) all.add(id);
+      for (const id of bopGot()) all.add(id);
       return (KINDS[kind] || []).filter(x => all.has(x.id));
     }
     // a one-off puff of a trail's bits into your own Particles (My House: when your animal hops)
@@ -3979,11 +4004,33 @@
     const winterNow = winter;
     const giftsFor = (kinds, game) => kinds.map(k => (KINDS[k] || []).filter(x => x.winter).map(x => ({ kind: k, game, gift: true, stars: 0, ...x }))).flat();
     // a game's winter presents: the ones this player has, or all of them while it's winter
-    const giftsOf = (game) => { const got = gotIn(game); return giftsFor(GAMES[game] || [], game).filter(r => got.includes(r.id) || winterNow()); };
+    const giftsOf = (game) => { const got = gotIn(game); return giftsFor(GAMES[game] || [], game).filter(r => got.includes(r.id) || winterNow()).concat(bopFor(GAMES[game] || [], game)); };
+    // ---- Bop's presents (Dec 15, 20-point plan #18 "Bop's sticker calendar") ----
+    // Seven stamps on Bop's card (arcade/daily.js) = the next look of this list. One present works in EVERY game that
+    // has that kind of look. They're saved once per player (store.load().bop.looks), and each game adds them to its own
+    // list when it starts (checkLooks()). Nobody sees them before they have them: it's a surprise.
+    const BOP = ['antenna', 'confetti', 'propeller', 'clouds', 'catears', 'rainbowpaint'];
+    const bopGot = () => { const b = store.load().bop; return b && Array.isArray(b.looks) ? b.looks.filter(id => find(id)) : []; };
+    const bopFor = (kinds, game) => kinds.map(k => (KINDS[k] || []).filter(x => x.bop && bopGot().includes(x.id)).map(x => ({ kind: k, game, stars: 0, ...x }))).flat();
+    const kindOf = (id) => Object.keys(KINDS).find(k => KINDS[k].some(x => x.id === id));
+    // should a list of ALL looks show this one? (the presents only once you have them; winter's also while it's winter)
+    const shows = (x, have) => have.includes(x.id) || (!x.bop && (!x.winter || winterNow()));
+    // put a present on everywhere: in every game this player has played that has its kind, and in My House
+    function wearAll(id) {
+      const d = store.load(), k = kindOf(id);
+      for (const g in GAMES) {
+        const L = GAMES[g].includes(k) && d.games && d.games[g] && d.games[g].looks;
+        if (!L) continue;
+        if (!L.got.includes(id)) L.got.push(id);
+        L[k] = id;
+      }
+      if (k !== 'color' && d.house) { d.house.wear = Object.assign({}, d.house.wear || {}); d.house.wear[k] = id; }
+      store.save();
+    }
     // a little snowflake picture (the Looks screen's "present" mark)
     const FLAKE = SV(flake(50, 50, 40));
     return { HATS, TRAILS, COLORS, KINDS, NAMES, RAINBOW, find, drawHat, hatImg, colorAt, NEW, ICON, GAMES, roadOf, gotIn, owned, puff,
-      winterNow, giftsFor, giftsOf, FLAKE };
+      winterNow, giftsFor, giftsOf, FLAKE, BOP, bopGot, bopFor, shows, wearAll };
   })();
 
   audio.zzWarm();      // make the kit's sound effects ready while the page settles (the games add their own set in start())

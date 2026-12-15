@@ -2,6 +2,18 @@
 
 Newest first. Written for humans.
 
+## 2026-12-15 (Tuesday, evening) — Bop's sticker calendar + Dot, the helper buddy
+Keith asked for points 18, 19 and 20 of the 20-point plan. These are 18 and 19:
+- **Bop's sticker calendar (18):** finish a round of anything and Bop gives you a **stamp**, one a day. Tap the present at the bottom of
+  the arcade (or tap Bop) to see the card: seven spots, with the date under each stamp. **Seven stamps = a present from Bop:** a look
+  you can't get any other way (a star band like Bop's, a confetti trail, a propeller cap, a cloud trail, kitty ears, rainbow paint).
+  "Wear it!" puts it on in every game and in My House. The days don't have to be in a row and **missing a day never loses
+  anything**. Every player has their own card. After all six looks, a full card gives 5 coins for My House.
+- **Dot, the helper buddy (19):** when a little kid (3-5) plays **Space Defender** or **Potion Quest**, Bop's little sibling Dot comes
+  along: round, mint green, with tiny wings. Dot shoots a little star or gives a little bonk now and then, brings presents and
+  potions the child missed, pops a bubble just before it hits the ship, and brings an apple when there are only 2 hearts left. Nothing
+  can hurt Dot. Dot helps slowly on purpose, so it's still the child who plays. Big kids play without Dot.
+
 ## 2026-12-15 (Tuesday, later) — Nicer sound effects, part 2
 Point 17 of the 20-point plan. Last time four games got their own sounds; now **the other 11 arcade games have theirs too**
 (80 new sounds), so each game sounds like the thing you're doing:

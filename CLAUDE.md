@@ -39,7 +39,8 @@ of earlier runs, so everything you need is in this repo.
    (Dec 15, Keith live: "a game like the old SkiFree" = **Snowy Slopes**, the 18th game, done (Fluff the snow buddy hugs instead of a yeti); see "Snowy Slopes" under Arcade games. Then back to the 20-point plan: point 17's next part.)
    (Dec 14: point 17, part 1 = **nicer sound effects with ZzFX**: the kit's 32 sounds + own sets for Space, Jungle, RC, Bubble School, done; see "Sound effects (ZzFX)" under Tech. Next part: the other games' sets, then the games' own `audio.tone()` sounds; then 18, 19...)
    (Dec 15, scheduled run: point 17, part 2 = own sound sets for the other 11 arcade games + the red GitHub tests repaired, done.
-   Next part: My House + Sticker Book + Piano Star's menus (call `Arcade.audio.useSounds()` there), then the `audio.tone()` sounds; then 18, 19...)
+   (Dec 15, Keith live "execute points 18/19/20": 18 Bop's sticker calendar + 19 Dot the helper buddy, done; 20 the big check: see ROADMAP.)
+   Next part of 17: My House + Sticker Book + Piano Star's menus (call `Arcade.audio.useSounds()` there), then the `audio.tone()` sounds; then 18, 19...)
 4. Test it: open the pages in a headless browser (or at least load and lint the JS),
    make sure nothing on the hub or existing games broke. After pushing, GitHub runs every test file too
    (`.github/workflows/tests.yml`, one job per `tests/test_*.py`; a new test file is picked up by itself).
@@ -438,6 +439,15 @@ them alone unless Keith asks to bring traced art back.
   has a bouncing present (tile `badge`, canvasmenu.js) and the bar's present `daily` opens screen `hub-daily` (`dailyScreen()` in index.html);
   `renderDaily()` is the HTML fallback.
   Tests pretend a day with localStorage `kidsArcade.testDay` (`tests/test_daily.py`).
+- **Bop's sticker calendar** (Dec 15, 20-point plan #18): in `arcade/daily.js` ("Bop's sticker calendar"): `report()` calls `stamp()` = one stamp a
+  day (saved `bop: { day, n, opened, seen, days, looks }`), `Arcade.daily.card()` / `.openCard()` / `.seenCard()` / `.stampPic(i)` / `.spotPic(i)`.
+  index.html: `dailyScreen()`'s 2nd row (tiles `stamp-0..6`), a full card -> `presentScreen()` (screen `hub-present`, `wear` / `ok`); Bop's bubble + the
+  bar's "!" show a new stamp. The presents = looks with `bop: true` at the END of HATS / TRAILS / COLORS (shared.js; the first 4 are the
+  Star Road), order in `Arcade.looks.BOP`; `bopGot()`, `bopFor(kinds)`, `shows(x, have)` (should a list of all looks show it), `wearAll(id)`; each
+  game's `checkLooks()` adds them to its own `got`. Test `tests/test_bop_card.py`.
+- **Dot, the helper buddy** (Dec 15, 20-point plan #19): little kids only. `arcade/buddy.js` (`Arcade.buddy.draw()`, loaded by space + quest); the
+  rules are in each game's "Dot, the helper buddy" section (`PAL` = the timings, `newPal()`, `updatePal()`; state `pal` / `S.pal`: act fly / fetch /
+  carry / guard / dart). Hooks `__spaceState().pal`, `__spaceTest.pal()`, `__questTest.pal()`. Test `tests/test_buddy.py`.
 - **Friends (several phones)**: `server/` is a Cloudflare Worker (one Durable Object per room, relays JSON
   messages, stores nothing; see `server/README.md`). `arcade/net.js` is the client: 3-picture room codes, picker,
   `Arcade.net.join(code)`. Its `SERVER` is Keith's deployed switchboard (wss://kids-arcade.lavalynk.workers.dev); redeploy with `cd server; npx wrangler deploy`.
