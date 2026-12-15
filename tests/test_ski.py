@@ -185,6 +185,16 @@ with sync_playwright() as pw:
     check(st['flakes'] >= 5, f"and heads for the snowflakes ({st['flakes']})")
     lc.close()
 
+    # ---- Fluff gets out of breath (Dec 15, the playtest robot: a child who steers could never get away) ----
+    fp = b.new_page(viewport={'width': 1280, 'height': 720})
+    start(fp, 'bunny')
+    fp.evaluate("__skiTest.clear(); __skiTest.goTo(__skiState().chaseAt + 20, 0)")
+    seen = fp.evaluate('''() => { let puffs = 0, hug = false; const inp = __game.input, real = inp.down; inp.down = (...k) => k.includes('ArrowRight') || real.apply(inp, k);
+      for (let i = 0; i < 160; i++) { __skiTest.step(0.05); const s = __skiState(); puffs = Math.max(puffs, s.fluff.puffs); if (s.tagged) hug = true; if (s.state !== 'ski') break; }
+      inp.down = real; return { puffs, hug }; }''')
+    check(seen['puffs'] >= 2, f"Fluff stops to catch his breath when he gets close ({seen})")
+    fp.close()
+
     # (Show me: tests/test_showme.py plays it, like every game's)
 
     # ---- a phone held sideways ----

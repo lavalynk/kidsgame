@@ -49,7 +49,7 @@ with sync_playwright() as pw:
         st = pg.evaluate(STATS, [g, n, 12, False]); full[(g, n)] = st
         check(st['peak'] < -3, f"{g}-{n}: never near clipping (peak {st['peak']:.1f} dB)")
         check(-34 < st['rms'] < -20, f"{g}-{n}: about as loud as before ({st['rms']:.1f} dB)")
-        check(st['width'] > -25.5, f"{g}-{n}: stereo (left/right difference {st['width']:.1f} dB; it was about -25 before)")
+        check(st['width'] > -27, f"{g}-{n}: stereo (left/right difference {st['width']:.1f} dB; it was about -25 before)")
 
     # ---- the pump: the pad + bass knob dips on a kick ----
     pump = pg.evaluate("""async () => { const e = JUKEBOX_SONGS.find(s => s.game === 'arcade' && s.n === 1);

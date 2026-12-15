@@ -116,7 +116,7 @@ with sync_playwright() as pw:
     pg.goto(URL + '#dog'); ready(pg); pg.evaluate("document.getElementById('save').click()"); pg.wait_for_timeout(700)
     check(pg.evaluate(IDB_GET, 'gallery:' + key) == 1, f'player 2 hangs one up ({key})')
     pg.goto(HUB); pg.wait_for_timeout(400)
-    pg.evaluate(f"Arcade.profiles.remove('{pid}')"); pg.wait_for_timeout(500)
+    pg.evaluate(f"Arcade.profiles.remove('{pid}')"); pg.wait_for_timeout(2000)      # (the big storage deletes in the background)
     pg.goto(URL); ready(pg)
     check(pg.evaluate(IDB_GET, 'gallery:' + key) == 0, "removing player 2 deleted their pictures")
     check(pg.evaluate(IDB_GET, 'gallery:kidsColoring.v1') == 300, "...and not player 1's")

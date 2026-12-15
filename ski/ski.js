@@ -31,6 +31,9 @@
   // per difficulty
   const SPEED = { easy: 330, normal: 400, challenge: 450 };          // top speed straight down (px / s)
   const FALL_T = { easy: 0.6, normal: 0.85, challenge: 1.05 };       // how long a tumble lasts
+  // (Dec 15, the playtest robot: a child who steers for snowflakes was caught almost every time, even on Easy.) When Fluff
+  // gets close he's out of breath now: he stops to puff a moment, this many times a run. A tumble near him = still a hug.
+  const FLUFF_PUFFS = { easy: 3, normal: 4, challenge: 1 }, PUFF_T = 1.5, PUFF_AT = 120;
   const FLUFF_K = { easy: 0.74, normal: 0.9, challenge: 1.0 };       // Fluff's speed (part of your top speed)
   const BUSY = { easy: 0.55, normal: 0.85, challenge: 1.1 };         // how many things on the slope
   const GATE_W = { easy: 250, normal: 190, challenge: 160 };          // the gap between two flags
@@ -108,7 +111,7 @@
       cam: { x: 0, y: -YOU_Y },
       tracks: [],
       flakes: 0, gates: 0, spins: 0, falls: 0, hops: 0,
-      fluff: { on: false, x: 0, y: 0, z: 0, vz: 0, t: 0, hello: 0, run: 0 },
+      fluff: { on: false, x: 0, y: 0, z: 0, vz: 0, t: 0, hello: 0, run: 0, puff: 0, puffs: 0 },
       chaseAt: course.len * (md === 'easy' ? 0.62 : 0.55),
       hug: 0, tagged: false, finished: false, finT: 0, done: false,
       banner: null, idle: 0, tapStart: null,
@@ -339,7 +342,13 @@
     // he runs a bit slower than you go straight down, but catches up while you tumble or ski across the hill
     let sp = SPEED[S.md] * FLUFF_K[S.md] * (g.little ? 0.85 : 1);
     const dist = Math.hypot(y.x - f.x, y.y - f.y);
-    if (f.y < S.cam.y + 30) sp = Math.max(sp, y.v * 1.15 + 50);   // (keep him in sight: off the top, he hurries back onto the screen)
+    if (f.puff > 0) {                                       // catching his breath
+      f.puff -= dt; sp *= 0.12;
+      if (Math.random() < dt * 5) fx.burst(f.x, f.y - 50, { count: 1, shape: 'puff', colors: ['#ffffff', '#e3f2fd'], speed: 40, gravity: -40, life: 0.8, size: 16 });
+    } else if (dist < PUFF_AT && y.fall <= 0 && f.puffs < FLUFF_PUFFS[S.md] + (g.little ? 1 : 0)) {
+      f.puffs++; f.puff = PUFF_T; g.sfx('poof');
+      fx.burst(f.x, f.y - 50, { count: 5, shape: 'puff', colors: ['#ffffff', '#e3f2fd'], speed: 70, gravity: -30, life: 0.9, size: 18 });
+    } else if (f.y < S.cam.y + 30) sp = Math.max(sp, y.v * 1.15 + 50);   // (keep him in sight: off the top, he hurries back onto the screen)
     if (f.hello < 0.9) sp *= 0.4;                          // (a little wave first)
     const dx = y.x - f.x, dy = y.y - f.y;
     f.x += dx / (dist || 1) * sp * dt; f.y += dy / (dist || 1) * sp * dt;
@@ -367,7 +376,8 @@
     S.done = true; S.state = 'done';
     const C = S.course, gatesOn = C.gates.length > 0;
     const got = gatesOn ? S.gates / C.gates.length : S.flakes / Math.max(1, C.flakes);
-    const stars = 1 + (got >= 0.5 ? 1 : 0) + (S.finished ? 1 : 0);
+    // (half the snowflakes / gates; on Easy two in five is enough: the robot's children got about that many)
+    const stars = 1 + (got >= (S.md === 'easy' ? 0.4 : 0.5) ? 1 : 0) + (S.finished ? 1 : 0);
     const score = S.flakes * 10 + S.gates * 20 + S.spins * 30 + (S.finished ? 100 : 0);
     if (!g.demo) {
       const d = g.save.data;
@@ -560,7 +570,7 @@
       ctx.strokeStyle = INK; ctx.lineWidth = 15; ctx.beginPath(); ctx.moveTo(s * 40, -58); ctx.lineTo(ex, ey); ctx.stroke();
       ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(s * 40, -58); ctx.lineTo(ex, ey); ctx.stroke();
     }
-    const im = A.fluffImg(hug ? 'open' : fin ? 'o' : (Math.sin(f.t * 3) > 0.6 ? 'open' : 'smile'));
+    const im = A.fluffImg(hug ? 'open' : fin || f.puff > 0 ? 'o' : (Math.sin(f.t * 3) > 0.6 ? 'open' : 'smile'));
     const bob = hug || fin ? 0 : Math.abs(step) * 4;
     if (im) ctx.drawImage(im, -60, -112 - bob, 120, 120);
     ctx.restore();
@@ -720,7 +730,7 @@
     place: S.place.id, mode: S.md, state: S.state, clock: S.clock, len: S.course.len,
     you: { x: S.you.x, y: S.you.y, z: S.you.z, h: S.you.h, v: S.you.v, air: S.you.air, fall: S.you.fall, spinT: S.you.spinT },
     flakes: S.flakes, allFlakes: S.course.flakes, gates: S.gates, allGates: S.course.gates.length, spins: S.spins, falls: S.falls, hops: S.hops,
-    fluff: { on: S.fluff.on, x: S.fluff.x, y: S.fluff.y }, chaseAt: S.chaseAt, tagged: S.tagged, finished: S.finished, done: S.done,
+    fluff: { on: S.fluff.on, x: S.fluff.x, y: S.fluff.y, puff: S.fluff.puff, puffs: S.fluff.puffs }, chaseAt: S.chaseAt, tagged: S.tagged, finished: S.finished, done: S.done,
     things: S.course.things.length, tracks: S.tracks.length,
   });
   window.__skiTest = {

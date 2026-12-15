@@ -1050,5 +1050,7 @@
     moving: () => Math.max(0, ...S.toys.filter(t => !t.held && !t.chute).map(t => t.body.speed * 2)),
     toy: (i) => { const t = S.toys[i]; return t && { x: t.x, y: t.y, rot: t.rot, sq: t.sq, kind: t.kind }; },
     shelf: () => G && openShelf(G),
+    // run the rules for a while at once (no drawing): for the playtest robot
+    step: (sec) => { for (let i = 0; i < Math.round(sec * 120) && G.state === 'play'; i++) update(G, 1 / 120); return S.phase; },
   };
 })();

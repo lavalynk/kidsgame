@@ -25,6 +25,10 @@ BOTS = {
     'golf': '__golfBot && __golfBot(true)', 'archery': '__archeryKid(true, 1)', 'jungle': "__jungleBot('kid', false, null, 1)",
     'trail': '__trailBot(true, 1, false)', 'quest': "__questPick(0); __questBot('kid', 1)", 'space': '__spaceTest.kid(true, 1)',
     'abc': '__abcKid(true, 1)', 'fishing': '__fishingKid(true, 1)', 'piano': '',
+    # (the newest games, Dec 15: a little something happens every second)
+    'claw': 'setInterval(() => { const s = __clawState(), b = __clawTest.best(); if (s.phase === "aim" && b) { __clawTest.moveTo(b.x); __clawTest.drop(); } }, 600)',
+    'feed': 'setInterval(() => __feedTest.feed(0), 900)', 'bowl': 'setInterval(() => __bowlState().state === "aim" && __bowlTest.roll(9, 0.02), 300)',
+    'ski': 'setInterval(() => __skiTest.jump(true), 1500)',
 }
 GAMES = list(BOTS)
 

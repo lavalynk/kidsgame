@@ -242,8 +242,15 @@ still want React, e.g. for a grown-ups page, and a run will try it there.)
   bonk every 3 s, brings potions / coins / apples left lying, and an apple when only 2 hearts are left. Nothing can hurt Dot.
   The pretend children play about as long as before, so the child still does the work. `arcade/buddy.js`, test
   `tests/test_buddy.py`. Ideas for later: Dot in Jungle Jump + Treasure Trail, a switch so big kids can have Dot too.)
-- [ ] 20. **The big check:** every new thing on phones, tablets and computers, upright and sideways, offline, Calm motion,
+- [x] 20. **The big check:** every new thing on phones, tablets and computers, upright and sideways, offline, Calm motion,
   older tablets; the playtest robot on the new games; fix what it finds.
+  (Dec 15, Keith live: done. 19 new things (the 4 newest games, tracing, bike tricks, Cloud Kingdom, Dot, RC, the 4 snowy places, the
+  real piano, Bop's card, Maze for two, the pet, the dancing sticker) opened and used on a phone + a tablet both ways up and a
+  computer, then in Calm motion + lite drawing: `tests/test_big_check.py` (pictures in tests/out/big/). The playtest robot plays the
+  4 newest games too (`python3 tools/playtest.py ski bowl claw feed`). Found + fixed: **Snowy Slopes**: a child who steers for
+  snowflakes was hugged by Fluff nearly every time, even on Easy; now he stops to puff when he gets close (3x on Easy, 4x on
+  Normal, 1x on Challenge) and on Easy two in five snowflakes earn the star. **Bowling Buddies** on a slow tablet: a smaller 3D
+  picture in lite drawing, and if it's still too slow the flat alley by itself. Claw, Feed + Bowling are balanced well.)
 
 **Keith, Nov 26 (live): "Create a claw game."** He picked: prizes go on a shelf in the game AND can sit in My House; grabbing is
 "kid-fair" (how well the claw holds only depends on how near the middle of a toy it lands).

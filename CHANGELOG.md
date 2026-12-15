@@ -3,7 +3,7 @@
 Newest first. Written for humans.
 
 ## 2026-12-15 (Tuesday, evening) — Bop's sticker calendar + Dot, the helper buddy
-Keith asked for points 18, 19 and 20 of the 20-point plan. These are 18 and 19:
+Keith asked for points 18, 19 and 20 of the 20-point plan:
 - **Bop's sticker calendar (18):** finish a round of anything and Bop gives you a **stamp**, one a day. Tap the present at the bottom of
   the arcade (or tap Bop) to see the card: seven spots, with the date under each stamp. **Seven stamps = a present from Bop:** a look
   you can't get any other way (a star band like Bop's, a confetti trail, a propeller cap, a cloud trail, kitty ears, rainbow paint).
@@ -13,6 +13,14 @@ Keith asked for points 18, 19 and 20 of the 20-point plan. These are 18 and 19:
   along: round, mint green, with tiny wings. Dot shoots a little star or gives a little bonk now and then, brings presents and
   potions the child missed, pops a bubble just before it hits the ship, and brings an apple when there are only 2 hearts left. Nothing
   can hurt Dot. Dot helps slowly on purpose, so it's still the child who plays. Big kids play without Dot.
+- **The big check (20):** everything new from this plan was opened and used on a phone and a tablet (both ways up) and a computer,
+  with Calm motion, and as if on an older tablet; a robot that plays like a child tried the four newest games. It all fits and
+  works, and two things got better:
+  - **Snowy Slopes was too hard.** A child who steered for the snowflakes got caught by Fluff nearly every time, even on Easy.
+    Now Fluff runs out of breath when he gets close and stops to puff ("phew!"), so you can get away. On Easy you need fewer
+    snowflakes for the star. Big Mountain is still a real challenge.
+  - **Bowling Buddies on slow tablets:** if a tablet can't keep up with the 3D alley, the game switches to a simpler flat alley by
+    itself, so it plays smoothly.
 
 ## 2026-12-15 (Tuesday, later) — Nicer sound effects, part 2
 Point 17 of the 20-point plan. Last time four games got their own sounds; now **the other 11 arcade games have theirs too**

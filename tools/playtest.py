@@ -45,6 +45,7 @@ How the pretend children play:
   * Bubble School: listens, then taps after a few seconds; knows the answer some of the time (KNOW in abc.js, by kind of
     question and age), otherwise guesses; big kids try a different bubble after a wrong one, little kids sometimes tap
     the same one again; the finger lands near the bubble, not on it; now and then a little kid taps somewhere else.
+  * Snowy Slopes, Bowling Buddies, Claw Catch, Feed the Animals (Dec 15): see NEW_KIDS below.
 The numbers are a model of a child, not a real child, so they show where to look, not the exact answer.
 """
 import sys, json, time, pathlib
@@ -443,7 +444,64 @@ def abc(pw, runs=4, who=('big', 'little')):
         b.close()
     return rows, errors
 
-GAMES = {'golf': golf, 'quest': quest, 'jungle': jungle, 'trail': trail, 'bike': bike, 'rc': rc, 'archery': archery, 'hoops': hoops, 'space': space, 'fishing': fishing, 'abc': abc}
+# ---------------------------------------------------------------- the newest games (Dec 15, 20-point plan #20)
+# One pretend child per game, written in the page: it looks every moment (little kids less often), is a bit off, and
+# sometimes doesn't see things. KID.play(little, rnd) plays one whole round in fast-forward and says how it went.
+NEW_KIDS = {
+    # ski: big kids steer away from what they noticed and towards snowflakes / gates; little kids (one thumb) only hop now and then
+    'ski': """(little, rnd) => { const keys = new Set(), inp = __game.input, real = inp.down; inp.down = (...k) => k.some(x => keys.has(x)) || real.apply(inp, k);
+      let t = 0, look = 0; const seen = new Map();
+      while (!__skiState().done && __skiState().state !== 'done' && __game.state === 'play' && t < 240) {
+        const s = __skiState(); look -= 0.05; t += 0.05;
+        if (look <= 0 && s.state === 'ski') { look = (little ? 0.6 : 0.3) + rnd() * 0.15; keys.clear();
+          if (little) { if (rnd() < 0.12) __skiTest.jump(false); }
+          else { const d = __skiTest.danger(); const key = d && d.kind + d.x; if (d && !seen.has(key)) seen.set(key, rnd() < 0.8);
+            if (d && seen.get(key)) keys.add(s.you.x >= d.x ? 'ArrowRight' : 'ArrowLeft');
+            else { const goal = __skiTest.gates().find(q => q.passed == null && q.y > s.you.y + 60) || __skiTest.things('flake').find(q => q.y > s.you.y + 120 && q.y < s.you.y + 700 && !q.air); if (goal && Math.abs(goal.x - s.you.x) > 30) keys.add(goal.x > s.you.x ? 'ArrowRight' : 'ArrowLeft'); }
+            if (s.you.air && rnd() < 0.5) __skiTest.jump(false); } }
+        __skiTest.step(0.05); }
+      inp.down = real; const s = __skiState();
+      return { sec: Math.round(t), falls: s.falls, flakes: s.flakes + '/' + s.allFlakes, gates: s.gates + '/' + s.allGates, beatFluff: s.finished, spins: s.spins,
+        stars: 1 + ((s.allGates ? s.gates / s.allGates : s.flakes / s.allFlakes) >= (s.mode === 'easy' ? 0.4 : 0.5) ? 1 : 0) + (s.finished ? 1 : 0) }; }""",
+    # bowl: aims at the middle (or what's left) with a wobbly hand; little kids tap while the ball glides past
+    'bowl': """(little, rnd) => { const g = () => (rnd() + rnd() + rnd() - 1.5) / 1.5; const kinds = []; let n = 0;
+      while (__bowlState().state !== 'done' && !__bowlState().done && n++ < 14) { const up = __bowlState().pins.filter(p => !p.down && !p.gone), mid = up.length ? up.reduce((a, p) => a + p.x, 0) / up.length : 0;
+        const r = __bowlTest.rollNow(little ? 7 + rnd() * 2 : 8 + rnd() * 4, little ? 0 : g() * 0.2, little ? g() * 0.5 : mid * 0.9 + g() * 0.25); if (!r) break; kinds.push(r.kind); }
+      const s = __bowlState(); return { pins: s.pinsDown, strikes: s.strikes, spares: s.spares, gutters: kinds.filter(k => k === 'gutter').length, rolls: kinds.length, score: s.score }; }""",
+    # claw: waits till the pile is still, picks a toy, stops the claw a bit off its middle
+    'claw': """(little, rnd) => { const g = () => (rnd() + rnd() + rnd() - 1.5) / 1.5; let t = 0, slips = 0, miss = 0, was = 0;
+      while (__game.state === 'play' && t < 400) { const s = __clawState();
+        if (s.phase === 'aim' && __clawTest.moving() < 0.4) { const toy = rnd() < 0.5 ? __clawTest.best() : s.toys[Math.floor(rnd() * s.toys.length)]; if (toy) { __clawTest.moveTo(toy.x + g() * (little ? 80 : 60)); __clawTest.drop(); } }
+        const h = __clawState().held; if (h && h.slips && !was) { slips++; was = 1; } if (!h) was = 0;
+        __clawTest.step(0.1); t += 0.1; if (__clawState().used >= __clawState().tries && __clawState().phase === 'aim') break; }
+      const s = __clawState(); return { won: s.won.length, tries: s.tries, slips, sec: Math.round(t) }; }""",
+    # feed: thinks a moment, mostly gives the right snack
+    'feed': """(little, rnd) => { let t = 0, wait = 1, hints = 0, was = null;
+      while (!__feedState().done && !__feedState().over && __game.state === 'play' && t < 400) { const s = __feedState(); if (s.hint && !was) hints++; was = s.hint;
+        wait -= 0.1; if (wait <= 0) { const i = s.animals.findIndex(a => a.wish && !a.chew); if (i >= 0) __feedTest.give(i, rnd() < (little ? 0.75 : 0.93)); wait = (little ? 3.5 : 2) * (0.7 + rnd() * 0.6); }
+        __feedTest.step(0.1); t += 0.1; }
+      const s = __feedState(); return { fed: s.fed + '/' + s.goal, oops: s.oops, hints, sec: Math.round(t) }; }""",
+}
+RND = "((s) => () => ((s = s * 16807 % 2147483647) - 1) / 2147483646)"
+def newest(name):
+    def run(pw, runs=3, who=('big', 'little')):
+        rows, errs = [], []
+        for kind in who:
+            b, pg, errors = page(pw, name, little=(kind == 'little'))
+            lids = pg.evaluate({'ski': 'SkiArt.PLACES', 'bowl': 'BowlArt.PLACES', 'feed': 'FeedArt.PLACES', 'claw': 'ClawPrizes.MACHINES'}[name] + ".map(p => p.id)")
+            print(f'{name}, {kind} kid: {runs} runs per place')
+            for lid in lids:
+                for r in range(runs):
+                    pg.evaluate("id => { document.activeElement && document.activeElement.blur(); __game.play({ id }); }", lid); pg.wait_for_timeout(250)
+                    out = pg.evaluate(f"(({NEW_KIDS[name]}))({'true' if kind == 'little' else 'false'}, {RND}({r * 7919 + 77}))")
+                    row = {'kid': kind, 'place': lid, 'difficulty': pg.evaluate('__game.difficulty'), **out}; rows.append(row)
+                    print(f"  {lid:8}{row['difficulty']:>10}  " + '  '.join(f'{k} {v}' for k, v in out.items()))
+                    pg.wait_for_timeout(200)
+            errs += errors; b.close()
+        return rows, errs
+    return run
+
+GAMES = {'golf': golf, 'quest': quest, 'jungle': jungle, 'trail': trail, 'bike': bike, 'rc': rc, 'archery': archery, 'hoops': hoops, 'space': space, 'fishing': fishing, 'abc': abc, **{n: newest(n) for n in NEW_KIDS}}
 
 if __name__ == '__main__':
     pick = [a for a in sys.argv[1:] if a in GAMES] or list(GAMES)

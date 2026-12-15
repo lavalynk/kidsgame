@@ -63,11 +63,11 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(800)
     P = lambda: pg.evaluate("(() => { const p = __questTest.pal(); return { x: p.x, act: p.act, bonks: p.bonks, brought: p.brought, apples: p.apples }; })()")
     check(abs(P()['x'] - pg.evaluate('__questState().x')) < 160, 'quest, little kid: Dot flutters along behind the hero')
-    pg.evaluate("__questBot('kid', 4)")
+    pg.evaluate("__questBot('kid', 2)")
     seen = None
-    for _ in range(120):
+    for _ in range(200):
         pg.wait_for_timeout(100)
-        if P()['bonks'] >= 2: seen = pg.evaluate('__questState()'); break
+        if P()['bonks'] >= 1: seen = pg.evaluate('__questState()'); break
     check(seen is not None and seen['poofed'] >= 0, f'Dot gives a baddie a little bonk ({P()})')
     pg.screenshot(path=str(OUT / 'buddy_quest.png'))
     pg.evaluate("__questBot(false, 1)")

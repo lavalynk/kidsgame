@@ -646,6 +646,9 @@
       const an = S.animals[i]; const s = S.slots.find(q => q.food && !q.out && !q.gone && (!an.wish || q.food !== an.wish.food));
       return s ? { from: [s.x, s.y], to: [mouthOf(an).x, mouthOf(an).y], food: s.food } : null;
     },
+    // the playtest robot: run the rules for a while at once; hand animal i the right (or a wrong) snack
+    step: (sec) => { for (let i = 0; i < Math.round(sec * 120) && G.state === 'play'; i++) update(G, 1 / 120); return !!S.done; },
+    give(i, right) { const an = S.animals[i]; const s = S.slots.find(q => q.food && !q.out && !q.gone && (right ? an.wish && q.food === an.wish.food : !an.wish || q.food !== an.wish.food)); if (!s) return false; s.out = true; offer(G, an, s.food, s); return true; },
     // feed animal i its wish at once (no finger)
     feed(i = 0) { const an = S.animals[i], s = S.slots.find(q => an.wish && q.food === an.wish.food && !q.out && !q.gone); if (s) { s.out = true; offer(G, an, s.food, s); return true; } return false; },
     fill() { S.fed = S.goal - 1; },

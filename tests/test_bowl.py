@@ -160,6 +160,14 @@ with sync_playwright() as pw:
 
     # ---- without WebGL: a flat picture, still plays ----
     play(pg, 'sunny')
+    # ---- a device too slow for 3D: the flat alley by itself (Dec 15) ----
+    sp = b.new_page(viewport={'width': 1280, 'height': 800}); sp.goto(URL)
+    fresh(sp); play(sp, "sunny"); sp.wait_for_timeout(300)
+    sp.evaluate("__game.setLite(2)"); sp.context.new_cdp_session(sp).send('Emulation.setCPUThrottlingRate', {'rate': 12})
+    try: sp.wait_for_function('__bowlState().flat', timeout=40000); flat = True
+    except Exception: flat = False
+    check(flat, 'a tablet that is too slow for the 3D alley switches to the flat one by itself')
+    sp.close()
     pg.evaluate('__bowlTest.noGL()'); pg.wait_for_timeout(300)
     check(not ST(pg)['gl'] and not_blank(pg) >= 4, 'without WebGL the alley is drawn flat')
     r = pg.evaluate('__bowlTest.rollNow(9, 0, 0.1)')

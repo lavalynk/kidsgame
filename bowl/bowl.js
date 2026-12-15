@@ -494,15 +494,28 @@
   function render(g, ctx) {
     if (!S) setup(g, null);
     const t = Arcade.calm && Arcade.calm() ? 0 : S.clock;
-    if (startGL() && GL.scene) draw3D(g, ctx, t);
+    if (!tooSlow3D(g) && startGL() && GL.scene) draw3D(g, ctx, t);
     else drawFlat(g, ctx);
     drawHUD(g, ctx);
+  }
+  // Older tablets (Dec 15, the big check): lite drawing makes the 3D picture smaller (below). Still fewer than ~20 pictures
+  // a second for 3 s while playing? Then this device is too slow for 3D: the flat alley (drawFlat, ~15x quicker) from
+  // now on, for this visit. (A grown-up's "Always sharp" never goes lite, so it keeps the 3D.)
+  const slow3D = { last: 0, sec: 0, flat: false };
+  function tooSlow3D(g) {
+    const now = performance.now(), gap = now - slow3D.last; slow3D.last = now;
+    if (!slow3D.flat && g.state === 'play' && g.lite() >= 2 && gap < 1000) {
+      slow3D.sec = gap > 50 ? slow3D.sec + gap / 1000 : Math.max(0, slow3D.sec - gap / 1000);
+      if (slow3D.sec > 3) slow3D.flat = true;
+    }
+    return slow3D.flat;
   }
   function draw3D(g, ctx, t) {
     sceneFor(S.place); placePins();
     // the 3D picture is made at the screen's sharpness (lite drawing = fewer pixels by itself)
     const k = Math.min(2, Math.max(0.5, ctx.getTransform().a || 1));
-    const w = Math.round(W * k), h = Math.round(H * k);
+    const k3 = g.lite() ? k * 0.7 : k;
+    const w = Math.round(W * k3), h = Math.round(H * k3);
     if (GL.w !== w || GL.h !== h) { GL.renderer.setSize(w, h, false); GL.w = w; GL.h = h; }
     const cam = GL.camera, c = S.cam;
     cam.position.set(c.x, c.y, c.z); cam.lookAt(c.lx, c.ly, c.lz);
@@ -743,7 +756,7 @@
   window.__bowlState = () => S && ({
     place: S.place.id, mode: S.md, state: S.state, clock: S.clock, frame: S.frame, frames: S.frames, roll: S.roll, score: S.score, pinsDown: S.pinsDown,
     strikes: S.strikes, spares: S.spares, bumps: S.bumps, bumpers: G ? bumpersOn(G) : false, done: !!S.done,
-    gl: !!(GL && GL.scene), glFailed, banner: S.banner && { kind: S.banner.kind, n: S.banner.n },
+    gl: !!(GL && GL.scene) && !slow3D.flat, glFailed, flat: slow3D.flat, banner: S.banner && { kind: S.banner.kind, n: S.banner.n },
     ball: { x: S.ball.x, z: S.ball.z, vx: S.ball.vx, vz: S.ball.vz, rolling: S.ball.rolling, gutter: S.ball.gutter, inPit: S.ball.inPit },
     pins: S.pins.map(p => ({ kind: p.kind, x: p.x, z: p.z, tilt: p.tilt, down: isDown(p), gone: p.gone, out: p.out })),
     standing: S.pins.filter(p => !isDown(p)).length, lastRoll: S.lastRoll,
