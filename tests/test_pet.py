@@ -17,7 +17,7 @@ Screenshots land in tests/out/.
 import sys, pathlib, json
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from cmenu import wait_screen, find, tap, items
+from cmenu import wait_screen, find, tap, items, SLOW
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'tests' / 'out'; OUT.mkdir(exist_ok=True)
 HOUSE = (ROOT / 'house' / 'index.html').as_uri()
@@ -32,7 +32,7 @@ def open_house(pg, day):
     pg.goto(HOUSE)
     pg.evaluate(f"localStorage.setItem('kidsArcade.testDay', '{day}')")
     pg.reload()
-    pg.wait_for_function("window.__houseState && __houseState().screen === 'house' && __houseState().loaded && ArcadeMenus.list().length > 0", timeout=8000)
+    pg.wait_for_function("window.__houseState && __houseState().screen === 'house' && __houseState().loaded && ArcadeMenus.list().length > 0", timeout=8000 * SLOW)
     pg.wait_for_timeout(700)
 
 def stage_click(pg, x, y, touch=False):
@@ -116,20 +116,20 @@ with sync_playwright() as pw:
         pg.screenshot(path=str(OUT / f'pet_screen_{name}.png'))
         tap(pg, 'food-' + foods[0]); pg.wait_for_timeout(250)
         check(P(pg)['stage']['food'] is not None, 'the food flies into the bowl')
-        pg.wait_for_function("__housePet().stage.food && __housePet().stage.food.inBowl", timeout=10000)
-        pg.wait_for_function("__housePet().stage.act === 'eat'", timeout=10000)
+        pg.wait_for_function("__housePet().stage.food && __housePet().stage.food.inBowl", timeout=10000 * SLOW)
+        pg.wait_for_function("__housePet().stage.act === 'eat'", timeout=10000 * SLOW)
         pg.wait_for_timeout(600)
         pg.screenshot(path=str(OUT / f'pet_eating_{name}.png'))
-        pg.wait_for_function("__housePet().today.fed === 1", timeout=10000)
+        pg.wait_for_function("__housePet().today.fed === 1", timeout=10000 * SLOW)
         check(True, 'it eats it: fed')
-        pg.wait_for_function("__housePet().stage.act === 'idle' || __housePet().stage.act === 'sit'", timeout=12000)
+        pg.wait_for_function("__housePet().stage.act === 'idle' || __housePet().stage.act === 'sit'", timeout=12000 * SLOW)
         # play with the claw toy
         tap(pg, 'toy-' + prize); pg.wait_for_timeout(300)
         check(P(pg)['stage']['toy'] and P(pg)['stage']['toy']['id'] == prize, 'the toy is thrown in')
-        pg.wait_for_function("__housePet().stage.carrying", timeout=8000)
+        pg.wait_for_function("__housePet().stage.carrying", timeout=8000 * SLOW)
         pg.screenshot(path=str(OUT / f'pet_fetch_{name}.png'))
         check(True, 'the pet catches it and carries it')
-        pg.wait_for_function("__housePet().today.play === 1", timeout=8000)
+        pg.wait_for_function("__housePet().today.play === 1", timeout=8000 * SLOW)
         check(True, 'it brings it back: played')
         check(P(pg)['bonus'] == bonus0, 'no coin yet (2 hearts of 3)')
         pg.wait_for_timeout(1200)
@@ -149,11 +149,11 @@ with sync_playwright() as pw:
         pg.wait_for_timeout(900)
         pg.screenshot(path=str(OUT / f'pet_happy_{name}.png'))
         # more of everything: still only one coin today
-        pg.wait_for_function("__housePet().stage.act === 'idle' || __housePet().stage.act === 'sit'", timeout=12000)
-        tap(pg, 'food-' + foods[2]); pg.wait_for_function("__housePet().today.fed === 2", timeout=8000)
+        pg.wait_for_function("__housePet().stage.act === 'idle' || __housePet().stage.act === 'sit'", timeout=12000 * SLOW)
+        tap(pg, 'food-' + foods[2]); pg.wait_for_function("__housePet().today.fed === 2", timeout=8000 * SLOW)
         check(P(pg)['bonus'] == bonus0 + 1, 'only one happy-day coin a day')
         # tap the floor: it trots there
-        pg.wait_for_function("__housePet().stage.act === 'idle' || __housePet().stage.act === 'sit'", timeout=12000)
+        pg.wait_for_function("__housePet().stage.act === 'idle' || __housePet().stage.act === 'sit'", timeout=12000 * SLOW)
         x = P(pg)['stage']['x']; tx = 300 if x > 420 else 540
         stage_click(pg, tx * 2, 345 * 2, name == 'phone'); pg.wait_for_timeout(2500)
         check(abs(P(pg)['stage']['x'] - tx) < 20, 'tapping the floor: the pet trots there')

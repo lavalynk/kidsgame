@@ -206,7 +206,7 @@
     // Feed the Animals: a picnic. The softest sounds in the arcade (the youngest kids play it)
     feed: {
       pop:    [[0.8, 0.06, 420, 0, 0.01, 0.07, 0, 1, 14]],                                                                                       // pick a snack up: "bip"
-      plink:  [tine(0.5, 1175, 0.16), tine(0.12, 1975, 0.09), knock(0.4, 420, 0.04)],                                                                 // down on a plate: "tink"
+      plink:  [tine(0.5, 1047, 0.16), tine(0.1, 1568, 0.09), knock(0.4, 420, 0.04)],                                                                 // down on a plate: "tink"
       swish:  [air(0.5, 500, 0.06, 0.04, 0.18, 4, -1100)],
       whoosh: [air(0.5, 700, 0.07, 0.05, 0.22, -2, -1000)],
     },
@@ -282,7 +282,7 @@
     trail: { jump: 0.6, land: 0.42, swish: 0.49, coin: 1.97, spring: 0.42, hurt: 1.1, splash: 0.34, whoosh: 0.49, bonk: 1.15 },
     quest: { swish: 0.38, hit: 0.53, clang: 0.8, coin: 0.98, crash: 1.88, shoot: 0.35, zap: 0.72, power: 0.68, jump: 0.46, whoosh: 0.45 },
     fishing: { splash: 0.38, pop: 0.41, whoosh: 0.65, swish: 0.42, power: 0.76, coin: 0.93, bonk: 0.6 },
-    feed: { pop: 0.8, plink: 0.81, swish: 0.41, whoosh: 0.45 },
+    feed: { pop: 0.8, plink: 0.8, swish: 0.41, whoosh: 0.45 },
     claw: { whoosh: 0.47, thud: 0.55, pop: 0.5, plink: 0.84, swish: 0.4, power: 0.86, bonk: 1.78 },
     bowl: { whoosh: 0.35, clang: 1.11, thud: 0.44, spring: 0.72, swish: 0.51, coin: 1.23 },
     ski: { coin: 1.45, sparkle: 0.75, jump: 0.43, land: 0.4, boost: 0.25, whoosh: 0.69, bonk: 0.52, plink: 1.02, pop: 0.13 },

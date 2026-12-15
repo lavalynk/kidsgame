@@ -103,13 +103,14 @@ with sync_playwright() as pw:
     lift = pg.evaluate('ArcadeSounds.lift')                # dB louder on purpose (some classic whooshes were hardly heard)
     for g, names in sets.items():
         for n in names:
-            # (sounds with a lot of randomness, like plink + step, are measured 4 times and averaged)
-            reps = 4 if n in ('plink', 'step') else 1
+            # (sounds with a lot of randomness, like plink + step, are measured 6 times and averaged)
+            #  (and so are the ones with a lift: the classic whooshes are random noise, a bit different each time)
+            reps = 6 if n in ('plink', 'step') else 4 if lift.get(g, {}).get(n) else 1
             avg = lambda ms: {k: sum(m[k] for m in ms) / len(ms) for k in ms[0]}
             old = avg([pg.evaluate(MEASURE, [n, 'classic', '', False]) for _ in range(reps)])
             new = avg([pg.evaluate(MEASURE, [n, 'new', '' if g == 'kit' else g, False]) for _ in range(reps)])
             d = new['loud'] - old['loud']
-            tol = 2.5 if n == 'plink' else 1.5             # (plink is a different pitch every time, on purpose)
+            tol = 2.5 if n == 'plink' else 2 if lift.get(g, {}).get(n) else 1.5             # (plink is a different pitch every time, on purpose)
             up = lift.get(g, {}).get(n, 0)
             if not (up - tol <= d <= up + tol): off.append(f'{g}.{n} {d:+.1f} dB')
             if up and new['loud'] > -27: shout.append(f"{g}.{n} {new['loud']:.1f}")       # (a coin is about -25)

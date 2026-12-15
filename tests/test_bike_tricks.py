@@ -49,7 +49,7 @@ def ride_and_tap(pg, taps=4, shots=None, finger=False):
     seen, x, y = [], *canvas_spot(pg)
     pg.keyboard.down('ArrowRight')
     was_air, tapped, done_this = False, 0, False
-    for _ in range(700):
+    for _ in range(700 * cmenu.SLOW * 2 if cmenu.SLOW > 1 else 700):      # (a slow computer needs more time: letting go of Gas early = never finished)
         s = pg.evaluate(ST)
         if s['fin']: break
         if s['air'] and not was_air: was_air, done_this = True, False
