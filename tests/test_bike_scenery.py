@@ -11,7 +11,7 @@ Then races Forest Flyer (evening) and Snowy Peaks (dawn) for real, sideways on a
 and checks the time of day is on and no errors happen. Screenshots: tests/out/bike-scenery-*.png
 (look at every place at once with `python3 tools/preview_bike_scenery.py`).
 """
-import sys, json, pathlib
+import os, sys, json, pathlib
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import cmenu
@@ -76,7 +76,8 @@ with sync_playwright() as pw:
       __bikeScene.draw(x, 'jungle', '', 0, 1); const t0 = performance.now();
       for (let i = 0; i < 120; i++) __bikeScene.draw(x, 'jungle', '', i * 9, i / 30);
       return (performance.now() - t0) / 120; }''')
-    check(ms < 8, f'drawing the background is quick ({ms:.2f} ms a frame)')
+    slow = 2 if os.environ.get('CI') else 1          # (GitHub's test machines draw without a graphics card)
+    check(ms < 8 * slow, f'drawing the background is quick ({ms:.2f} ms a frame)')
 
     # Calm motion: nothing moves by itself (real clock, two moments apart)
     fresh(pg, calm=True)

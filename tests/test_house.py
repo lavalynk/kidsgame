@@ -237,7 +237,9 @@ with sync_playwright() as pw:
         room_tap(c, mx, 400 + my); a.wait_for_timeout(100)
         check('self' in ST(a)['hopping'], "a hop on B's phone hops A's animal on A's phone")
         # A takes the kite away: B sees it
-        go(a, 'spot-g-flyer'); go(a, 'none'); c.wait_for_timeout(800)
+        go(a, 'spot-g-flyer'); go(a, 'none')
+        try: c.wait_for_function("!__houseState().layers.includes('g-flyer')", timeout=8000)      # (a slow computer takes longer than a moment)
+        except Exception: pass
         check('g-flyer' not in ST(c)['layers'], "A takes the kite away: it's gone on B's phone too")
         # B goes home
         go(c, 'gohome'); ready(c)

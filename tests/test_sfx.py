@@ -1,11 +1,12 @@
 """Automated test: the new sound effects made with ZzFX (Dec 14, 20-point plan #17).
 
-Run:  python3 tests/test_sfx.py   (about 1 minute)
+Run:  python3 tests/test_sfx.py   (about 4 minutes)
 
 * every page that loads arcade/shared.js loads arcade/zzfx.js + arcade/sounds.js first (no own AudioContext from ZzFX)
 * every recipe (the kit's + each game's set) makes a real sound: not empty, no broken numbers, no clipping, not too long
 * each game set belongs to a real game, and only has sounds that game (or the kit) really plays
-* the new sounds are as loud as the classic ones (the trims are up to date: within 1.5 dB, the airy ones up to +3 dB)
+* the new sounds are as loud as the classic ones (the trims are up to date: within 1.5 dB, plus each sound's `lift`,
+  which never makes it louder than a coin)
   and not fizzier than the classic ones
 * in a game, Arcade.sfx() uses that game's own set first, then the kit's; an unknown name still plays the classic sound
 * the Parent corner's "Classic sounds" brings back the old ones; "New sounds" the new ones (canvas buttons + saved)
@@ -39,7 +40,8 @@ check('new AudioContext' not in zsrc and 'window.ZZFX' in zsrc and 'MIT License'
 def used(folder):
     names = set()
     for f in (ROOT / folder).glob('*.js'):
-        names |= set(re.findall(r"sfx\('([a-z]+)'", f.read_text(errors='ignore')))
+        for call in re.findall(r"sfx\(([^)]*)\)", f.read_text(errors='ignore')):      # also sfx(swish ? 'swish' : 'coin')
+            names |= set(re.findall(r"'([a-z]+)'", call))
     return names
 
 MEASURE = """async ([name, style, game, noTrim]) => {
@@ -55,7 +57,6 @@ MEASURE = """async ([name, style, game, noTrim]) => {
   return { loud: 10 * Math.log10(top.reduce((a, b) => a + b, 0) / top.length + 1e-12), peak,
            bright: 10 * Math.log10(hi / (all || 1) + 1e-12) };
 }"""
-LOUDER = {'step': 3, 'swish': 3, 'whoosh': 3}
 
 with sync_playwright() as pw:
     b = pw.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
@@ -98,7 +99,8 @@ with sync_playwright() as pw:
         check(not extra, f'{g}: its set only has sounds the game plays {extra}')
 
     # ---- as loud as the classic ones, not fizzier ----
-    off, fizz = [], []
+    off, fizz, shout = [], [], []
+    lift = pg.evaluate('ArcadeSounds.lift')                # dB louder on purpose (some classic whooshes were hardly heard)
     for g, names in sets.items():
         for n in names:
             # (sounds with a lot of randomness, like plink + step, are measured 4 times and averaged)
@@ -108,10 +110,14 @@ with sync_playwright() as pw:
             new = avg([pg.evaluate(MEASURE, [n, 'new', '' if g == 'kit' else g, False]) for _ in range(reps)])
             d = new['loud'] - old['loud']
             tol = 2.5 if n == 'plink' else 1.5             # (plink is a different pitch every time, on purpose)
-            if not (-tol <= d <= tol + LOUDER.get(n, 0)): off.append(f'{g}.{n} {d:+.1f} dB')
-            if new['bright'] > old['bright'] + 4: fizz.append(f"{g}.{n} {new['bright'] - old['bright']:+.1f}")
+            up = lift.get(g, {}).get(n, 0)
+            if not (up - tol <= d <= up + tol): off.append(f'{g}.{n} {d:+.1f} dB')
+            if up and new['loud'] > -27: shout.append(f"{g}.{n} {new['loud']:.1f}")       # (a coin is about -25)
+            # (a dull sound may get clearer; only a sound that ends up bright (over -18 dB) can be fizzy)
+            if new['bright'] > max(old['bright'] + 4, -18): fizz.append(f"{g}.{n} {new['bright'] - old['bright']:+.1f}")
             if new['peak'] > 0.95: off.append(f"{g}.{n} peak {new['peak']:.2f}")
     check(not off, f'every new sound is as loud as its classic one (run tools/listen_sfx.py <set> --trim) {off}')
+    check(not shout, f'the sounds made louder on purpose stay quieter than a coin {shout}')
     check(not fizz, f'no new sound is much fizzier than its classic one {fizz}')
 
     # ---- in a game: its own set first ----
@@ -131,6 +137,15 @@ with sync_playwright() as pw:
     try: pg.wait_for_function(WARM, timeout=8000); ready = True
     except Exception: ready = False
     check(ready, "the game's sounds are made ahead of time (zzWarm), so the first coin doesn't wait")
+
+    # ---- every game with a set of its own switches it on ----
+    off = []
+    for g in [g for g in sets if g != 'kit']:
+        pg.goto((ROOT / g / 'index.html').as_uri()); pg.wait_for_function('window.Arcade && window.ArcadeSounds')
+        try: pg.wait_for_function('Arcade.audio.zzSet && Arcade.audio.zzSet === ArcadeSounds.games[%r]' % g, timeout=8000)
+        except Exception: off.append(g)
+    check(not off, f'all {len(sets) - 1} games with their own sounds play them {off}')
+    pg.goto((ROOT / 'space' / 'index.html').as_uri()); pg.wait_for_timeout(1000)
 
     # ---- volume knob + mute ----
     knob = pg.evaluate("""() => { const A = Arcade.audio, s = Arcade.store.settings();

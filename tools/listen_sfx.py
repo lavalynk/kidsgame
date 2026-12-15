@@ -9,8 +9,8 @@ Records each sound with the real sound engine (Arcade.audio.renderSfx) and print
   loud  = how loud it is while it plays (dB, a short-time average: the number to match)
   peak  = the loudest moment (dB)
   bright= how much of it is above 4 kHz (dB: closer to 0 = fizzier)
---trim: works out each new sound's loudness trim (so it's as loud as the classic one; the airy whooshes and
-footsteps may be up to 3 dB louder, they were hard to hear) and writes it into arcade/sounds.js ("loudness trims").
+--trim: works out each new sound's loudness trim (so it's as loud as the classic one, plus its `lift` in
+arcade/sounds.js: some classic whooshes were hard to hear) and writes it into arcade/sounds.js ("loudness trims").
 It saves tests/out/sfx/<game>.mp3: every sound as "classic, pause, new, long pause", in the printed order.
 """
 import sys, json, base64, pathlib, subprocess, wave
@@ -20,7 +20,6 @@ OUT = ROOT / 'tests' / 'out' / 'sfx'; OUT.mkdir(parents=True, exist_ok=True)
 game = sys.argv[1] if len(sys.argv) > 1 else 'kit'
 TRIM = '--trim' in sys.argv
 names = [a for a in sys.argv[2:] if a != '--trim']
-LOUDER = {'step': 3, 'swish': 3, 'whoosh': 3}          # dB the new one may be louder than the classic
 
 # measure one recording (in the page, fast)
 JS = """async ([name, style, game, noTrim]) => {
@@ -63,6 +62,7 @@ if __name__ == '__main__':
         pg.wait_for_function('window.Arcade && window.ArcadeSounds && window.ZZFX', timeout=10000)
         if not names:
             names = pg.evaluate('(g) => Object.keys(g === "kit" ? ArcadeSounds.kit : ArcadeSounds.games[g])', game)
+        LOUDER = pg.evaluate('(g) => ArcadeSounds.lift[g] || {}', game)      # dB the new one may be louder than the classic
         gap = lambda s: b'\0' * (int(44100 * s) * 4)
         audio, rows = b'', {}
         print(f'{"":9s} {"classic":>30s}   {"new":>30s}')
@@ -79,7 +79,7 @@ if __name__ == '__main__':
             new, c = measure(pg, n, 'new')
             rows[n] = {'classic': old, 'new': new}
             d = new['loud'] - old['loud']
-            print(f'{n:9s} {old["len"]:6} {old["loud"]:7} {old["peak"]:7} {old["bright"]:7}   {new["len"]:6} {new["loud"]:7} {new["peak"]:7} {new["bright"]:7}   {d:+.1f}' + ('  <- level' if abs(d) > 3 else ''))
+            print(f'{n:9s} {old["len"]:6} {old["loud"]:7} {old["peak"]:7} {old["bright"]:7}   {new["len"]:6} {new["loud"]:7} {new["peak"]:7} {new["bright"]:7}   {d:+.1f}' + ('  <- level' if abs(d - LOUDER.get(n, 0)) > 1.5 else ''))
             audio += a + gap(0.35) + c + gap(0.9)
         wav = OUT / f'{game}.wav'
         with wave.open(str(wav), 'wb') as f:

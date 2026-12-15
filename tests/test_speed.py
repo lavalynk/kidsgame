@@ -224,7 +224,8 @@ with sync_playwright() as pw:
                 shots.append(pg.evaluate("""(() => { const c = document.querySelector('canvas'), x = c.getContext('2d');
                   return Array.from(x.getImageData(0, c.height * 0.55, c.width, c.height * 0.4).data.filter((v, i) => i % 4 === 1 && i % 64 === 1)); })()"""))
             diff = sum(abs(a - b) for a, b in zip(*shots)) / max(1, len(shots[0]))
-            check(diff < 3, f'jungle {lid}: the ground in strips looks like every tile drawn (mean difference {diff:.2f} of 255)')
+            # (the bobbing goodies + the hero move a little between the two pictures: up to ~3.5; strips in the wrong spot give 20+)
+            check(diff < 6, f'jungle {lid}: the ground in strips looks like every tile drawn (mean difference {diff:.2f} of 255)')
             pg.evaluate('__jungleScene.stripsOff(false); __jungleBot(false)')
         ctx.close()
 

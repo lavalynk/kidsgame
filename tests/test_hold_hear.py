@@ -37,7 +37,7 @@ def center(it): return it['x'] + it['w'] / 2, it['y'] + it['h'] / 2
 def hold_mouse(pg, attr, ms=1000):
     it = cm.find(pg, attr); assert it, attr
     x, y = center(it)
-    pg.mouse.move(x, y); pg.mouse.down(); pg.wait_for_timeout(ms); pg.mouse.up(); pg.wait_for_timeout(300)
+    pg.mouse.move(x, y); pg.mouse.down(); pg.wait_for_timeout(ms * cm.SLOW); pg.mouse.up(); pg.wait_for_timeout(300)
 
 def heard(pg): return pg.evaluate('ArcadeMenus.heard.slice()')
 

@@ -46,7 +46,7 @@ jobs:
   play:
     needs: list
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 60    # (test_phones walks 23 pages on 18 screen shapes: it was cut off at 25 minutes every time)
     strategy:
       fail-fast: false       # one failing test doesn't stop the others
       matrix:

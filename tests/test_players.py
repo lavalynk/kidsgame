@@ -90,7 +90,8 @@ with sync_playwright() as pw:
         page.mouse.click(vp['width'] // 2, vp['height'] // 2)                               # tap to start -> menu
         page.wait_for_function("ArcadeMenus.screen() === 'title' && ArcadeMenus.list().length > 0", timeout=8000); page.wait_for_timeout(400)
         page.screenshot(path=str(OUT / f'{name}-bike-menu-p2.png'))
-        # (Nov 21: Turbo Bike's menus are drawn by Phaser: the player's animal is a chip under the buttons)
+        # (Nov 21: Turbo Bike's menus are drawn by Phaser. Nov 29, "less crowded": the player's animal is a chip in the Prizes box)
+        cmenu.tap(page, 'more'); cmenu.wait_screen(page, 'more')
         who = page.evaluate("ArcadeMenus.current().rows.some(r => r.t === 'chips' && r.items.some(c => c.svg === Arcade.profiles.avatar(Arcade.profiles.active())))")
         check(who, f'{name}: game menu shows who is playing')
 

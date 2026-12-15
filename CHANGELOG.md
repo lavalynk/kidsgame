@@ -2,6 +2,27 @@
 
 Newest first. Written for humans.
 
+## 2026-12-15 (Tuesday, later) — Nicer sound effects, part 2
+Point 17 of the 20-point plan. Last time four games got their own sounds; now **the other 11 arcade games have theirs too**
+(80 new sounds), so each game sounds like the thing you're doing:
+- **Bowling Buddies:** the ball rumbles off down the lane and wooden pins clatter over each other. **Hoop Heroes:** the net goes
+  "fwish", the iron rim goes "dunng", the backboard goes "bomp". **Putt-Putt Park:** the putter's "tock", and the ball rattles into the cup.
+- **Bullseye Adventure:** you hear the arrow fly, and every hit rings a little bell (a whole run of bells for a bullseye). **Fishing Frenzy:** the line flies out, the bobber
+  goes "bl-oop", splashes have little drops. **Claw Catch:** the claw goes "ka-chik" round a toy, and your prize slides down the chute.
+- **Snowy Slopes:** snowflakes chime like glass, landings crunch, and a tumble is a soft "flump" with two little stars.
+  **Turbo Bike:** a puttering motor that revs up. **Potion Quest:** a pillow-soft bonk, clay jars that tinkle, a harp for spells.
+- **Treasure Trail:** boots on dry leaves, a creaky vine, a jingling bag of gold. **Feed the Animals** (our youngest players) has the
+  softest set: a little "bip" and a "tink" on the plate.
+- **You can hear the quiet ones now.** The old whoosh and swish were so soft that you could hardly hear a ball roll or a net swish.
+  Those are louder on purpose, but never louder than picking up a coin. All the others are as loud as before.
+- **Compare them yourself:** https://lavalynk.github.io/kidsgame/tools/sounds.html has all 15 games, Classic and New side by side,
+  with what each sound is for.
+  I measure sounds with numbers (loudness, length, harshness) but can't hear them like you do, so your ears decide!
+- **The automatic tests on GitHub** had a red X for a while. The games were fine: two tests still looked for the player's little
+  animal on the title menu (it moved into the Prizes box on Nov 29), one long test was cut off before it could finish, and
+  a few were too impatient for GitHub's slow computers. Those are fixed.
+- Next: sounds for My House, the Sticker Book and Piano Star's menus, then the sounds games make by themselves (like RC's items).
+
 ## 2026-12-15 (Tuesday) — New game: Snowy Slopes!
 Keith asked for "a game like the old SkiFree". The arcade's 18th game is a ski game, with one big change: in SkiFree a
 yeti chases you and eats you, which is far too scary for our kids. Here it's **Fluff**, a round, fluffy snow buddy with blue

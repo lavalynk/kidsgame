@@ -170,10 +170,11 @@ with sync_playwright() as pw:
             check(got['big'][0] == 'normal', 'space big: sector 7 is Normal')
             check(got['little'][2] == got['big'][2] + 2 + 1, f"space little: easy lives + 2 extra ({got['little'][2]} vs {got['big'][2]})")
 
-    # ---------- the little badge on a game's title menu ----------
+    # ---------- the little badge in a game's Prizes box ----------
     open_game(page, 'hoops', 'little')
-    cm.to_title(page)                 # (Hoops' menus are drawn by Phaser + Rex UI: the badge is a chip on the canvas menu)
-    check(page.evaluate("ArcadeMenus.current().rows.some(r => r.t === 'chips' && r.items.some(c => c.little))"), 'title menu shows the little badge')
+    cm.to_title(page)
+    cm.tap(page, 'more'); cm.wait_screen(page, 'more')     # (Nov 29, "less crowded" title menus: the badge is a chip in the Prizes box)
+    check(page.evaluate("ArcadeMenus.current().rows.some(r => r.t === 'chips' && r.items.some(c => c.little))"), 'the Prizes box shows the little badge')
     page.screenshot(path=str(OUT / 'age-hoops-menu.png'))
     b.close()
 

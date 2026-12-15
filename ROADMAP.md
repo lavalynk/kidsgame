@@ -222,6 +222,11 @@ still want React, e.g. for a grown-ups page, and a run will try it there.)
   `tests/test_sfx.py`. Next parts: the other games' sets (Turbo Bike, Hoops, Putt-Putt, Archery, Treasure Trail, Potion Quest,
   Fishing, Feed, Claw, Bowling, Piano Star's menus, My House + the Sticker Book), then the sounds games make themselves with
   `audio.tone()` (RC has 40). Keith: listen on tools/sounds.html and say which ones should stay classic.)
+  (Dec 15, part 2: done. **The other 11 arcade games have their own sets** (80 new sounds): Turbo Bike, Hoop Heroes, Putt-Putt Park,
+  Bullseye Adventure, Treasure Trail, Potion Quest, Fishing Frenzy, Feed the Animals, Claw Catch, Bowling Buddies, Snowy Slopes.
+  Sounds that used to be almost silent (the rolling bowling ball, the net, the arrow, the fishing line) can be heard now, always
+  quieter than a coin (`lift` in `arcade/sounds.js`). Next parts: My House + Sticker Book + Piano Star's menus, then the sounds
+  games make themselves with `audio.tone()` (RC has 40).)
 - [ ] 18. **Bop's sticker calendar on the hub:** play any day = a stamp; 7 stamps = a surprise look.
 - [ ] 19. **A helper buddy for little kids** in Space Defender and Potion Quest: a small computer friend that flies / walks along
   and helps (shoots a little, picks up hearts).

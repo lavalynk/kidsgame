@@ -15,6 +15,7 @@
     p { margin: 4px 0 10px; color: #4d4d5b; }
     .row { display: flex; align-items: center; gap: 6px; padding: 6px 10px; background: #fff; border: 2px solid #2b2b2b; border-radius: 14px; margin: 6px 0; }
     .row b { flex: 1; min-width: 0; font-size: 18px; overflow-wrap: anywhere; }
+    .row small { display: block; font-weight: 400; font-size: 13px; color: #5c5c6b; }
     button { font: inherit; font-weight: 700; font-size: 16px; min-width: 72px; min-height: 48px; padding: 0 8px; border-radius: 12px; border: 3px solid #2b2b2b; cursor: pointer; }
     .old { background: #e8e4ff; } .new { background: #c8f7c5; } .both { background: #ffe58a; }
   </style>
@@ -31,7 +32,23 @@
 <script src="../arcade/shared.js"></script>
 <script>
   const A = Arcade.audio, list = document.getElementById('list');
-  const NAMES = { kit: 'Every game (the kit)', space: 'Space Defender', jungle: 'Jungle Jump', rc: 'Mini RC Racers', abc: 'Bubble School' };
+  const NAMES = { kit: 'Every game (the kit)', space: 'Space Defender', jungle: 'Jungle Jump', rc: 'Mini RC Racers', abc: 'Bubble School',
+    bike: 'Turbo Bike', hoops: 'Hoop Heroes', golf: 'Putt-Putt Park', archery: 'Bullseye Adventure', trail: 'Treasure Trail', quest: 'Potion Quest',
+    fishing: 'Fishing Frenzy', feed: 'Feed the Animals', claw: 'Claw Catch', bowl: 'Bowling Buddies', ski: 'Snowy Slopes' };
+  // what each sound is for, in plain words (so you know what you're judging)
+  const WHAT = {
+    bike: { boost: 'boost pad, loop', whoosh: 'take-off, turbo, tricks', spring: 'jelly pad', land: 'bouncy landing', crash: 'a tumble, too hot', coin: 'coins for a trick', bonk: 'wobble', hit: 'rough landing' },
+    hoops: { swish: 'through the net', clang: 'ball on the rim', thud: 'off the backboard', plink: 'ball bouncing', coin: 'a basket', whoosh: 'throwing a ball' },
+    golf: { hit: 'the putter', coin: 'ball in the cup', spring: 'bumper', splash: 'into the water', swish: 'sand, next hole', whoosh: 'down a pipe', pop: 'ball comes back' },
+    archery: { whoosh: 'the arrow flies', coin: 'hit the target', star: 'bullseye', pop: 'balloon', spring: 'a target pops up', power: 'bonus' },
+    trail: { jump: 'jump', land: 'landing', swish: 'grab a vine', coin: 'treasure', spring: 'bouncy mushroom', hurt: 'ouch', splash: 'into the pond', whoosh: 'let go of a vine', bonk: 'bump' },
+    quest: { swish: 'swing', hit: 'bonk a blob', clang: 'off a shell', coin: 'potion, coin', crash: 'a jar, a snowball', shoot: 'a puffball, a throw', zap: "the wizard's spark", power: 'magic spell', jump: 'a jelly hop', whoosh: 'a baddie rushes' },
+    fishing: { splash: 'splash', pop: 'a bite!', whoosh: 'cast, let a fish go', swish: 'the fish darts off', power: 'got one!', coin: 'shells, new fish', bonk: 'too early' },
+    feed: { pop: 'pick up, yum!', plink: 'a new wish', swish: 'the snack flies over', whoosh: 'the snack flies back' },
+    claw: { whoosh: 'down the prize chute', thud: 'the claw lands', pop: 'got a toy', plink: 'a wobbly grip', swish: 'a new toy drops in', power: 'the lucky claw', bonk: 'missed' },
+    bowl: { whoosh: 'the ball rolls', clang: 'pins falling', thud: 'into the gutter', spring: 'rubber bumper', swish: 'the sweeper', coin: 'pins counted' },
+    ski: { coin: 'snowflake', sparkle: 'through a gate', jump: 'hop', land: 'landing', boost: 'off a ramp', whoosh: 'spin', bonk: 'tumble', plink: 'a flag, a mogul', pop: "Fluff's hug" },
+  };
   function play(name, game, style) {
     A.resume(); A.useSounds(game === 'kit' ? '' : game);
     const keep = A.zzStyle; A.zzStyle = () => style; A.sfx(name); A.zzStyle = keep;
@@ -41,7 +58,8 @@
     const set = game === 'kit' ? ArcadeSounds.kit : ArcadeSounds.games[game];
     for (const name of Object.keys(set)) {
       const row = document.createElement('div'); row.className = 'row';
-      row.innerHTML = `<b>${name}</b><button class="old">Classic</button><button class="new">New</button><button class="both">Both</button>`;
+      const what = (WHAT[game] || {})[name];
+      row.innerHTML = `<b>${what || name}${what ? `<small>${name}</small>` : ''}</b><button class="old">Classic</button><button class="new">New</button><button class="both">Both</button>`;
       const [o, n, b] = row.querySelectorAll('button');
       o.onclick = () => play(name, game, 'classic');
       n.onclick = () => play(name, game, 'new');

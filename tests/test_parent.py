@@ -35,6 +35,7 @@ DAY = '2026-11-16'
 url = lambda p: (ROOT / p).as_uri()
 
 def fresh(pg, page='index.html', day=DAY):
+    pg.set_default_navigation_timeout(30000 * cm.SLOW)      # (several arcade pages are open at once by the end of this test)
     pg.goto(url(page))
     pg.evaluate("([p, d]) => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('kidsArcade.profiles', p); localStorage.setItem('kidsArcade.testDay', d); sessionStorage.setItem('kidsArcade.picked', '1'); }", [TWO, day])
     pg.reload(); pg.wait_for_timeout(300)

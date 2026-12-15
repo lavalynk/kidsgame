@@ -20,8 +20,9 @@ All: in Calm motion the background stands still, and drawing it stays quick.
 Then plays Treetop Trail (desktop) and Sunset Swamp (phone, sideways) for a few seconds: no errors.
 Screenshots: tests/out/scenery-*.png (look at them all with tools/preview_jungle_scenery.py + preview_trail_scenery.py).
 """
-import sys, json, pathlib
+import os, sys, json, pathlib
 from playwright.sync_api import sync_playwright
+SLOW = 2 if os.environ.get('CI') else 1          # (GitHub's test machines draw without a graphics card)
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'tests' / 'out'; OUT.mkdir(exist_ok=True)
 fails, errors = [], []
@@ -101,7 +102,7 @@ with sync_playwright() as pw:
       __jungleScene.draw(x, 'forest2', 0, 1); const t0 = performance.now();
       for (let i = 0; i < 120; i++) __jungleScene.draw(x, 'forest2', i * 9, i / 30);
       return (performance.now() - t0) / 120; }''')
-    check(ms < 10, f'jungle: drawing the background is quick ({ms:.2f} ms a frame)')
+    check(ms < 10 * SLOW, f'jungle: drawing the background is quick ({ms:.2f} ms a frame)')
 
     # ---------------- Treasure Trail ----------------
     fresh(pg, 'trail')
@@ -119,7 +120,7 @@ with sync_playwright() as pw:
       __trailScene.draw(x, 'dusk', 9, 1); const t0 = performance.now();
       for (let i = 0; i < 60; i++) __trailScene.draw(x, 'dusk', 9, i / 30);
       return (performance.now() - t0) / 60; }''')
-    check(ms < 14, f'trail: drawing a room is quick ({ms:.2f} ms a frame)')
+    check(ms < 14 * SLOW, f'trail: drawing a room is quick ({ms:.2f} ms a frame)')
 
     # ---------------- Archery ----------------
     fresh(pg, 'archery')
@@ -138,7 +139,7 @@ with sync_playwright() as pw:
       __archeryScene.draw(x, 'l6', 0); const t0 = performance.now();
       for (let i = 0; i < 60; i++) __archeryScene.draw(x, 'l6', i / 30);
       return (performance.now() - t0) / 60; }''')
-    check(ms < 10, f'archery: drawing the background is quick ({ms:.2f} ms a frame)')
+    check(ms < 10 * SLOW, f'archery: drawing the background is quick ({ms:.2f} ms a frame)')
     pg.evaluate(AD, ['l6', 0]); n0 = len(pg.evaluate('__archeryScene.cached()'))
     for i in range(5): pg.evaluate(AD, ['l6', i])
     check(len(pg.evaluate('__archeryScene.cached()')) == n0, 'archery: the still scenery is painted once, not every frame')
@@ -159,7 +160,7 @@ with sync_playwright() as pw:
         d1, d2 = pg.evaluate(HD, [one, 1.0, 1280]), pg.evaluate(HD, [two, 1.0, 1280])
         check(diff(d1, d2) > 2, f'hoops {two} ({htimes[two]}) looks different from {one} ({diff(d1, d2):.1f})')
     ms = quick(pg, '__hoopsScene', 'r8')
-    check(ms < 8, f'hoops: drawing the hall is quick ({ms:.2f} ms a frame)')
+    check(ms < 8 * SLOW, f'hoops: drawing the hall is quick ({ms:.2f} ms a frame)')
     pg.evaluate(HD, ['r8', 0, 960]); n0 = len(pg.evaluate('__hoopsScene.cached()'))
     for i in range(5): pg.evaluate(HD, ['r8', i, 960])
     check(len(pg.evaluate('__hoopsScene.cached()')) == n0, 'hoops: the still hall is painted once, not every frame')
@@ -176,7 +177,7 @@ with sync_playwright() as pw:
         d1, d2 = pg.evaluate(GD, [one, 1.0, 0]), pg.evaluate(GD, [two, 1.0, 0])
         check(abs(d1[-1] - d2[-1]) > 4 or diff(d1, d2) > 12, f'golf {two} ({gtimes[two]}) looks different from {one} ({diff(d1, d2):.1f})')
     ms = quick(pg, '__golfScene', 'b9')
-    check(ms < 8, f'golf: drawing the scenery is quick ({ms:.2f} ms a frame)')
+    check(ms < 8 * SLOW, f'golf: drawing the scenery is quick ({ms:.2f} ms a frame)')
     pg.evaluate(GD, ['h3', 0, 0]); n0 = len(pg.evaluate('__golfScene.cached()'))
     for i in range(5): pg.evaluate(GD, ['h3', i, 0])
     check(len(pg.evaluate('__golfScene.cached()')) == n0, 'golf: the still scenery is painted once, not every frame')

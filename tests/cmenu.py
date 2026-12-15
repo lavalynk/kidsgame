@@ -4,6 +4,11 @@ ArcadeMenus.list() says what can be tapped on the open menu and where it is (CSS
 these helpers tap there for real, with the mouse or a finger, like a child would.
 """
 
+import os
+
+# GitHub's test machines are slow (no graphics card, 2 busy processors): wait longer there before giving up
+SLOW = 3 if os.environ.get('CI') else 1
+
 def is_canvas(pg):
     """Does this page draw its menus with Phaser? (the menu canvas exists)"""
     return pg.evaluate("!!window.ArcadeMenus && !!document.querySelector('.ar-cmenu')")
@@ -16,7 +21,7 @@ def wait_screen(pg, sid=None, timeout=8000):
     cond = f"ArcadeMenus.screen() === '{sid}'" if sid else 'true'
     # (RC, Nov 30: Back from a mode goes to its group page (Races / Fun / My Car), which counts as the main menu)
     if sid == 'rc-main': cond = "['rc-main', 'rc-races', 'rc-fun', 'rc-mine'].includes(ArcadeMenus.screen())"
-    pg.wait_for_function(f"ArcadeMenus.isOpen && {cond} && ArcadeMenus.list().length > 0", timeout=timeout)
+    pg.wait_for_function(f"ArcadeMenus.isOpen && {cond} && ArcadeMenus.list().length > 0", timeout=timeout * SLOW)
     pg.wait_for_timeout(350)                                     # (the pop-in)
 
 def items(pg):
