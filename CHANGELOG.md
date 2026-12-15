@@ -20,7 +20,8 @@ Point 17 of the 20-point plan. Last time four games got their own sounds; now **
   I measure sounds with numbers (loudness, length, harshness) but can't hear them like you do, so your ears decide!
 - **The automatic tests on GitHub** had a red X for a while. The games were fine: two tests still looked for the player's little
   animal on the title menu (it moved into the Prizes box on Nov 29), one long test was cut off before it could finish, and
-  a few were too impatient for GitHub's slow computers. Those are fixed.
+  a few were too impatient for GitHub's slow computers. Those are fixed. A few others still fail now and then when GitHub's
+  computers are busy (a different one each time), so an odd red X can still happen.
 - Next: sounds for My House, the Sticker Book and Piano Star's menus, then the sounds games make by themselves (like RC's items).
 
 ## 2026-12-15 (Tuesday) — New game: Snowy Slopes!

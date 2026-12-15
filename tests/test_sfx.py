@@ -1,6 +1,6 @@
 """Automated test: the new sound effects made with ZzFX (Dec 14, 20-point plan #17).
 
-Run:  python3 tests/test_sfx.py   (about 4 minutes)
+Run:  python3 tests/test_sfx.py   (about 6 minutes)
 
 * every page that loads arcade/shared.js loads arcade/zzfx.js + arcade/sounds.js first (no own AudioContext from ZzFX)
 * every recipe (the kit's + each game's set) makes a real sound: not empty, no broken numbers, no clipping, not too long
