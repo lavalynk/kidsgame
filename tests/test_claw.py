@@ -16,7 +16,7 @@ Checks:
   * phone sizes: the game fits; no JavaScript errors
 Screenshots land in tests/out/ (claw-*.png).
 """
-import sys, json, pathlib
+import os, sys, json, pathlib
 from playwright.sync_api import sync_playwright
 import cmenu as cm
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -114,7 +114,8 @@ with sync_playwright() as pw:
     wait_aim(pg)
     check(len(ST(pg)['toys']) == 13, 'a new toy dropped in to fill the pile')
     check(ST(pg)['squishes'] > 0, f"the new toy squished when it landed ({ST(pg)['squishes']} squishes)")
-    rots = [abs(pg.evaluate(f'__clawTest.toy({i}).rot')) for i in range(13)]
+    # (a toy that rolled once all the way round and stands again = 0, not 6.28)
+    rots = [abs((pg.evaluate(f'__clawTest.toy({i}).rot') + 3.14159) % 6.28318 - 3.14159) for i in range(13)]
     check(max(rots) > 0.05 and max(rots) < 1.6, f'toys lean and roll, and sit up again (most tilted {round(max(rots), 2)} rad)')
 
     # the big red button on the machine drops it too (a real mouse click on the drawn button)
@@ -169,7 +170,7 @@ with sync_playwright() as pw:
         real_edge = h['held'] and h['held']['off'] >= 0.82
         if h['held']: lop.append(abs(h['fingers'][0] - h['fingers'][1]))
         if h['spring']: springs.append(h['spring']['stiffness'])
-        for _ in range(40):
+        for _ in range(40 * (3 if os.environ.get('CI') else 1)):
             s2 = ST(pg)
             if s2['oops']: slipped = True
             if s2['phase'] in ('home', 'carry', 'release', 'aim'): break

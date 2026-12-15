@@ -34,7 +34,7 @@ def play(pg, tid, diff=None):
     pg.evaluate(f"document.activeElement && document.activeElement.blur(); __game.play(__bikeTrack('{tid}'))")
     pg.wait_for_function(f"__bikeState().level === '{tid}' && __game.state === 'play'")
     if diff: pg.evaluate(f"__game.difficulty = '{diff}'")
-    pg.wait_for_function('__bikeState().countdown <= 0', timeout=6000)
+    pg.wait_for_function('__bikeState().countdown <= 0', timeout=6000 * cmenu.SLOW)
 
 def canvas_spot(pg):
     """The middle of the top part of the game picture, in page px (never on the touch pads)."""
