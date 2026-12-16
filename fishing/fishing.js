@@ -286,7 +286,7 @@
       bobber: bobber && { x: bobber.x, y: bobber.y, lureY: bobber.lureY, lureTarget: bobber.lureTarget, dip: bobber.dip },
       fish: fish.map(f => ({ id: f.id, species: f.sp.id, rarity: f.sp.rarity, x: f.x, y: f.y, state: f.state, beat: f.beat || 1 })),
       hooked: hooked && hooked.sp.id,
-      tension, catchProgress, greenZone: greenZone(g), redTime, flex: { x: flex.x, v: flex.v, want: flex.want, kicks: flex.kicks }, reflectBands,
+      tension, catchProgress, greenZone: greenZone(g), redTime, flex: { x: flex.x, v: flex.v, want: flex.want, kicks: flex.kicks }, reflectBands, leaps, leaping: !!(card && card.t < 0),
       bursting: burst > 0, biteT, nibblesLeft: nib ? nib.left : 0,
       caught: caughtCount, score, timeLeft, bonusT, stats,
       book: JSON.parse(JSON.stringify(book(g))),
@@ -618,11 +618,14 @@
         reel(g, dt, holding);
         break;
 
-      case 'caught':
+      case 'caught': {
+        const was = card.t;
         card.t += dt;
+        if (was < 0 && card.t >= 0) cardPops(g);   // the leap is over: the card pops up
         // tap to let the fish go (or it goes by itself after a while)
         if ((card.t > 0.8 && pressed) || card.t > (mode === 'timed' ? 2.4 : 12)) releaseFish(g);
         break;
+      }
     }
 
     // released fish fly back into the water
@@ -923,6 +926,35 @@
     if (catchProgress >= 1) landFish(g, f);
   }
 
+  const LEAP = 0.75;   // seconds the "Caught it!" leap takes (card.t runs from -LEAP to 0)
+  let leaps = 0;
+  function cardPops(g) {   // the moment the card itself appears: stars + the catch sound
+    g.sfx('star');
+    g.particles.burst(W / 2, 180, { count: 30, shape: 'star', speed: 320, size: 14, gravity: 300 });
+  }
+  // The leaping fish, drawn while card.t < 0: out of the water, up in an arc, growing toward the middle, where the card
+  // will appear. Drops fly off it. p = 0 at the splash, 1 at the card.
+  function drawLeap(g, ctx) {
+    const L = card.leap, p = 1 + card.t / LEAP, e = 1 - Math.pow(1 - p, 2);
+    const tx = W / 2, ty = H / 2 - 10;                   // where the card's fish window will be
+    const cx = (L.x + tx) / 2, cy = WATER - 330;          // pulls the arc well up above the water (it peaks near the top)
+    const u = e, w = 1 - u;
+    const x = w * w * L.x + 2 * w * u * cx + u * u * tx, y = w * w * L.y + 2 * w * u * cy + u * u * ty;
+    const dx = 2 * w * (cx - L.x) + 2 * u * (tx - cx), dy = 2 * w * (cy - L.y) + 2 * u * (ty - cy);
+    // nose points the way it flies, levelling out as it arrives
+    const ang = Math.atan2(dy, Math.abs(dx) + 1) * (1 - p) * 0.9;
+    const dir = dx >= 0 ? 1 : -1;
+    const fit = Math.min(2.6, 330 / (card.sp.len * 1.3));
+    const sc = L.scale + (Math.min(L.scale * 2.2, fit) - L.scale) * e;
+    ctx.fillStyle = `rgba(20,40,70,${0.25 * p})`; ctx.fillRect(0, 0, W, H);
+    // a soft glow behind it as it comes close
+    const gl = ctx.createRadialGradient(x, y, 10, x, y, 120 + 120 * p);
+    gl.addColorStop(0, `rgba(255,244,190,${0.55 * p})`); gl.addColorStop(1, 'rgba(255,244,190,0)');
+    ctx.fillStyle = gl; ctx.fillRect(x - 260, y - 260, 520, 520);
+    drawFish(ctx, card.sp, x, y, dir, sc, L.ft + g.time, { rot: ang, tail: L.tp + g.time * 3, wiggle: 2, thrash: 1, happy: p > 0.6 });
+    if (Math.random() < 0.6) g.particles.burst(x - dir * 20, y, { count: 1, colors: ['#ffffff', '#bde0fe'], speed: 90, gravity: 500, size: 7, life: 0.6 });
+  }
+
   // Caught! Show the card, write it in the book, add points.
   function landFish(g, f) {
     phase = 'caught';
@@ -962,10 +994,19 @@
     g.store();
     card = { sp: f.sp, cm: f.cm, scale: f.scale, isNew, bestSize: bestSize && !isNew, pts, shells: sh + (goalDone ? goalDone.reward : 0), goal: goalDone, t: 0, bonus: isBonus() };
     lastCatch = f.sp.id;
-    g.sfx('star');
-    if (isNew) setTimeout(() => g.sfx('coin'), 250);
-    g.particles.burst(W / 2, 180, { count: 30, shape: 'star', speed: 320, size: 14, gravity: 300 });
-    g.particles.burst(REEL_TO.x, WATER, { count: 18, angle: -Math.PI / 2, spread: 1.4, speed: 260, size: 10, gravity: 700, colors: ['#ffffff', '#bde0fe', '#8ecae6'] });
+    // "Caught it!" (Dec 16, visual plan): first the fish LEAPS out of the water in a big slow-motion arc toward you
+    // (the card's clock starts below 0 for that), then the card pops up around it. Calm motion: straight to the card.
+    const leapOK = !(Arcade.calm && Arcade.calm()) && !g.demo && !friendsGame;   // (Friends: the clock keeps running)
+    if (leapOK) {
+      card.t = -LEAP; card.leap = { x: f.x, y: f.y, face: f.face, scale: f.scale, ft: f.t, tp: f.tp || 0 };
+      g.sfx('splash');
+      ripples.push({ x: f.x, t: 0, r: 10, big: 1 });
+      g.particles.burst(f.x, WATER, { count: 22, angle: -Math.PI / 2, spread: 1.2, speed: 300, size: 10, gravity: 800, colors: ['#ffffff', '#bde0fe', '#8ecae6'] });
+      g.film.slow(0.5, LEAP * 0.9);
+      g.film.push(W / 2, WATER - 60, 1.07, LEAP * 1.6);
+      leaps++;
+    } else cardPops(g);
+    if (isNew) setTimeout(() => g.sfx('coin'), leapOK ? 250 + LEAP * 1500 : 250);
     if (f.sp.rarity === 'golden') {
       startBonus(g);
       if (isNew) g.achieve('golden', 'Golden fish!');
@@ -2306,9 +2347,10 @@
   // biggest of its kind), its stars, points and shells, and NEW! / BIG! / GOAL!.
   function drawCard(g, ctx) {
     if (!card) return;
+    if (card.t < 0 && card.leap) { drawLeap(g, ctx); return; }
     const k = Math.min(1, card.t * 4);
     const pop = 0.6 + 0.4 * k + Math.sin(Math.min(1, card.t * 3) * Math.PI) * 0.06;
-    ctx.fillStyle = `rgba(20,40,70,${0.4 * k})`; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = `rgba(20,40,70,${card.leap ? 0.25 + 0.15 * k : 0.4 * k})`; ctx.fillRect(0, 0, W, H);
     ctx.save();
     ctx.translate(W / 2, H / 2 + 8);
     ctx.scale(pop, pop);

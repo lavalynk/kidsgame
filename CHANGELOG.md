@@ -2,7 +2,7 @@
 
 Newest first. Written for humans.
 
-## 2026-12-16 (Wednesday, late night) — Fishing Frenzy: a springy rod, fighting fish, reflections
+## 2026-12-16 (Wednesday, late night) — Fishing Frenzy: a springy rod, fighting fish, reflections, the big catch
 - The fishing rod now **bends like a real one**. It whips forward when you cast, gives a little twitch when a fish nibbles,
   and when a fish is on the hook it **bends toward the fish** and bounces when the fish tugs. A loose line sways gently in
   the breeze, and a very tight line **shivers** so you can see it's about to snap. Calm motion keeps it steady.
@@ -10,6 +10,9 @@ Newest first. Written for humans.
   hooked fish beats its tail fast and swings its whole body as it fights, hardest when the line is tight or it makes a dash.
 - The water now **reflects the shore**: the trees, hills, barn, lighthouse and pine trees show upside down just under the
   surface, softly swaying with the little waves and fading deeper down. (Not under the ice sheet, where you couldn't see it.)
+- **"Caught it!" is a big moment now.** The fish leaps out of the water with a splash, flies up in an arc and grows bigger as
+  it comes toward you, everything slows down for a blink, and then the card with its name pops up with stars. (Calm motion,
+  Show me and the Friends game keep the old quick card.)
 
 ## 2026-12-16 (Wednesday, late night) — Bullseye Adventure: a springy bow
 - Pip's bow now **bends further the harder you pull**, and when you let go the string **snaps forward and wobbles**

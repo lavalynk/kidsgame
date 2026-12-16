@@ -7,7 +7,7 @@ Checks:
   * the game's own bot (__fishingBot) really fishes: casts, waits for the bite, reels in 3 fish;
     the rod bends (a spring) toward the fish while reeling and kicks forward on a cast; a hooked fish's tail beats faster
   * every catch gives shells; the first goal ("catch 3 fish") finishes and gives its shells,
-    the catch card shows GOAL!, then the next goals (a Bluegill, 3 kinds, a Perch, a BIG Carp...)
+    a catch first leaps out of the water ("Caught it!"), then the catch card shows GOAL!, then the next goals (a Bluegill, 3 kinds, a Perch, a BIG Carp...)
   * the Shell Shop: too few shells = nothing bought; buying a plant / the Shrimp bait takes shells,
     the bait is picked and the game uses it
   * the Aquarium: one fish per kind found swims in it, tapping a fish shows its name, tapping the water drops food
@@ -99,7 +99,12 @@ with sync_playwright() as pw:
     pg.evaluate('__fishingBot(false)'); pg.wait_for_timeout(2600)
 
     # ---- the next goals, one by one ----
-    pg.evaluate("__fishingTest.catchNow('bluegill')"); pg.wait_for_timeout(700)
+    pg.evaluate("__fishingTest.catchNow('bluegill')")
+    check(ST(pg)['leaping'], 'a catch starts with the fish leaping out of the water')
+    pg.wait_for_timeout(700)
+    s = ST(pg)
+    pg.wait_for_function('!__fishingState().leaping', timeout=5000)
+    check(ST(pg)['leaps'] >= 1, f"then the card pops up ({ST(pg)['leaps']} leaps)")
     s = ST(pg)
     check(s['goal']['i'] == 2 and s['card']['goal'], f"a Bluegill -> goal 2 done, the card says GOAL! ({s['goal']['i']})")
     pg.screenshot(path=str(OUT / 'fishing-goal.png'))
