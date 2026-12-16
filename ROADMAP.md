@@ -8,7 +8,7 @@ things off anytime — or leave notes below.
 _(Add requests here, e.g. "make the dragon bigger" — the next run handles these first.)_
 
 **Keith, Dec 16 (live, evening): "nicer and better menus that work on all devices, polished" + "lag when loading the game for the first
-time where it sometimes shows the game itself".** (Dec 16: the loading cover, done: see the CHANGELOG. Dec 16, night: the menus part 1, done: screens melt into each other, short menus fit, soft scroll edges + a slim scroll bar, keyboard controls with a gold ring, room for the home button on phones. Bop waves on the loading cover too. Dec 16, late night: Keith picked the softer buttons from two pictures, done, and the games' words use Fredoka now. Next: the visual plan.)
+time where it sometimes shows the game itself".** (Dec 16: the loading cover, done: see the CHANGELOG. Dec 16, night: the menus part 1, done: screens melt into each other, short menus fit, soft scroll edges + a slim scroll bar, keyboard controls with a gold ring, room for the home button on phones. Bop waves on the loading cover too. Dec 16, late night: Keith picked the softer buttons from two pictures, done, and the games' words use Fredoka now. Then one look for the floating words in all 10 games. Next: the visual plan.)
 
 **Keith, Dec 16 (live): graphics, animation + engine modernization.** "The goal is not to add more games. The goal is to make the
 existing games look and feel like professionally developed arcade games." **This comes before everything else in this file.** The

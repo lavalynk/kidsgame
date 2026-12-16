@@ -688,7 +688,7 @@
     if (p.dead > 0 && p.splash) drawSinking(ctx, t);
     fx.draw(ctx);
     drawForeground(ctx, t);
-    for (const q of popups) D.text(ctx, q.text, q.x, q.y, { size: 26, color: q.color });
+    for (const q of popups) D.popup(ctx, q, { life: 1.1, size: 26 });
     drawHUD(ctx);
     if (g.state === 'play' && time - roomT > 0.6) buildAhead();   // (paint the next room, one layer a picture)
   }

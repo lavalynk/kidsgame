@@ -640,7 +640,7 @@
     drawCabinet(ctx);
     drawHandBall(ctx, t);
     fx.draw(ctx);
-    for (const q of popups) D.text(ctx, q.text, q.x, q.y, { size: 30 * (1 + 0.45 * Math.max(0, 1 - q.t * 5)), color: q.color });   // (pops in big, then settles)
+    for (const q of popups) D.popup(ctx, q, { life: 1.1, size: 30 });   // (the kit's one look: pops in, settles, fades)
     drawScoreboard(ctx, t);
     if (bigText) {
       const k = Math.min(1, (bigText.t) * 2);

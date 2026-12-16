@@ -2310,7 +2310,7 @@
       }
     }
 
-    for (const p of popups) D.text(ctx, p.text, p.x, p.y, { size: 30, color: p.color });
+    for (const p of popups) D.popup(ctx, p, { life: 1.2, size: 30 });
     drawHUD(g, ctx);
 
     if (countdown > 0) {

@@ -53,7 +53,7 @@ the numbers. An item is only ticked when it is built AND tested.
 ### Things done twice (or ten times)
 | What | Where | Plan |
 |---|---|---|
-| Floating words ("+1", "Boop!") | 10 games each have their own | Phase 5: one `g.popup()` with one look |
+| Floating words ("+1", "Boop!") | 10 games each have their own | Phase 5: one `g.popup()` with one look (done Dec 16: `Arcade.draw.popup`) |
 | Following camera | bike, bowl, jungle, rc, ski | Phase 2: one `g.cam` (look ahead, soft follow, edges) |
 | Darker / lighter color helper | 7 files | move to `Arcade.draw` when a game is touched anyway |
 | Time-of-day colors | 6 games | keep the colors per game, share the code |
@@ -239,7 +239,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 ## 6. Cinematic moments and interface (Phase 5)
 - [ ] One "film" style for every game: bars, a short look at the place, "3-2-1" that lands on the beat, always skippable with a tap, never twice in a row.
 - [ ] Boss and character introductions (space, quest). [ ] Trophy and personal-best moment. [ ] Replays: hoops, golf, archery.
-- [x] Screen changes that flow (Dec 16, Keith live: the old menu fades out while the new one pops in; also short menus fit, soft scroll edges, slim scroll bar, keyboard ring). [ ] One `g.popup()`. [x] Fredoka in the games (Dec 16: `Arcade.draw.text()`, the page font in css/style.css, Fishing's own words). [x] Loading picture (Dec 16, Keith live: a loading cover on every page, five bouncing balls + Bop waving above them; `tools/make_boot_cover.js`).
+- [x] Screen changes that flow (Dec 16, Keith live: the old menu fades out while the new one pops in; also short menus fit, soft scroll edges, slim scroll bar, keyboard ring). [x] One popup look (Dec 16: `Arcade.draw.popup(ctx, p, { life, size })` in shared.js; the 10 games keep their own lists and call it; `tests/test_popup.py`). [x] Fredoka in the games (Dec 16: `Arcade.draw.text()`, the page font in css/style.css, Fishing's own words). [x] Loading picture (Dec 16, Keith live: a loading cover on every page, five bouncing balls + Bop waving above them; `tools/make_boot_cover.js`).
 - [x] Menus: less shine. Keith asked for "glossy" on Nov 23 and now for "not excessively glossy": keep the shapes, tone down the gradients, show him two versions first. (Dec 16: shown side by side, **Keith picked "Softer"**: `SOFT` in canvasmenu.js `gloss()` + `ballTex()`, "Glossy HTML buttons" in css/style.css, `svgGloss` shine. The old look only for comparison pictures: localStorage `kidsArcade.menuShine` = `glossy`.)
 
 ## 7. Phones and graphics settings (Phase 6)

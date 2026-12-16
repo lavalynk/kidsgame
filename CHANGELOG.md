@@ -2,6 +2,10 @@
 
 Newest first. Written for humans.
 
+## 2026-12-16 (Wednesday, late night) — Floating words all look alike now
+- The little words that float up when something good happens ("+5", "Great!", "Loop!", "Smash!", "3 in a row!") used to look
+  different in every game: some popped, some just appeared, some faded early. Now all 10 games that have them use the same
+  one: it **pops in** a little big, **settles**, drifts up and **fades** away gently. Calm motion keeps the plain fade.
 ## 2026-12-16 (Wednesday, late night) — Softer buttons and round lettering in every game
 Keith picked "Softer" from two side-by-side pictures of the buttons.
 - **Buttons are calmer now.** Same shapes, outlines and shadows, but the big white shine band and the dark lower half are gone.

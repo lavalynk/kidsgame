@@ -1697,6 +1697,23 @@
       ctx.fillText(str, x, y);
       ctx.restore();
     },
+    // A floating word ("+5", "Great!", "Loop!"): one look for every game (Dec 16, visual plan: one popup).
+    // p = { text, x, y, t, color, size } from the game's own list (the game moves y up and counts t in seconds);
+    // o.life = when the game drops it (s). It pops in a bit big with a tiny overshoot, settles, then fades out over
+    // its last third. Calm motion: no pop, just the fade. Words keep the game's color; numbers and words both Fredoka.
+    popup(ctx, p, o = {}) {
+      const life = o.life || 1.1, t = Math.max(0, p.t || 0), size = o.size || p.size || 30;
+      let k = 1;
+      if (!calm() && t < 0.28) {                       // (easeOutBack 0.55 -> 1, over about a quarter second)
+        const u = t / 0.28, c = 1.9;
+        k = 0.55 + 0.45 * (1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2));
+      }
+      const a = Math.max(0, Math.min(1, (life - t) / (life / 3), t / 0.06 + 0.3));
+      if (a <= 0 || !p.text) return;
+      ctx.save(); ctx.globalAlpha *= a;
+      this.text(ctx, p.text, p.x, p.y, { size: Math.round(size * k), color: p.color || '#ffd166' });
+      ctx.restore();
+    },
     // A horizontal meter (heat, power, health)
     meter(ctx, x, y, w, h, frac, color, bg = '#fff') {
       this.box(ctx, x, y, w, h, h / 2, bg, 4);
