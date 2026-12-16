@@ -192,6 +192,8 @@ them alone unless Keith asks to bring traced art back.
   move a gold ring (`focusables()`, `stepFocus()`, `mainHit()`), Enter/Space press, left/right move a focused slider, other keys go
   to `screen.onKey`; a pointer hides the ring. The kit no longer calls preventDefault on arrows/Space while a canvas menu is open
   (Phaser ignores keys that are already prevented). Hooks `M.focused()`, `M.key(code, shift)`. Test `tests/test_menu_keys.py`.
+- **Loading cover picture**: Bop + the five balls, one SVG per variant inside css/style.css; regenerate with `node tools/make_boot_cover.js`
+  after changing Bop (arcade/mascot.js), never by hand.
 - **Home button + controls card** (Nov 20, Keith): the corner home button (`.ar-back`, z 36) sits above every menu (HTML overlay
   z 30, canvas menu z 32) so it always works (test `tests/test_home.py`). Every kit game shows the **controls card** (`showControls()`
   in shared.js: the first `config.controlsSteps || 4` how-to pictures) each time a round starts; the game is frozen until a tap/key.

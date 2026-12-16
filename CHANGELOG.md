@@ -17,6 +17,8 @@ Newest first. Written for humans.
   button to button and Enter or Space presses it; left and right move a volume slider; Escape goes back. A mouse click or a finger
   hides the ring again. Before, the arrow keys did nothing on most menus.
 - New test: `tests/test_menu_keys.py` (the ring, moving it, Enter, Escape, the pause menu, the fade between screens).
+- **Bop waits with you while a game loads.** The loading screen now has Bop, the arcade's mascot, bobbing and waving above the five
+  bouncing balls (and blinking now and then). Made from his own drawing by `tools/make_boot_cover.js`.
 
 ## 2026-12-16 (Wednesday, evening) — A proper loading screen (Keith: "it sometimes shows the game itself")
 - **No more peek at the game while it loads.** The first time a game opened, the phone showed whatever was ready first: often
