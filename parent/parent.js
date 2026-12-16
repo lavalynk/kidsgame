@@ -416,7 +416,7 @@
       { t: 'text', size: 17, text: '"Report a problem" opens your email app with a message started for you. It lists the arcade version, screen size and browser, and nothing about your children. Nothing is sent unless you press Send. Clearing the history keeps stickers, trophies, time limits and bedtimes.' },
     ];
   }
-  const homeRow = { t: 'buttons', items: [{ icon: Arcade.icons.home, label: '', attr: 'home', color: 'white', minW: 110, onTap: tapDo(() => { location.href = '../index.html'; }) }] };
+  const homeRow = { t: 'buttons', items: [{ icon: Arcade.icons.home, label: '', attr: 'home', color: 'white', minW: 110, onTap: tapDo(() => { Arcade.goTo('../index.html', { wait: 0 }); }) }] };
   function pageScreen() {
     const kids = P.list();
     if (!kids.some(p => p.id === tab) && tab !== 'device' && tab !== 'help') tab = kids[0].id;
@@ -427,7 +427,7 @@
     const n = kids.findIndex(p => p.id === tab);
     const rows = tab === 'device' ? deviceRows() : tab === 'help' ? helpRows() : kidRows(kids[n], n + 1);
     ArcadeMenus.open({ id: 'parent', tab, top: { t: 'round', items: tabs }, rows, footer: homeRow,
-      onKey: (c) => { if (c === 'Escape') location.href = '../index.html'; } });
+      onKey: (c) => { if (c === 'Escape') Arcade.goTo('../index.html', { wait: 0 }); } });
   }
   function doorScreen(onOpen) {
     ArcadeMenus.open({ id: 'parent-door', title: 'Grown-ups', rows: [

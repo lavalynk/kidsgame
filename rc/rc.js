@@ -6054,7 +6054,7 @@
   const arcadeBtn = () => {
     const row = Arcade.h('div', { class: 'ar-btns' });
     const b = Arcade.h('button', { type: 'button', class: 'ar-btn white' }, `${icons.home}<span>Arcade</span>`);
-    b.addEventListener('click', () => { location.href = '../index.html'; });
+    b.addEventListener('click', () => { Arcade.goTo('../index.html', { wait: 0 }); });
     row.appendChild(b);
     return row;
   };

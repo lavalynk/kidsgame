@@ -2,6 +2,11 @@
 
 Newest first. Written for humans.
 
+## 2026-12-16 (Wednesday, late night) — From the game tile straight into the game
+- Tapping a game on the main screen used to cut to a blank moment before the game's loading picture. Now the arcade's purple room
+  **grows out of the tile you touched** until it fills the screen, and the game's loading picture (Bop and the bouncing balls)
+  appears in that same purple room. The home button inside a game goes back to the main screen the same way, and so do My House,
+  the Sticker Book, the Jukebox and the coloring book. Calm motion skips the circle.
 ## 2026-12-16 (Wednesday, late night) — Bop looks at what you touch
 - On the main screen, **Bop's eyes follow you now.** Touch a game, move the mouse, or move the keyboard ring, and his eyes slide
   over to look at it. When nothing happens for a moment, they drift back to the middle. Touch Bop himself and he looks right at you.

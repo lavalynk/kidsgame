@@ -198,7 +198,7 @@
         ].filter(Boolean),
         rows: groups[spreadNo].map(pageRow),
         footer: { t: 'buttons', items: [arrow(-1, 'prev', Arcade.icons.left),
-          { icon: Arcade.icons.home, label: '', attr: 'home', color: 'big', minW: 110, onTap: () => { Arcade.sfx('click'); location.href = '../index.html'; } },
+          { icon: Arcade.icons.home, label: '', attr: 'home', color: 'big', minW: 110, onTap: () => { Arcade.sfx('click'); Arcade.goTo('../index.html', { wait: 0 }); } },
           LK ? { icon: LK.ICON, label: '', attr: 'looks', color: 'pink', minW: 110, onTap: () => { SWISH(); looksScreen(); } } : null,
           arrow(1, 'next', Arcade.icons.right)].filter(Boolean) },
         onSwipe: (d) => turn(d),
@@ -288,7 +288,7 @@
         rows,
         footer: { t: 'buttons', items: [
           { icon: Arcade.icons.left, label: '', attr: 'back', color: 'white', minW: 110, onTap: () => { SWISH(); bookScreen(); } },
-          { icon: Arcade.icons.home, label: '', attr: 'home', color: 'big', minW: 110, onTap: () => { Arcade.sfx('click'); location.href = '../index.html'; } }] },
+          { icon: Arcade.icons.home, label: '', attr: 'home', color: 'big', minW: 110, onTap: () => { Arcade.sfx('click'); Arcade.goTo('../index.html', { wait: 0 }); } }] },
         onKey: (code) => { if (code === 'Escape') { SWISH(); bookScreen(); } } });
     }
     // one look, big: yours = its name + confetti; not yet = the game's picture + a Play button

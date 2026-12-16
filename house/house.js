@@ -1417,7 +1417,7 @@
   function houseScreen() {
     const wide = shownWide = innerWidth >= innerHeight, h = house(), T = wide ? 74 : 70;
     // the top row
-    const nav = [{ pic: Arcade.icons.home, name: '', fill: true, attr: 'home', label: 'Home', onTap: tap(() => { Arcade.sfx('click'); location.href = '../index.html'; }) }];
+    const nav = [{ pic: Arcade.icons.home, name: '', fill: true, attr: 'home', label: 'Home', onTap: tap(() => { Arcade.sfx('click'); Arcade.goTo('../index.html', { wait: 0 }); }) }];
     if (visiting != null && peers[visiting]) {
       nav.push({ pic: Arcade.profiles.avatar(peers[visiting].who), name: '', fill: true, attr: 'friend', label: 'Friend', color: '#fff8e6', onTap: tap(() => hopAnimal(String(visiting), true)) });
       nav.push({ pic: MYHOUSE, name: '', fill: true, attr: 'gohome', label: 'My house', color: '#c7f9cc', onTap: tap(() => { Arcade.sfx('swish'); goHome(); redraw(); }) });
@@ -1566,7 +1566,7 @@
     else ArcadeMenus.open({ id: 'house-pet', top: [chips, stageRow(430)], rows: side, footer, onKey: petKeys });
   }
   function petKeys(c) { if (c === 'Escape') houseScreen(); }
-  function keys(code) { if (code === 'Escape') { if (visiting != null) { goHome(); redraw(); } else location.href = '../index.html'; } }
+  function keys(code) { if (code === 'Escape') { if (visiting != null) { goHome(); redraw(); } else Arcade.goTo('../index.html', { wait: 0 }); } }
   // everything changed (or a little): the room + whichever screen is open
   function canvasRedraw() {
     paintRoom();

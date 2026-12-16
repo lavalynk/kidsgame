@@ -124,6 +124,18 @@ html.ar-calm *, html.ar-calm *::before, html.ar-calm *::after { animation: none 
    fade, html.ar-booted) the moment the first menu has really been drawn (arcade/canvasmenu.js "The loading cover"), or
    when the page has no menu to wait for; after 9 seconds at the most whatever happens. Headless tests don't see it
    unless they set localStorage kidsArcade.testBoot (tests/test_boot.py). */
+/* ---------- Leaving a page (Dec 16, visual plan "Smooth change from tile to game"): Arcade.goTo() in arcade/shared.js
+   puts this on; the loading cover's purple room grows out of the touched spot, so the next page's cover follows on. */
+#ar-leave {
+  position: fixed; inset: 0; z-index: 2147482990; pointer-events: auto;
+  background:
+    radial-gradient(circle at 18% 22%, rgba(255,95,162,0.22) 0, transparent 26%),
+    radial-gradient(circle at 84% 30%, rgba(76,201,240,0.22) 0, transparent 26%),
+    radial-gradient(circle at 50% 36%, #4d3aa6 0, #2a1e66 46%, #150e38 100%);
+  clip-path: circle(0px at var(--x, 50%) var(--y, 50%));
+  transition: clip-path 0.3s cubic-bezier(0.55, 0, 0.8, 0.4);
+}
+#ar-leave.on { clip-path: circle(150vmax at var(--x, 50%) var(--y, 50%)); }
 html.ar-boot body::after {
   content: ''; position: fixed; inset: 0; z-index: 2147483000; pointer-events: auto;
   background:

@@ -2031,7 +2031,7 @@
     const CM = config.canvasMenus && window.ArcadeMenus ? window.ArcadeMenus : null;
     if (CM) { CM.starOn = icons.star(true); CM.starOff = icons.star(false); CM.lockIcon = icons.lock; }
     const starItems = (n) => [0, 1, 2].map(i => ({ svg: icons.star(i < n) }));
-    const toArcade = () => { location.href = back.href; };
+    const toArcade = () => { goTo(back.href, { wait: 0 }); };
 
     // ---- page structure ----
     const stage = h('div', { class: 'ar-stage' });
@@ -2809,7 +2809,7 @@
       if (config.extraMenu && !onBack) p.appendChild(config.extraMenu(g));
       const btns = h('div', { class: 'ar-btns' });
       if (onBack) btns.appendChild(button(icons.left, 'Back', 'white', () => { audio.sfx('click'); onBack(); }));
-      else btns.appendChild(button(icons.home, 'Arcade', 'white', () => { location.href = back.href; }));
+      else btns.appendChild(button(icons.home, 'Arcade', 'white', () => { goTo(back.href, { wait: 0 }); }));
       p.appendChild(btns);
       show(p);
     }
@@ -2921,7 +2921,7 @@
       // play with friends on other phones (games with config.friends, once the switchboard is set up)
       if (config.friends && Arcade.net && Arcade.net.ready()) addSmall(Arcade.net.FRIENDS_PIC, 'Friends', () => { audio.sfx('click'); leave(); config.friends(g); }, 'data-friends');
       if (config.howTo) addSmall(icons.help, 'Help', page(() => showHowTo(() => shellMenu(), 'Got it!', true)), 'data-help');
-      addSmall(icons.home, 'Arcade', () => { leave(); location.href = back.href; }, 'data-arcade');
+      addSmall(icons.home, 'Arcade', () => { leave(); goTo(back.href, { wait: 0 }); }, 'data-arcade');
       // lots of small pictures (Fishing has 9): two rows instead of one long row off the screen
       if (small.children.length > 7) small.classList.add('ar-many');
       select(0);
@@ -3485,7 +3485,7 @@
       btns.appendChild(button(icons.play, 'Keep playing', 'big', resume));
       btns.appendChild(button(icons.again, 'Start over', 'yellow', restart));
       if (config.levels) btns.appendChild(button(icons.menu, config.levelsLabel || (config.logo ? 'Menu' : 'Levels'), 'blue', showLevels));
-      btns.appendChild(button(icons.home, 'Arcade', 'white', () => { location.href = back.href; }));
+      btns.appendChild(button(icons.home, 'Arcade', 'white', () => { goTo(back.href, { wait: 0 }); }));
       p.appendChild(btns);
       show(p);
     }
@@ -3591,7 +3591,7 @@
         // a game can choose its own buttons: result.buttons = [{ icon, label, cls, onClick }]
         if (result.buttons) {
           for (const b of result.buttons) btns.appendChild(button(b.icon, b.label, b.cls, b.onClick));
-          btns.appendChild(button(icons.home, 'Arcade', 'white', () => { location.href = back.href; }));
+          btns.appendChild(button(icons.home, 'Arcade', 'white', () => { goTo(back.href, { wait: 0 }); }));
           p.appendChild(btns);
           show(p);
           if (config.onFinish) config.onFinish(g, result);
@@ -3608,7 +3608,7 @@
         }));
         btns.appendChild(button(icons.again, 'Again', result.next ? 'yellow' : 'big', restart));
         if (config.levels) btns.appendChild(button(icons.menu, config.levelsLabel || (config.logo ? 'Menu' : 'Levels'), 'blue', showLevels));
-        btns.appendChild(button(icons.home, 'Arcade', 'white', () => { location.href = back.href; }));
+        btns.appendChild(button(icons.home, 'Arcade', 'white', () => { goTo(back.href, { wait: 0 }); }));
         p.appendChild(btns);
         show(p);
         if (config.onFinish) config.onFinish(g, result);
@@ -4137,5 +4137,30 @@
   })();
 
   audio.zzWarm();      // make the kit's sound effects ready while the page settles (the games add their own set in start())
-  window.Arcade = { start, setZoom, popIn, guardTaps, store, profiles, escapeHTML, audio, sfx: (n, o) => audio.sfx(n, o), Particles, draw, icons, math, toast, confetti, summary, starsHTML, h, logo, titleScreen, mixWhite, pageMusic, calm, shakeK, juice: makeJuice, svgGloss, looks, perf, season, winter };
+  // ---- leaving a page (Dec 16, visual plan "Smooth change from tile to game") ----
+  // Arcade.goTo(url): the arcade's purple room (the loading cover's colors, css/style.css "Leaving a page") grows out of
+  // the spot that was just touched until it fills the screen, then the next page opens on that same purple room with
+  // Bop and the bouncing balls in it, so a tap on a game slides straight into its loading cover with no blank flash.
+  // Calm motion: no circle, just the short pause for the sound. Coming back with the browser's Back button takes it away.
+  let lastTap = null;
+  addEventListener('pointerdown', (e) => { lastTap = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
+  addEventListener('pageshow', (e) => { const d = document.getElementById('ar-leave'); if (d && e.persisted) d.remove(); });
+  function goTo(url, o = {}) {
+    const wait = o.wait != null ? o.wait : 160;
+    const fresh = lastTap && performance.now() - lastTap.t < 1500;
+    const at = o.at || (fresh ? lastTap : { x: innerWidth / 2, y: innerHeight / 2 });
+    let ms = wait;
+    if (!calm() && document.body && !document.getElementById('ar-leave')) {
+      const d = document.createElement('div'); d.id = 'ar-leave';
+      d.style.setProperty('--x', Math.round(at.x) + 'px'); d.style.setProperty('--y', Math.round(at.y) + 'px');
+      document.body.appendChild(d);
+      d.getBoundingClientRect();                                 // (the small circle is on the screen before it grows)
+      d.classList.add('on');
+      ms = Math.max(wait, 320);
+    }
+    goTo.last = url;
+    setTimeout(() => { location.href = url; }, ms);
+  }
+
+  window.Arcade = { start, goTo, setZoom, popIn, guardTaps, store, profiles, escapeHTML, audio, sfx: (n, o) => audio.sfx(n, o), Particles, draw, icons, math, toast, confetti, summary, starsHTML, h, logo, titleScreen, mixWhite, pageMusic, calm, shakeK, juice: makeJuice, svgGloss, looks, perf, season, winter };
 })();
