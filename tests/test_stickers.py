@@ -91,7 +91,10 @@ with sync_playwright() as pw:
     cm.tap(bp, 'next', touch=True); bp.wait_for_timeout(400)
     check(bp.evaluate('__bookState().spread') == 1, 'phone upright: a finger tap on the arrow turns the page')
     bp.screenshot(path=str(OUT / 'stickers-phone.png'))
-    cm.tap(bp, 'home', touch=True); bp.wait_for_timeout(700)
+    cm.tap(bp, 'home', touch=True)
+    try: bp.wait_for_function("!location.href.includes('/stickers/')", timeout=4000 * cm.SLOW)   # (the purple room grows first, Dec 16)
+    except Exception: pass
+    bp.wait_for_timeout(200)
     check(bp.url.endswith('/index.html') and '/stickers/' not in bp.url, 'phone upright: home goes back to the arcade')
     bp.close()
     pg.goto((ROOT / 'index.html').as_uri()); pg.wait_for_timeout(300)

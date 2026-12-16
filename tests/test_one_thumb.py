@@ -174,7 +174,11 @@ with sync_playwright() as pw:
                         pg.wait_for_timeout(1500)
                         st2 = pg.evaluate("__fishingState()")
                         t1 = st2['bobber'] and st2['bobber']['lureTarget']
-                        moved = st2['phase'] != 'waiting' or (t1 is not None and t1 > t0 + 40)
+                        # where the helper wants it: the depth of the fish nearest the bobber (a fish may already be close by)
+                        sw = [f for f in st2['fish'] if f['state'] == 'swim']
+                        near = st2['bobber'] and sw and min(sw, key=lambda f: abs(f['x'] - st2['bobber']['x']))
+                        want = near and min(max(near['y'], 226), 488)
+                        moved = st2['phase'] != 'waiting' or (t1 is not None and (t1 > t0 + 40 or (want and abs(t1 - want) < 30 and abs(t1 - want) < abs(t0 - want))))
                         check(moved, f'{tag}: the lure goes down to the fish by itself ({round(t0)} -> {t1 and round(t1)}, {st2["phase"]})')
                     check(g0[1] - g0[0] > 0.5 * 1.15, f'{tag}: the green part is wider ({g0})')
                 if game == 'jungle':
