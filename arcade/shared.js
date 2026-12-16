@@ -2193,7 +2193,7 @@
       if (n <= 0) { padCount.delete(rec.id); input.keys.delete(rec.id); }
       else padCount.set(rec.id, n);
       // (the light stays on while another finger still holds the same button)
-      if (![...padHeld.values()].some(r => r === rec)) rec.el.classList.remove('down');
+      if (![...padHeld.values(), ...[...crossHeld.values()].flat()].some(r => r === rec)) rec.el.classList.remove('down');
     }
     function padHold(pid, rec) {
       const prev = padHeld.get(pid);
@@ -2201,6 +2201,22 @@
       if (rec) padHeld.set(pid, rec); else padHeld.delete(pid);
       if (prev) padRelease(prev);
       if (rec) { audio.resume(); padPress(rec); }
+    }
+    // THE 4-WAY PAD (Dec 16, Potion Quest): config.buttons = { left: [Left, Right, Up, Down], layout: { left: 'cross' } }.
+    // Four round buttons in a diamond. Where the thumb is, seen from the MIDDLE of the diamond, says which way:
+    // straight = one key, in between = two keys at once (Up + Right), and a thumb can slide all the way round.
+    const WAY = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const crossHeld = new Map();        // pointer id -> the list of buttons it holds
+    function crossSet(pid, recs) {
+      const old = crossHeld.get(pid) || [];
+      if (recs.length) crossHeld.set(pid, recs); else crossHeld.delete(pid);
+      for (const r of old) if (!recs.includes(r)) padRelease(r);
+      for (const r of recs) if (!old.includes(r)) { audio.resume(); padPress(r); }
+    }
+    function crossAt(pad, x, y) {
+      const b = pad.el.getBoundingClientRect(), dx = x - (b.left + b.width / 2), dy = y - (b.top + b.height / 2), d = Math.hypot(dx, dy);
+      if (d < b.width * 0.05) return null;                           // (right in the middle: keep what it was)
+      return pad.recs.filter(r => { const w = WAY[r.id]; return w && (dx * w[0] + dy * w[1]) / d > 0.42; });   // (each way reaches 65 degrees to both sides)
     }
     // which button is a finger on? The nearest one, if it's close enough. `reach` = how far
     // from a button's middle still counts, in button radiuses.
@@ -2214,7 +2230,7 @@
       }
       return bestD <= reach ? best : null;
     }
-    function padReset() { for (const pid of [...padHeld.keys()]) padHold(pid, null); }
+    function padReset() { for (const pid of [...crossHeld.keys()]) crossSet(pid, []); for (const pid of [...padHeld.keys()]) padHold(pid, null); }
     // "One thumb" mode (Nov 23, new plan point 4, part 2; profiles.oneThumb): a game can hand in a 2nd,
     // smaller set of buttons, config.oneThumb = { buttons: { left, right }, stack: ['right'], howTo: [...] },
     // and help more while g.oneThumb is true (drive by itself, aim for you...). Both sets are built; the
@@ -2224,7 +2240,8 @@
       for (const side of ['left', 'right']) {
         const list = buttons[side] || [];
         if (!list.length) continue;
-        const pad = { el: h('div', { class: 'ar-pad ' + side + ' ' + kind + (stack && stack.includes(side) ? ' stack' : '') }), side, kind, recs: [] };
+        const shape = buttons.layout && buttons.layout[side];      // 'cross' (4 ways) or 'fan' (3 buttons round the corner)
+        const pad = { el: h('div', { class: 'ar-pad ' + side + ' ' + kind + (shape ? ' ' + shape : '') + (stack && stack.includes(side) ? ' stack' : '') }), side, kind, recs: [] };
         for (const b of list) {
           const el = h('button', { type: 'button', 'aria-label': b.label || b.id, 'data-key': b.id, class: b.main ? 'main' : '' }, b.icon);
           el.style.setProperty('--pc', rgbOf(b.color || PAD_COLORS[b.id] || '#ffd166'));
@@ -2232,6 +2249,15 @@
           pad.recs.push({ el, id: b.id, main: !!b.main });
         }
         const el = pad.el;
+        if (shape === 'cross') {
+          const hold = (e) => { const r = crossAt(pad, e.clientX, e.clientY); if (r) crossSet(e.pointerId, r); };
+          el.addEventListener('pointerdown', (e) => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (err) { /* (old browsers) */ } crossHeld.set(e.pointerId, []); hold(e); });
+          el.addEventListener('pointermove', (e) => { if (crossHeld.has(e.pointerId)) hold(e); });      // (anywhere: the thumb may wander off the pad)
+          for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(k, (e) => crossSet(e.pointerId, []));
+          el.addEventListener('contextmenu', (e) => e.preventDefault());
+          document.body.appendChild(el); pads.push(pad);
+          continue;
+        }
         el.addEventListener('pointerdown', (e) => {
           e.preventDefault();
           const rec = padAt(pad, e.clientX, e.clientY, 1.6);

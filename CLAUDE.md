@@ -48,6 +48,8 @@ of earlier runs, so everything you need is in this repo.
    which phase + item. (Dec 16, Keith live: Phase 1 done; Phase 2: `arcade/motion.js` (Animator / Suspension / Recorder / `g.film`), phone
    buzz, wind lines, reused particles, `?debug` screen; in Jungle Jump, Mini RC Racers, Bowling Buddies. Next: the rest of Phase 2
    (shared camera, contact shadows, motion trails), then Snowy Slopes + Turbo Bike.)
+   (Dec 16, evening, Keith live: **Potion Quest = a brawler**: 4-way pad, jump, combo, new heroes + places, done; see "Potion Quest" under
+   Arcade games. Next: the rest of Phase 2, then Snowy Slopes + Turbo Bike.)
 4. Test it: open the pages in a headless browser (or at least load and lint the JS),
    make sure nothing on the hub or existing games broke. After pushing, GitHub runs every test file too
    (`.github/workflows/tests.yml`, one job per `tests/test_*.py`; a new test file is picked up by itself).
@@ -816,7 +818,16 @@ them alone unless Keith asks to bring traced art back.
   the beach opens after park hole 3 (`beachOpen`). All ball movement is one function, `step()`; the aiming dots and the
   test bot run the same function on a pretend ball (`sim()`). Test hooks: `__golfState()`, `__golfShoot(angle, power)`, `__golfBot()`.
   A new daily challenge list must keep "never the same game two days in a row" (`tests/test_daily.py`; the list is walked 7 at a time).
-- **Potion Quest** (`quest/`, Nov 13; Keith's "game like Golden Axe"): `quest/art.js` = every drawing, `quest/quest.js` = the rules.
+- **Potion Quest, the brawler** (Dec 16, Keith): `quest/heroes.js` (`QuestHeroes`: a skeleton hero; `CLIPS` / `SHOTS` = poses as numbers, feet
+  by `knee()`, `COMBO` = each hero's 3 swings, `swoosh()`), `quest/scenery.js` (`QuestScenery`: `PAINT` = 6 layers per theme painted ONCE at
+  exactly the canvas's pixels (`layers()`, repainted when `canvas.width` changes), `tile()` copies whole pixels + only visible rows; live
+  bits in `background()` / `front()`), `art.js` = baddies, jars, spells. quest.js: `SWING[n]` (0-2 combo, 3 = flying kick), `h.n` / `h.chain`,
+  `JUMP`, `startJump()` / `updateJump()` (head boing), `launch()` / `updateFlying()` (foe state `fly`, `ko` = poofs on landing), `shatter()`,
+  `animateHero()`. `hurtHero()` does nothing while `h.z > JUMP.clear`. Keys: arrows / WASD, Space / Z / J attack, C / K / Shift jump, X / L magic.
+  Hooks `__questState().z/.swing/.hits/.flew/.kicks/.boings/.pose`, `__questTest.foe(type, x, y)`. Preview `tools/preview_quest.py`.
+- **4-way pad + fan** (Dec 16): `config.buttons.layout = { left: 'cross', right: 'fan' }` (shared.js `crossAt()`; shared.css, `--b` = size): cross = the 4
+  arrows in a diamond, a thumb between two holds both; fan = [top, beside, main].
+- **Potion Quest** (`quest/`, Nov 13; Keith's "game like Golden Axe"): `quest/art.js` = the drawings, `quest/quest.js` = the rules.
   Nov 20: runs on **Phaser 3** like Jungle Jump ("THE PHASER ENGINE" in quest.js: headless Arcade Physics; the hero, baddies on
   the ground (one group that collides with itself) and pickups (overlap -> `pickUp()`) are zones; the rules still set where
   everyone wants to go and `stepWorld()` turns that into speeds, `world.singleStep()`, reads back) + canvas menus.

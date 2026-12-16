@@ -84,8 +84,10 @@ with sync_playwright() as pw:
             small = 67 if shape == 'upright' else 70
             check(all(x['w'] >= small and abs(x['w'] - x['h']) < 1 for x in shown), f'{tag}: every button is big (>= {small} px: {sorted(round(x["w"]) for x in shown)})')
             check(all(x['x'] >= 0 and x['y'] >= 0 and x['x'] + x['w'] <= w + 0.5 and x['y'] + x['h'] <= h + 0.5 for x in shown), f'{tag}: every button is on the screen')
+            # (the 4-way pad's round buttons sit in a diamond: their boxes may touch at the corners, the circles may not)
             over = [(a['id'], c['id']) for i, a in enumerate(shown) for c in shown[i + 1:]
-                    if a['x'] < c['x'] + c['w'] - 1 and c['x'] < a['x'] + a['w'] - 1 and a['y'] < c['y'] + c['h'] - 1 and c['y'] < a['y'] + a['h'] - 1]
+                    if a['x'] < c['x'] + c['w'] - 1 and c['x'] < a['x'] + a['w'] - 1 and a['y'] < c['y'] + c['h'] - 1 and c['y'] < a['y'] + a['h'] - 1
+                    and ((mid(a)[0] - mid(c)[0]) ** 2 + (mid(a)[1] - mid(c)[1]) ** 2) ** 0.5 < (a['w'] + c['w']) / 2 - 1]
             check(not over, f'{tag}: no buttons on top of each other {over}')
             corners = pg.evaluate("[...document.querySelectorAll('.ar-corner')].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })")
             under = [x['id'] for x in shown for c in corners if x['x'] < c[2] and c[0] < x['x'] + x['w'] and x['y'] < c[3] and c[1] < x['y'] + x['h']]
@@ -118,11 +120,18 @@ with sync_playwright() as pw:
             Q = pads(pg)
             check(not Q['keys'] and not any(x['down'] for p in Q['pads'] for x in p['buttons']), f'{tag}: letting go lets go of everything')
             # a touch in the gap between two buttons still presses one
-            gx, gy = (x0 + x1) / 2, (y0 + y1) / 2
+            cross = len(side['buttons']) == 4
+            gx, gy = (x0 + x1) / 2 + (16 if cross else 0), (y0 + y1) / 2 - (1 if cross else 0)        # (the 4-way pad: a bit right of the middle = Right)
             F.down(1, gx, gy); pg.wait_for_timeout(100)
             Q = pads(pg)
             check(len(Q['keys']) == 1 and Q['keys'][0] in (a['id'], c['id']), f'{tag}: a touch in the gap presses a button ({Q["keys"]})')
             F.up(1); pg.wait_for_timeout(100)
+            if cross:               # between two ways = both at once, and the thumb can slide round (Dec 16)
+                B = {x['id']: mid(x) for x in side['buttons']}; mx, my = (B['ArrowLeft'][0] + B['ArrowRight'][0]) / 2, (B['ArrowUp'][1] + B['ArrowDown'][1]) / 2
+                F.down(5, mx + 40, my - 40); pg.wait_for_timeout(100); k1 = sorted(pads(pg)['keys'])
+                F.move(5, mx - 40, my + 40); pg.wait_for_timeout(100); k2 = sorted(pads(pg)['keys'])
+                F.up(5); pg.wait_for_timeout(100)
+                check(k1 == ['ArrowRight', 'ArrowUp'] and k2 == ['ArrowDown', 'ArrowLeft'] and not pads(pg)['keys'], f'{tag}: the 4-way pad goes diagonally ({k1} -> {k2})')
             # two thumbs at once
             if len(P['pads']) == 2 and mains:
                 F.down(2, *mid(a)); F.down(3, *mid(mains[0])); pg.wait_for_timeout(120)

@@ -86,7 +86,8 @@ def look_ok(pg, tag, phone):
     check(not under, f'{tag}: no touch button under the home / pause corner {under}')
     small = [(p['id'], int(min(p['w'], p['h']))) for p in L['pads'] if min(p['w'], p['h']) < 60]
     check(not small, f'{tag}: the touch buttons are big enough for a thumb {small}')
-    clash = [(a['id'], c['id']) for i, a in enumerate(L['pads']) for c in L['pads'][i + 1:] if overlap(a, c, 4)]
+    clash = [(a['id'], c['id']) for i, a in enumerate(L['pads']) for c in L['pads'][i + 1:] if overlap(a, c, 4)
+             and ((a['x'] + a['w'] / 2 - c['x'] - c['w'] / 2) ** 2 + (a['y'] + a['h'] / 2 - c['y'] - c['h'] / 2) ** 2) ** 0.5 < (a['w'] + c['w']) / 2 - 4]      # (round buttons: the circles, not their boxes: the 4-way pad is a diamond)
     check(not clash, f'{tag}: no touch buttons on top of each other {clash}')
     return L
 

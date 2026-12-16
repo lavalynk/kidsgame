@@ -191,9 +191,10 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 - Has: 6 ships with flames, bosses, poofs.
 - [ ] Three star layers, planets with shading, nebulas. [ ] Ship banks when moving. [ ] Shot trails, ring explosions. [ ] Boss entrance.
 
-### Potion Quest `quest/`  [ ]
+### Potion Quest `quest/`  [x] (Dec 16, Keith asked for it next)
 - Has: Phaser physics, spells, springs on hits.
-- [ ] Heroes and blobs on the Animator (wind-up, swing, follow-through). [ ] Richer first level. [ ] Torches and glow. [ ] Chests that burst open.
+- [x] Heroes on the Animator with a skeleton (wind-up, swing, follow-through). [x] All 4 places in 7 layers. [x] Torches, lanterns, fireflies. [x] Jars + chest burst open. [x] Jump, flying kick, 3-hit combo, 4-way pad.
+- [ ] Later: bosses on the Animator with their own entrance, new pictures for the big spells.
 
 ### Hoop Heroes `hoops/`  [ ]
 - Has: net, on-fire glow, hall with lights.
@@ -269,5 +270,6 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 | Dec 16 | Phase 2, first part: `motion.js`, film, wind lines, phone buzz, reused particles, `?debug` | `arcade/motion.js`, `arcade/devtools.js`, `arcade/shared.js`, `arcade/parent.js`, `parent/parent.js` | `test_motion` (new) |
 | Dec 16 | Jungle Jump heroes, RC suspension + exhaust + tires, Bowling places + reflections + replay | `jungle/jungle.js`, `rc/rc.js`, `bowl/*`, `arcade/three.min.js` | 40 test files run, all pass |
 | Dec 16 | Found by the tests: Bubble School's "Show me" hand gave up after missing a drifting bubble | `abc/abc.js` | `test_showme` |
+| Dec 16 | Potion Quest: brawler moves + 4-way pad, new heroes, places, baddies in motion. Draw 6.2 ms (was 6.2 on the same machine) | `quest/*`, `arcade/shared.js`, `arcade/shared.css` | `test_quest`, `test_touch` + everything that plays quest |
 
-Pictures: `docs/visual/baseline-2026-12-16.jpg` (every game before), `docs/visual/2026-12-16.jpg` (before / after), `docs/visual/hero-poses.jpg`.
+Pictures: `docs/visual/potion-quest.jpg`, `docs/visual/baseline-2026-12-16.jpg` (every game before), `docs/visual/2026-12-16.jpg` (before / after), `docs/visual/hero-poses.jpg`.

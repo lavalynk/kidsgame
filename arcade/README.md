@@ -299,3 +299,10 @@ steel marimba choir uke whistle kazoo (`lead`, `harmony`, `lead2`), `pad: 'choir
 
 Each player has their own music on/off switch (hub and pause menu, `settings.musicOn`)
 and music volume; sound effects volume and "all sound off" are shared on the device.
+
+## A 4-way pad and a button fan (Dec 16)
+```js
+buttons: { left: [Left, Right, Up, Down], right: [Magic, Jump, Attack /* main */], layout: { left: 'cross', right: 'fan' } }
+```
+`cross` puts the four arrow keys in a diamond; a thumb between two of them holds both (diagonals), and it can slide all the way round.
+`fan` puts the main button in the corner, the 2nd beside it and the 1st above it. Potion Quest is the example.

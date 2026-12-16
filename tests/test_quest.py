@@ -12,8 +12,10 @@ Checks:
   * pressing Next after a win keeps the same hero and the potions
   * out of hearts = "Nice try!", and "Again" starts at the SAME wave (not the beginning)
   * a little kid gets more hearts and bonks without pressing anything
-  * phone held sideways: the game fits, with a Bonk and a Magic button; no JavaScript errors
+  * phone held sideways: the game fits, with Left / Right / Up / Down + Jump, Attack and Magic buttons; no JavaScript errors
   * Nov 20: the game runs on Phaser 3 (the hero, the baddies and the pickups are Phaser bodies), the menus are drawn by Phaser
+  * Dec 16 (the brawler moves): the arrows walk 4 ways + diagonally, C jumps (a snowball rolls by underneath), jump + attack =
+    the flying kick, landing on a head = boing, 3 taps = a combo whose last swing sends a baddie flying into the others
 Screenshots land in tests/out/ (quest-*.png).
 """
 import sys, json, pathlib
@@ -87,6 +89,42 @@ with sync_playwright() as pw:
     eng = pg.evaluate('__questTest.engine()')
     check(eng['bodies'] >= 1, f"the hero is a Phaser body ({eng})")
 
+    # ---- the brawler moves (Dec 16) ----
+    play(pg, 's1'); pg.evaluate('__questPick(1); __questWave(1)'); pg.wait_for_timeout(300)
+    for keys, dx, dy in [(['ArrowUp'], 0, -1), (['ArrowDown'], 0, 1), (['ArrowLeft'], -1, 0), (['ArrowRight'], 1, 0), (['ArrowRight', 'ArrowUp'], 1, -1)]:
+        a = ST(pg)
+        for k in keys: pg.keyboard.down(k)
+        pg.wait_for_timeout(160)
+        run = ST(pg)['pose']
+        for k in keys: pg.keyboard.up(k)
+        z = ST(pg); gx, gy = z['x'] - a['x'], z['y'] - a['y']
+        check((gx * dx > 10 if dx else abs(gx) < 3) and (gy * dy > 8 if dy else abs(gy) < 3) and run == 'run', f"{' + '.join(keys)}: walks that way ({gx}, {gy})")
+    pg.evaluate("window.__zs = []; window.__zi = setInterval(() => { const s = __questState(); __zs.push([s.z, s.swing, s.pose]); }, 16)")
+    pg.keyboard.press('c'); pg.wait_for_timeout(1000)
+    zs = pg.evaluate('__zs.splice(0)')
+    check(90 < max(q[0] for q in zs) < 150 and zs[-1][0] == 0 and {'jump', 'fall'} <= {q[2] for q in zs}, f"C = jump: up {max(q[0] for q in zs)}, then back on the ground")
+    s0 = ST(pg)
+    pg.evaluate(f"__questTest.foe('hopper', {s0['x'] + 90}, {s0['y']})")
+    pg.keyboard.down('ArrowRight'); pg.keyboard.press('c'); pg.wait_for_timeout(170); pg.keyboard.press('Space'); pg.wait_for_timeout(700); pg.keyboard.up('ArrowRight')
+    zs = pg.evaluate('__zs.splice(0)'); s1 = ST(pg)
+    check(any(q[1] == 3 for q in zs) and s1['kicks'] == 1 and s1['hits'] >= 1, f"jump, then attack = the flying kick, and it hits ({s1['hits']})")
+    play(pg, 's1'); pg.evaluate('__questPick(1); __questWave(1)'); pg.wait_for_timeout(300)
+    s0 = ST(pg); pg.evaluate(f"__questTest.foe('rocky', {s0['x'] + 60}, {s0['y']}); __questTest.foe('bigblob', {s0['x'] + 210}, {s0['y']})")
+    pg.evaluate("window.__sw = new Set(); window.__zi = setInterval(() => __sw.add(__questState().swing), 10)")
+    for _ in range(3): pg.keyboard.press('Space'); pg.wait_for_timeout(260)
+    sw = pg.evaluate('[...__sw]')
+    check({0, 1, 2} <= set(sw), f"3 taps = three different swings ({sorted(sw)})")
+    pg.wait_for_timeout(700)
+    s0 = ST(pg); pg.keyboard.down('ArrowRight'); pg.keyboard.press('c'); pg.wait_for_timeout(120); pg.keyboard.up('ArrowRight'); pg.wait_for_timeout(700)
+    check(ST(pg)['boings'] >= 1, 'landing on a head: boing!')
+    play(pg, 's1'); pg.evaluate('__questPick(1); __questWave(1)'); pg.wait_for_timeout(300)
+    s0 = ST(pg); pg.evaluate(f"__questTest.foe('bigblob', {s0['x'] + 60}, {s0['y']}); __questTest.foe('bigblob', {s0['x'] + 200}, {s0['y']})")
+    for _ in range(3): pg.keyboard.press('Space'); pg.wait_for_timeout(270)
+    pg.wait_for_timeout(100); pg.screenshot(path=str(OUT / 'quest-combo.png')); pg.wait_for_timeout(700)
+    s1 = ST(pg)
+    check(s1['flew'] >= 1, f"the third swing sends a baddie flying ({s1['flew']}, {s1['hits']} hits)")
+    play(pg, 's1'); pg.evaluate('__questPick(1)'); pg.wait_for_timeout(200)
+
     # ---- magic ----
     pg.evaluate('__questGive(5); __questWave(0); __questBot(true, 1)')
     pg.wait_for_function('__questState().locked && __questState().foes >= 2', timeout=20000)
@@ -143,8 +181,8 @@ with sync_playwright() as pw:
     pg.wait_for_function("__questState().bossType == 'snowking'", timeout=30000)
     pg.wait_for_timeout(2500); pg.evaluate('__questBot(false)')
     k = [ST(pg)['bossBalls']]
-    pg.evaluate('__questTest.hurtBoss(12)'); pg.wait_for_timeout(300); k.append(ST(pg)['bossBalls'])
-    pg.evaluate('__questTest.hurtBoss(11)'); pg.wait_for_timeout(300); k.append(ST(pg)['bossBalls'])
+    pg.evaluate('__questTest.hurtBoss(__questState().boss - 15)'); pg.wait_for_timeout(300); k.append(ST(pg)['bossBalls'])
+    pg.evaluate('__questTest.hurtBoss(__questState().boss - 6)'); pg.wait_for_timeout(300); k.append(ST(pg)['bossBalls'])
     check(k == [3, 2, 1], f"the Frosty King gets shorter: 3 -> 2 -> 1 snowballs ({k})")
     pg.screenshot(path=str(OUT / 'quest-frosty-king.png'))
 
@@ -177,9 +215,9 @@ with sync_playwright() as pw:
     ph.on('pageerror', lambda e: errors.append('phone: ' + str(e)))
     fresh(ph); play(ph, 's1'); ph.evaluate('__questPick(2)'); ph.wait_for_timeout(400)
     box = ph.locator('canvas').first.bounding_box()
-    btns = ph.evaluate("[...document.querySelectorAll('button')].filter(b => ['Bonk', 'Magic'].includes(b.getAttribute('aria-label')) && b.getBoundingClientRect().width > 0).map(b => Math.round(b.getBoundingClientRect().width))")
+    btns = ph.evaluate("[...document.querySelectorAll('button')].filter(b => ['Attack', 'Magic', 'Jump', 'Left', 'Right', 'Up', 'Down'].includes(b.getAttribute('aria-label')) && b.getBoundingClientRect().width > 0).map(b => Math.round(b.getBoundingClientRect().width))")
     check(box['x'] >= 0 and box['x'] + box['width'] <= 845 and box['y'] + box['height'] <= 391, f"phone sideways: the game fits ({round(box['width'])} x {round(box['height'])})")
-    check(len(btns) == 2 and min(btns) >= 56, f'phone: big Bonk and Magic buttons ({btns})')
+    check(len(btns) == 7 and min(btns) >= 66, f'phone: big Left / Right / Up / Down + Jump, Attack, Magic buttons ({btns})')
     ph.screenshot(path=str(OUT / 'quest-phone.png'))
 
     check(not errors, f'no JavaScript errors ({errors})')

@@ -129,7 +129,7 @@
     resume = null; carry = null;
     S = {
       // ("Show me" skips "Pick your hero")
-      t: 0, st, phase: back || on || g.demo ? 'play' : 'pick', pick: Math.max(0, HEROES.indexOf(pickedHero(g))),
+      t: 0, shards: [], hits: 0, hitT: 0, flew: 0, jumps: 0, kicks: 0, boings: 0, st, phase: back || on || g.demo ? 'play' : 'pick', pick: Math.max(0, HEROES.indexOf(pickedHero(g))),
       cam: 0, wave: back ? back.wave : 0, locked: false, spawns: [], foes: [], bolts: [], puffs: [], rings: [], drops: [], poofs: [], texts: [], balls: [],
       jars: st.jars.map(([x, kind], i) => ({ x, y: Y0 + 18 + (i % 3) * 38, kind, wob: 0 })),
       go: 0, score: 0, poofed: 0, bumps: 0, waveBumps: {}, waveT: {}, spell: null, won: false, lost: false, chest: false, endT: 0, bot: false, fast: 1, maxSpell: 0,
@@ -148,6 +148,7 @@
       boss: (S.foes.find(isBoss) || {}).hp || 0, bossType: (S.foes.find(isBoss) || {}).type || '',
       bossBalls: (S.foes.find(f => f.type === 'snowking') || {}).balls || 0, ballHits: S.ballHits || 0,
       balls: S.balls.map(b => ({ x: Math.round(b.x), y: Math.round(b.y), rolling: b.wait <= 0 })),
+      z: Math.round(S.hero.z), swing: S.hero.bonk >= 0 ? S.hero.n : -1, hits: S.hits, flew: S.flew, jumps: S.jumps, kicks: S.kicks, boings: S.boings, pose: S.hero.anim.now, face: S.hero.face,
       waveBumps: S.waveBumps, waveT: S.waveT, difficulty: G.difficulty, little: !!G.little,
       king: ((f) => (f ? { state: f.state, land: (f.state === 'windup' || f.state === 'hop') && f.landX != null ? [Math.round(f.landX), Math.round(f.landY)] : null } : null))(S.foes.find(q => q.type === 'king')),
     });
@@ -159,6 +160,7 @@
     // the Phaser engine: is it running, how many bodies are in the world
     window.__questTest = { engine: () => ({ ready: eng.ready, phaser: window.Phaser ? Phaser.VERSION : '', bodies: eng.world ? eng.world.bodies.size : 0,
       foes: eng.foes ? eng.foes.getChildren().length : 0, drops: eng.drops ? eng.drops.getChildren().length : 0 }),
+      foe: (type, x, y) => { const f = spawn(type, false); f.x = x; f.y = y; f.rest = 9; return S.foes.length; },      // (tests: put a baddie somewhere)
       win: () => { S.won = true; S.endT = 0; },
       pal: () => S.pal, noDrops: () => { S.drops.length = 0; },
       ouch: () => { S.hero.hurt = 0; hurtHero(S.hero.x - 1); },                                        // (tests: the hero gets bumped)
@@ -168,7 +170,11 @@
   }
   function makeHero(def) {
     const max = maxHearts(G, def);
-    return { def, x: 140, y: 440, face: 1, walk: 0, bonk: -1, cool: 0, hurt: 0, hearts: max, max, target: null, hitDone: false };
+    return { def, x: 140, y: 440, face: 1, walk: 0, bonk: -1, cool: 0, hurt: 0, hearts: max, max, target: null, hitDone: false,
+      z: 0, vz: 0,                        // jumping: how high above the ground, and how fast up (+) / down (-)
+      n: 0, chain: 0,                     // the combo: which swing this is (0, 1, 2 = the big one, 3 = the flying kick), and how long until it starts over
+      wantB: 0, wantJ: 0,                 // a press a moment too early is remembered (so no tap is ever lost)
+      push: 0, ph: 0, moving: false, anim: Art.animator(HEROES.indexOf(def) * 5 + 3) };
   }
   function choose(i) {
     if (S.phase !== 'pick') return;
@@ -213,7 +219,7 @@
       const dx = h.target.x - h.x, dy = h.target.y - h.y, d = Math.hypot(dx, dy);
       if (d < 8) h.target = null; else { mx = dx / d; my = dy / d; }
     }
-    const bonk = inp.hit('Space', 'KeyZ', 'Enter'), magic = inp.hit('KeyX', 'KeyM');
+    const bonk = inp.hit('Space', 'KeyZ', 'KeyJ', 'Enter'), magic = inp.hit('KeyX', 'KeyM', 'KeyL'), jump = inp.hit('KeyC', 'KeyK', 'ShiftLeft', 'ShiftRight');
     // ONE THUMB (Nov 23, new plan point 4, part 3): just the Bonk button (for little kids).
     // The hero walks by himself (the test bot's walking: next to the nearest baddie, out of a
     // snowball's lane, away from a stomping king, to the pickups, on to the next wave) and the
@@ -221,9 +227,9 @@
     // A finger on the ground or the arrow keys still win.
     if (g.oneThumb && !mx && !my && !h.target) {
       const a = botControls();
-      return { mx: a.mx, my: a.my, bonk, magic: magic || a.magic, auto: true };
+      return { mx: a.mx, my: a.my, bonk, jump: jump || a.jump, magic: magic || a.magic, auto: true };
     }
-    return { mx, my, bonk, magic };
+    return { mx, my, bonk, jump, magic };
   }
   // THE PLAYTEST ROBOT (Nov 23, new plan point 5): a pretend child, for tools/playtest.py.
   // It wants what the good bot wants, but a moment late (it only looks again every ~0.35 s, a
@@ -238,32 +244,29 @@
       k.act = Math.random() < (little ? 0.15 : 0.08) ? { mx: Math.random() * 2 - 1, my: Math.random() * 2 - 1 } : { mx: now.mx, my: now.my };
       k.bonk = now.bonk && Math.random() < (little ? 0.6 : 0.75);
       k.magic = now.magic && Math.random() < 0.3;
+      k.jump = Math.random() < (now.jump ? 0.5 : 0.06);          // (kids love the jump button)
     }
     const out = g.oneThumb ? { mx: now.mx, my: now.my } : { mx: k.act.mx, my: k.act.my };
-    out.bonk = !!k.bonk; out.magic = !!k.magic || (g.oneThumb && now.magic);
-    k.bonk = k.magic = false;                       // one press per look
+    out.bonk = !!k.bonk; out.jump = g.oneThumb ? now.jump : !!k.jump; out.magic = !!k.magic || (g.oneThumb && now.magic);
+    k.bonk = k.magic = k.jump = false;                       // one press per look
     return out;
   }
   // ---- "Show me" (Nov 24, plan point 6 part 3): what the demo's hands press (see config.showMe) ----
-  // The left finger walks: it presses on the ground where the good bot wants to go (and holds there, so
-  // the hero keeps walking to it); the right thumb taps Bonk when a baddie (or a jar) is in reach, and once
-  // there's a crowd, Magic. One thumb: the hero walks by himself, the thumb only taps Bonk.
-  let demoMagic = false;
+  // The left thumb walks with the arrows, the right thumb jumps once, taps Attack when a baddie (or a jar) is in
+  // reach, and once there's a crowd, Magic. One thumb: the hero walks by himself, the thumb only taps Attack.
+  let demoMagic = false, demoJumps = 0;
   function demoThink(g, hand, t) {
     if (S.phase !== 'play' || S.won || S.lost || S.spell) return;
-    if (t < 0.4) demoMagic = false;
+    if (t < 0.4) { demoMagic = false; demoJumps = 0; }
     const h = S.hero, want = botControls();
     if (!hand.busy('R')) {
-      if (!g.oneThumb && !demoMagic && t > 4 && S.potions > 0 && alive().filter(f => f.x > S.cam && f.x < S.cam + W).length >= 2) { demoMagic = true; hand.key('KeyX', 0.2); }
-      else if (want.bonk && h.cool <= 0 && h.bonk < 0) hand.key('Space', 0.15);
+      if (!g.oneThumb && t > (demoJumps ? 5.5 : 1.4) && demoJumps < 2) { demoJumps++; hand.key('KeyC', 0.15); }
+      else if (!g.oneThumb && !demoMagic && t > 4 && S.potions > 0 && alive().filter(f => f.x > S.cam && f.x < S.cam + W).length >= 2) { demoMagic = true; hand.key('KeyX', 0.2); }
+      else if (want.bonk && h.cool <= 0 && h.bonk < 0) hand.key('Space', 0.12);
     }
     if (g.oneThumb || hand.busy('L')) return;
-    // where to press: a step towards where the bot wants to go (on the ground, in the left part of the
-    // screen when walking on, so the finger never covers the baddies coming from the right)
-    let x = sx(h.x) + want.mx * 120, y = h.y + want.my * 60;
-    if (!S.locked && alive().length === 0) x = Math.min(x, W * 0.47);
-    x = math.clamp(x, 40, W - 40); y = math.clamp(y, Y0, Y1);
-    hand.drag(x, y, x + 2, y, 0.25, alive().length ? 0.6 : 0.3, 'L');     // (it stays down a moment, so a bonk often comes while it walks)
+    if (Math.abs(want.my) > 0.45) hand.key(want.my > 0 ? 'ArrowDown' : 'ArrowUp', 0.22);
+    else if (Math.abs(want.mx) > 0.3) hand.key(want.mx > 0 ? 'ArrowRight' : 'ArrowLeft', alive().length ? 0.3 : 0.8);
   }
   const alive = () => S.foes.filter(f => f.state !== 'poof' && f.state !== 'enterwait');
   // can the hero's bonk reach this baddie right now (if the hero turned to face it)?
@@ -275,23 +278,79 @@
     const near = alive().filter(f => inReach(h, f)).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0];
     if (near) h.face = near.x >= h.x ? 1 : -1;
     else { const j = S.jars.find(q => Math.abs(q.y - h.y) < 46 && Math.abs(q.x - h.x) < 100); if (j) h.face = j.x >= h.x ? 1 : -1; }
-    h.bonk = 0; h.hitDone = false; h.cool = h.def.cool; h.target = null;
-    G.sfx(h.def.bolt ? 'zap' : 'swish');
-    squash(h).hit(-0.12);                                  // (a little stretch into the swing)
+    // which swing? In the air: the flying kick. On the ground: 1, 2, 3 = a combo when the taps keep coming
+    h.n = h.z > 0 ? 3 : h.chain > 0 ? (h.n + 1) % 3 : 0;
+    const S3 = SWING[h.n];
+    h.bonk = 0; h.hitDone = false; h.kicked = null; h.target = null; h.wantB = 0;
+    h.cool = h.n === 2 ? h.def.cool + 0.2 : h.n === 3 ? S3.secs : Math.max(S3.secs, h.def.cool * 0.85);
+    h.chain = h.n === 3 ? 0 : h.cool + 0.45;
+    if (h.n < 3 && !h.def.bolt && !(near && Math.abs(near.x - h.x) < near.r + 46)) h.push = h.n === 2 ? 330 : 220;      // a quick step into the swing
+    if (h.n === 3) { S.kicks++; h.vz = Math.min(h.vz, -40); h.push = 360; }        // the kick: forward and down
+    h.anim.shot(h.n === 3 ? 'kick' : Art.COMBO[h.def.id][h.n]);
+    if (h.def.bolt && h.n !== 3) G.sfx('zap', { rate: 1 + h.n * 0.12 }); else G.sfx(h.n >= 2 ? 'whoosh' : 'swish', { rate: 1 + h.n * 0.08 });
   }
-  function hitFoe(f, dmg, fromX, magic) {
+  // how long each swing takes, when it hits (0..1 through it) and what it adds
+  const SWING = [{ secs: 0.22, hit: 0.3, dmg: 0, range: 1, deep: 0 }, { secs: 0.22, hit: 0.3, dmg: 0, range: 1, deep: 4 }, { secs: 0.32, hit: 0.52, dmg: 1, range: 1.2, deep: 14 }, { secs: 0.5, hit: 0.1, dmg: 1 }];
+  // ---- jumping (Dec 16) ---- up = JUMP.v, then falling. While he's higher than JUMP.clear nothing on the ground can bump him.
+  const JUMP = { v: 640, g: 1750, clear: 30, bounce: 520 };
+  function startJump(h) {
+    h.z = 1; h.vz = JUMP.v; h.wantJ = 0; h.target = null; S.jumps++;
+    if (h.bonk >= 0) h.bonk = -1;
+    G.sfx('jump'); squash(h).hit(-0.28); feetDust(h.x, h.y, { count: 5, size: 14 });
+  }
+  function updateJump(h, dt) {
+    h.vz -= JUMP.g * dt; h.z += h.vz * dt;
+    // coming down on a baddie's head: boing! (it counts as a little bonk)
+    if (h.vz < 0) for (const f of alive()) {
+      const top = (f.z || 0) + f.r * 1.5;
+      if (f.state === 'fly' || Math.abs(f.x - h.x) > f.r + 14 || Math.abs(f.y - h.y) > 30 || h.z > top || h.z < top - 34) continue;
+      h.z = top; h.vz = JUMP.bounce; S.boings++;
+      if (h.bonk < 0) hitFoe(f, 1, f.x - f.face * 0.01);
+      G.sfx('jump', { rate: 1.25 }); squash(h).hit(-0.3); squash(f).hit(0.4); say('Boing!', f.x, f.y - top - 50, '#bdf5c8', 26);
+      break;
+    }
+    if (h.z > 0) return;
+    h.z = 0; h.vz = 0;
+    if (h.n === 3 && h.bonk >= 0) { h.bonk = -1; h.cool = 0.06; }
+    h.anim.stopShot(); if (h.wantJ <= 0) h.anim.shot('land');
+    G.sfx('land'); squash(h).hit(0.22); feetDust(h.x, h.y, { count: 6, size: 15 });
+  }
+  // the big swing sends a baddie flying: it tumbles away and knocks over whoever it meets
+  const canFly = (f) => !isBoss(f) && f.type !== 'rocky' && f.type !== 'shell' && f.state !== 'poof';
+  function launch(f, dir) {
+    f.state = 'fly'; f.t = 0; f.dir = dir; f.vx = dir * 440; f.vz = 400; f.z = Math.max(f.z || 0, 6); f.roll = 0; f.bounced = false; f.met = [];
+    S.flew++;
+  }
+  function updateFlying(f, dt) {
+    f.x += f.vx * dt; f.z += f.vz * dt; f.vz -= 1350 * dt; f.roll += f.dir * 10 * dt;
+    if (f.x < S.cam + 30 || f.x > S.cam + W - 30) { f.x = math.clamp(f.x, S.cam + 30, S.cam + W - 30); f.vx *= -0.5; }
+    for (const o of alive()) {
+      if (o === f || o.state === 'fly' || f.met.includes(o) || Math.abs(o.x - f.x) > o.r + f.r || Math.abs(o.y - f.y) > 30 || f.z > o.r * 2) continue;
+      f.met.push(o); hitFoe(o, 1, f.x - f.dir); S.score += 5; say('Strike!', o.x, o.y - 100, '#ffd166', 26);
+    }
+    if (f.z > 0) return;
+    if (f.ko) { f.z = 0; poofFoe(f); return; }
+    f.z = 0; G.sfx('land'); squash(f).hit(0.3); feetDust(f.x, f.y, { count: 5, size: 16 });
+    if (!f.bounced) { f.bounced = true; f.vz = 200; f.vx *= 0.45; f.z = 0.5; }
+    else { f.state = 'dizzy'; f.t = 0.7; f.roll = 0; }
+  }
+  function hitFoe(f, dmg, fromX, magic, big) {
     if (f.state === 'poof') return;
     if (f.type === 'shell' && f.state === 'hide' && !magic) {          // hiding in its shell: clink! (magic still works)
       G.sfx('clang'); squash(f).hit(0.15); f.flash = 0.08; say('clink!', f.x, f.y - 80, '#bdefff', 22); return;
     }
     f.hp -= dmg; f.flash = 0.12;
     const heavy = isBoss(f) || f.type === 'rocky';
-    f.x += (f.x >= fromX ? 1 : -1) * (heavy ? 6 : 34);
+    f.x += (f.x >= fromX ? 1 : -1) * (heavy ? 6 : big ? 10 : 26);
+    S.hits = S.hitT > 0 ? S.hits + 1 : 1; S.hitT = 1.7; if (S.hits >= 3) G.juice.pop('hits', 0.5);      // (the hit counter)
     if (f.type === 'shell') { f.state = 'hide'; f.t = 0; }                // the snail pops into its shell
+    else if (f.state === 'fly') { f.vz = Math.max(f.vz, 260); }          // bonked in mid-air: up it goes again
     else if (!heavy && f.state !== 'dizzy' && f.state !== 'roll') { f.state = 'stun'; f.t = 0; f.z = f.type === 'flutter' ? 60 : 0; f.vz = 0; }     // a bonk stops whatever it was doing
     G.sfx('hit'); sparkle(f.x, f.y - f.r, { count: 5, shape: 'star', speed: 180, size: 7, life: 0.4, gravity: 300, colors: ['#fff', '#ffd166'] });
     squash(f).hit(heavy ? 0.16 : 0.3);                     // (game feel: the baddie squashes like jelly, a tiny pause)
-    if (!magic) G.juice.stop(heavy ? 0.05 : 0.035);
+    if (!magic) G.juice.stop(heavy || big ? 0.06 : 0.035);
+    S.poofs.push({ x: f.x - (f.x >= fromX ? 1 : -1) * f.r * 0.7, y: f.y - (f.z || 0) - f.r, t: 0.25, hit: big ? 1.5 : 1 });      // a bright star where it landed
+    if (big) { G.sfx('thud'); G.juice.shake(4); G.juice.buzz(18); G.film.push(sx(f.x), f.y - 40, 1.035, 0.22); if (canFly(f) && f.state !== 'fly') { launch(f, f.x >= fromX ? 1 : -1); if (f.hp <= 0) { f.ko = true; return; } } }      // (knocked out: it poofs when it lands)
     if (f.type === 'snowking' && f.hp > 0) {         // the Frosty King loses a snowball every third: POP! (he gets shorter)
       const n = f.hp > f.max * 2 / 3 ? 3 : f.hp > f.max / 3 ? 2 : 1;
       if (n < f.balls) {
@@ -309,7 +368,7 @@
     G.save.data.poofs = (G.save.data.poofs || 0) + 1;
     G.sfx('poof'); poofAt(f.x, f.y - f.r, isBoss(f));
     G.juice.pop('score', 0.35);
-    if (isBoss(f)) { G.juice.stop(0.1); G.juice.flash('#fff3b0', 0.35); G.juice.shake(9); }
+    if (isBoss(f)) { G.film.slow(0.35, 1.1); G.film.push(sx(f.x), f.y - 80, 1.1, 1.3); G.juice.buzz(60); G.juice.stop(0.1); G.juice.flash('#fff3b0', 0.35); G.juice.shake(9); }
     say('+' + def.pts, f.x, f.y - f.r * 2 - 20, '#ffd166', 26);
     if (isBoss(f)) { G.sfx('win'); G.achieve(f.type === 'king' ? 'king' : 'frosty'); S.balls = []; for (let i = 0; i < 6; i++) drop('coin', f.x + (i - 2.5) * 46, f.y + (i % 2) * 30); }
     else if (f.type === 'bigblob') { for (const s of [-1, 1]) { const m = spawn('mini', false); m.x = f.x + s * 34; m.y = math.clamp(f.y + s * 14, Y0, Y1); m.state = 'stun'; m.t = 0.1; } }     // pop! two little ones
@@ -318,21 +377,30 @@
     if (G.save.data.poofs >= 100) G.achieve('hundred');
   }
   function bonkHits(h) {
-    const d = h.def;
-    if (d.bolt) { S.bolts.push({ x: h.x + h.face * 44, y: h.y, vx: h.face * 560, left: d.range, dmg: d.dmg }); return; }
+    const d = h.def, w = SWING[h.n], kick = h.n === 3, big = h.n === 2, met = kick ? (h.kicked || (h.kicked = [])) : [];
+    if (d.bolt && !kick) { S.bolts.push({ x: h.x + h.face * 44, y: h.y, vx: h.face * (big ? 680 : 600), left: d.range, dmg: d.dmg + w.dmg, big }); return; }
+    const range = kick ? 62 : d.range * w.range, deep = kick ? 34 : Math.min(58, d.deep + w.deep);
     let n = 0;
     for (const f of alive()) {
       const dx = (f.x - h.x) * h.face;
-      if (Math.abs(f.y - h.y) < d.deep + f.r * 0.35 && dx > -24 && dx < d.range + f.r) { hitFoe(f, d.dmg, h.x); n++; }
+      if (met.includes(f) || (kick && h.z > (f.z || 0) + f.r * 2 + 46)) continue;
+      if (Math.abs(f.y - h.y) < deep + f.r * 0.35 && dx > -24 && dx < range + f.r) { hitFoe(f, d.dmg + w.dmg, h.x, false, big || kick); n++; met.push(f); }
     }
-    for (const j of S.jars.slice()) { const dx = (j.x - h.x) * h.face; if (Math.abs(j.y - h.y) < 46 && dx > -24 && dx < d.range + 20) breakJar(j); }
-    for (const b of S.balls.slice()) { const dx = (b.x - h.x) * h.face; if (b.wait <= 0 && Math.abs(b.y - h.y) < d.deep + b.r * 0.5 && dx > -24 && dx < d.range + b.r) breakBall(b, true); }
+    if (kick && n) { h.vz = Math.max(h.vz, 230); if (h.n === 3) h.x -= h.face * 4; }        // a good kick bounces him back up
+    for (const j of S.jars.slice()) { const dx = (j.x - h.x) * h.face; if (Math.abs(j.y - h.y) < 46 && dx > -24 && dx < range + 20) breakJar(j); }
+    for (const b of S.balls.slice()) { const dx = (b.x - h.x) * h.face; if (b.wait <= 0 && Math.abs(b.y - h.y) < deep + b.r * 0.5 && dx > -24 && dx < range + b.r) breakBall(b, true); }
     if (n >= 3) G.achieve('three');
+  }
+  // bits that fly off something that bursts open: they tumble, bounce once and fade (kind 'coin' = shiny coins)
+  function shatter(x, y, n, colors, up, kind) {
+    for (let i = 0; i < n && S.shards.length < 40; i++) S.shards.push({ x: x + (Math.random() - 0.5) * 26, y: y + (Math.random() - 0.5) * 10, z: 14 + Math.random() * 30, vx: (Math.random() - 0.5) * 340, vz: up + Math.random() * 190,
+      rot: Math.random() * 6, vr: (Math.random() - 0.5) * 20, s: 5 + Math.random() * 6, c: colors[i % colors.length], t: 0, kind });
   }
   function breakJar(j) {
     S.jars.splice(S.jars.indexOf(j), 1);
     G.sfx('crash'); sparkle(j.x, j.y - 24, { count: 10, colors: ['#e9a66b', '#c97b3f'], speed: 220, size: 8, life: 0.5 });
     feetDust(j.x, j.y, { count: 5, colors: ['#f3dcc0', '#e9a66b'], size: 15 });
+    shatter(j.x, j.y, 8, ['#e9a66b', '#c97b3f', '#f3c08d'], 220);
     drop(j.kind, j.x, j.y); if (j.kind === 'coin') { drop('coin', j.x - 30, j.y + 14); drop('coin', j.x + 30, j.y - 14); }
   }
   // ---- snowballs (Frosty Peak): they roll along the ground in a straight line ----
@@ -353,14 +421,14 @@
     for (const b of S.balls.slice()) {
       if (b.wait > 0) { b.wait -= dt; if (b.wait <= 0) G.sfx('whoosh'); continue; }
       b.x += b.dir * b.speed * dt; b.spin += b.dir * dt * b.speed / b.r; b.r = Math.min(27, b.r + dt * 9);     // it grows as it rolls
-      if (!S.lost && Math.abs(b.x - h.x) < b.r + 16 && Math.abs(b.y - h.y) < 24) { S.ballHits = (S.ballHits || 0) + 1; hurtHero(b.x); breakBall(b); continue; }
+      if (!S.lost && h.z < JUMP.clear && Math.abs(b.x - h.x) < b.r + 16 && Math.abs(b.y - h.y) < 24) { S.ballHits = (S.ballHits || 0) + 1; hurtHero(b.x); breakBall(b); continue; }
       if (b.x < S.cam - 60 || b.x > S.cam + W + 60) S.balls.splice(S.balls.indexOf(b), 1);      // rolled off the screen
     }
   }
   function hurtHero(fromX) {
     const h = S.hero;
-    if (h.hurt > 0 || S.spell || S.won || S.lost) return;
-    h.hearts--; h.hurt = 1.5; S.bumps++; S.waveBumps[S.wave] = (S.waveBumps[S.wave] || 0) + 1; h.bonk = -1; h.target = null;
+    if (h.hurt > 0 || h.z > JUMP.clear || S.spell || S.won || S.lost) return;       // (up in the air: it goes by underneath)
+    h.hearts--; h.hurt = 1.5; h.anim.shot('hurt'); h.chain = 0; h.push = 0; S.bumps++; S.waveBumps[S.wave] = (S.waveBumps[S.wave] || 0) + 1; h.bonk = -1; h.target = null;
     h.x += (h.x >= fromX ? 1 : -1) * 46;
     G.sfx('bonk'); say('Oof!', h.x, h.y - 150, '#ffafcc', 30);
     G.juice.stop(0.06); G.juice.flash('#ff8fab', 0.22); G.juice.shake(5); squash(h).hit(0.3); G.juice.pop('hearts', 0.4);   // (game feel)
@@ -383,6 +451,14 @@
     if (level === 3) G.achieve('mega');
   }
 
+  // the hero's skeleton (heroes.js + arcade/motion.js): what is he doing? It blends from one pose to the next
+  function animateHero(dt) {
+    const h = S.hero, a = h.anim;
+    a.play(S.lost ? 'nap' : S.won ? 'cheer' : S.spell ? 'cast' : h.z > 0 ? (h.vz > 0 ? 'jump' : 'fall') : h.moving ? 'run' : 'idle');
+    a.step(dt, { ph: h.ph });
+    // capes, scarves, plumes and ponytails trail behind him, a little late
+    h.cape = a.follow('cape', math.clamp((h.vx || 0) * h.face / 260, -0.6, 1) + (h.z > 0 ? -h.vz / 1500 : 0) + (h.bonk >= 0 ? 0.5 : 0), 110, 10);
+  }
   function updateHero(g, dt) {
     const h = S.hero, c = controls(g);
     if (h.hurt > 0) h.hurt -= dt;
@@ -395,18 +471,26 @@
       const b = S.balls.find(q => q.wait <= 0 && Math.abs(q.y - h.y) < 30 && Math.abs(q.x - h.x) < h.def.range + 30);
       if (b && !alive().some(f => inReach(h, f))) h.face = b.x >= h.x ? 1 : -1;     // turn to the snowball
     }
-    if (wantBonk && h.cool <= 0 && h.bonk < 0) startBonk(h);
+    h.wantB = wantBonk ? 0.2 : h.wantB - dt; h.wantJ = c.jump ? 0.14 : h.wantJ - dt; h.chain -= dt;
+    if (h.wantJ > 0 && h.z <= 0 && h.hurt < 1.2 && !(h.bonk >= 0 && h.n === 2 && h.bonk < 0.6)) startJump(h);
+    if (h.wantB > 0 && h.cool <= 0 && h.bonk < 0 && h.hurt < 1.2) startBonk(h);
     if (h.bonk >= 0) {
-      h.bonk += dt / 0.22;
-      if (!h.hitDone && h.bonk > 0.15) { h.hitDone = true; bonkHits(h); }
+      const w = SWING[h.n];
+      h.bonk += dt / w.secs;
+      if (h.n === 3) { if (h.bonk > w.hit && h.bonk < 0.85) bonkHits(h); }            // the kick: the whole flight counts
+      else if (!h.hitDone && h.bonk > w.hit) { h.hitDone = true; bonkHits(h); }
       if (h.bonk >= 1) h.bonk = -1;
     }
-    const slow = h.bonk >= 0 ? 0.65 : 1, m = Math.hypot(c.mx, c.my);
+    if (h.z > 0) updateJump(h, dt);
+    if (h.push > 0) { h.x += h.face * h.push * dt; h.push = h.push > 12 ? h.push * Math.exp(-9 * dt) : 0; }
+    const slow = h.bonk >= 0 && h.z <= 0 ? 0.5 : 1, m = Math.hypot(c.mx, c.my);
+    h.moving = false; h.vx = 0;
     if (m > 0.05 && h.hurt < 1.2) {
       const k = h.def.speed * slow / Math.max(1, m);
-      h.x += c.mx * k * dt; h.y += c.my * k * 0.75 * dt;
+      h.x += c.mx * k * dt; h.y += c.my * k * 0.75 * dt; h.vx = c.mx * k;
       if (Math.abs(c.mx) > 0.2 && h.bonk < 0) h.face = c.mx > 0 ? 1 : -1;
-      h.walk += dt;
+      h.walk += dt; h.moving = true; h.ph += k * Math.min(1, m) * dt * 0.052;
+      if (h.z <= 0 && Math.floor(h.ph / Math.PI) !== h.step) { h.step = Math.floor(h.ph / Math.PI); feetDust(h.x - h.face * 10, h.y, { count: 1, size: 9 }); }      // a puff at every step
     }
     h.y = math.clamp(h.y, Y0, Y1);
     h.x = math.clamp(h.x, S.cam + 40, Math.min(S.st.len - 40, S.cam + W - 40));
@@ -493,7 +577,7 @@
   // ---------------------------------------------------------------
   function botControls() {
     const h = S.hero, foes = alive();
-    let goal = null, bonk = false, magic = false;
+    let goal = null, bonk = false, magic = false, jump = false;
     const near = foes.slice().sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0];
     if (near) {
       const side = h.x <= near.x ? -1 : 1, stand = h.def.bolt ? 200 : h.def.range * 0.6 + near.r * 0.5;
@@ -519,10 +603,11 @@
       const up = ball.y - 64, down = ball.y + 64;
       goal = { x: h.x, y: up >= Y0 && (down > Y1 || h.y <= ball.y) ? up : down };
       bonk = bonk && !(near && near.type === 'snowking');
+      if (ball.wait <= 0 && Math.abs(ball.x - h.x) < 105) jump = true;          // too late to step aside: hop over it!
     }
     let mx = goal.x - h.x, my = goal.y - h.y; const d = Math.hypot(mx, my);
     if (d < 6) { mx = my = 0; } else { mx /= d; my /= d; }
-    return { mx, my, bonk, magic };
+    return { mx, my, bonk, magic, jump };
   }
 
   // ---------------------------------------------------------------
@@ -546,6 +631,7 @@
     const maxAtk = g.little ? 1 : g.pick(1, 2, 3);
     f.t += dt; if (f.flash > 0) f.flash -= dt; if (f.rest > 0) f.rest -= dt;
     if (f.state === 'poof') return;
+    if (f.state === 'fly') { updateFlying(f, dt); return; }
     if (f.state === 'stun') { if (f.t > 0.45) { f.state = 'chase'; f.rest = 0.5; } return; }
     if (f.state === 'dizzy') { if (f.t > (isBoss(f) ? (f.type === 'snowking' ? 2.8 : 2.4) : 1.6)) { f.state = 'chase'; f.rest = 0.6; } return; }
     const dx = h.x - f.x, dy = h.y - f.y;
@@ -742,7 +828,7 @@
     // baddies bump into baddies (only ones standing on the ground)
     phys.add.collider(eng.foes, eng.foes, null, (a, b) => onGround(a.foe) && onGround(b.foe));
   }
-  const onGround = (f) => f && f.state !== 'poof' && f.state !== 'hop' && !(f.z > 0);
+  const onGround = (f) => f && f.state !== 'poof' && f.state !== 'hop' && f.state !== 'fly' && !(f.z > 0);
   // set a body's speed so that one step takes it to (x, y). A big jump (a new wave, a restart) = put it there.
   function aim(z, x, y, dt) {
     const b = z.body;
@@ -772,7 +858,7 @@
     if (!S.lost) { h.x = eng.hero.body.center.x; h.y = math.clamp(eng.hero.body.center.y, Y0, Y1); }
     for (const f of S.foes) if (f.zone && onGround(f)) { f.x = f.zone.body.center.x; f.y = math.clamp(f.zone.body.center.y, Y0, Y1); }
     // walked over something?
-    eng.world.overlap(eng.hero, eng.drops, (hz, dz) => pickUp(dz.drop));
+    eng.world.overlap(eng.hero, eng.drops, (hz, dz) => { if (h.z < 75) pickUp(dz.drop); });
     // bodies of poofed baddies and picked-up things go away
     for (const z of eng.foes.getChildren().slice()) if (z.foe.state === 'poof' || S.foes.indexOf(z.foe) < 0) { z.foe.zone = null; z.destroy(); }
     for (const z of eng.drops.getChildren().slice()) if (S.drops.indexOf(z.drop) < 0) { z.drop.zone = null; z.destroy(); }
@@ -794,14 +880,18 @@
     S.t += dt;
     if (S.locked) S.waveT[S.wave] = (S.waveT[S.wave] || 0) + dt;      // (the playtest robot: how long each wave takes)
     for (const q of S.texts) q.t += dt; S.texts = S.texts.filter(q => q.t < 1.1);
+    if (S.hitT > 0) S.hitT -= dt;
+    for (const q of S.shards) { q.t += dt; q.x += q.vx * dt; q.z += q.vz * dt; q.vz -= 1200 * dt; q.rot += q.vr * dt; if (q.z < 0) { q.z = 0; q.vz = q.vz < -120 ? -q.vz * 0.4 : 0; q.vx *= 0.5; q.vr *= 0.4; } }
+    if (S.shards.length) S.shards = S.shards.filter(q => q.t < 1.4);
     for (const q of S.poofs) q.t += dt; S.poofs = S.poofs.filter(q => q.t < 0.5);
     for (const q of S.rings) q.t += dt; S.rings = S.rings.filter(q => q.t < 0.5);
     if (S.phase === 'pick') { pickScreen(g); return; }
+    animateHero(dt);
     if (S.won || S.lost) { S.endT += dt; if (S.endT > (S.won ? 2.2 : 1.2)) finish(g); if (S.won) return; }
     const st = S.st, h = S.hero;
     // the Star Road (Nov 24): the trail you wear floats out behind you while you walk (world space: lookFx)
     lookFx.update(dt);
-    g.looks.trail(h.x - h.face * 22, h.y - 34, { to: lookFx, on: !S.lost && h.hearts > 0 });
+    g.looks.trail(h.x - h.face * 22, h.y - 34 - h.z, { to: lookFx, on: !S.lost && h.hearts > 0 });
 
     // a spell in the air: everything else waits, then every baddie on screen gets hit
     if (S.spell) {
@@ -849,7 +939,7 @@
       const f = alive().find(q => Math.abs(q.x - b.x) < q.r + 10 && Math.abs(q.y - b.y) < S.hero.def.deep + q.r * 0.35);
       const j = S.jars.find(q => Math.abs(q.x - b.x) < 24 && Math.abs(q.y - b.y) < 46);
       const sb = S.balls.find(q => q.wait <= 0 && Math.abs(q.x - b.x) < q.r + 12 && Math.abs(q.y - b.y) < 30);
-      if (f) { hitFoe(f, b.dmg, b.x - b.vx); b.left = 0; } else if (j) { breakJar(j); b.left = 0; } else if (sb) { breakBall(sb, true); b.left = 0; }
+      if (f) { hitFoe(f, b.dmg, b.x - b.vx, false, b.big); b.left = 0; } else if (j) { breakJar(j); b.left = 0; } else if (sb) { breakBall(sb, true); b.left = 0; }
     }
     S.bolts = S.bolts.filter(b => b.left > 0);
     // puffballs in the air (the ring on the ground shows where one will land)
@@ -866,6 +956,7 @@
     if (!wave && !S.won && !S.lost && h.x > st.len - 190) {
       S.won = true; S.chest = true; S.endT = 0; h.target = null;
       g.sfx('unlock'); g.music.stinger('treasure'); sparkle(st.len - 110, 400, { count: 40, shape: 'star', speed: 380, size: 12, life: 1.2 });
+      shatter(st.len - 110, 440, 16, ['#ffd166', '#ffe9a8', '#4cc9f0', '#ef476f'], 420, 'coin'); g.film.push(sx(st.len - 110), 400, 1.08, 1.6);
       say('Treasure!', st.len - 110, 300, '#ffd166', 44);
     }
   }
@@ -900,16 +991,18 @@
     if (g.input.hit('Space', 'Enter')) { choose(S.pick); return; }
     if (p.justUp) CARD.xs.forEach((x, i) => { if (p.x > x && p.x < x + CARD.w && p.y > CARD.y && p.y < CARD.y + CARD.h) choose(i); });
   }
+  // the picked hero shows off: his three swings, then a little rest
+  function pickShow(on, t) { const c = (t * 1.1) % 2.4, n = Math.floor(c / 0.45); return { face: 1, bonk: on && n < 3 ? (c - n * 0.45) / 0.45 : -1, combo: Math.min(2, n) }; }
   function drawPick(g, ctx) {
-    Art.background(ctx, S.st.theme, 0, S.t, W, H, TOP);
-    ctx.fillStyle = 'rgba(30,20,70,0.55)'; ctx.fillRect(0, 0, W, H);
+    Art.background(ctx, S.st.theme, S.t * 24, S.t, W, H, TOP);
+    ctx.fillStyle = 'rgba(30,20,70,0.45)'; ctx.fillRect(0, 0, W, H);
     draw.text(ctx, 'Pick your hero', W / 2, 96, { size: 44, color: '#ffd166' });
     HEROES.forEach((hd, i) => {
       const x = CARD.xs[i], on = i === S.pick, lift = on ? Math.sin(S.t * 5) * 4 - 6 : 0;
       draw.box(ctx, x, CARD.y + lift, CARD.w, CARD.h, 28, on ? '#fff8e6' : 'rgba(255,255,255,0.82)', on ? 7 : 4);
       if (on) { ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 6; draw.rr(ctx, x - 7, CARD.y + lift - 7, CARD.w + 14, CARD.h + 14, 34); ctx.stroke(); }
       ctx.save(); ctx.translate(x + CARD.w / 2, CARD.y + lift + 205); ctx.scale(1.25, 1.25);
-      Art.hero(ctx, hd.id, 0, 0, S.t + i, { face: 1, walk: on ? S.t : 0, bonk: on ? ((S.t * 1.2) % 1.6 < 0.4 ? ((S.t * 1.2) % 1.6) / 0.4 : -1) : -1 });
+      Art.hero(ctx, hd.id, 0, 0, S.t + i, pickShow(on, S.t));
       ctx.restore();
       // three little rows of dots: fast feet, strong bonk, strong magic
       const icons3 = ['feet', 'bonk', 'magic'];
@@ -957,17 +1050,21 @@
       if (p.act === 'carry' && p.item) Art.pickup(ctx, Object.assign({}, p.item, { x: p.x, y: p.y - p.z + 46, z: 0 }), t);
     } }); }
     things.push({ y: h.y, d: () => {
-      if (h.bonk >= 0 && !h.def.bolt) Art.swoosh(ctx, h.x, h.y, h.face, h.def.range, h.bonk, h.def.color);
-      squashed(h, h.x, h.y, () => Art.hero(ctx, h.def.id, h.x, h.y, t, { face: h.face, walk: h.walk, bonk: h.bonk, hurt: h.hurt > 0, cheer: S.won, magic: !!S.spell, hat: g.looks.hat }));
+      const life = h.anim.life;
+      squashed(h, h.x, h.y, () => Art.hero(ctx, h.def.id, h.x, h.y, t, { face: h.face, pose: h.anim.v, z: h.z, cape: h.cape, hurt: h.hurt > 0, hat: g.looks.hat, blink: life.blink, lookX: life.lookX,
+        mood: S.lost ? 'nap' : S.won ? 'cheer' : h.hurt > 0.9 ? 'oops' : h.bonk >= 0 || S.spell ? 'brave' : 'happy' }));
+      if (h.bonk >= 0) Art.swoosh(ctx, h.x, h.y - h.z, h.face, h.n === 3 ? 74 : h.def.bolt ? 62 : h.def.range, h.bonk, h.def.id, h.n);
       if (S.lost) draw.text(ctx, 'z z z', h.x + 30, h.y - 130 - Math.sin(t * 3) * 6, { size: 24, color: '#bde0fe' });
     } });
     lookFx.draw(ctx);                                        // (the Star Road trail: behind everyone)
     things.sort((a, b) => a.y - b.y).forEach(q => q.d());
-    for (const b of S.bolts) { draw.star(ctx, b.x, b.y - 52, 13, '#ffd166', 3); draw.circle(ctx, b.x - Math.sign(b.vx) * 18, b.y - 52, 6, '#e0aaff', 0); draw.circle(ctx, b.x - Math.sign(b.vx) * 32, b.y - 52, 4, '#e0aaff', 0); }
+    for (const q of S.shards) Art.shard(ctx, q);
+    for (const b of S.bolts) { draw.star(ctx, b.x, b.y - 52, b.big ? 22 : 13, '#ffd166', 3); draw.circle(ctx, b.x - Math.sign(b.vx) * 18, b.y - 52, 6, '#e0aaff', 0); draw.circle(ctx, b.x - Math.sign(b.vx) * 32, b.y - 52, 4, '#e0aaff', 0); }
     for (const p of S.puffs) { draw.circle(ctx, p.x, p.y - p.z, 13, '#fff3d6', 3.5); draw.circle(ctx, p.x - 4, p.y - p.z - 4, 3, '#ef476f', 0); }
-    for (const p of S.poofs) { const k = p.t / 0.5, r = (p.big ? 90 : 40) * (0.4 + k); ctx.globalAlpha = 1 - k; for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.4; draw.circle(ctx, p.x + Math.cos(a) * r * 0.6, p.y + Math.sin(a) * r * 0.5, r * 0.45, '#fff', 0); } ctx.globalAlpha = 1; }
+    for (const p of S.poofs) if (p.hit) Art.hitStar(ctx, p.x, p.y, (p.t - 0.25) / 0.25, p.hit); else { const k = p.t / 0.5, r = (p.big ? 90 : 40) * (0.4 + k); ctx.globalAlpha = 1 - k; for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.4; draw.circle(ctx, p.x + Math.cos(a) * r * 0.6, p.y + Math.sin(a) * r * 0.5, r * 0.45, '#fff', 0); } ctx.globalAlpha = 1; }
     for (const q of S.texts) { ctx.globalAlpha = Math.min(1, (1.1 - q.t) * 3); draw.text(ctx, q.text, q.x, q.y - q.t * 34, { size: q.size * Math.min(1, 0.5 + q.t * 5), color: q.color }); ctx.globalAlpha = 1; }
     ctx.restore();
+    Art.front(ctx, st.theme, S.cam, t, W, H, TOP);          // the grass right in front of the camera, butterflies, snow...
     if (S.spell) Art.spell(ctx, S.spell.kind, S.spell.level, S.spell.t / 1.6, t, W, H);
     ctx.restore();
 
@@ -977,6 +1074,7 @@
     for (let i = 0; i < MAX_POTIONS; i++) Art.potion(ctx, 118 + i * 30, 86, 0.8 * pk, i >= S.potions);
     if (S.potions > 0) { const lv = Math.min(3, Math.ceil(S.potions / 2)); for (let i = 0; i < lv; i++) draw.star(ctx, 118 + MAX_POTIONS * 30 + 14 + i * 24, 76, 10 + Math.sin(t * 6 + i) * 1.5, '#ffd166', 2.5); }
     draw.text(ctx, String(S.score), W - 110, 36, { size: 32 * sk, color: '#ffd166', align: 'right' });
+    if (S.hitT > 0 && S.hits >= 3 && !S.won) { ctx.globalAlpha = Math.min(1, S.hitT * 2); draw.text(ctx, S.hits + ' hits!', W - 110, 84, { size: (26 + Math.min(14, S.hits)) * G.juice.size('hits'), color: S.hits >= 10 ? '#ff8fab' : '#fff', align: 'right' }); ctx.globalAlpha = 1; }
     const king = S.foes.find(isBoss);
     if (king && king.state !== 'poof') draw.meter(ctx, W / 2 - 170, 96, 340, 22, king.hp / king.max, FOES[king.type].color);
     // which wave: a row of dots (the crown = the boss)
@@ -1043,18 +1141,22 @@
     // gentle: the Meadow is Easy, the Woods, the Castle and Frosty Peak are Normal (little kids always get Easy)
     levelDifficulty: (lv) => (lv.id === 's1' ? 'easy' : 'normal'),
     howTo: [
-      { pic: Sv(`<circle cx="40" cy="30" r="14" fill="#ffd6a5" ${LINK}/><rect x="28" y="42" width="24" height="24" rx="8" fill="#4c8dff" ${LINK}/><path d="M58 54 H74 M66 46 L74 54 L66 62" fill="none" stroke="#06d6a0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`), text: 'Touch where to walk', keys: 'or the arrow keys' },
-      { pic: Sv(`<path d="M40 8 L47 28 L68 20 L56 38 L74 48 L53 51 L55 72 L40 57 L25 72 L27 51 L6 48 L24 38 L12 20 L33 28 Z" fill="#ffd166" ${LINK}/>`), text: 'Bonk the grumpy blobs!', keys: 'Star button / Space' },
-      { pic: Sv(`<path d="M32 12 H48 V28 Q68 38 62 60 Q40 74 18 60 Q12 38 32 28 Z" fill="#4cc9f0" ${LINK}/><circle cx="30" cy="50" r="5" fill="#fff"/>`), text: 'Potions = big magic!', keys: 'Potion button / X' },
+      { pic: Sv(`<circle cx="40" cy="30" r="14" fill="#ffd6a5" ${LINK}/><rect x="28" y="42" width="24" height="24" rx="8" fill="#4c8dff" ${LINK}/><path d="M58 54 H74 M66 46 L74 54 L66 62" fill="none" stroke="#06d6a0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`), text: 'Walk: up, down, left, right', keys: 'Arrow keys' },
+      { pic: Sv(`<ellipse cx="40" cy="70" rx="20" ry="5" fill="#2b2b2b" opacity="0.3"/><circle cx="40" cy="18" r="12" fill="#ffd6a5" ${LINK}/><rect x="29" y="29" width="22" height="20" rx="8" fill="#4c8dff" ${LINK}/><path d="M14 60 V34 M6 43 L14 34 L22 43" fill="none" stroke="#06d6a0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`), text: 'Jump! (then attack = kick)', keys: 'C' },
+      { pic: Sv(`<path d="M40 8 L47 28 L68 20 L56 38 L74 48 L53 51 L55 72 L40 57 L25 72 L27 51 L6 48 L24 38 L12 20 L33 28 Z" fill="#ffd166" ${LINK}/>`), text: 'Attack! 3 taps = a big one', keys: 'Space' },
+      { pic: Sv(`<path d="M32 12 H48 V28 Q68 38 62 60 Q40 74 18 60 Q12 38 32 28 Z" fill="#4cc9f0" ${LINK}/><circle cx="30" cy="50" r="5" fill="#fff"/>`), text: 'Potions = big magic!', keys: 'X' },
       { pic: Sv(`<path d="M40 66 C6 42 18 14 40 30 C62 14 74 42 40 66 Z" fill="#ef476f" ${LINK}/>`), text: 'Apples give hearts back' },
     ],
     buttons: {
-      right: [{ id: 'KeyX', icon: Art.POTION_SVG, label: 'Magic' }, { id: 'Space', icon: Art.BONK_SVG, label: 'Bonk', color: '#ff8c42', main: true }],
+      // (Dec 16, Keith: "need up down left right controls, also jump, magic, attack buttons")
+      left: [{ id: 'ArrowLeft', icon: icons.left, label: 'Left' }, { id: 'ArrowRight', icon: icons.right, label: 'Right' }, { id: 'ArrowUp', icon: icons.up, label: 'Up' }, { id: 'ArrowDown', icon: icons.down, label: 'Down' }],
+      right: [{ id: 'KeyX', icon: Art.POTION_SVG, label: 'Magic' }, { id: 'KeyC', icon: icons.jump, label: 'Jump', color: '#06d6a0' }, { id: 'Space', icon: Art.BONK_SVG, label: 'Attack', color: '#ff8c42', main: true }],
+      layout: { left: 'cross', right: 'fan' },
     },
     // One thumb (Nov 23, plan point 4 part 3): only the big Bonk button; the hero walks by himself and
     // the magic goes off by itself (controls()).
     oneThumb: {
-      buttons: { right: [{ id: 'Space', icon: Art.BONK_SVG, label: 'Bonk', color: '#ff8c42', main: true }] },
+      buttons: { right: [{ id: 'Space', icon: Art.BONK_SVG, label: 'Attack', color: '#ff8c42', main: true }] },
       howTo: [
         { pic: Sv(`<circle cx="40" cy="30" r="14" fill="#ffd6a5" ${LINK}/><rect x="28" y="42" width="24" height="24" rx="8" fill="#4c8dff" ${LINK}/><path d="M58 54 H74 M66 46 L74 54 L66 62" fill="none" stroke="#06d6a0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`), text: 'Your hero walks by himself!' },
         { pic: Sv(`<path d="M40 8 L47 28 L68 20 L56 38 L74 48 L53 51 L55 72 L40 57 L25 72 L27 51 L6 48 L24 38 L12 20 L33 28 Z" fill="#ffd166" ${LINK}/>`), text: 'Tap to bonk the grumpy blobs!' },
@@ -1066,7 +1168,7 @@
     // (and casts the magic once); demoThink above. The demo skips "Pick your hero".
     showMe: {
       secs: 9,
-      keys: (g) => g.oneThumb ? ['Space'] : ['KeyX', 'Space'],
+      keys: (g) => g.oneThumb ? ['Space'] : ['ArrowLeft', 'ArrowUp', 'ArrowDown', 'ArrowRight', 'KeyC', 'KeyX', 'Space'],
       think: (g, hand, t) => demoThink(g, hand, t),
     },
     canvasMenus: true,                   // the menus are drawn by Phaser + Rex UI (Nov 20)

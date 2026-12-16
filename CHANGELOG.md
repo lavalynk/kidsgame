@@ -2,6 +2,24 @@
 
 Newest first. Written for humans.
 
+## 2026-12-16 (Wednesday, evening) — Potion Quest is a real side-walking brawler now
+Keith: "a highly optimized visual upgrade on Potion Quest... up down left right controls, also jump, magic, attack buttons".
+- **New buttons.** A four-way pad on the left (it goes diagonally too, and a thumb can slide all the way round), and
+  **Attack, Jump and Magic** on the right, with Attack the biggest. On a computer: arrows or WASD, Space = attack, C = jump, X = magic.
+  Touching the ground to walk there still works, and little kids' "one thumb" mode is the same as before.
+- **New moves.** Jump over snowballs and dust rings. Jump, then attack = a **flying kick**. Land on a baddie's head = boing!
+  Three quick taps = a **3-hit combo**, and the last swing sends a baddie **flying into the others** ("Strike!"). A counter shows
+  how many hits you've landed in a row.
+- **New heroes.** Rowan, Fern and Pim are redrawn and really move: knees and elbows bend, feet stay on the ground, capes, scarves
+  and ponytails trail behind, and each one has their own swings. Hats from the Star Road still fit.
+- **New places.** All four are painted fresh in seven layers: a meadow with a windmill, cottages and the castle far away; a mushroom forest
+  with light beams, fireflies and a door in a tree; a castle bridge at sunset with flickering torches and flags; a snowy valley with a cabin
+  and lanterns.
+- **Livelier baddies:** they hop along, crouch before a bump, tumble through the air, and look properly grumpy. Jars burst into bits,
+  the treasure chest throws coins, and a beaten boss goes down in slow motion.
+- **Just as fast as before:** every layer is painted once, at exactly the screen's own sharpness, so all this takes no longer to draw than the
+  old flat picture did.
+
 ## 2026-12-16 (Wednesday, later) — Visual modernization: the plan + the first three games
 Keith's new goal: no more new games for now, make the ones we have look and feel professionally made. The whole plan, with what's done
 and what's next for every game, is in `VISUAL_MODERNIZATION_ROADMAP.md`.

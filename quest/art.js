@@ -28,8 +28,10 @@ window.QuestArt = (function () {
     for (const s of [-1, 1]) {
       const ex = x + s * gap;
       if (mood === 'dizzy') { ctx.beginPath(); ctx.moveTo(ex - r, y - r); ctx.lineTo(ex + r, y + r); ctx.moveTo(ex + r, y - r); ctx.lineTo(ex - r, y + r); line(ctx, 3); continue; }
-      draw.circle(ctx, ex, y, r, INK, 0); draw.circle(ctx, ex + r * 0.3, y - r * 0.35, r * 0.38, '#fff', 0); draw.circle(ctx, ex - r * 0.3, y + r * 0.35, r * 0.18, '#fff', 0);
-      if (mood === 'grumpy') { ctx.beginPath(); ctx.moveTo(ex - s * r * 1.5, y - r * 2.1); ctx.lineTo(ex + s * r * 1.2, y - r * 1.2); line(ctx, 3.5); }
+      // white of the eye, a big dark middle that looks ahead, a shine
+      ctx.beginPath(); ctx.ellipse(ex, y, r * 1.35, r * 1.6, 0, 0, TAU); blob(ctx, '#fff', Math.max(1.8, r * 0.42));
+      draw.circle(ctx, ex + r * 0.3, y + r * 0.1, r * 0.92, INK, 0); draw.circle(ctx, ex + r * 0.62, y - r * 0.35, r * 0.36, '#fff', 0);
+      if (mood === 'grumpy') { ctx.beginPath(); ctx.moveTo(ex - s * r * 1.25, y - r * 1.05); ctx.lineTo(ex + s * r * 1.5, y - r * 2.15); line(ctx, Math.max(3, r * 0.8)); }      // eyebrows down in the middle = grumpy
     }
   }
   function smile(ctx, x, y, w, mood) {
@@ -40,163 +42,9 @@ window.QuestArt = (function () {
     line(ctx, 3);
   }
 
-  // ---------------------------------------------------------------
-  // The three heroes. o = { face, walk (a number that grows while walking),
-  //   bonk (0..1 while swinging, else -1), hurt (true = blinking), cheer, magic,
-  //   hat (a Star Road hat id: worn instead of the hero's own hat) }
-  // Each one is built from the feet up: cape, legs + boots, back arm, tunic
-  // with its trimmings, head (hair, ears, face), hat, then the front arm
-  // with the sword / staff / wand.
-  // ---------------------------------------------------------------
-  const HERO_LOOK = {
-    knight: { body: '#4c8dff', dark: '#2f6fe0', trim: '#ffd166', skin: '#ffd6a5', legs: '#3a5a9c', boot: '#8d5524', hair: '#8d5524', sleeve: '#c9d6df' },
-    ranger: { body: '#3fae5a', dark: '#2c8a44', trim: '#8d5524', skin: '#f2c9a0', legs: '#b08a5a', boot: '#6b4423', hair: '#e8742c', sleeve: '#3fae5a' },
-    wizard: { body: '#9b5de5', dark: '#7b3fd1', trim: '#ffd166', skin: '#ffe0bd', legs: '#6a3fb0', boot: '#4a2c8a', hair: '#fff3d6', sleeve: '#9b5de5' },
-  };
-  function hero(ctx, kind, x, y, t, o = {}) {
-    const L = HERO_LOOK[kind], face = o.face || 1;
-    const step = Math.sin((o.walk || 0) * 11), bob = o.cheer ? Math.abs(Math.sin(t * 9)) * 14 : Math.abs(step) * 3;
-    const sway = Math.sin(t * 3) * 2 + step * 3;
-    shadow(ctx, x, y, 30);
-    if (o.hurt && Math.floor(t * 14) % 2) return;                 // blinking after a bump
-    ctx.save(); ctx.translate(x, y - bob); ctx.scale(face, 1);
-
-    // ---- behind: cape / cloak / quiver ----
-    if (kind === 'knight') {
-      ctx.beginPath(); ctx.moveTo(-14, -62); ctx.quadraticCurveTo(-34 - sway, -40, -30 - sway * 1.5, -8); ctx.quadraticCurveTo(-18, -14, -8 - sway * 0.5, -6); ctx.lineTo(-4, -58); ctx.closePath(); blob(ctx, '#ef476f');
-      ctx.beginPath(); ctx.moveTo(-18, -44); ctx.quadraticCurveTo(-22 - sway, -28, -20 - sway, -14); line(ctx, 2.5);
-    } else if (kind === 'ranger') {
-      ctx.save(); ctx.translate(-16, -46); ctx.rotate(-0.35);       // a quiver with three arrows
-      for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-5 + i * 5, -22); ctx.lineTo(-5 + i * 5, -34); line(ctx, 2.5); ctx.beginPath(); ctx.ellipse(-5 + i * 5, -36, 3, 5, 0, 0, TAU); blob(ctx, ['#ef476f', '#fff', '#ffd166'][i], 2); }
-      ctx.beginPath(); ctx.roundRect(-9, -24, 18, 34, 5); blob(ctx, '#a47148', 3.5);
-      ctx.restore();
-    } else {
-      ctx.beginPath(); ctx.moveTo(-12, -60); ctx.quadraticCurveTo(-30 - sway, -30, -28 - sway, -4); ctx.lineTo(-10, -4); ctx.closePath(); blob(ctx, L.dark);   // the back of the robe
-    }
-
-    // ---- legs + boots (the wizard's robe hides them: just two boot tips) ----
-    for (const s of [-1, 1]) {
-      const lx = -13 + (s > 0 ? 14 : 0) + s * step * 5;
-      if (kind !== 'wizard') { ctx.beginPath(); ctx.roundRect(lx, -22 + bob * 0.5, 12, 16, 4); blob(ctx, L.legs, 3.5); }
-      ctx.beginPath(); ctx.roundRect(lx - 1, -9 + bob * 0.5, 17, 11, 5); blob(ctx, L.boot, 3.5);
-      if (kind !== 'wizard') { ctx.beginPath(); ctx.moveTo(lx - 1, -9 + bob * 0.5); ctx.lineTo(lx + 14, -9 + bob * 0.5); ctx.strokeStyle = L.trim; ctx.lineWidth = 3; ctx.stroke(); }
-    }
-    // ---- back arm ----
-    ctx.beginPath(); ctx.roundRect(-24, -58, 12, 24, 6); blob(ctx, L.sleeve, 3.5);
-    if (kind === 'knight') for (const [mx, my] of [[-20, -52], [-16, -46], [-20, -40]]) draw.circle(ctx, mx, my, 1.6, '#8a99a8', 0);   // chain mail
-    if (kind === 'ranger') { ctx.beginPath(); ctx.roundRect(-25, -42, 14, 8, 3); blob(ctx, '#a47148', 2.5); }                         // a leather bracer
-    if (kind === 'knight') {          // ...carrying a round shield
-      draw.circle(ctx, -22, -38, 17, '#ef476f', 4); draw.circle(ctx, -22, -38, 11.5, '#fff', 2.5); draw.star(ctx, -22, -38, 7, '#ffd166', 2);
-    } else draw.circle(ctx, -18, -33, 6.5, L.skin, 3.5);
-
-    // ---- the tunic / robe ----
-    ctx.beginPath();
-    if (kind === 'wizard') { ctx.moveTo(-17, -62); ctx.lineTo(17, -62); ctx.lineTo(25, -3); ctx.quadraticCurveTo(0, 3, -25, -3); ctx.closePath(); }
-    else ctx.roundRect(-18, -64, 36, 46, 12);
-    blob(ctx, L.body);
-    // a darker side (a little shading) and the trimmings
-    if (kind === 'wizard') {
-      ctx.beginPath(); ctx.moveTo(-17, -60); ctx.lineTo(-8, -60); ctx.lineTo(-13, -4); ctx.lineTo(-24, -4); ctx.closePath(); paint(ctx, 'rgba(0,0,0,0.13)');
-      ctx.beginPath(); ctx.moveTo(-24, -10); ctx.quadraticCurveTo(0, -3, 24, -10); ctx.strokeStyle = L.trim; ctx.lineWidth = 5; ctx.stroke();        // gold hem
-      for (const [sx, sy, r] of [[-8, -22, 4.5], [8, -30, 3.5], [3, -16, 3]]) draw.star(ctx, sx, sy, r, '#ffd166', 0);                              // stars on the robe
-      ctx.beginPath(); ctx.moveTo(-13, -62); ctx.lineTo(0, -50); ctx.lineTo(13, -62); ctx.closePath(); blob(ctx, '#fff3d6', 3);                     // collar
-    } else {
-      ctx.beginPath(); ctx.roundRect(-16, -62, 9, 42, 6); paint(ctx, 'rgba(0,0,0,0.13)');
-      if (kind === 'knight') {
-        ctx.beginPath(); ctx.moveTo(-9, -60); ctx.lineTo(9, -60); ctx.lineTo(9, -44); ctx.quadraticCurveTo(0, -36, -9, -44); ctx.closePath(); blob(ctx, '#dfe7ee', 3);   // chest plate
-        draw.star(ctx, 0, -50, 5, '#ffd166', 0);
-        for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(s * 17, -60, 8, 6, 0, 0, TAU); blob(ctx, '#c9d6df', 3); }                           // shoulder pads
-      } else {
-        ctx.beginPath(); ctx.moveTo(-15, -58); ctx.lineTo(15, -36); ctx.strokeStyle = L.trim; ctx.lineWidth = 5; ctx.stroke();                       // the quiver's strap
-        ctx.beginPath(); ctx.moveTo(-18, -22); ctx.lineTo(-10, -14); ctx.lineTo(-2, -22); ctx.lineTo(6, -14); ctx.lineTo(14, -22); ctx.lineTo(18, -18); ctx.lineTo(18, -24); ctx.lineTo(-18, -24); ctx.closePath(); paint(ctx, L.dark);   // zig-zag hem
-      }
-    }
-    if (kind === 'wizard') { ctx.beginPath(); ctx.arc(9, -44, 6, 0.6, 5.7); ctx.arc(12, -44, 4.6, 5.4, 0.9, true); ctx.closePath(); paint(ctx, '#fff3d6'); }   // a moon on the robe
-    ctx.beginPath(); ctx.rect(-17, -35, 34, 7); blob(ctx, L.trim, 2.5);                 // belt
-    if (kind !== 'wizard') { ctx.beginPath(); ctx.roundRect(8, -33, 9, 10, 3); blob(ctx, kind === 'knight' ? '#8d5524' : '#6b4423', 2.5); }   // a little pouch on the belt
-    ctx.beginPath(); ctx.roundRect(-5, -37, 10, 11, 2); blob(ctx, kind === 'ranger' ? '#ffd166' : '#fff', 2.5);   // buckle
-    if (kind === 'ranger') { ctx.beginPath(); ctx.moveTo(-18, -60); ctx.quadraticCurveTo(0, -48, 18, -60); ctx.quadraticCurveTo(0, -56, -18, -60); blob(ctx, '#ef476f', 3); }   // scarf
-    if (kind === 'ranger') { ctx.beginPath(); ctx.ellipse(4, -55, 5.5, 3, -0.6, 0, TAU); blob(ctx, '#6cc04a', 2); }                    // a leaf brooch on the scarf
-
-    // ---- head: ears, hair behind, face ----
-    draw.circle(ctx, -20, -82, 6, L.skin, 3.5);
-    if (kind === 'ranger') { ctx.beginPath(); ctx.moveTo(-18, -92); ctx.quadraticCurveTo(-40, -86, -34 - sway, -62); ctx.quadraticCurveTo(-26, -72, -16, -74); ctx.closePath(); blob(ctx, L.hair, 3.5); }     // a ponytail
-    if (kind === 'wizard') for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(s * 21, -74, 8, 12, s * 0.3, 0, TAU); blob(ctx, L.hair, 3); }                                                     // fluffy hair
-    draw.circle(ctx, 0, -84, 24, L.skin, 4);
-    ctx.beginPath(); ctx.arc(0, -84, 22, Math.PI * 1.05, Math.PI * 1.95); ctx.quadraticCurveTo(10, -94, 2, -96); ctx.quadraticCurveTo(-8, -92, -21, -91); ctx.closePath(); paint(ctx, L.hair);             // a fringe
-    const mood = o.hurt ? 'oops' : 'happy';
-    eyes(ctx, 6, -85, 8, 4.6, mood);
-    if (!o.hurt) { ctx.beginPath(); ctx.moveTo(-6, -93); ctx.quadraticCurveTo(-2, -96, 2, -93); ctx.moveTo(10, -93); ctx.quadraticCurveTo(14, -96, 18, -93); line(ctx, 2.5); }                       // eyebrows
-    if (o.cheer) { ctx.beginPath(); ctx.arc(7, -76, 6, 0, Math.PI); ctx.closePath(); blob(ctx, '#ef476f', 2.5); } else smile(ctx, 7, -75, 6, mood);
-    draw.circle(ctx, -7, -77, 4.5, 'rgba(255,120,150,0.55)', 0); draw.circle(ctx, 20, -77, 4, 'rgba(255,120,150,0.55)', 0);
-    if (kind === 'ranger') for (const [fx, fy] of [[-3, -80], [0, -78], [15, -80], [18, -78]]) draw.circle(ctx, fx, fy, 1.1, '#c0703a', 0);   // freckles
-    if (kind === 'wizard') {                                                                                                     // round glasses
-      ctx.beginPath(); ctx.arc(-2, -85, 7.5, 0, TAU); ctx.moveTo(21.5, -85); ctx.arc(14, -85, 7.5, 0, TAU); ctx.moveTo(5.5, -86); ctx.lineTo(6.5, -86);
-      ctx.strokeStyle = '#8d5524'; ctx.lineWidth = 2.5; ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-6, -88); ctx.lineTo(-3, -91); ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 2; ctx.stroke();
-    }
-    ctx.beginPath(); ctx.moveTo(-14, -96); ctx.quadraticCurveTo(-8, -100, -2, -99); ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.stroke();   // a shine on the hair
-
-    // ---- hats ----
-    // (Nov 24, the Star Road: a hat the player earned with stars and put on goes on instead of the hero's own)
-    if (o.hat && window.Arcade && Arcade.looks) {
-      Arcade.looks.drawHat(ctx, o.hat, 2, -101, 44, -0.05);
-    } else if (kind === 'knight') {
-      ctx.beginPath(); ctx.arc(0, -90, 25, Math.PI, 0); ctx.lineTo(25, -86); ctx.lineTo(-25, -86); ctx.closePath(); blob(ctx, '#c9d6df');
-      ctx.beginPath(); ctx.arc(0, -90, 19, Math.PI * 1.15, Math.PI * 1.5); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.stroke();       // shine
-      ctx.beginPath(); ctx.roundRect(-27, -92, 54, 8, 4); blob(ctx, '#9aa5b1', 3);                                                                              // the brim
-      for (const rx of [-18, 0, 18]) draw.circle(ctx, rx, -88, 2, '#ffd166', 0);                                                                               // rivets
-      ctx.beginPath(); ctx.moveTo(-2, -114); ctx.quadraticCurveTo(-24 - sway, -140, -34 - sway, -106); ctx.quadraticCurveTo(-18, -114, -2, -108); ctx.closePath(); blob(ctx, '#ef476f', 3.5);   // plume
-      ctx.beginPath(); ctx.moveTo(-8, -114); ctx.quadraticCurveTo(-20 - sway, -126, -26 - sway, -112); line(ctx, 2);
-    } else if (kind === 'ranger') {
-      ctx.beginPath(); ctx.moveTo(-27, -84); ctx.quadraticCurveTo(-30, -116, 0, -114); ctx.quadraticCurveTo(26, -112, 27, -92); ctx.quadraticCurveTo(0, -106, -14, -88); ctx.closePath(); blob(ctx, '#2f8f46');
-      ctx.beginPath(); ctx.moveTo(-22, -108); ctx.lineTo(-42, -122); ctx.lineTo(-28, -98); ctx.closePath(); blob(ctx, '#2f8f46', 3.5);                           // the pointy tip
-      ctx.beginPath(); ctx.moveTo(-20, -92); ctx.quadraticCurveTo(0, -108, 26, -94); ctx.strokeStyle = '#8d5524'; ctx.lineWidth = 4; ctx.stroke();               // hat band
-      ctx.beginPath(); ctx.moveTo(8, -104); ctx.quadraticCurveTo(22, -132, 30, -122); ctx.quadraticCurveTo(22, -112, 12, -102); ctx.closePath(); blob(ctx, '#ef476f', 3);    // a feather
-    } else {
-      const tip = Math.sin(t * 3) * 3;
-      ctx.beginPath(); ctx.moveTo(-28, -98); ctx.quadraticCurveTo(0, -108, 28, -98); ctx.quadraticCurveTo(16, -130, 20 + tip, -150); ctx.quadraticCurveTo(-6, -138, -28, -98); ctx.closePath(); blob(ctx, '#7b3fd1');
-      ctx.beginPath(); ctx.moveTo(-22, -104); ctx.quadraticCurveTo(0, -114, 22, -106); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 6; ctx.stroke();               // gold band
-      ctx.beginPath(); ctx.ellipse(0, -98, 35, 8, 0, 0, TAU); blob(ctx, '#9b5de5', 3.5);                                                                          // the brim
-      draw.star(ctx, 4, -122, 7, '#ffd166', 2); draw.circle(ctx, -8, -112, 2.5, '#fff', 0); draw.circle(ctx, 14, -134, 2, '#fff', 0);
-      draw.star(ctx, 20 + tip, -152, 6, '#fff', 2);                                                                                                               // a star on the tip
-    }
-
-    // ---- front arm + the thing in the hand. Swinging goes from "up behind" to "down in front" ----
-    let a = -0.5 + Math.sin(t * 2.4) * 0.06;
-    if (o.bonk >= 0) a = -2.1 + Math.min(1, o.bonk * 1.8) * 2.7;
-    if (o.cheer || o.magic) a = -1.9;
-    ctx.save(); ctx.translate(12, -54); ctx.rotate(a);
-    ctx.beginPath(); ctx.roundRect(-8, -7, 18, 14, 7); blob(ctx, L.sleeve, 3.5);        // the sleeve
-    if (kind === 'knight') {          // a sword
-      ctx.beginPath(); ctx.moveTo(14, -6); ctx.lineTo(58, -6); ctx.lineTo(68, 0); ctx.lineTo(58, 6); ctx.lineTo(14, 6); ctx.closePath(); blob(ctx, '#eef3f7', 3.5);
-      ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(60, 0); ctx.strokeStyle = '#b8c4cf'; ctx.lineWidth = 2.5; ctx.stroke();
-      ctx.beginPath(); ctx.roundRect(9, -14, 8, 28, 3); blob(ctx, '#ffd166', 3.5);
-      draw.circle(ctx, -4, 0, 4.5, '#ef476f', 2.5);
-      draw.circle(ctx, 13, 0, 3, '#4cc9f0', 1.5);                                         // a blue gem in the guard
-    } else if (kind === 'ranger') {   // a staff with leaves and a little glowing ball
-      ctx.beginPath(); ctx.roundRect(-18, -4, 80, 8, 4); blob(ctx, '#a47148', 3.5);
-      for (const gx of [20, 28]) { ctx.beginPath(); ctx.moveTo(gx, -4); ctx.lineTo(gx, 4); line(ctx, 2); }
-      ctx.beginPath(); ctx.ellipse(62, -11, 12, 6, -0.7, 0, TAU); blob(ctx, '#6cc04a', 3);
-      ctx.beginPath(); ctx.ellipse(64, 10, 10, 5, 0.7, 0, TAU); blob(ctx, '#8fe07a', 3);
-      draw.circle(ctx, 70, 0, 6 + Math.sin(t * 6), '#ffd166', 3);
-    } else {                          // a wand with a star
-      ctx.beginPath(); ctx.roundRect(6, -3.5, 36, 7, 3); blob(ctx, '#8d5524', 3);
-      ctx.beginPath(); ctx.roundRect(36, -4.5, 8, 9, 2); blob(ctx, '#ffd166', 2.5);
-      draw.star(ctx, 52, 0, 13 + Math.sin(t * 8) * 1.5, '#ffd166', 3);
-      draw.circle(ctx, 62 + Math.sin(t * 5) * 4, -14, 2.5, '#fff', 0); draw.circle(ctx, 66, 10 + Math.cos(t * 6) * 3, 2, '#fff', 0);
-    }
-    draw.circle(ctx, 6, 0, 7.5, kind === 'knight' ? '#8d5524' : L.skin, 3.5);    // the hand (the knight wears a glove)
-    ctx.restore();
-    ctx.restore();
-  }
-  // the swoosh in front of a bonk (k = 0..1)
-  function swoosh(ctx, x, y, face, range, k, color) {
-    ctx.save(); ctx.translate(x, y - 50); ctx.scale(face, 1); ctx.globalAlpha = 1 - k;
-    ctx.beginPath(); ctx.arc(10, 0, range, -1.2 + k * 0.6, 0.9 + k * 0.2);
-    ctx.strokeStyle = color; ctx.lineWidth = 14 * (1 - k * 0.5); ctx.lineCap = 'round'; ctx.stroke();
-    ctx.restore();
-  }
+  // the heroes are in heroes.js, the places (backgrounds) in scenery.js
+  const { hero, swoosh, animator, COMBO } = window.QuestHeroes;
+  const { THEMES, background, front } = window.QuestScenery;
 
   // ---------------------------------------------------------------
   // The baddies. f = { type, x, y, z, face, t, state, flash, hp, r, spin }
@@ -206,14 +54,20 @@ window.QuestArt = (function () {
   //   rocky: a walking boulder
   // ---------------------------------------------------------------
   const JELLY = { blob: ['#7bd389', '#55b56b'], mini: ['#5fd4e8', '#3aa9c4'], bigblob: ['#ffb347', '#e8912a'], king: ['#c77dff', '#a45ee0'] };
+  const type0 = (f) => JELLY[f.type] || f.type === 'hopper' || f.type === 'shroom' || f.type === 'snowpal';        // (these hop along)
   function foe(ctx, f, t) {
-    const dizzy = f.state === 'stun' || f.state === 'dizzy', wind = f.state === 'windup';
+    const dizzy = f.state === 'stun' || f.state === 'dizzy' || f.state === 'fly', wind = f.state === 'windup';
     const mood = dizzy ? 'dizzy' : 'grumpy';
     const R = f.r, z = f.z || 0;
     shadow(ctx, f.x, f.y, R * 1.05, 1 - Math.min(0.5, z / 300));
     ctx.save(); ctx.translate(f.x, f.y - z);
+    if (f.state === 'fly') { ctx.translate(0, -R); ctx.rotate(f.roll || 0); ctx.translate(0, R); }      // sent flying: it tumbles through the air
     const pop = f.flash > 0 ? 1.12 : 1;                                             // a bonked baddie puffs up for a moment
-    const sq = wind ? 1 + Math.sin(f.t * 30) * 0.06 : 1 + Math.sin(t * 4 + f.x) * 0.04;      // jelly wobble / shaking before a bump
+    // how it moves: crouching before a bump, stretched while it lunges, a squashy hop-hop while it walks
+    const going = f.state === 'chase' && type0(f), gait = Math.sin(t * 9 + f.x * 0.02);
+    const sq = wind ? 0.84 + Math.sin(f.t * 34) * 0.045 : f.state === 'lunge' ? 0.86 : f.state === 'hop' || f.state === 'fly' ? 1.1 : going ? 1 + gait * 0.085 : 1 + Math.sin(t * 4 + f.x) * 0.04;
+    if (going && gait > 0) ctx.translate(0, -gait * R * 0.22);
+    if (f.state === 'lunge' || f.state === 'swoop' || f.state === 'slide') ctx.transform(1, 0, -f.face * 0.22, 1, 0, 0);      // leaning into it
     ctx.scale(f.face * (2 - sq) * pop, sq * pop);
     const type = f.type;
     if (JELLY[type]) {
@@ -223,7 +77,8 @@ window.QuestArt = (function () {
       }
       ctx.beginPath(); ctx.moveTo(-R, 0); ctx.quadraticCurveTo(-R * 1.1, -R * 1.5, 0, -R * 1.55); ctx.quadraticCurveTo(R * 1.1, -R * 1.5, R, 0); ctx.quadraticCurveTo(0, R * 0.2, -R, 0); ctx.closePath(); blob(ctx, c, king ? 5 : 4);
       ctx.beginPath(); ctx.moveTo(-R * 0.92, -R * 0.1); ctx.quadraticCurveTo(0, R * 0.12, R * 0.92, -R * 0.1); ctx.quadraticCurveTo(0, -R * 0.38, -R * 0.92, -R * 0.1); paint(ctx, dark);     // darker underneath
-      ctx.beginPath(); ctx.ellipse(-R * 0.42, -R * 1.1, R * 0.16, R * 0.26, 0.5, 0, TAU); paint(ctx, 'rgba(255,255,255,0.5)');                                                           // shine
+      ctx.beginPath(); ctx.ellipse(R * 0.1, -R * 0.82, R * 0.72, R * 0.56, 0, 0, TAU); paint(ctx, 'rgba(255,255,255,0.2)');                                                                // light shines through the jelly
+      ctx.beginPath(); ctx.arc(0, -R * 0.62, R * 0.8, -2.7, -1.75); ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = R * 0.14; ctx.lineCap = 'round'; ctx.stroke();                                                           // shine
       draw.circle(ctx, -R * 0.55, -R * 0.55, R * 0.07, 'rgba(255,255,255,0.45)', 0); draw.circle(ctx, R * 0.6, -R * 1.0, R * 0.06, 'rgba(255,255,255,0.45)', 0);                             // bubbles inside
       eyes(ctx, R * 0.15, -R * 0.8, R * 0.3, R * 0.12, mood); smile(ctx, R * 0.15, -R * 0.42, R * 0.2, mood);
       draw.circle(ctx, -R * 0.38, -R * 0.55, R * 0.1, 'rgba(255,120,150,0.5)', 0); draw.circle(ctx, R * 0.68, -R * 0.55, R * 0.1, 'rgba(255,120,150,0.5)', 0);
@@ -296,7 +151,7 @@ window.QuestArt = (function () {
     ctx.restore();
     // "!" just before it bumps, little stars going round when it's dizzy
     const top = f.y - z - (snowTop[type] ? snowTop[type](f) : R * (type === 'shroom' || type === 'flutter' ? 2.5 : type === 'king' ? 2.3 : 2.1));
-    if (wind) draw.text(ctx, '!', f.x, top - 8 - Math.abs(Math.sin(f.t * 12)) * 6, { size: 34, color: '#ffd166' });
+    if (wind && f.state !== 'fly') draw.text(ctx, '!', f.x, top - 8 - Math.abs(Math.sin(f.t * 12)) * 6, { size: 34, color: '#ffd166' });
     if (dizzy) for (let i = 0; i < 3; i++) { const a = t * 6 + i * TAU / 3; draw.star(ctx, f.x + Math.cos(a) * R * 0.7, top + 6 + Math.sin(a) * 6, 7, '#ffd166', 2); }
   }
 
@@ -445,124 +300,6 @@ window.QuestArt = (function () {
   }
 
   // ---------------------------------------------------------------
-  // Backgrounds. theme: 'meadow' | 'woods' | 'castle' | 'snow'.
-  // Each theme is painted once into four hidden pictures:
-  //   sky (does not move), far (hills / towers, slides slowly), mid (trees /
-  //   big mushrooms / bridge posts) and ground (slides at full speed).
-  // far, mid and ground are strips that repeat, so they can scroll forever.
-  // ---------------------------------------------------------------
-  const THEMES = {
-    meadow: { sky: ['#8fd3ff', '#d9f3ff'], far: '#9be38a', mid: '#6cc04a', ground: '#8fe07a', path: '#f2d9a0', edge: '#5fb04c' },
-    woods:  { sky: ['#5fc7b5', '#c9f5e1'], far: '#57b889', mid: '#3d9a6b', ground: '#7fd08c', path: '#d9c79a', edge: '#3d9a6b' },
-    castle: { sky: ['#ffb4a2', '#ffe5d0'], far: '#c9a7e8', mid: '#a586cf', ground: '#cfd6de', path: '#e6ebf0', edge: '#9aa5b1' },
-    snow:   { sky: ['#8fb8ff', '#e3efff'], far: '#b7c9ef', mid: '#3d9a6b', ground: '#f6faff', path: '#cfe6f7', edge: '#9cc3e0' },     // Frosty Peak (Nov 22)
-  };
-  const FAR_W = 480, MID_W = 640, GROUND_W = 480, Q = 2;      // strip widths; Q = painted at double size so it stays sharp
-  const cache = {};
-  function strip(w, h, paintIt) {
-    const c = document.createElement('canvas'); c.width = w * Q; c.height = h * Q;
-    const ctx = c.getContext('2d'); ctx.scale(Q, Q); paintIt(ctx);
-    return c;
-  }
-  function layers(theme, W, H, top) {
-    const key = theme + W + H + top;
-    if (cache[key]) return cache[key];
-    const T = THEMES[theme], L = {};
-    L.sky = strip(W, top, (ctx) => { const g = ctx.createLinearGradient(0, 0, 0, top); g.addColorStop(0, T.sky[0]); g.addColorStop(1, T.sky[1]); ctx.fillStyle = g; ctx.fillRect(0, 0, W, top); });
-    L.far = strip(FAR_W, top, (ctx) => {
-      if (theme === 'castle') {
-        ctx.fillStyle = T.far; ctx.beginPath(); ctx.rect(60, top - 150, 70, 150); ctx.rect(130, top - 100, 120, 100); ctx.rect(250, top - 180, 60, 180); ctx.fill();
-        for (const [tx, ty, w] of [[60, 150, 70], [250, 180, 60]]) { ctx.beginPath(); ctx.moveTo(tx - 8, top - ty); ctx.lineTo(tx + w / 2, top - ty - 50); ctx.lineTo(tx + w + 8, top - ty); ctx.closePath(); ctx.fillStyle = T.mid; ctx.fill(); }
-        ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(84, top - 110, 18, 28); ctx.fillRect(270, top - 130, 18, 28); ctx.fillRect(180, top - 70, 16, 24);
-      } else if (theme === 'snow') {         // snowy mountains with white tops
-        for (const [x0, w, h] of [[-60, 300, 200], [170, 260, 150], [330, 260, 230]]) for (const x of [x0 - FAR_W, x0, x0 + FAR_W]) {     // (also one strip left and right, so the strip repeats cleanly)
-          ctx.fillStyle = T.far; ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x + w / 2, top - h); ctx.lineTo(x + w, top); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x + w / 2, top - h); ctx.lineTo(x + w / 2 - h * 0.26, top - h * 0.7); ctx.quadraticCurveTo(x + w / 2 - h * 0.1, top - h * 0.62, x + w / 2, top - h * 0.72); ctx.quadraticCurveTo(x + w / 2 + h * 0.1, top - h * 0.62, x + w / 2 + h * 0.26, top - h * 0.7); ctx.closePath(); ctx.fill();
-        }
-      } else {
-        ctx.fillStyle = T.far; ctx.beginPath(); ctx.moveTo(0, top); ctx.quadraticCurveTo(120, top - 150, 250, top); ctx.quadraticCurveTo(370, top - 100, 480, top); ctx.closePath(); ctx.fill();
-      }
-    });
-    L.mid = strip(MID_W, top + 6, (ctx) => {
-      for (let i = 0; i < 2; i++) {
-        const x = i * 320;
-        if (theme === 'meadow') {
-          ctx.beginPath(); ctx.roundRect(x + 150, top - 70, 18, 74, 6); blob(ctx, '#a47148');
-          draw.circle(ctx, x + 132, top - 84, 34, T.mid, 4); draw.circle(ctx, x + 186, top - 84, 34, T.mid, 4); draw.circle(ctx, x + 159, top - 112, 40, T.mid, 4);
-          draw.circle(ctx, x + 159, top - 86, 30, T.mid, 0);
-          if (i) { draw.circle(ctx, x + 140, top - 96, 6, '#ef476f', 2.5); draw.circle(ctx, x + 176, top - 110, 6, '#ef476f', 2.5); draw.circle(ctx, x + 166, top - 78, 6, '#ef476f', 2.5); }     // an apple tree
-        } else if (theme === 'woods') {
-          ctx.beginPath(); ctx.roundRect(x + 140, top - 96, 40, 100, 14); blob(ctx, '#fff3d6');
-          ctx.beginPath(); ctx.moveTo(x + 70, top - 90); ctx.quadraticCurveTo(x + 80, top - 190, x + 160, top - 190); ctx.quadraticCurveTo(x + 240, top - 190, x + 250, top - 90); ctx.quadraticCurveTo(x + 160, top - 112, x + 70, top - 90); ctx.closePath(); blob(ctx, i ? '#ff9f43' : '#c77dff');
-          draw.circle(ctx, x + 120, top - 140, 12, '#fff', 0); draw.circle(ctx, x + 190, top - 160, 9, '#fff', 0); draw.circle(ctx, x + 210, top - 122, 7, '#fff', 0);
-        } else if (theme === 'snow') {     // a fir tree with snow on its branches
-          const cx = x + 160;
-          ctx.beginPath(); ctx.roundRect(cx - 10, top - 40, 20, 44, 5); blob(ctx, '#a47148');
-          [[110, 46, 64], [84, 96, 50], [58, 140, 36]].forEach(([w, y, h]) => {
-            ctx.beginPath(); ctx.moveTo(cx - w / 2 - 14, top - y + 22); ctx.lineTo(cx, top - y - h); ctx.lineTo(cx + w / 2 + 14, top - y + 22); ctx.quadraticCurveTo(cx, top - y + 34, cx - w / 2 - 14, top - y + 22); ctx.closePath(); blob(ctx, T.mid);
-            ctx.beginPath(); ctx.moveTo(cx - w * 0.3, top - y - h * 0.4); ctx.lineTo(cx, top - y - h); ctx.lineTo(cx + w * 0.3, top - y - h * 0.4); ctx.quadraticCurveTo(cx + w * 0.15, top - y - h * 0.3, cx, top - y - h * 0.42); ctx.quadraticCurveTo(cx - w * 0.15, top - y - h * 0.3, cx - w * 0.3, top - y - h * 0.4); ctx.closePath(); blob(ctx, '#fff', 3);
-          });
-          if (i) { ctx.beginPath(); ctx.ellipse(x + 40, top + 2, 46, 22, 0, Math.PI, TAU); blob(ctx, '#fff', 3.5); }      // a snow drift
-        } else {
-          for (const rx of [x, x - MID_W]) { ctx.beginPath(); ctx.moveTo(rx + 170, top - 30); ctx.quadraticCurveTo(rx + 315, top - 10, rx + 460, top - 30); ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.stroke(); }   // the rope (it carries on into the next strip)
-          ctx.beginPath(); ctx.roundRect(x + 140, top - 60, 30, 64, 4); blob(ctx, T.edge);
-          ctx.beginPath(); ctx.roundRect(x + 132, top - 72, 46, 16, 4); blob(ctx, T.path, 3.5);
-        }
-      }
-    });
-    L.ground = strip(GROUND_W, H - top, (ctx) => {
-      const h = H - top;
-      ctx.fillStyle = T.ground; ctx.fillRect(0, 0, GROUND_W, h);
-      ctx.fillStyle = T.path; ctx.fillRect(0, 30, GROUND_W, h - 60);
-      ctx.fillStyle = 'rgba(0,0,0,0.06)';
-      for (let i = 0; i < 3; i++) {
-        const x = i * 160;
-        if (theme === 'castle') { ctx.fillRect(x, 30, 4, h - 60); ctx.fillRect(x + 80, 30 + (i % 2 ? 40 : 90), 80, 4); }
-        else if (theme === 'snow') {            // shiny streaks on the icy path
-          ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.moveTo(x + 20, 64 + i * 26); ctx.lineTo(x + 70, 58 + i * 26); ctx.moveTo(x + 100, 120 - (i % 2) * 40); ctx.lineTo(x + 130, 116 - (i % 2) * 40); ctx.stroke(); ctx.restore();
-        } else { ctx.beginPath(); ctx.ellipse(x + 40, 70 + i * 30, 26, 7, 0, 0, TAU); ctx.ellipse(x + 120, 110 - (i % 2) * 40, 18, 5, 0, 0, TAU); ctx.fill(); }
-      }
-      ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(GROUND_W, 2); ctx.stroke();
-      ctx.strokeStyle = T.edge; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, 30); ctx.lineTo(GROUND_W, 30); ctx.moveTo(0, h - 30); ctx.lineTo(GROUND_W, h - 30); ctx.stroke();
-      for (let i = 0; i < 3; i++) {
-        const x = i * 160, c = ['#ff8fab', '#fff', '#ffd166'][i];
-        if (theme === 'castle') draw.circle(ctx, x + 60, 15, 6, T.edge, 3);
-        else if (theme === 'snow') { ctx.beginPath(); ctx.ellipse(x + 60, 18, 22, 11, 0, Math.PI, TAU); blob(ctx, '#fff', 3); }     // little snow mounds
-        else { for (let k = 0; k < 5; k++) draw.circle(ctx, x + 60 + Math.cos(k * 1.26) * 6, 15 + Math.sin(k * 1.26) * 6, 4.5, c, 2); draw.circle(ctx, x + 60, 15, 3.5, '#ffd166', 2); }
-      }
-    });
-    return (cache[key] = L);
-  }
-  // copy a repeating strip across the screen, shifted by "shift"
-  function tile(ctx, img, shift, w, y, h, W) {
-    const start = -(((shift % w) + w) % w);
-    for (let x = start; x < W; x += w) draw.layer(ctx, img, Math.round(x), y, w, h);   // (only the painted rows: Nov 24, point 9 part 2)
-  }
-  function background(ctx, theme, cam, t, W, H, top) {
-    const L = layers(theme, W, H, top);
-    ctx.drawImage(L.sky, 0, 0, W, top);
-    ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath();         // clouds (one shape, so it's quick)
-    for (let i = 0; i < 5; i++) { const x = ((i * 310 - cam * 0.08 + t * 6) % (W + 300) + W + 300) % (W + 300) - 150, y = 50 + (i * 53) % 110; ctx.moveTo(x + 60, y); ctx.ellipse(x, y, 60, 18, 0, 0, TAU); ctx.moveTo(x + 64, y - 14); ctx.ellipse(x + 30, y - 14, 34, 18, 0, 0, TAU); ctx.moveTo(x - 2, y - 8); ctx.ellipse(x - 30, y - 8, 28, 14, 0, 0, TAU); }
-    ctx.fill();
-    tile(ctx, L.far, cam * 0.2, FAR_W, 0, top, W);
-    tile(ctx, L.mid, cam * 0.55, MID_W, 0, top + 6, W);
-    tile(ctx, L.ground, cam, GROUND_W, top, H - top, W);
-    if (theme === 'snow') {                   // gentle snowflakes (they stay still with Calm motion)
-      const still = Arcade.calm && Arcade.calm(), tt = still ? 0 : t;
-      ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath();
-      for (let i = 0; i < 34; i++) {
-        const r1 = ((i * 7919) % 997) / 997, r2 = ((i * 104729) % 991) / 991;
-        const x = ((r1 * (W + 40) - cam * 0.3 + Math.sin(tt * 0.8 + i) * 18) % (W + 40) + W + 40) % (W + 40) - 20;
-        const y = ((r2 * H + tt * (26 + r1 * 22)) % H);
-        const r = 2.5 + r2 * 3;
-        ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU);
-      }
-      ctx.fill();
-    }
-  }
-
-  // ---------------------------------------------------------------
   // The big magic spells, one per hero. k = 0..1 (how far through), level 1..3.
   //   knight: a shower of stars     ranger: a whirlwind of leaves     wizard: rainbow comets
   // ---------------------------------------------------------------
@@ -598,5 +335,19 @@ window.QuestArt = (function () {
   const POTION_SVG = `<svg viewBox="0 0 48 48"><path d="M19 6 H29 V17 Q41 23 38 35 Q24 44 10 35 Q7 23 19 17 Z" fill="#4cc9f0" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round"/><circle cx="19" cy="29" r="3.5" fill="#fff"/><path d="M33 8 L35 13 L40 14 L36 17 L37 22 L33 19 L29 22 L30 17 L26 14 L31 13 Z" fill="#ffd166" stroke="#2b2b2b" stroke-width="2" stroke-linejoin="round"/></svg>`;
   const BONK_SVG = `<svg viewBox="0 0 48 48"><path d="M24 3 L29 16 L42 10 L35 22 L46 28 L33 30 L34 44 L24 34 L14 44 L15 30 L2 28 L13 22 L6 10 L19 16 Z" fill="#ffd166" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round"/></svg>`;
 
-  return { hero, swoosh, foe, snowball, snowLane, jar, potion, heart, pickup, chest, background, spell, THEMES, POTION_SVG, BONK_SVG };
+  // a flying bit of a broken jar, or a coin from the chest
+  function shard(ctx, q) {
+    ctx.save(); ctx.globalAlpha = Math.min(1, (1.4 - q.t) * 4); ctx.translate(q.x, q.y - q.z - q.s); ctx.rotate(q.rot);
+    ctx.beginPath(); if (q.kind === 'coin') ctx.ellipse(0, 0, q.s * Math.abs(Math.cos(q.rot * 2)) + 1.5, q.s, 0, 0, TAU); else { ctx.moveTo(-q.s, -q.s * 0.5); ctx.lineTo(q.s * 0.7, -q.s * 0.8); ctx.lineTo(q.s, q.s * 0.6); ctx.lineTo(-q.s * 0.3, q.s * 0.8); ctx.closePath(); }
+    blob(ctx, q.c, 2.8); ctx.restore();
+  }
+  // the bright star where a hit lands (k = 0..1)
+  function hitStar(ctx, x, y, k, big) {
+    if (k < 0 || k >= 1) return;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(x); ctx.globalAlpha = 1 - k * k;
+    for (const [r, c] of [[34, '#ffc93c'], [22, '#ffffff']]) { const R = r * big * (0.5 + k * 0.7); ctx.beginPath(); for (let i = 0; i < 16; i++) { const a = i * TAU / 16, q = i % 2 ? R * 0.42 : R; ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q); } ctx.closePath(); ctx.fillStyle = c; ctx.fill(); }
+    ctx.restore();
+  }
+
+  return { animator, COMBO, shard, hitStar, hero, swoosh, foe, snowball, snowLane, jar, potion, heart, pickup, chest, background, front, spell, THEMES, POTION_SVG, BONK_SVG };
 })();
