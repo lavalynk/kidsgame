@@ -1444,6 +1444,8 @@
   // Particles (confetti, sparkles, dust, splashes)
   // ------------------------------------------------------------------
   const PARTY = ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#9b5de5', '#f15bb5', '#ff8c42'];
+  // (Dec 16, visual modernization: finished bits go into a shared `bin` and are used again instead of making new ones all
+  //  the time, so the browser's clean-up never makes a game stutter; and there's a most-at-once, fewer on slow devices)
   class Particles {
     constructor() { this.list = []; }
     burst(x, y, o = {}) {
@@ -1453,7 +1455,8 @@
         const a = o.angle != null ? o.angle + (Math.random() - 0.5) * (o.spread || 1) : Math.random() * Math.PI * 2;
         const sp = (o.speed || 220) * (0.4 + Math.random() * 0.8);
         const colors = o.colors || PARTY;
-        this.list.push({
+        if (this.list.length >= (Particles.lite ? Particles.MAX / 2 : Particles.MAX)) return;
+        this.list.push(Object.assign(Particles.bin.pop() || {}, {
           x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
           life: (o.life || 0.9) * (0.6 + Math.random() * 0.6), age: 0,
           size: (o.size || 8) * (0.6 + Math.random() * 0.8),
@@ -1461,7 +1464,7 @@
           g: o.gravity == null ? 500 : o.gravity,
           shape: o.shape || 'circle', spin: (Math.random() - 0.5) * 10, rot: Math.random() * 6,
           drag: o.drag || 0,                    // (puffs slow down quickly: drag 4 = soft, like dust)
-        });
+        }));
       }
     }
     update(dt) {
@@ -1470,7 +1473,9 @@
         p.vx *= 0.99;
         if (p.drag) { const k = Math.max(0, 1 - p.drag * dt); p.vx *= k; p.vy *= k; }
       }
-      this.list = this.list.filter(p => p.age < p.life);
+      const L = this.list; let n = 0;
+      for (let i = 0; i < L.length; i++) { const p = L[i]; if (p.age < p.life) L[n++] = p; else if (Particles.bin.length < 300) Particles.bin.push(p); }
+      L.length = n;
     }
     draw(ctx) {
       for (const p of this.list) {
@@ -1522,6 +1527,8 @@
     }
   }
 
+  Particles.bin = []; Particles.MAX = 360;
+
   // ------------------------------------------------------------------
   // Game feel ("juice", Nov 22, new plan point 3): little touches that make every action feel good.
   // Every kit game gets g.juice (made fresh by makeJuice(g) below); other pages can use Arcade.juice too.
@@ -1536,13 +1543,17 @@
   //   g.juice.flash(color, amount) a quick see-through flash over the whole picture (amount 0..0.5)
   //   g.juice.shake(px)            the kit shakes the whole picture a little (fades out by itself)
   //   g.juice.pop(key, amount)     a "boing" for a number or a picture: g.juice.size(key) is then 1 + a bit, settling to 1
+  //   g.juice.buzz(ms)             (Dec 16) a phone buzzes for a moment (stop() and shake() do it by themselves on big hits).
+  //                                  Android phones only (iPhones can't); the Parent corner can switch it off
+  //   g.juice.rush(amount, angle)  (Dec 16) wind lines along the edges of the picture, going the other way from `angle`
+  //                                  (amount 0..1, call it every step while you're really fast)
   // `to` = a game's own Particles (world-space ones that move with the camera); otherwise g.particles (the screen).
   // Calm motion (Arcade.calm()): squashes are much smaller, no flashes, no shaking, fewer bits flying about.
   // The tiny pause stays (nothing moves during it). Test hook: g.juice.info().
   // ------------------------------------------------------------------
   function makeJuice(g) {
     const springs = new Map();
-    let stopT = 0, flashT = 0, flashA = 0, flashC = '#ffffff', shakeT = 0, shakeA = 0, counts = { squash: 0, dust: 0, sparkle: 0, poof: 0, stop: 0, flash: 0, shake: 0, pop: 0 };
+    let stopT = 0, flashT = 0, flashA = 0, flashC = '#ffffff', shakeT = 0, shakeA = 0, counts = { squash: 0, dust: 0, sparkle: 0, poof: 0, stop: 0, flash: 0, shake: 0, pop: 0, buzz: 0 }, rushK = 0, rushA = 0, rushT = 0;
     const few = (n) => calm() ? Math.max(1, Math.round(n * 0.6)) : n;
     const fx = (o) => (o && o.to) || g.particles;
     // a spring that pulls `a` (how squashed) back to 0 with a little wobble
@@ -1577,9 +1588,16 @@
         P.burst(x, y, { count: few(o.count || 10), shape: 'puff', colors: o.colors || ['#ffffff', '#f2f2ff', '#ffe5f1'], size: o.size || 26, speed: 130, life: 0.55, gravity: -40, drag: 4 });
         P.burst(x, y, { count: few(8), shape: 'star', colors: ['#ffd166', '#ffffff', '#9bf6ff'], speed: 220, size: 10, gravity: 150, life: 0.6 });
       },
-      stop(sec) { counts.stop++; stopT = Math.max(stopT, Math.min(0.12, sec || 0.05)); },
+      stop(sec) { counts.stop++; stopT = Math.max(stopT, Math.min(0.12, sec || 0.05)); J.buzz(12 + stopT * 200); },
       flash(color, amount) { counts.flash++; if (calm()) return; flashC = color || '#ffffff'; flashA = Math.min(0.5, amount == null ? 0.3 : amount); flashT = 1; },
-      shake(px) { counts.shake++; if (calm()) return; shakeA = Math.max(shakeA * shakeT, Math.min(14, px || 6)); shakeT = 1; },
+      buzz(ms) {
+        const n = navigator, PA = window.Arcade && window.Arcade.parent;
+        if (!n.vibrate || g.demo || (n.userActivation && !n.userActivation.hasBeenActive) || (PA && PA.load().buzz === 'off')) return;
+        counts.buzz++;
+        try { n.vibrate(Math.round(Math.max(5, Math.min(60, ms || 15)))); } catch (e) { /* this phone can't: fine */ }
+      },
+      rush(amount, angle) { rushK = Math.max(rushK, Math.min(1, amount)); rushA = angle || 0; },
+      shake(px) { counts.shake++; J.buzz(10 + (px || 6) * 2); if (calm()) return; shakeA = Math.max(shakeA * shakeT, Math.min(14, px || 6)); shakeT = 1; },
       pop(key, amount) { counts.pop++; J.squash('pop:' + key).hit(-(amount || 0.35)); },
       size(key) { const s = springs.get('pop:' + key); return s ? 1 - s.a : 1; },
       // (the kit calls these)
@@ -1589,17 +1607,31 @@
         for (const s of springs.values()) s.step(dt);
         flashT = Math.max(0, flashT - dt * 6.5);
         shakeT = Math.max(0, shakeT - dt * 4);
+        rushT += dt; rushK = Math.max(0, rushK - dt * 4);
       },
       offset() { if (!shakeT) return null; const a = shakeA * shakeT; return { x: (Math.random() - 0.5) * 2 * a, y: (Math.random() - 0.5) * 2 * a }; },
+      // wind lines: they start at the edges and never cross the middle, where you're looking
+      drawRush(ctx, W, H) {
+        if (rushK < 0.05 || calm()) return;
+        const n = Particles.lite ? 8 : 16, c = Math.cos(rushA), s = Math.sin(rushA), R = Math.hypot(W, H) / 2;
+        ctx.save(); ctx.translate(W / 2, H / 2); ctx.strokeStyle = '#ffffff'; ctx.lineCap = 'round';
+        for (let i = 0; i < n; i++) {
+          const side = i % 2 ? 1 : -1, off = side * (0.42 + ((i * 0.371) % 0.5)) * R * 0.9, k = (rushT * (1.6 + (i % 3) * 0.4) + i * 0.618) % 1;
+          const along = (0.5 - k) * R * 2.2, len = 60 + (i % 4) * 30;
+          ctx.globalAlpha = rushK * 0.5 * Math.sin(Math.PI * k); ctx.lineWidth = 2.5 + (i % 3);
+          ctx.beginPath(); ctx.moveTo(c * along - s * off, s * along + c * off); ctx.lineTo(c * (along - len) - s * off, s * (along - len) + c * off); ctx.stroke();
+        }
+        ctx.restore();
+      },
       drawFlash(ctx) {
         if (!flashT) return;
         ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.globalAlpha = flashA * flashT; ctx.fillStyle = flashC; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
         ctx.restore();
       },
-      reset() { springs.clear(); stopT = 0; flashT = 0; shakeT = 0; },
+      reset() { springs.clear(); stopT = 0; flashT = 0; shakeT = 0; rushK = 0; },
       // (counts = how many times each helper was used; flashing / shaking = how much is left of the last one)
-      info() { return Object.assign({}, counts, { springs: springs.size, stopped: stopT > 0, flashing: flashT, shaking: shakeT }); },
+      info() { return Object.assign({}, counts, { springs: springs.size, stopped: stopT > 0, flashing: flashT, shaking: shakeT, rushing: rushK }); },
     };
     return J;
   }
@@ -2233,6 +2265,11 @@
       padReset();
     };
     // tests: where the buttons are, which are lit, which keys are held
+    // the developer's diagnostics screen (Dec 16): only with ?debug in the address, see arcade/devtools.js
+    if (/[?&]debug\b/.test(location.search)) {
+      const me = document.querySelector('script[src*="arcade/shared.js"]');
+      document.head.appendChild(h('script', { src: (me ? me.src : '../arcade/shared.js').replace('shared.js', 'devtools.js') }));
+    }
     window.__pads = () => ({ keys: [...input.keys], thumb: g.oneThumb, pads: pads.map(p => ({ side: p.side, kind: p.kind, shown: getComputedStyle(p.el).display !== 'none', buttons: p.recs.map(r => {
       const b = r.el.getBoundingClientRect();
       return { id: r.id, main: r.main, down: r.el.classList.contains('down'), shown: !!r.el.offsetParent,
@@ -2295,6 +2332,7 @@
         resize();
       }
     }
+    g.film = Arcade.motion ? Arcade.motion.makeFilm(g) : { slow() {}, push() {}, tick: () => 1, apply() {}, reset() {}, info: () => ({ rate: 1 }) };   // (slow motion + camera push-ins: arcade/motion.js)
     g.juice = makeJuice(g);                                 // (game feel: see makeJuice above)
 
     // ---- The Star Road (Nov 24, new plan point 8): stars in this game unlock new looks ----
@@ -2502,7 +2540,7 @@
         if (demo.wait <= 0) stopDemo();
       } else if (g.state === 'play' && (turnShowing() || controlsCard)) { acc = 0; input.pressed.clear(); }   // waiting for the phone to turn / the controls card
       else if (g.state === 'play') {
-        acc += dt * g.speed;              // (little kids: game time runs a bit slower)
+        acc += dt * g.speed * g.film.tick(dt);   // (little kids: game time runs a bit slower; g.film.slow = slow motion)
         let steps = 0;
         const t0 = performance.now();
         while (acc >= STEP) {
@@ -2546,8 +2584,10 @@
       ctx.save();
       const sh = g.state === 'play' && g.juice.offset();   // (g.juice.shake: the whole picture jiggles a little)
       if (sh) ctx.translate(sh.x, sh.y);
+      if (g.state === 'play') g.film.apply(ctx);
       config.draw(g, ctx);
       g.particles.draw(ctx);
+      if (g.state === 'play') g.juice.drawRush(ctx, g.W, g.H);
       ctx.restore();
       g.juice.drawFlash(ctx);
       if (g.state === 'play') {                          // (only the playing picture counts: that's the one that must keep up)
@@ -3583,7 +3623,7 @@
     raf = requestAnimationFrame(frame);
     addEventListener('pagehide', () => { cancelAnimationFrame(raf); audio.stop(); });
     // test/debug hook
-    window.__game = g;
+    window.__game = g; g.config = config;
 
     // Intro first, then the level picker (or straight into the game).
     // Games with a `logo` get a title screen instead: tap anywhere to start

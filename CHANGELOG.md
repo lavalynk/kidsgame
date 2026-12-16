@@ -2,6 +2,23 @@
 
 Newest first. Written for humans.
 
+## 2026-12-16 (Wednesday, later) — Visual modernization: the plan + the first three games
+Keith's new goal: no more new games for now, make the ones we have look and feel professionally made. The whole plan, with what's done
+and what's next for every game, is in `VISUAL_MODERNIZATION_ROADMAP.md`.
+- **Bowling Buddies got a makeover.** The bare beige ground is now a park with trees, hills and a fence; a snowy valley with an igloo;
+  a pond; and a disco with a glowing dance floor and loudspeakers. The lane is polished: the ball and pins shine in it. **Your first
+  strike plays again in slow motion** from down beside the pins (tap to skip). It needs far fewer drawing orders, but
+  there is more to see: on a computer without a graphics chip it's a bit slower, so please try it on your tablet.
+  Fixed: the yellow posts flickered, and the start line was painted at the wrong end.
+- **Jungle Jump's heroes are alive.** They no longer snap from one pose to the next: they turn round, bend their knees when they land, and
+  their ears and tails swing behind them. Leave one alone and it looks around, waves, stretches or does little hops.
+- **Mini RC Racers feels heavier.** The cars lean in bends and dip when they brake, the front wheels steer, the tires roll, the exhaust
+  puffs, a boost shoots flames with wind lines, grass flies up, and skid marks slowly fade.
+- **Phones buzz** for a moment on big hits, in every game (Android only, iPhones don't allow it). Switch: Parent corner, This device.
+- **For looking under the hood:** add `?debug` to a game's address to see how fast it runs on your own phone or tablet.
+- **Libraries:** I checked all 14 on the list. No new one is needed; the reasons are in the plan.
+- Next: the last shared pieces (camera, shadows, motion trails), then Snowy Slopes and Turbo Bike.
+
 ## 2026-12-16 (Wednesday) — Nicer sound effects, part 3: every last beep
 This finishes point 17 of the 20-point plan. Games still made a lot of their small sounds as plain computer beeps. Those are
 proper sounds now, and the pages that had no sounds of their own got a set: **119 new sounds** in all.

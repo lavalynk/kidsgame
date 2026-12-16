@@ -974,7 +974,9 @@
     snapCamera();
 
     // ---- hooks for automated tests ----
+    window.__heroShot = (n) => hero.anim.shot(n);      // test-only: wave, look, stretch, bounce, yay, land
     window.__jungleState = () => ({
+      hero: Object.assign({ turn: hero.turn }, hero.anim.info()),
       x: p.x, y: p.y, vx: p.vx, vy: p.vy, onGround: p.onGround, onPlatform: p.plat >= 0,
       stars: got, starsTotal: world.starsTotal, hearts, maxHearts, tries, checkpoint: cp,
       treasure, finished, dead: p.dead > 0, invuln: p.invuln, face: p.face,
@@ -1073,7 +1075,7 @@
         if (impact > 350) {
           const big = impact > 700;
           g.sfx(big ? 'thud' : 'land');                   // a soft thump (a bigger one from high up)
-          sq.hit(big ? 0.34 : 0.24);
+          sq.hit(big ? 0.34 : 0.24); hero.anim.shot('land');
           dust(g, p.x + PW / 2, p.y + PH, big ? 12 : 7);
         }
       },
@@ -1106,6 +1108,7 @@
     // squash & stretch (drawn by drawHero); running animation
     p.sx = sq.sx; p.sy = sq.sy;
     p.runPhase += Math.abs(p.vx) * dt / 16;
+    animateHero(dt);
     if (p.invuln > 0) p.invuln -= dt;
     if (p.hurtT > 0) p.hurtT -= dt;
     if (p.inWind && !wasWind) g.sfx('whoosh');           // stepping into the wind
@@ -1238,11 +1241,11 @@
       g.sfx('coin');
       g.juice.sparkle(s.x, s.y, { to: fx, count: 9, size: 10 });     // (game feel: a sparkle burst + the counter boings)
       g.juice.pop('goodies', 0.3);
-      if (got === world.starsTotal) { popup('Got them all!', s.x, s.y - 30, '#06d6a0'); g.sfx('star'); g.music.stinger('streak'); }
+      if (got === world.starsTotal) { hero.anim.shot('yay'); popup('Got them all!', s.x, s.y - 30, '#06d6a0'); g.sfx('star'); g.music.stinger('streak'); }
     }
     for (const c of eng.touch.chests) {
       if (c.open) continue;
-      c.open = true; treasure = true; g.achieve('treasure');
+      c.open = true; treasure = true; g.achieve('treasure'); hero.anim.shot('yay');
       g.sfx('power');
       popup('Treasure!', c.x, c.y - 70, '#ffd166');
       g.music.stinger('treasure');          // a twinkly jingle on top of the song
@@ -2847,7 +2850,7 @@
     ctx.beginPath(); ctx.ellipse(x, y - 170, 70, 80, 0, 0, 7); ctx.lineWidth = 4.5; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(x - 34, y - 110); ctx.quadraticCurveTo(x, y - 98, x + 34, y - 110); ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.ellipse(x - 34, y - 196, 10, 22, 0.3, 0, 7); ctx.fill();
-    if (finished) { drawHero(ctx, heroDef, x, y - 30, { state: 'jump', face: 1, t, hat: window.__game && window.__game.looks.hat }); }   // you, riding in the basket
+    if (finished) { drawHero(ctx, heroDef, x, y - 30, { state: 'jump', pose: Object.assign(heroPose('idle', 0, t), { af: 1.95 + Math.sin(t * 11) * 0.35, tilt: -0.08 }), face: 1, t, hat: window.__game && window.__game.looks.hat }); }   // you, riding in the basket
     const bk = ctx.createLinearGradient(0, y - 46, 0, y - 6);
     bk.addColorStop(0, '#dca06c'); bk.addColorStop(1, '#9a6235');
     D.box(ctx, x - 26, y - 46, 52, 40, 8, bk, 4);               // the basket
@@ -3078,8 +3081,39 @@
   //   Bao the panda: black ears, arms, legs and eye patches
   // Layers, back to front: tail, back arm, feet, body, ears, head, face, front arm.
   // ---------------------------------------------------------------
+  // ---- poses (Dec 16, visual modernization): where every moving part is, as numbers, for each thing the hero does.
+  // While playing, the kit's Animator (arcade/motion.js) blends from one pose to the next, so nothing snaps;
+  // a still picture (menus) just uses one pose. Side -1 / +1 = the left / right foot; af / ab = the front / back arm
+  // (0 = straight down, positive = outward and up).
+  //   bob lean    the whole body: up / down, leaning forward        hx hy tilt  the head: moved / tipped
+  //   lx ly rx ry the two feet (0, 0 = the body's middle line, the ground)        sway  the tail      ear  ears up (-) or down (+)
+  function heroPose(state, ph, t) {
+    const s1 = Math.sin(ph), c1 = Math.cos(ph);
+    const P = { bob: 0, lean: 0, hx: 0, hy: 0, tilt: 0, lx: -7.5, ly: -4, rx: 7.5, ry: -4, af: 0.4 + Math.sin(t * 3 + 1) * 0.05, ab: 0.4 + Math.sin(t * 3 - 1) * 0.05, sway: Math.sin(t * 3) * 0.15, ear: 0, earOut: 0 };
+    if (state === 'run') Object.assign(P, { bob: -Math.abs(c1) * 4, lean: 0.08, lx: -6 + s1 * 8, ly: -4 - Math.max(0, c1) * 6, rx: 6 - s1 * 8, ry: -4 - Math.max(0, -c1) * 6,
+      hy: Math.abs(c1) * 1.3, af: s1 * 0.9 + 0.25, ab: -s1 * 0.9 + 0.25, sway: Math.sin(t * 10) * 0.35 });      // (the head bobs a little less than the body)
+    else if (state === 'jump') Object.assign(P, { lx: -6, ly: -9, rx: 6, ry: -9, af: 2.0, ab: 2.15, sway: P.sway - 0.3, ear: -3, hy: -1 });
+    else if (state === 'fall') Object.assign(P, { lean: -0.05, lx: -9, ly: -2 + Math.sin(t * 14 - 1) * 2, rx: 9, ry: -2 + Math.sin(t * 14 + 1) * 2, af: 2.1 + Math.sin(t * 16 + 2) * 0.35, ab: 2.1 + Math.sin(t * 16 - 2) * 0.35, sway: P.sway - 0.3, ear: 3, earOut: 0.5 });
+    else if (state === 'glide') Object.assign(P, { lx: -6 + Math.sin(t * 6 - 1) * 3, ly: -1, rx: 6 + Math.sin(t * 6 + 1) * 3, ry: -1, af: 2.85, ab: 2.85, sway: P.sway - 0.3, ear: -3 });
+    else if (state === 'hurt') Object.assign(P, { lx: -10, ly: -3, rx: 10, ry: -3, af: 2.2, ab: 2.2 });
+    return P;
+  }
+  const HILL = (k) => Math.sin(Math.PI * Math.max(0, Math.min(1, k)));
+  const HERO_CLIPS = {};
+  for (const st of ['idle', 'run', 'jump', 'fall', 'glide', 'hurt']) HERO_CLIPS[st] = (t, s) => heroPose(st, s.ph || 0, s.t || 0);
+  // things done once, on top of what it's doing
+  const HERO_SHOTS = {
+    land: { secs: 0.32, in: 0.04, out: 0.2, pose: () => ({ af: 1.35, ab: 1.35, hy: 3.5, ear: 2.5, lx: -9.5, rx: 9.5 }) },               // knees bend, arms out for balance
+    look: { secs: 1.9, in: 0.25, out: 0.3, pose: (p) => ({ hx: Math.sin(p * Math.PI * 2) * 3, tilt: Math.sin(p * Math.PI * 2) * 0.1, ear: -2 }) },
+    wave: { secs: 1.5, in: 0.2, out: 0.25, pose: (p, t) => ({ af: 1.95 + Math.sin(t * 14) * 0.3, tilt: -0.08, hy: -1, bob: -Math.abs(Math.sin(t * 7)) * 1.5 }) },
+    bounce: { secs: 1.2, in: 0.15, out: 0.2, pose: (p, t) => ({ bob: -Math.abs(Math.sin(t * 8)) * 5, af: 0.9, ab: 0.9, ear: Math.sin(t * 16) * 2.5 }) },        // happy little hops on the spot
+    stretch: { secs: 1.7, in: 0.35, out: 0.35, pose: (p) => ({ af: 2.0 + 0.15 * HILL(p), ab: 2.0 + 0.15 * HILL(p), hy: -2.5 * HILL(p), tilt: -0.1 * HILL(p), ear: 3 }) },            // a big yawny stretch
+    yay: { secs: 0.9, in: 0.08, out: 0.2, pose: (p, t) => ({ af: 2.0 + Math.sin(t * 18) * 0.25, ab: 2.0 - Math.sin(t * 18) * 0.25, bob: -Math.abs(Math.sin(t * 9)) * 4, hy: -1.5, ear: -3 }) },
+  };
+
   function drawHero(ctx, h, x, y, o = {}) {
-    const face = o.face || 1;
+    const face = o.face || 1;                                  // which way: -1 left, 1 right
+    const turn = o.turn != null ? o.turn : face;               // (turning round: the face slides from one side of the head to the other)
     const state = o.state || 'idle';
     const ph = o.phase || 0, t = o.t || 0;
     const run = state === 'run', air = state === 'jump' || state === 'fall' || state === 'glide';
@@ -3112,25 +3146,16 @@
     const oval = (cx, cy, rx, ry, rot = 0) => { const p2 = new Path2D(); p2.ellipse(cx, cy, rx, ry, rot, 0, Math.PI * 2); return p2; };
 
     // run cycle: s1/s2 swing opposite ways; the body bobs twice per cycle
-    const s1 = Math.sin(ph), c1 = Math.cos(ph);
-    const bob = run ? -Math.abs(c1) * 4 : 0;
-    const lean = run ? 0.08 : state === 'fall' ? -0.05 : 0;
+    const P = o.pose || heroPose(state, ph, t);
 
     // where things are (feet at y = 0)
     const BY = -14;                       // body middle
-    const HX = face * 1, HY = -33;        // head middle
+    const HX = turn * 1, HY = -33;        // head middle
     const HR = id === 'frog' ? 18.5 : 17.5, HRY = id === 'frog' ? 15 : 16.5;
-    const FX = HX + face * 4.5;           // middle of the face (turned a little toward where you're going)
+    const FX = HX + turn * 4.5;           // middle of the face (turned a little toward where you're going)
 
     // ---- feet
-    const footAt = (side) => {
-      if (run) { const k = side < 0 ? s1 : -s1, up = Math.max(0, side < 0 ? c1 : -c1); return [side * 6 + k * 8, -4 - up * 6]; }
-      if (state === 'jump') return [side * 6, -9];                          // tucked up
-      if (state === 'fall') return [side * 9, -2 + Math.sin(t * 14 + side) * 2]; // dangling and kicking
-      if (state === 'glide') return [side * 6 + Math.sin(t * 6 + side) * 3, -1];
-      if (state === 'hurt') return [side * 10, -3];
-      return [side * 7.5, -4];
-    };
+    const footAt = (side) => side < 0 ? [P.lx, P.ly] : [P.rx, P.ry];
     const drawFoot = (side) => {
       const [fx0, fy0] = footAt(side);
       ctx.save(); ctx.translate(fx0, fy0); ctx.scale(face, 1);
@@ -3144,14 +3169,7 @@
       ctx.restore();
     };
     // ---- arms: a short round arm with a hand at the end
-    const armAngle = (side) => {                   // 0 = straight down, positive = outward and up
-      if (run) return (side === face ? s1 : -s1) * 0.9 + 0.25;
-      if (state === 'jump') return 2.5;            // both arms up
-      if (state === 'fall') return 2.1 + Math.sin(t * 16 + side * 2) * 0.35;   // flapping
-      if (state === 'glide') return 2.85;          // holding the leaf above the head
-      if (state === 'hurt') return 2.2;
-      return 0.4 + Math.sin(t * 3 + side) * 0.05;
-    };
+    const armAngle = (side) => side === face ? P.af : P.ab;        // 0 = straight down, positive = outward and up
     const drawArm = (side) => {
       ctx.save(); ctx.translate(side * 10.5, BY - 5);
       ctx.rotate(-side * armAngle(side));
@@ -3163,12 +3181,11 @@
       ctx.restore();
     };
 
-    ctx.translate(0, bob);
-    ctx.rotate(lean * face);
+    ctx.translate(0, P.bob);
+    ctx.rotate(P.lean * face);
 
     // ---- tail (behind everything), it sways
-    const sway = Math.sin(t * (run ? 10 : 3)) * (run ? 0.35 : 0.15) + (air ? -0.3 : 0);
-    ctx.save(); ctx.scale(face, 1); ctx.translate(-10, BY + 2); ctx.rotate(sway);
+    ctx.save(); ctx.scale(face, 1); ctx.translate(-10, BY + 2); ctx.rotate(P.sway);
     if (id === 'monkey') {                       // a long curly tail
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(-16, 2, -24, -10, -18, -22); ctx.bezierCurveTo(-13, -30, -4, -27, -6, -20);
       ctx.strokeStyle = INK; ctx.lineWidth = 9.5; ctx.stroke(); ctx.strokeStyle = body; ctx.lineWidth = 4.5; ctx.stroke();
@@ -3203,7 +3220,9 @@
     }
 
     // ---- ears (behind the head)
-    const earUp = state === 'jump' || state === 'glide' ? -3 : state === 'fall' ? 3 : 0;
+    // (the whole head moves and tips round the neck: ears, face and hat with it)
+    ctx.save(); ctx.translate(P.hx, P.hy); ctx.translate(HX, HY + 13); ctx.rotate(P.tilt * face); ctx.translate(-HX, -HY - 13);
+    const earUp = P.ear;
     const earWig = Math.sin(t * 4) * 0.06;
     if (id === 'monkey') {
       for (const s of [-1, 1]) {
@@ -3214,7 +3233,7 @@
     } else if (id === 'bunny') {
       for (const s of [-1, 1]) {
         ctx.save(); ctx.translate(HX + s * 7, HY - 13 + earUp);
-        ctx.rotate(s * 0.16 + earWig * s + (state === 'fall' ? s * 0.5 : 0) + (run ? -face * 0.25 : 0));
+        ctx.rotate(s * 0.16 + earWig * s + s * P.earOut + (run ? -face * 0.25 : 0));
         const ear = oval(0, -13, 6.5, 16);
         part(ear, WHITE, 0, -13, 6.5, 16);
         ctx.fillStyle = h.extra; ctx.beginPath(); ctx.ellipse(0, -12, 3, 10.5, 0, 0, Math.PI * 2); ctx.fill();
@@ -3238,7 +3257,7 @@
       }
     } else if (id === 'frog') {                  // the eye bumps on top
       for (const s of [-1, 1]) {
-        const ex0 = HX + face * 3 + s * 8.5, ey0 = HY - 12;
+        const ex0 = HX + turn * 3 + s * 8.5, ey0 = HY - 12;
         part(oval(ex0, ey0, 8.5, 8), body, ex0, ey0, 8.5, 8);
       }
     }
@@ -3258,7 +3277,7 @@
     } else if (id === 'frog') {                  // a pale chin + two spots on the back of the head
       ctx.fillStyle = belly; ctx.beginPath(); ctx.ellipse(FX, HY + 11, 15, 7, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = tint(body, -0.22);
-      ctx.beginPath(); ctx.arc(HX - face * 12, HY - 4, 3.2, 0, 7); ctx.arc(HX - face * 7, HY - 9, 2.2, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(HX - turn * 12, HY - 4, 3.2, 0, 7); ctx.arc(HX - turn * 7, HY - 9, 2.2, 0, 7); ctx.fill();
     } else if (id === 'monkey' || id === 'bunny') {
       // (bunny: the white head is the face)
     }
@@ -3274,11 +3293,12 @@
 
     // ---- eyes: big and dark with two shine dots; they blink now and then
     const autoBlink = t > 0 && (state === 'idle' || state === 'run') && ((t + (id.length * 0.7)) % 3.4) < 0.13;
-    const blink = o.blink || autoBlink;
-    const eyeAt = (s) => id === 'frog' ? [HX + face * 3 + s * 8.5 + face, HY - 12.5] : [FX + s * 6.5 + face * 0.5, HY - 3];
+    const shut = o.lid != null ? o.lid : 0, blink = o.blink || (o.lid != null ? shut > 0.75 : autoBlink);
+    const lookX = (o.lookX || 0) * 1.5, lookY = (o.lookY || 0) * 1.2;
+    const eyeAt = (s) => id === 'frog' ? [HX + turn * 3 + s * 8.5 + face, HY - 12.5] : [FX + s * 6.5 + turn * 0.5, HY - 3];
     for (const s of [-1, 1]) {
-      const [cx, ey] = eyeAt(s);
-      if (id === 'panda') { ctx.beginPath(); ctx.ellipse(cx - face * 0.5, ey + 1, 5.6, 7.2, s * -0.45, 0, Math.PI * 2); ctx.fillStyle = '#34303a'; ctx.fill(); }
+      const [cx0, ey0] = eyeAt(s), cx = cx0 + lookX, ey = ey0 + lookY;        // (the eyes look about)
+      if (id === 'panda') { ctx.beginPath(); ctx.ellipse(cx0 - turn * 0.5, ey0 + 1, 5.6, 7.2, s * -0.45, 0, Math.PI * 2); ctx.fillStyle = '#34303a'; ctx.fill(); }
       const light = id === 'panda';
       if (state === 'hurt') {                        // dizzy little X eyes
         ctx.strokeStyle = light ? '#fff' : INK; ctx.lineWidth = 2.8;
@@ -3292,9 +3312,10 @@
       }
       const big = state === 'fall' ? 1.15 : 1;
       if (light) { ctx.beginPath(); ctx.ellipse(cx, ey, 3.6 * big, 4.6 * big, 0, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); }
-      const rx = (light ? 2.7 : 3.9) * big, ry = (light ? 3.6 : 5.2) * big;
+      const rx = (light ? 2.7 : 3.9) * big, ry = (light ? 3.6 : 5.2) * big * (1 - shut * 0.8);   // (a lid coming down)
       ctx.beginPath(); ctx.ellipse(cx, ey + 0.5, rx, ry, 0, 0, Math.PI * 2); ctx.fillStyle = INK; ctx.fill();
       ctx.save(); ctx.clip(); ctx.fillStyle = '#5a4870'; ctx.beginPath(); ctx.ellipse(cx, ey + ry, rx, ry * 0.55, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();   // soft color at the bottom of the eye
+      if (shut > 0.4) continue;
       D.circle(ctx, cx + 1.3, ey - 1.8, 1.7 * big, '#ffffff', 0);
       D.circle(ctx, cx - 1.1, ey + 2.1, 0.85 * big, '#ffffff', 0);
     }
@@ -3312,9 +3333,11 @@
     // cheeks
     ctx.fillStyle = 'rgba(255,107,129,0.55)';
     const chY = id === 'frog' ? HY + 3 : HY + 5;
+    ctx.save(); ctx.clip(hd);                         // (never outside the face)
     for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(FX + s * 11.5, chY, 3.6, 2.4, 0, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore(); ctx.lineWidth = 3.5; ctx.strokeStyle = INK;
     // nose
-    const NY = HY + 3.5, MX = FX + face * 0.5;
+    const NY = HY + 3.5, MX = FX + turn * 0.5;
     if (id === 'monkey') {                       // two nostrils on the muzzle
       ctx.fillStyle = INK; for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(MX + s * 2, NY + 0.5, 1.1, 1.4, 0, 0, 7); ctx.fill(); }
     } else if (id !== 'frog') {
@@ -3344,7 +3367,9 @@
     }
 
     // ---- the hat picked in Looks (Nov 24, the Star Road): on top of the head, leaning a little the way you face
-    if (o.hat) Arcade.looks.drawHat(ctx, o.hat, HX + face * 1.5, HY - HRY + 5, 30, face * 0.14);
+    if (o.hat) Arcade.looks.drawHat(ctx, o.hat, HX + turn * 1.5, HY - HRY + 5, 30, turn * 0.14);
+
+    ctx.restore();                                    // (end of the head)
 
     // ---- front arm last, so it's on top of the body
     drawArm(face);
@@ -3400,6 +3425,22 @@
     ctx.restore();
   }
 
+  // The hero's animator: which clip plays, the springy ears + tail, turning round, and what it does by itself.
+  const hero = { anim: new Arcade.motion.Animator({ clips: HERO_CLIPS, shots: HERO_SHOTS, idle: ['look', 'wave', 'bounce', 'stretch'], blend: 0.1, seed: 11 }), pose: null, turn: 1 };
+  function animateHero(dt) {
+    const A = hero.anim, st = p.gliding ? 'glide' : heroState();
+    A.play(st);
+    if (A.shotOn && st !== 'idle' && A.shotOn.name !== 'land' && A.shotOn.name !== 'yay') A.stopShot();      // (off you go: stop waving)
+    const v = A.step(dt, { ph: p.runPhase, t: clock });
+    // follow-through: ears and tail lag behind when you leap, land or stop
+    v.ear += (A.follow('ear', clampN(p.vy / 130, -5, 5), 240, 13) - clampN(p.vy / 130, -5, 5)) * -0.9;
+    v.sway += A.follow('tail', clampN(-Math.abs(p.vx) / 900 + p.vy / 1500, -0.55, 0.55), 120, 8);
+    // a quick stop tips the body forward and back again
+    v.lean += (Math.abs(p.vx) / 320 - A.follow('lean', Math.abs(p.vx) / 320, 150, 11)) * 0.16;
+    hero.pose = v;
+    hero.turn += (p.face - hero.turn) * Math.min(1, dt * 18);
+  }
+  const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
   function heroState() {
     if (p.hurtT > 0) return 'hurt';
     if (!p.onGround) return p.vy < -60 ? 'jump' : 'fall';
@@ -3481,7 +3522,9 @@
         drawRollBall(ctx, heroDef, p.x + PW / 2, p.y + PH / 2 + 2, p.face, p.face * (PHYS.rollTime - p.roll) * 22, t);
       } else {
         if (p.gliding) drawLeaf(ctx, p.x + PW / 2, p.y - 6, t);
+        const hl = hero.anim.life;
         drawHero(ctx, heroDef, p.x + PW / 2, p.y + PH + 1, {
+          pose: hero.pose, turn: hero.turn, lid: hl.blink, lookX: hl.lookX, lookY: hl.lookY,
           face: p.face, state: p.gliding ? 'glide' : st, phase: p.runPhase, sx: p.sx, sy: p.sy, t, shadow: p.onGround, hat: g.looks.hat,
         });
       }
@@ -3729,7 +3772,7 @@
   // For automated tests: the level data and the hero physics, so a test can
   // check every level can really be finished using the same jump the game uses.
   // For the art preview (tools/preview_jungle.py): draw a hero or a critter anywhere.
-  window.__jungleArt = { HEROES, WORLDS, drawHero, drawCritter, drawRollBall, drawLeaf };
+  window.__jungleArt = { heroPose, HERO_CLIPS, HERO_SHOTS, HEROES, WORLDS, drawHero, drawCritter, drawRollBall, drawLeaf };
   // Living backgrounds for tests + tools/preview_jungle_scenery.py: draw(ctx, level, camX, t) = one level's
   // background (+ floaters) with no game running; levels = [{ id, world, time }].
   window.__jungleScene = {

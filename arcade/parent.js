@@ -30,6 +30,7 @@
 //     sounds: 'new' | 'classic',                 Sound effects (Dec 14): the new ZzFX ones or the classic ones
 //     motion: 'auto' | 'calm',                   Calm motion (Nov 22): no bouncing menus, confetti or screen shake
 //                                                (see Arcade.calm in shared.js; 'auto' = calm only if the device asks)
+//     buzz: 'on' | 'off',                        the phone buzzes a moment on big hits (Dec 16)
 //     hear: 'on' | 'off' }                       Hold to hear (Nov 27): holding a menu button says its name out loud
 //                                                (see "Hold to hear" in arcade/canvasmenu.js)
 // =====================================================================
@@ -55,7 +56,7 @@
   function load() {
     let d = null;
     try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) { d = null; }
-    d = Object.assign({ limit: {}, extra: {}, bed: {}, late: {}, time: {}, gfx: 'auto', slow: false, motion: 'auto', hear: 'on', sounds: 'new' }, d || {});
+    d = Object.assign({ limit: {}, extra: {}, bed: {}, late: {}, time: {}, gfx: 'auto', slow: false, motion: 'auto', hear: 'on', sounds: 'new', buzz: 'on' }, d || {});
     return d;
   }
   function save(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* private mode etc. */ } }
@@ -311,6 +312,9 @@
     setMotion(v) { const d = load(); d.motion = v === 'calm' ? 'calm' : 'auto'; save(d); if (Arcade.calm && Arcade.calm.refresh) Arcade.calm.refresh(); },
     // Hold to hear (Nov 27, 20-point plan #2): on unless a grown-up switched it off
     hearOn() { return load().hear !== 'off'; },
+    // Phone buzz (Dec 16): a short buzz on big hits (g.juice.buzz in shared.js); Android phones + tablets that can
+    buzzOn() { return load().buzz !== 'off'; },
+    setBuzz(on) { const d = load(); d.buzz = on ? 'on' : 'off'; save(d); },
     setHear(on) { const d = load(); d.hear = on ? 'on' : 'off'; save(d); },
     // Sound effects (Dec 14, 20-point plan #17): 'new' (ZzFX, arcade/sounds.js) or 'classic' (the sounds from before)
     soundsStyle() { return load().sounds === 'classic' ? 'classic' : 'new'; },

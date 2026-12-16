@@ -7,6 +7,14 @@ things off anytime — or leave notes below.
 
 _(Add requests here, e.g. "make the dragon bigger" — the next run handles these first.)_
 
+**Keith, Dec 16 (live): graphics, animation + engine modernization.** "The goal is not to add more games. The goal is to make the
+existing games look and feel like professionally developed arcade games." **This comes before everything else in this file.** The
+whole plan, what's done and what's next: **`VISUAL_MODERNIZATION_ROADMAP.md`**. Work it top-down (finish Phase 2, then 3, 4...).
+Until it's done: no new games and no coloring-page batches.
+- Parked until then: color by number (20-point plan #7), and the ideas from Dec 16's draft list: Train Town (lay track, drive a train),
+  two players on one screen, Bop's Big Adventure (a map linking all games), Picture Puzzles, first words in Bubble School, more
+  Friends games, games that adjust to each child, surprises all year, a music maker, a storybook maker.
+
 **Keith, Dec 15 (live): "And a game like the old SkiFree for Microsoft."** He picked a friendly snow buddy instead of the
 yeti (SkiFree's yeti eats you: too scary for our ages).
 - [x] (Dec 15: **Snowy Slopes**, the 18th game. Ski down 4 hills (Bunny Hill, Pine Woods, Flag Run, Big Mountain at night):

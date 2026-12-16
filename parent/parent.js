@@ -393,6 +393,11 @@
       { t: 'buttons', items: [[true, 'On'], [false, 'Off']].map(([v, label]) => ({ label, attr: 'hear-' + (v ? 'on' : 'off'), color: PA.hearOn() === v ? 'yellow' : 'white',
         onTap: tapDo(() => { PA.setHear(v); pageScreen(); }) })) },
       { t: 'text', size: 17, text: HEAR_HINT },
+      // Phone buzz (Dec 16): only on devices that can (Android phones; iPhones + computers can't, so nothing to switch there)
+      ...(navigator.vibrate ? [heading('Phone buzz'),
+        { t: 'buttons', items: [[true, 'On'], [false, 'Off']].map(([v, label]) => ({ label, attr: 'buzz-' + (v ? 'on' : 'off'), color: PA.buzzOn() === v ? 'yellow' : 'white',
+          onTap: tapDo(() => { PA.setBuzz(v); if (v) try { navigator.vibrate(25); } catch (e) { /* fine */ } pageScreen(); }) })) },
+        { t: 'text', size: 17, text: 'Phones that can buzz do it for a moment on a big hit or a hard landing.' }] : []),
     ];
   }
   function helpRows() {

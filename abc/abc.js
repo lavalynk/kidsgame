@@ -1346,7 +1346,7 @@
   function demoThink(g, hand, t) {
     if (L && L.kind === 'trace') { demoTrace(g, hand, t); return; }
     if (t < 0.1) { demoQ = -1; demoTaps = 0; }
-    if (wait > 0 || done || !q || hand.busy() || demoTaps >= 2) return;
+    if (wait > 0 || done || !q || hand.busy() || demoTaps >= 4) return;
     if (demoQ !== qNum) { demoQ = qNum; demoWait = 1.3; return; }   // (listen to the question first)
     demoWait -= 1 / 120;
     if (demoWait > 0) return;
@@ -1354,12 +1354,12 @@
     if (!b) return;
     hand.tap(b.x, b.y);
     demoTaps++;
-    demoWait = 9;
+    demoWait = 1.2;                               // (missed it, the bubbles bob about? try again; a right answer brings the next question)
   }
 
   Arcade.start({
     id: 'abc',
-    showMe: { secs: 7, think: demoThink },
+    showMe: { secs: 9, think: demoThink },
     friends: (g) => friendsMenu(g),   // quiz race with friends on other phones (arcade/net.js)
     title: 'Bubble School',
     readyJingle: false,          // the first question is read out right away

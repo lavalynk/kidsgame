@@ -41,7 +41,13 @@ of earlier runs, so everything you need is in this repo.
    (Dec 15, scheduled run: point 17, part 2 = own sound sets for the other 11 arcade games + the red GitHub tests repaired, done.
    (Dec 15, Keith live "execute points 18/19/20": 18 Bop's sticker calendar + 19 Dot the helper buddy, done; 20 the big check, done: **only 17 (the rest of the sounds) + 7 (color by number) are left of the 20-point plan.**)
    (Dec 16: point 17, part 3 = the pages' sets (My House, Sticker Book, coloring, maze, Piano's menus) + every game's own beeps
-   as named sounds, done: **point 17 is finished; only point 7, color by number, is left of the 20-point plan: do it next.**)
+   as named sounds, done: **point 17 is finished; only point 7, color by number, is left of the 20-point plan.**)
+   **NOW (Keith, Dec 16): `VISUAL_MODERNIZATION_ROADMAP.md` comes before everything else.** Make the existing games look and feel
+   professionally made; **no new games, no coloring batches, color by number waits.** Each run: take the next unticked item there, build it, test
+   it, before / after pictures (`tools/visual_shots.py`), speed (`tools/frametime.py`), tick it + add a line to its log. Say in the update
+   which phase + item. (Dec 16, Keith live: Phase 1 done; Phase 2: `arcade/motion.js` (Animator / Suspension / Recorder / `g.film`), phone
+   buzz, wind lines, reused particles, `?debug` screen; in Jungle Jump, Mini RC Racers, Bowling Buddies. Next: the rest of Phase 2
+   (shared camera, contact shadows, motion trails), then Snowy Slopes + Turbo Bike.)
 4. Test it: open the pages in a headless browser (or at least load and lint the JS),
    make sure nothing on the hub or existing games broke. After pushing, GitHub runs every test file too
    (`.github/workflows/tests.yml`, one job per `tests/test_*.py`; a new test file is picked up by itself).
@@ -284,6 +290,12 @@ them alone unless Keith asks to bring traced art back.
   follows a dragged animal (`dragTrail()`); Friends' `hm.who` carries `hat` / `trail`. Sticker Book: footer button `looks` -> screen
   `stickers-looks` (tiles `lgame-<id>` = play, `look-<game>-<id>`, footer `back` / `home`) and `stickers-look` (`close`, `play`);
   hook `__bookLooks()`. `__houseState()` has `wear`, `puffs`, `bits`. Test `tests/test_looks_book.py`.
+- **Characters that move** (Dec 16, visual modernization): `arcade/motion.js` (after shared.js on every kit page; a new page needs the tag);
+  how to use it: arcade/README.md "Characters that feel alive". Jungle: `heroPose(state, ph, t)` = the numbers, `animateHero()` each step ->
+  `hero.pose` / `hero.turn`, `drawHero` opts `pose` / `turn` / `lid` / `lookX`; hooks `__jungleState().hero`, `__heroShot(name)`. RC: `carLife()`
+  (only looks, never the driving) -> `c.live`, `drawCarShape` opts `spin` / `steer` / `lean` (a new car style calls `up()` after its wheels);
+  skids have a 5th number = when. Bowl: states + 'replay' (`wantReplay`, `S.rep`), `bake()` / `copyOf()` / `GL.mirror` (reflections; off in lite),
+  `__bowlTest.gpu()`. Test `tests/test_motion.py`. Diagnostics: `arcade/devtools.js`, only with `?debug`.
 - **Game feel / juice** (Nov 22, new plan point 3): every kit game has `g.juice` (`makeJuice()` in shared.js, above the
   drawing helpers): `squash(key).hit(a)` springs (`.apply(ctx, x, footY)`, `.sx/.sy`), `dust`, `sparkle`, `poof` (shapes `puff` +
   `ring` in Particles; `to:` a game's own Particles), `stop(sec)` (the loop skips game steps: a tiny pause), `flash`, `shake` (the

@@ -1,0 +1,273 @@
+# Visual modernization roadmap
+
+Keith's plan from Dec 16, 2026: make the existing games look and feel professionally made. **No new games while this runs.**
+Every session: take the next unticked item, change the code, test it, take before/after pictures, tick it here and write down
+the numbers. An item is only ticked when it is built AND tested.
+
+- [x] done and tested   - [~] partly done (what's left is written next to it)   - [ ] not started
+
+**Where we are:** Phase 1 is finished. Phase 2 is started: the shared systems exist and are proven in the three test games.
+
+| Phase | What | Status |
+|---|---|---|
+| 1 | Audit, speed baseline, libraries, this roadmap | [x] Dec 16 |
+| 2 | Shared animation, particles, camera, game feedback | [~] built; used in Jungle Jump, Mini RC Racers, Bowling Buddies |
+| 3 | Characters and artwork | [~] Jungle Jump's 5 heroes |
+| 4 | Each game's graphics and physics | [~] Bowling and RC started |
+| 5 | Cinematic moments and interface animation | [ ] (first piece: the strike replay) |
+| 6 | Phones, graphics settings, performance | [ ] |
+| 7 | Full check and final polish | [ ] |
+
+---
+
+## 1. Audit (Dec 16)
+
+### How the arcade is built
+- 18 games + hub, My House, Sticker Book, Jukebox, Parent corner. Plain HTML / CSS / JavaScript, no build step, GitHub Pages, offline.
+- **Drawing:** every game draws itself on a 2D canvas, with shapes made by code (no sprite sheets). Bowling Buddies is real 3D
+  (three.js) copied into the same canvas. Menus are Phaser + Rex UI. The coloring book and maze are HTML / SVG.
+- **Why that stays:** because the characters are drawn by code, every hat, trail, paint and color a child earned works on every
+  pose. Sprite sheets would need each combination drawn again (5 heroes x 13 hats x every frame). So we animate the code
+  drawings instead, with a proper animation system.
+- **Physics:** Phaser Arcade Physics (Jungle Jump, Potion Quest), Matter.js (Claw Catch), our own rules everywhere else. The games are
+  tuned around these with playtest robots, so replacing an engine means re-tuning a game.
+
+### Already there (checked in the code, not to be rebuilt)
+| Asked for | Already in the arcade |
+|---|---|
+| Squash and stretch, hit-stop, screen shake, flashes, dust, score numbers that bounce | `g.juice` in all arcade games (Nov 22-23) |
+| Layered moving backgrounds, weather, day and night, floating leaves / snow / fireflies | "Living backgrounds" in bike, jungle, trail, archery, hoops, golf, rc |
+| Reduced motion | Calm motion (device setting or Parent corner) |
+| Slower devices | "Lite" drawing: 3 steps of sharpness, switched on by itself |
+| Scenery painted once and reused | strips / layers in jungle, trail, archery, quest, bike, hoops |
+| RC drifting, skid marks, podium, finish-line party; bike crowd; photo-finish slow motion | in those games |
+| "Show me" demos, controls cards, one-thumb mode | the kit |
+| Automatic tests | 94 test files, run on GitHub after every push |
+
+### What was missing everywhere
+- **Poses snapped.** A character went from running to jumping in one frame. Only a few characters blinked; none did anything while idle.
+- **Cars and bikes were stiff:** no suspension, no rolling tires, no exhaust.
+- No replays, no shared slow motion or camera moves, no phone vibration, no reflections.
+- No way for a developer to see what is slow on a real device.
+
+### Things done twice (or ten times)
+| What | Where | Plan |
+|---|---|---|
+| Floating words ("+1", "Boop!") | 10 games each have their own | Phase 5: one `g.popup()` with one look |
+| Following camera | bike, bowl, jungle, rc, ski | Phase 2: one `g.cam` (look ahead, soft follow, edges) |
+| Darker / lighter color helper | 7 files | move to `Arcade.draw` when a game is touched anyway |
+| Time-of-day colors | 6 games | keep the colors per game, share the code |
+| Soft shadow under things | 4 games, others have none | Phase 2: `Arcade.draw.shadow()` |
+| Lettering | menus use Fredoka, the games' own numbers still use the device's Comic Sans or whatever it has | Phase 5: Fredoka everywhere |
+
+### Mistakes found while looking (fixed on Dec 16)
+- Bowling: the yellow posts flickered (two surfaces at exactly the same depth); the lane's start line and arrows were painted at the pin
+  end; clouds were gray; graphics memory of an old alley was never given back.
+- Jungle Jump: a raised arm covered the hero's own face; blush stuck out past the cheek.
+
+### Weakest looking games (from the "before" pictures)
+1. **Bowling Buddies** (bare beige ground): done, see below. 2. **Snowy Slopes** (an almost empty white screen, stiff skier).
+3. **Space Defender** (flat backdrop). 4. **Mini RC Racers** (flat road and grass). 5. **Potion Quest** (first level's backdrop is plain).
+
+---
+
+## 2. Speed baseline
+
+`python3 tools/frametime.py` = how long one picture takes to draw (ms), 1280 x 800, on the test computer. It has **no graphics card**, so
+3D looks far slower here than on a real phone or tablet; use these numbers to compare before and after, not as real device speed.
+60 pictures a second = 16.7 ms.
+
+| Game | Before | Before, 4x slower computer | After (Dec 16) |
+|---|---|---|---|
+| bike | 7.09 | 25.36 | 7.97 |
+| rc | 12.47 | 35.46 | 10.84 |
+| hoops | 16.58 | 71.30 | 17.37 |
+| golf | 5.60 | 22.74 | 6.26 |
+| archery | 10.22 | 36.86 | 10.12 |
+| jungle | 16.01 | 54.36 | 17.79 |
+| trail | 9.03 | 34.09 | 8.45 |
+| quest | 7.49 | 29.28 | 6.45 |
+| space | 4.86 | 15.81 | 4.54 |
+| abc | 4.91 | 15.96 | 4.86 |
+| fishing | 8.71 | 35.94 | 9.76 |
+| piano | 4.29 | 15.22 | 4.47 |
+| claw | 6.79 | 27.84 | 7.56 |
+| feed | 5.78 | 17.17 | 6.67 |
+| bowl | 38.74 | 61.89 | 51.12 (see below) |
+| ski | 2.20 | 7.48 | 2.55 |
+
+Also before: a picture of the bowling alley took 175 (Penguin Ice: 248) drawing orders; now about 45.
+
+**Bowling is slower on this computer, on purpose:** it has a whole world round the lane now. At each sharpness (no graphics card):
+sharp 64 -> 96 ms, fast 46 -> 59, fastest 30 -> 38. A device with a graphics chip gets 4-5 times fewer orders instead. Slow devices lose the
+reflections and smooth edges by themselves, and the flat alley is still there for the slowest. **To check on Keith's tablet with `?debug`**; if it's
+under 50 a second there, take trees and flowers out of the "fast" setting first. The other games moved by less than the normal wobble between
+two runs (about 10%).
+
+**Targets:** 60 a second on normal devices, at least a steady 30 on old ones. No game may get more than 10% slower than "before"
+without a reason written here.
+
+Tools: `tools/frametime.py` (speed), `tools/visual_shots.py <name>` (the same moment in every game, for before / after),
+`...?debug` at the end of a game's address (live numbers on a real phone), `tests/test_frames.py` (budgets).
+
+---
+
+## 3. Libraries
+
+Checked on Dec 16, 2026 (versions and sizes from npm; licenses from the projects' own pages).
+"Zipped" = what a phone really downloads.
+
+| Library | Newest | License | Size (zipped) | Decision |
+|---|---|---|---|---|
+| **Phaser** | 4.3.0 (we have 3.80.1) | MIT | 1.45 MB (378 KB), arcade build | **Keep 3.80.1.** Runs the menus and two games' physics. Version 4 is a new renderer and bigger; our menus rely on details of 3. Look again only if something needs it. |
+| **three.js** | 0.187 (we have 0.170, our own small build) | MIT | 492 KB, only Bowling | **Keep.** Best candidate for a second 3D game, not needed elsewhere. |
+| **Matter.js** | 0.20.0 (we have it) | MIT | 82 KB, only Claw Catch | **Keep.** |
+| **Rapier** | 0.21.0 | Apache-2.0 | 2D: 3.4 MB (1.3 MB); 3D: 4.3 MB (1.7 MB) | **No, for now.** More exact than anything we need and about three times everything else a page loads. Worth a trial only if Bowling's own pin physics can't be made good enough (Phase 4). |
+| **Spine** | 4.3 | Paid editor license needed to use the runtime | 194 KB (56 KB) | **No.** Paid, and the animations have to be made by hand in its editor. |
+| **Rive** | 2.60 | Runtime MIT; free plan adds a splash screen to exports (reported, not confirmed with Rive) | 0.9 MB (387 KB) | **No.** Same problem: someone has to draw and rig in an editor, and hats / paints would not fit on. |
+| **DragonBones** | 5.7.4 (last release 2022) | MIT | small | **No.** Not maintained. |
+| **GSAP** | 3.15.1 (we have 3.12.5) | Free, also commercial, all plugins included; not for building competing animation tools | 73 KB (28 KB) | **Keep.** Already does the HTML menus; use it for Phase 5 screen changes. |
+| **PixiJS** | 8.23 | MIT | 913 KB (256 KB) | **No.** A second renderer next to Phaser. |
+| **Howler.js** | 2.2.4 (2023) | MIT | 36 KB (10 KB) | **No.** For playing sound files; ours are made live by ZzFX and our own mixer, which it can't do. |
+| **Tone.js** | 15.1 (we have it) | MIT | 337 KB, only Piano Star | **Keep.** |
+| **Tiled** | (editor) | free, open source | nothing to ship | **Maybe, Phase 4**, if Jungle Jump levels get too detailed to write as text. The levels are text now, which the test robots read. |
+| **Kenney assets** | - | CC0: free, commercial too, no credit needed | per picture | **Only as a reference.** Their look doesn't match our thick-outline characters, and mixing the two would look worse. |
+| **TexturePacker** | (tool) | free basic mode, paid Pro | nothing to ship | **No.** We have no picture files to pack. Our painted-once layers do the same job. |
+
+**Result: no new library.** The gap was not technology but that nothing connected one pose to the next. That is now our own
+`arcade/motion.js` (10 KB), which works with everything children have already unlocked.
+
+---
+
+## 4. Shared systems (Phase 2)
+
+| System | File | Status |
+|---|---|---|
+| **Characters:** poses that blend, one-time moves (wave, cheer, land), blinking, looking about, breathing, idle moves, springy ears and tails | `arcade/motion.js` `Animator` | [x] Jungle Jump |
+| **Suspension:** lean, dip, jitter, landings | `arcade/motion.js` `Suspension` | [x] RC. [ ] bike |
+| **Replays** (records positions, plays them back in slow motion) | `arcade/motion.js` `Recorder` | [x] Bowling. [ ] hoops, golf, archery |
+| **Slow motion + camera push-in** | `g.film.slow()`, `g.film.push()` | [x] built, tested. [ ] used in games (Phase 5) |
+| **Particles:** reused instead of thrown away, at most 360 (180 on slow devices) | `Particles` in `arcade/shared.js` | [x] all games |
+| **Wind lines** when really fast | `g.juice.rush()` | [x] RC. [ ] bike (replace its own), ski |
+| **Phone vibration** on big hits (Android; iPhones don't allow it). Switch in the Parent corner | `g.juice.buzz()` | [x] every game, automatic with hit-stop and shake |
+| **Diagnostics screen** with switches | `arcade/devtools.js`, only with `?debug` | [x] |
+| **Shared camera** | `g.cam` | [ ] |
+| **Contact shadows** that shrink as you jump | `Arcade.draw.shadow()` | [ ] |
+| **Motion trails** behind fast things | `g.juice.trail()` | [ ] (the worn Star Road trails exist) |
+| **Combo counter, numbers that count up** | `g.juice.count()` | [ ] |
+
+Test: `tests/test_motion.py`. How to use them: `arcade/README.md`, "Characters that feel alive".
+
+---
+
+## 5. Game by game (Phases 3 and 4)
+
+Ordered by how much there is to win. "Has" = already there before this plan.
+
+### Bowling Buddies `bowl/`  [~]
+- [x] Four real places (a park, a snowy valley, a pond, a disco with a glowing floor), soft skies. [x] Polished lane with reflections of ball and pins.
+- [x] Slow-motion replay of the first strike, tap to skip. [x] Pins made of 2 pieces instead of ~25.
+- [ ] Curved shots (bend the flick). [ ] Pin machine that really comes down and sweeps. [ ] Pins: compare with Rapier on paper before any change. [ ] Pins cheer when you aim.
+
+### Mini RC Racers `rc/`  [~]
+- Has: drifting, skid marks, podium, finish party, living backgrounds, camera zoom.
+- [x] Bodies lean and dip on springs, front wheels steer, tires roll, exhaust puffs, boost flames, torn-up grass, skid marks fade, wind lines.
+- [ ] Road surface: patches, tire-worn racing line, curbs with depth. [ ] Trees and fences with height (they sway, and shift as you pass). [ ] Crowd at the finish line. [ ] Smoother camera that looks into the bend.
+
+### Jungle Jump `jungle/`  [~]
+- Has: living backgrounds, squash and stretch, 5 worlds.
+- [x] Heroes: blended poses, turning round, ears and tails that follow, landing, waving, stretching, cheering, blinking and looking.
+- [ ] Critters on the same system. [ ] Waterfalls, vines that swing when you pass. [ ] Light through the leaves. [ ] Grass that bends under the feet.
+
+### Snowy Slopes `ski/`  [ ]
+- Has: ski tracks, spins, Fluff. Very empty.
+- [ ] Skier on the Animator (lean, tuck, arms, landing). [ ] Snow spray from the edges, deeper tracks. [ ] Slope shading, drifts, a mountain edge, ski-lift, flags that flap. [ ] Wind.
+
+### Turbo Bike `bike/`  [ ]
+- Has: flips, rider poses, crowd, living backgrounds, dust.
+- [ ] `Suspension` on both wheels, rider on the Animator. [ ] Wheelies. [ ] Mud that sticks and flies. [ ] Crowd that jumps when you land a trick. [ ] Finish-line slow motion.
+
+### Space Defender `space/`  [ ]
+- Has: 6 ships with flames, bosses, poofs.
+- [ ] Three star layers, planets with shading, nebulas. [ ] Ship banks when moving. [ ] Shot trails, ring explosions. [ ] Boss entrance.
+
+### Potion Quest `quest/`  [ ]
+- Has: Phaser physics, spells, springs on hits.
+- [ ] Heroes and blobs on the Animator (wind-up, swing, follow-through). [ ] Richer first level. [ ] Torches and glow. [ ] Chests that burst open.
+
+### Hoop Heroes `hoops/`  [ ]
+- Has: net, on-fire glow, hall with lights.
+- [ ] Net as a little cloth of springs. [ ] Backboard shakes. [ ] Ball spin with seams. [ ] Crowd. [ ] Replay of the last basket.
+
+### Fishing Frenzy `fishing/`  [ ]
+- Has: bobbing boat, ripples, light rays.
+- [ ] Rod that bends with the pull, line with slack. [ ] Fish tails that swim faster when hooked. [ ] Waves on the surface with reflections. [ ] "Caught it!" close-up.
+
+### Bullseye Adventure `archery/`  [ ]
+- Has: living backgrounds, archer pulling the bow.
+- [ ] Bow bends, string snaps back, arrow wobbles in flight and quivers in the target. [ ] Slow-motion bullseye (`g.film`).
+
+### Putt-Putt Park `golf/`  [ ]
+- Has: sand, ice, water, living scenery.
+- [ ] Ball that visibly rolls, contact shadow. [ ] Hole-in-one close-up. [ ] Water shimmer, flags in the wind, grass with depth.
+
+### Treasure Trail `trail/`  [ ]
+- Has: living backgrounds, rafts, mushrooms.
+- [ ] Explorer, snakes, bats, hippos on the Animator. [ ] Rope and vines with swing. [ ] Dust in the temple light.
+
+### Claw Catch `claw/`  [ ]
+- Has: Matter.js, toys that squish, spring grab.
+- [ ] Glass reflections, running lights. [ ] Toys look at the claw. [ ] Prize pops out of the door with a spotlight.
+
+### Feed the Animals `feed/`  [ ]
+- Has: 5 faces, dancing, gulping.
+- [ ] Animals on the Animator (ears, tails, chewing, leaning towards food). [ ] Swaying grass, clouds, a picnic with more to see.
+
+### Bubble School `abc/`, Piano Star `piano/`  [ ]
+- [ ] Ollie the octopus on the Animator; he reacts to each answer. [ ] Seaweed and light that move. [ ] Piano: keys with depth, a dancing mascot on the beat.
+
+### Maze Explorer `maze/`, Coloring Book `coloring/`  [ ]
+- [ ] Maze friends walk instead of sliding. [ ] Coloring: paint that spreads out from the finger. Both stay calm and simple on purpose.
+
+### Hub, My House, Sticker Book, Jukebox  [ ]
+- Has: Bop, seasons, tile previews, the pet, dancing stickers.
+- [ ] Bop and the pet on the Animator. [ ] Bop looks at the tile you touch. [ ] Smooth change from tile to game.
+
+---
+
+## 6. Cinematic moments and interface (Phase 5)
+- [ ] One "film" style for every game: bars, a short look at the place, "3-2-1" that lands on the beat, always skippable with a tap, never twice in a row.
+- [ ] Boss and character introductions (space, quest). [ ] Trophy and personal-best moment. [ ] Replays: hoops, golf, archery.
+- [ ] Screen changes that flow (menus now cut). [ ] One `g.popup()`. [ ] Fredoka in the games. [ ] Loading picture with Bop.
+- [ ] Menus: less shine. Keith asked for "glossy" on Nov 23 and now for "not excessively glossy": keep the shapes, tone down the gradients, show him two versions first.
+
+## 7. Phones and graphics settings (Phase 6)
+- [ ] Parent corner: Auto / Low / Medium / High / Ultra (now: Auto / Fast / Sharp; old choices must carry over).
+      Low = fewest pixels, no reflections, half the sparkles. Ultra = sharpest, all extras, only ever chosen by hand.
+- [ ] Auto can go back UP after a hot or busy moment (now it only goes down). [ ] 30 a second on purpose on weak devices, evenly, instead of a wobbly 40.
+- [ ] Split `arcade/shared.js` (280 KB) so a page loads only what it uses. [ ] Long-play memory test (10 minutes per game).
+- [ ] Real devices: Keith's phone and tablet with `?debug`; write the numbers here. The test computer can't tell us heat or battery.
+
+## 8. Full check (Phase 7)
+- [ ] Picture tests: compare each game's fixed scene with a saved one, so nothing breaks unseen. [ ] Every game on 9 phone shapes, offline, Calm motion, friends, old saves.
+- [ ] GitHub's tests: a few fail now and then on its slow computers; make those wait for the game instead of the clock.
+
+---
+
+## 9. Rules for every change
+1. Look at the picture before and after. If it isn't clearly better, take it out.
+2. Moving things must help you play: never cover what the child has to see.
+3. Calm motion, slow devices, one thumb and little kids work in every new thing.
+4. The rules of a game don't change because of its looks (playtest robots must still score the same).
+5. Saves, unlocked hats / paints / trails, home-made tracks and mazes keep working.
+6. Only original art. Anything from outside goes in `arcade/LIBRARIES.md` with its license.
+
+## 10. Log
+| Date | What | Files | Tests |
+|---|---|---|---|
+| Dec 16 | Phase 1: audit, baseline, libraries, this file | this file, `tools/visual_shots.py`, `docs/visual/` | - |
+| Dec 16 | Phase 2, first part: `motion.js`, film, wind lines, phone buzz, reused particles, `?debug` | `arcade/motion.js`, `arcade/devtools.js`, `arcade/shared.js`, `arcade/parent.js`, `parent/parent.js` | `test_motion` (new) |
+| Dec 16 | Jungle Jump heroes, RC suspension + exhaust + tires, Bowling places + reflections + replay | `jungle/jungle.js`, `rc/rc.js`, `bowl/*`, `arcade/three.min.js` | 40 test files run, all pass |
+| Dec 16 | Found by the tests: Bubble School's "Show me" hand gave up after missing a drifting bubble | `abc/abc.js` | `test_showme` |
+
+Pictures: `docs/visual/baseline-2026-12-16.jpg` (every game before), `docs/visual/2026-12-16.jpg` (before / after), `docs/visual/hero-poses.jpg`.

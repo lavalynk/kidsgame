@@ -114,6 +114,35 @@ Every action should FEEL good, the same way in every game: use `g.juice` instead
 
 Calm motion turns it down by itself (small squashes, no flash or shake, fewer bits). Test: `tests/test_juice.py`.
 
+## Characters that feel alive (Dec 16, visual modernization: `arcade/motion.js`)
+
+Our characters are drawn by code, so a pose is a list of numbers (arm angle, how much the head is tipped...). Never switch
+poses yourself: give them to an **Animator**, it blends from one to the next.
+
+```js
+const anim = new Arcade.motion.Animator({
+  clips: { idle: (t, s) => ({ arm: 0.4, bob: 0 }), run: (t, s) => ({ arm: Math.sin(s.ph), bob: 2 }) },   // what it does, over and over
+  shots: { wave: { secs: 1.5, pose: (p, t) => ({ arm: 2 + Math.sin(t * 14) * 0.3 }) } },                  // once, on top (p = 0..1)
+  idle: ['wave'],                                                                                          // by itself, when it stands still
+});
+// every game step:   anim.play('run'); const v = anim.step(dt, { ph: runPhase });   // v.arm, v.bob: draw with these
+// anim.shot('wave');  anim.life.blink (0..1), .lookX, .lookY;  anim.follow('ear', target, stiff, wobble) = a springy number that lags behind
+```
+
+Every clip should give the same names. Reference: `heroPose()`, `HERO_CLIPS`, `HERO_SHOTS`, `animateHero()` in `jungle/jungle.js`; picture
+of all poses: `python3 tools/preview_hero_poses.py`. A big head needs arms that go OUT (about 2.0), not up (2.5+): up covers the face.
+
+- `new Arcade.motion.Suspension()`: `.step(dt, forward, side, bump)` -> `.pitch .roll .heave` (-1..1). Reference: `carLife()` in `rc/rc.js`.
+- `new Arcade.motion.Recorder(secs, rate)`: `.add(t, [numbers])`, `.at(t)` for a replay. Reference: "the strike replay" in `bowl/bowl.js`.
+- `g.film.slow(0.4, 0.8)` = slow motion, `g.film.push(x, y, 1.06, 0.5)` = the camera leans in. Rarely! Both off in Calm motion.
+- `g.juice.rush(0..1, angle)` = wind lines while really fast (call it every step); `g.juice.buzz(ms)` = the phone buzzes (`stop()` and
+  `shake()` already do it).
+- **Diagnostics:** add `?debug` to a game's address: live speed, drawing orders, switches. A game can add lines with
+  `config.debug = (g) => ({ cars: 4 })`.
+- 3D (Bowling): glue shapes that move together with `bake()` (`bowl/art.js`), and give old places back with `dropAlley()`.
+
+Test: `tests/test_motion.py`. The plan: `VISUAL_MODERNIZATION_ROADMAP.md`.
+
 ## "Show me" how to play (Nov 24, new plan point 6)
 
 The first time a player starts a game, the REAL game plays itself for a few seconds while a see-through hand does the

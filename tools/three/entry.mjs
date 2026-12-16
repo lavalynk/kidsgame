@@ -6,6 +6,6 @@ export {
   SphereGeometry, CylinderGeometry, LatheGeometry, BoxGeometry, PlaneGeometry, ConeGeometry, TorusGeometry, CapsuleGeometry, CircleGeometry,
   MeshLambertMaterial, MeshBasicMaterial,
   HemisphereLight, DirectionalLight, AmbientLight, PointLight,
-  Color, Vector2, Vector3, Quaternion, Euler, Fog,
+  Color, Vector2, Vector3, Quaternion, Euler, Fog, BufferGeometry, Float32BufferAttribute,   // (Dec 16: bake() in bowl/art.js makes one shape out of many)
   CanvasTexture, RepeatWrapping, SRGBColorSpace, BackSide, DoubleSide,
 } from 'three';

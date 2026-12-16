@@ -925,6 +925,7 @@
 
     // ---- peek hooks for automated tests ----
     window.__rcState = () => ({
+      cars: cars.map(c => c.live && { pitch: c.live.sus.pitch, roll: c.live.sus.roll, heave: c.live.sus.heave, steer: c.live.steer, spun: c.live.roll }), skids: skids.length,
       track: T.def.id, laps, L: T.L, hw: T.hw, countdown, raceTime, finished: player.finished, over: g.state === 'over',
       player: snap(player),
       racers: cars.map(snap),
@@ -1163,7 +1164,32 @@
   };
   // Game feel (new plan point 3): a car squashes along the way it's going (a = + squash short + wide on a bump or
   // landing, a = - stretch long on a boost or jump). drawCar scales the car's own picture by c.sq (see makeJuice in shared.js).
-  function squashCar(g, c, a) { c.sq = g.juice.squash(c).hit(a); }
+  function squashCar(g, c, a) { c.sq = g.juice.squash(c).hit(a); if (c.live) c.live.sus.vh -= a * 14; }
+
+  // ---------------------------------------------------------------
+  // The car is alive (Dec 16, visual modernization; only for the eyes, the driving doesn't change): the body sits on
+  // springs (leans out of a bend, dips its nose when braking, sits back on the gas, jitters on rough ground), the front
+  // wheels turn, the tires roll, the exhaust puffs. drawCar reads c.live; Arcade.motion.Suspension = arcade/motion.js.
+  // ---------------------------------------------------------------
+  function carLife(g, c, ctl, dt) {
+    const L = c.live || (c.live = { sus: new Arcade.motion.Suspension({ stiff: 150, damp: 10 }), v: 0, a: c.a, steer: 0, roll: 0, puff: 0 });
+    const v = c.vF || 0, acc = (v - L.v) / dt, turn = math.angleDiff(L.a, c.a) / dt;
+    L.v = v; L.a = c.a;
+    const rough = !(c.air > 0) && !(c.cloud > 0) && Math.abs(v) > 60 ? { grass: 5, dirt: 3, planks: 4 }[c.surface] || 0 : 0;
+    L.sus.step(dt, math.clamp(acc / 520, -1, 1), math.clamp(v * turn / 1100, -1, 1), rough && Math.random() < dt * 22 ? (Math.random() - 0.3) * rough : 0);
+    L.steer += (math.clamp(ctl.steer || 0, -1, 1) * 0.5 - L.steer) * Math.min(1, dt * 14);
+    L.roll = (L.roll + v * dt) % 4096;
+    // the exhaust: little gray puffs when it pulls away or pushes hard (floating cars have none)
+    if (hasPerk(c, 'hover') || c.style === 'ghostcar' || c.cloud > 0 || c.air > 0) return;
+    const push = ctl.gas ? math.clamp(1.15 - v / 300, 0.12, 1) : 0;
+    L.puff += dt * push * (g.lite && g.lite() ? 4 : 9);
+    if (L.puff > 1 && c.boost <= 0) {
+      L.puff = 0;
+      if (Math.abs(c.x - camX - W / 2) > W / zoom / 2 + 60 || Math.abs(c.y - camY - H / 2) > H / zoom / 2 + 60) return;      // (nobody sees it)
+      const ca = Math.cos(c.a), sa = Math.sin(c.a);
+      fx.burst(c.x - ca * 27 + sa * 7, c.y - sa * 27 - ca * 7, { count: 1, shape: 'puff', angle: c.a + Math.PI, spread: 0.5, speed: 45, gravity: 0, drag: 2, size: 9 + push * 9, life: 0.55, colors: ['#d7d9e0', '#f0f1f5'] });
+    }
+  }
 
   function driftTick(g, c, ctl, dt) {
     const d = c.drift || (c.drift = { on: false, wait: 0, t: 0, lv: 0, dir: 0, yaw: 0 });
@@ -2656,6 +2682,7 @@
       if (c.wob > 0) c.wob -= dt;
       if (c.star > 0 && Math.random() < dt * 30) fx.burst(c.x, c.y, { count: 1, shape: 'star', speed: 80, gravity: 0, size: 12, life: 0.5 });
       drive(g, c, ctl, dt);
+      carLife(g, c, ctl, dt);
       if (c.air > 0 && (c.air -= dt) <= 0) { c.air = 0; fx.burst(c.x, c.y, { count: 12, colors: theme.dust, speed: 160, gravity: 0, size: 12, life: 0.5 }); squashCar(g, c, 0.38); }
       arenaWalls(g, c);
       // honey puddles: sticky!
@@ -3255,6 +3282,7 @@
 
       slipstream(g, c, dt);
       drive(g, c, ctl, dt);
+      carLife(g, c, ctl, dt);
       // wind pushes everyone sideways a little (clouds catch more wind!)
       if (wind && !c.finished && !hasPerk(c, 'hover')) { const k = wind.f * (c.cloud > 0 ? 1.8 : 1) * dt; c.vx += Math.cos(wind.a) * k; c.vy += Math.sin(wind.a) * k; }
       // flying off a ramp: a short hop, then a bumpy landing
@@ -3437,14 +3465,16 @@
       const ca = Math.cos(c.a), sa = Math.sin(c.a);
       const rl = [c.x - ca * 15 + sa * 12, c.y - sa * 15 - ca * 12], rr = [c.x - ca * 15 - sa * 12, c.y - sa * 15 + ca * 12];
       if (skidding && c.surface === 'road' || skidding && c.surface === 'ice') {
-        if (c.skidL) { skids.push([c.skidL[0], c.skidL[1], rl[0], rl[1]], [c.skidR[0], c.skidR[1], rr[0], rr[1]]); }
+        if (c.skidL) { skids.push([c.skidL[0], c.skidL[1], rl[0], rl[1], raceTime], [c.skidR[0], c.skidR[1], rr[0], rr[1], raceTime]); }
         c.skidL = rl; c.skidR = rr;
         if (skids.length > 900) skids.splice(0, skids.length - 900);
       } else { c.skidL = c.skidR = null; }
       if (c.surface !== 'road' && sp > 90 && Math.random() < dt * 22) {
         const col = c.surface === 'grass' ? theme.dust : c.surface === 'ice' ? ['#ffffff', '#c4ecff'] : ['#b77940', '#e6c39a'];
         fx.burst(rl[0], rl[1], { count: 1, angle: c.a + Math.PI, spread: 0.8, speed: 70, gravity: 0, size: 12, life: 0.5, colors: col });
+        if (c.surface === 'grass' && Math.random() < 0.5) fx.burst(rr[0], rr[1], { count: 1, angle: c.a + Math.PI, spread: 1.4, speed: 130, gravity: 0, drag: 3, size: 8, life: 0.45, shape: 'square', colors: theme.dust });   // (torn-up bits)
       }
+      if (c.isPlayer && !c.finished && (c.boost > 0 || sp > 470)) g.juice.rush(c.boost > 0 ? 0.8 : math.clamp((sp - 470) / 120, 0, 0.6), c.a);
       if (c.boost > 0 && Math.random() < dt * 40) fx.burst(c.x - ca * 26, c.y - sa * 26, { count: 1, angle: c.a + Math.PI, spread: 0.5, speed: 140, gravity: 0, size: 12, life: 0.35, colors: ['#ffd166', '#ff8c42', '#ef476f'] });
       if (c.shield > 0 && Math.random() < dt * 6) fx.burst(c.x + (Math.random() - 0.5) * 50, c.y + (Math.random() - 0.5) * 50, { count: 1, shape: 'star', speed: 20, gravity: 0, size: 10, life: 0.5, colors: ['#ffffff', '#9bf6ff'] });
     }
@@ -4385,10 +4415,13 @@
     }
 
     // skid marks
-    ctx.strokeStyle = 'rgba(30,30,40,0.22)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
-    ctx.beginPath();
-    for (const s of skids) { if (vis(s[0], s[1], 20)) { ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); } }
-    ctx.stroke();
+    // (Dec 16: they fade as they get older instead of all staying equally dark: three age groups, so still only 3 strokes)
+    ctx.lineWidth = 6; ctx.lineCap = 'round';
+    for (const [from, to, dark] of [[0, 7, 0.26], [7, 14, 0.16], [14, 24, 0.08]]) {
+      ctx.strokeStyle = `rgba(30,30,40,${dark})`; ctx.beginPath();
+      for (const s of skids) { const age = raceTime - s[4]; if (age >= from && age < to && vis(s[0], s[1], 20)) { ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); } }
+      ctx.stroke();
+    }
 
     if (T.def.arena) drawArena(ctx, g.time, vis);      // Heart Battle: the flower ring, bumpers, the heart
     // boost pads (glowing arrows) and jump ramps
@@ -4901,7 +4934,20 @@
   function drawCarShape(ctx, color, opts = {}) {
     const L = 3.5, style = opts.style || 'classic';
     ctx.lineJoin = 'round';
-    const wheel = (wx, wy, w = 16, h = 10) => { ctx.fillStyle = '#333'; D.rr(ctx, wx - w / 2, wy - h / 2, w, h, 4); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke(); };
+    // (Dec 16, visual modernization) opts.spin = how far the car has driven (the tread rolls), opts.steer = the front wheels
+    // turn, opts.lean = [forward, sideways] px: the body sits on springs, so it moves a little over its wheels (up() below)
+    const spin = opts.spin, lean = opts.lean;
+    ctx.save();
+    const wheel = (wx, wy, w = 16, h = 10) => {
+      ctx.save(); ctx.translate(wx, wy); if (opts.steer && wx > 6) ctx.rotate(opts.steer);
+      ctx.fillStyle = '#333'; D.rr(ctx, -w / 2, -h / 2, w, h, 4); ctx.fill();
+      if (spin != null) {                                              // the tread rolls by
+        ctx.fillStyle = '#6a6a72';
+        for (let k = 0; k < 3; k++) { const q = (((k * w / 3 - spin) % w) + w) % w - w / 2; if (Math.abs(q) < w / 2 - 2.5) ctx.fillRect(q - 1, -h / 2 + 1, 2, h - 2); }
+      }
+      ctx.lineWidth = 2.5; ctx.strokeStyle = INK; D.rr(ctx, -w / 2, -h / 2, w, h, 4); ctx.stroke(); ctx.restore();
+    };
+    const up = () => { if (lean) ctx.translate(lean[0], lean[1]); };    // everything after this is the body
     const eyes = (ex, sp = 5.5, r = 4.6) => {
       for (const ey of [-sp, sp]) {
         D.circle(ctx, ex, ey, r, '#ffffff', 2);
@@ -4917,7 +4963,7 @@
     };
     let area;   // where the sticker goes: [x0, y0, x1, y1]
     if (style === 'racer') {          // Speedster: long and low, with a big wing
-      for (const [wx, wy] of [[-16, -17], [-16, 17], [16, -16], [16, 16]]) wheel(wx, wy, 14, 9);
+      for (const [wx, wy] of [[-16, -17], [-16, 17], [16, -16], [16, 16]]) wheel(wx, wy, 14, 9); up();
       ctx.beginPath(); ctx.moveTo(-22, -11); ctx.quadraticCurveTo(10, -12, 30, -4); ctx.lineTo(30, 4); ctx.quadraticCurveTo(10, 12, -22, 11); ctx.closePath();
       ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = L; ctx.strokeStyle = INK; ctx.stroke();
       area = [-20, -8, 4, 8];
@@ -4930,8 +4976,9 @@
       for (const [wx, wy] of [[-14, -16], [-14, 16], [14, -16], [14, 16]]) {
         D.circle(ctx, wx, wy, 11, '#2f2f2f', 3);
         ctx.strokeStyle = '#555'; ctx.lineWidth = 2;
-        for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(wx + k * 4, wy - 9); ctx.lineTo(wx + k * 4, wy + 9); ctx.stroke(); }
+        for (let k = -2; k <= 2; k++) { const q = ((((k + 2) * 4 - (spin || 0)) % 20) + 20) % 20 - 8; if (q > 9) continue; ctx.beginPath(); ctx.moveTo(wx + q, wy - 9 + Math.abs(q) * 0.4); ctx.lineTo(wx + q, wy + 9 - Math.abs(q) * 0.4); ctx.stroke(); }
       }
+      up();
       D.box(ctx, -22, -12, 44, 24, 8, color, L);
       area = [-19, -9, -2, 9];
       drawDecal(ctx, opts.decal, area, color);
@@ -4939,7 +4986,7 @@
       ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-8, -13); ctx.lineTo(-8, 13); ctx.stroke();   // roll bar
       eyes(5); smile(16, 5);
     } else if (style === 'bus') {      // Bubble Bus: long with lots of windows
-      for (const [wx, wy] of [[-20, -15], [-20, 15], [18, -15], [18, 15]]) wheel(wx, wy, 13, 8);
+      for (const [wx, wy] of [[-20, -15], [-20, 15], [18, -15], [18, 15]]) wheel(wx, wy, 13, 8); up();
       D.box(ctx, -32, -14, 62, 28, 9, color, L);
       area = [-28, -10, 10, 10];
       drawDecal(ctx, opts.decal, area, color);
@@ -4947,7 +4994,7 @@
       D.box(ctx, 14, -11, 12, 22, 6, '#d6f1ff', 3);
       eyes(19, 5, 4); smile(26, 4);
     } else if (style === 'hotdog') {   // Hot Dog: a sausage (your color) in a bun
-      for (const [wx, wy] of [[-16, -15], [-16, 15], [16, -15], [16, 15]]) wheel(wx, wy, 12, 8);
+      for (const [wx, wy] of [[-16, -15], [-16, 15], [16, -15], [16, 15]]) wheel(wx, wy, 12, 8); up();
       ctx.beginPath(); ctx.ellipse(0, 0, 30, 15, 0, 0, 7); ctx.fillStyle = '#e9b872'; ctx.fill(); ctx.lineWidth = L; ctx.strokeStyle = INK; ctx.stroke();
       ctx.beginPath(); ctx.ellipse(0, 0, 32, 8, 0, 0, 7); ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = 3; ctx.stroke();
       area = [-24, -5, 6, 5];
@@ -4957,7 +5004,7 @@
       ctx.stroke();
       eyes(20, 3.4, 3.2); smile(28, 3);
     } else if (style === 'buggy') {    // Beach Buggy: open top, big back wheels, a roll cage
-      wheel(-15, -17, 20, 12); wheel(-15, 17, 20, 12); wheel(16, -14, 13, 8); wheel(16, 14, 13, 8);
+      wheel(-15, -17, 20, 12); wheel(-15, 17, 20, 12); wheel(16, -14, 13, 8); wheel(16, 14, 13, 8); up();
       ctx.beginPath(); ctx.moveTo(-24, -12); ctx.lineTo(10, -12); ctx.quadraticCurveTo(28, -10, 28, 0); ctx.quadraticCurveTo(28, 10, 10, 12); ctx.lineTo(-24, 12); ctx.quadraticCurveTo(-28, 0, -24, -12); ctx.closePath();
       ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = L; ctx.strokeStyle = INK; ctx.stroke();
       area = [-23, -9, -12, 9];
@@ -4968,7 +5015,7 @@
       D.box(ctx, 8, -9, 10, 18, 5, '#d6f1ff', 2.5);                                  // windscreen
       eyes(13, 4.2, 3.6); smile(22, 4);
     } else if (style === 'duck') {     // Rubber Duck: a bath duck on wheels (in your color)
-      for (const [wx, wy] of [[-12, -14], [-12, 14], [12, -14], [12, 14]]) wheel(wx, wy, 11, 7);
+      for (const [wx, wy] of [[-12, -14], [-12, 14], [12, -14], [12, 14]]) wheel(wx, wy, 11, 7); up();
       ctx.beginPath(); ctx.moveTo(-32, 0); ctx.quadraticCurveTo(-26, -16, -4, -15); ctx.quadraticCurveTo(14, -14, 16, 0); ctx.quadraticCurveTo(14, 14, -4, 15); ctx.quadraticCurveTo(-26, 16, -32, 0); ctx.closePath();
       ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = L; ctx.strokeStyle = INK; ctx.stroke();
       area = [-24, -9, -6, 9];
@@ -4981,9 +5028,9 @@
       for (const sg of [-1, 1]) {
         D.box(ctx, -26, sg * 17 - 7, 24, 14, 4, '#333', 3);
         ctx.strokeStyle = '#666'; ctx.lineWidth = 2.5;
-        for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.moveTo(-23 + k * 5, sg * 17 - 5); ctx.lineTo(-23 + k * 5, sg * 17 + 5); ctx.stroke(); }
+        for (let k = 0; k < 4; k++) { const q = -23.5 + (((k * 5.5 - (spin || 0)) % 22) + 22) % 22 * 0.9; ctx.beginPath(); ctx.moveTo(q, sg * 17 - 5); ctx.lineTo(q, sg * 17 + 5); ctx.stroke(); }
       }
-      wheel(18, -11, 11, 6); wheel(18, 11, 11, 6);
+      wheel(18, -11, 11, 6); wheel(18, 11, 11, 6); up();
       D.box(ctx, -2, -8, 30, 16, 6, color, L);                                         // the hood
       D.box(ctx, -26, -12, 26, 24, 6, color, L);                                       // the cab
       area = [-23, -9, -10, 9];
@@ -4993,7 +5040,7 @@
       for (let k = 0; k < 3; k++) { ctx.fillStyle = INK; ctx.fillRect(14 + k * 4, 3, 2, 4); }  // grille
       eyes(22, 4, 3.4);
     } else if (style === 'icecream') { // Ice Cream Van: a big ice cream on the roof
-      for (const [wx, wy] of [[-18, -15], [-18, 15], [17, -15], [17, 15]]) wheel(wx, wy, 13, 8);
+      for (const [wx, wy] of [[-18, -15], [-18, 15], [17, -15], [17, 15]]) wheel(wx, wy, 13, 8); up();
       D.box(ctx, -30, -14, 60, 28, 8, color, L);
       area = [-27, -11, -14, 11];
       drawDecal(ctx, opts.decal, area, color);
@@ -5010,6 +5057,7 @@
         ctx.beginPath(); ctx.moveTo(-14, sg * 9); ctx.lineTo(-26, sg * 20); ctx.lineTo(-28, sg * 8); ctx.closePath();
         ctx.fillStyle = shade(color, 0.75); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
       }
+      up();
       ctx.beginPath(); ctx.moveTo(-26, -10); ctx.lineTo(14, -10); ctx.quadraticCurveTo(32, -8, 38, 0); ctx.quadraticCurveTo(32, 8, 14, 10); ctx.lineTo(-26, 10); ctx.closePath();
       ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = L; ctx.strokeStyle = INK; ctx.stroke();
       area = [-24, -7, -6, 7];
@@ -5018,7 +5066,7 @@
       eyes(11, 3.4, 3);
       ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.arc(30, -2, 2, 0, 7); ctx.fill();
     } else if (style === 'cupcake') {  // Cupcake: a frilly wrapper and a big swirl of frosting
-      for (const [wx, wy] of [[-14, -15], [-14, 15], [14, -15], [14, 15]]) wheel(wx, wy, 12, 8);
+      for (const [wx, wy] of [[-14, -15], [-14, 15], [14, -15], [14, 15]]) wheel(wx, wy, 12, 8); up();
       D.box(ctx, -26, -13, 30, 26, 6, color, L);                                        // wrapper
       area = [-24, -10, -12, 10];
       drawDecal(ctx, opts.decal, area, color);
@@ -5048,7 +5096,7 @@
       eyes(8, 5.5, 4.8);
       ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(16, 0, 3, 0, 7); ctx.stroke();      // a little "ooo" mouth
     } else {                           // Zoomer: the classic little RC car
-      for (const [wx, wy] of [[-14, -14], [-14, 14], [13, -14], [13, 14]]) wheel(wx, wy);
+      for (const [wx, wy] of [[-14, -14], [-14, 14], [13, -14], [13, 14]]) wheel(wx, wy); up();
       D.box(ctx, -24, -14, 48, 28, 11, color, L);
       area = [-21, -10, -3, 10];
       drawDecal(ctx, opts.decal, area, color);
@@ -5061,6 +5109,7 @@
       if (!opts.decal || opts.decal === 'none') { ctx.fillStyle = 'rgba(255,255,255,0.55)'; D.rr(ctx, -19, -3, 15, 6, 3); ctx.fill(); }
     }
     if (!['duck', 'ufo', 'rocket', 'cupcake'].includes(style)) antenna(style === 'bus' || style === 'icecream' ? -22 : style === 'racer' ? -14 : -16);
+    ctx.restore();
   }
 
   // Stickers, drawn inside the box [x0, y0, x1, y1] on the car's body.
@@ -5189,7 +5238,10 @@
     if (cfx === 'rainbow') paint = hueHex((time * 120) % 360);
     if (cfx === 'neon' || cfx === 'rainbow') { ctx.shadowColor = paint; ctx.shadowBlur = 16 + 6 * Math.sin(time * 6); }
     drawDriftSparks(ctx, c, time);
-    drawCarShape(ctx, paint, { wag: Math.sin(time * 9 + c.x * 0.01) * 3 * Math.min(1, Math.abs(c.vF || 0) / 200), style: c.style, decal: c.decal });
+    const L = c.live;
+    if (c.boost > 0 && !(c.bubbled > 0)) drawBoostFlame(ctx, time, c.mega > 0 ? 1.3 : 1, c.style);
+    if (L) { const k = 1 + L.sus.heave * 0.05; ctx.scale(k, k); }
+    drawCarShape(ctx, paint, { spin: L ? L.roll : null, steer: L ? L.steer : 0, lean: L ? [-L.sus.pitch * 3.2, -L.sus.roll * 4.2] : null, wag: Math.sin(time * 9 + c.x * 0.01) * 3 * Math.min(1, Math.abs(c.vF || 0) / 200), style: c.style, decal: c.decal });
     // slipstream: white wind lines streaming past the car
     if (c.draft > 0.15) {
       ctx.save(); ctx.globalAlpha = Math.min(1, c.draft) * 0.8; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.lineCap = 'round';
@@ -5267,6 +5319,18 @@
       ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
     }
     ctx.restore();
+  }
+
+  // a boost: two flickering flames out of the back, hot in the middle
+  function drawBoostFlame(ctx, time, k, style) {
+    const x0 = style === 'bus' || style === 'icecream' || style === 'hotdog' ? -30 : -25;
+    for (const sg of [-1, 1]) {
+      const n = (20 + Math.sin(time * 47 + sg) * 5 + Math.sin(time * 31) * 4) * k;
+      for (const [len, w, col] of [[1, 6.5, '#ff8c42'], [0.7, 4.4, '#ffd166'], [0.4, 2.4, '#ffffff']]) {
+        ctx.beginPath(); ctx.moveTo(x0, sg * 7 - w); ctx.quadraticCurveTo(x0 - n * len * 0.5, sg * 7 - w * 0.9, x0 - n * len, sg * 7 + Math.sin(time * 40) * 1.5);
+        ctx.quadraticCurveTo(x0 - n * len * 0.5, sg * 7 + w * 0.9, x0, sg * 7 + w); ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+      }
+    }
   }
 
   // a darker (k<1) version of a #rrggbb color

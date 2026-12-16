@@ -65,7 +65,8 @@
   function startGL() {
     if (GL || glFailed) return GL;
     try {
-      const renderer = new T.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'low-power' });
+      const renderer = new T.WebGLRenderer({ antialias: !(Arcade.parent && Arcade.parent.lite()), alpha: false,    // (smooth edges cost a lot: not on a device we know is slow)
+         powerPreference: 'low-power' });
       renderer.setPixelRatio(1);
       const art = A.build3D(T);
       const camera = new T.PerspectiveCamera(46, W / H, 0.1, 80);
@@ -79,15 +80,21 @@
     if (!startGL()) return;
     if (GL.placeId === place.id && GL.scene) return;
     const sc = new T.Scene();
-    sc.background = new T.Color(place.sky);
-    sc.fog = new T.Fog(place.sky, 24, 46);
-    sc.add(new T.HemisphereLight('#ffffff', place.disco ? '#5a3a9a' : '#c8b890', place.disco ? 1.5 : 1.9));
-    const sun = new T.DirectionalLight('#ffffff', place.disco ? 1.2 : 1.6); sun.position.set(-3, 8, 6); sc.add(sun);
+    if (GL.scene) { GL.art.dropAlley(GL.alley); GL.ball.traverse((m) => m.geometry && m.geometry.dispose()); if (GL.scene.background && GL.scene.background.dispose) GL.scene.background.dispose(); }   // (the old place: give its memory back)
+    sc.background = GL.art.makeSky(place);
+    sc.fog = new T.Fog(place.sky, 30, 75);
+    const li = A.lightOf(place);
+    sc.add(new T.HemisphereLight(li.sky.color, li.ground, li.sky.power));
+    const sun = new T.DirectionalLight('#ffffff', li.sun); sun.position.set(...li.at); sc.add(sun);
     const alley = GL.art.makeAlley(place, L);
     sc.add(alley);
     const ball = GL.art.makeBall(BALL_R);
     const ballShadow = GL.art.makeShadow(BALL_R * 1.05);
     sc.add(ball); sc.add(ballShadow);
+    // the mirror (Dec 16): everything on the lane once more, upside down under the see-through lane = a polished floor
+    const mirror = new T.Group(); mirror.scale.y = -1; sc.add(mirror);
+    const mBall = new T.Mesh(ball.userData.spin.geometry, ball.userData.mat); mirror.add(mBall);
+    GL.mirror = mirror; GL.mBall = mBall;
     GL.scene = sc; GL.alley = alley; GL.ball = ball; GL.ballShadow = ballShadow; GL.placeId = place.id; GL.pins = []; GL.kinds = '';
   }
   // the pin meshes match S.pins (made again when the kinds change)
@@ -95,11 +102,12 @@
     if (!GL || !GL.scene) return;
     const kinds = S.pins.map(p => p.kind).join(',');
     if (kinds === GL.kinds) return;
-    for (const m of GL.pins) { GL.scene.remove(m.g); GL.scene.remove(m.sh); }
+    for (const m of GL.pins) { GL.scene.remove(m.g); GL.scene.remove(m.sh); GL.mirror.remove(m.mg); }
     GL.pins = S.pins.map(p => {
       const g = GL.art.makePin(p.kind), sh = GL.art.makeShadow(PIN_R * 1.15);
+      const mg = GL.art.makePin(p.kind, true); GL.mirror.add(mg);
       GL.scene.add(g); GL.scene.add(sh);
-      return { g, sh };
+      return { g, sh, mg };
     });
     GL.kinds = kinds;
   }
@@ -116,7 +124,7 @@
     S = { place, md, frame: 0, frames: FRAMES[md], roll: 0, score: 0, pinsDown: 0, strikes: 0, spares: 0,
       perFrame: [], state: 'aim', t: 0, clock: 0, idle: 0, ball: null, pins: [], banner: null, swipe: null,
       cam: { x: 0, y: 1.5, z: BALL_Z + 3.2, lx: 0, ly: 0.25, lz: HEAD_Z + 1 }, auto: 0, bumps: 0, hits: 0, clacks: 0,
-      maxPins: 0, demoRolls: 0, firstHit: false, lastRoll: null };
+      maxPins: 0, demoRolls: 0, firstHit: false, lastRoll: null, rec: new Arcade.motion.Recorder(3.2, 60), rep: null, replays: 0 };
     newFrame(g);
     sceneFor(place);
   }
@@ -147,7 +155,7 @@
     angle = clamp(angle, -0.09, 0.09);
     const b = S.ball;
     b.vx = Math.sin(angle) * speed; b.vz = -Math.cos(angle) * speed; b.rolling = true;
-    S.state = 'roll'; S.t = 0; S.swipe = null;
+    S.state = 'roll'; S.t = 0; S.swipe = null; S.rec.clear();
     S.lastRoll = { x: b.x, speed, angle };
     g.sfx('whoosh'); g.juice.squash('ball').hit(-0.2);
     if (g.demo) S.demoRolls++;
@@ -369,11 +377,14 @@
       // fast pins: 2 smaller steps
       stepPins(g, dt / 2); stepPins(g, dt / 2);
       const b = S.ball;
+      if (b.z < HEAD_Z + 3.4 && !b.gutter) record();
       if (S.state === 'roll' && (b.inPit || (b.gutter && b.z < L.FAR))) { S.state = 'settle'; S.t = 0; }
       if (S.state === 'settle' && ((S.t > 0.7 && !moving()) || S.t > 3.2)) countPins(g);
     } else if (S.state === 'show') {
       stepPins(g, dt);
-      if (S.t > (S.banner && S.banner.big ? 1.9 : 1.3)) { S.state = 'sweep'; S.t = 0; g.sfx('swish'); }
+      if (S.t > (S.banner && S.banner.big ? 1.9 : 1.3)) { if (wantReplay(g)) startReplay(g); else { S.state = 'sweep'; S.t = 0; g.sfx('swish'); } }
+    } else if (S.state === 'replay') {
+      stepReplay(g, dt);
     } else if (S.state === 'sweep') {
       // the fallen pins sink away (the pin machine takes them)
       for (const p of S.pins) if (isDown(p) && !p.gone) { p.sink = Math.min(1, S.t / 0.5); if (S.t > 0.5) p.gone = true; }
@@ -381,6 +392,31 @@
     }
     if (S.banner) S.banner.t += dt;
     moveCamera(dt);
+  }
+  // ---- the strike replay (Dec 16, visual modernization) ----
+  // While the ball is near the pins, Recorder (arcade/motion.js) writes down where everything is, 60 times a second. After
+  // the first strike of a game it plays back in slow motion, seen from low down beside the pins. A tap skips it.
+  // Not in Calm motion, not on slow devices, not without 3D.
+  function record() {
+    const b = S.ball, n = [b.x, b.z, b.y, b.inPit ? 1 : 0];
+    for (const p of S.pins) n.push(p.x, p.z, p.y, p.tilt, p.dir, p.spin, p.lying ? 1 : 0, p.gone ? 1 : 0, p.out === 'pit' ? 1 : 0);
+    S.rec.add(S.clock, n);
+  }
+  const wantReplay = (g) => S.banner && S.banner.kind === 'strike' && !S.replays && !g.demo && GL && !slow3D.flat && g.lite() === 0 && !Arcade.calm() && S.rec.end - S.rec.start > 0.5;
+  function startReplay(g) {
+    S.replays++; S.state = 'replay'; S.t = 0; S.banner = null;
+    S.rep = { t: S.rec.start, side: S.ball.x > 0 ? -1 : 1, look: null, len: Math.min(S.rec.end, S.rec.start + 1.9) - S.rec.start };
+    g.sfx('whoosh', { rate: 0.6 });
+  }
+  function stepReplay(g, dt) {
+    const R = S.rep, gone = R.t - S.rec.start;
+    // quick at first, slow where the ball meets the pins, then a little quicker again
+    const meet = 3.0 / Math.max(5, S.lastRoll ? S.lastRoll.speed : 8), k = gone < meet - 0.05 ? 0.7 : gone < meet + 0.65 ? 0.24 : 0.5;
+    R.t += dt * k;
+    const n = S.rec.at(R.t);
+    R.ball = Object.assign({}, S.ball, { x: n[0], z: n[1], y: n[2], inPit: n[3] > 0.5, gutter: 0, rolling: true, vx: 0, vz: -8 * k });
+    R.pins = S.pins.map((p, i) => { const o = 4 + i * 9; return Object.assign({}, p, { x: n[o], z: n[o + 1], y: n[o + 2], tilt: n[o + 3], dir: n[o + 4], spin: n[o + 5], lying: n[o + 6] > 0.5, gone: n[o + 7] > 0.5, out: n[o + 8] > 0.5 ? 'pit' : false, sink: 0, wob: 0 }); });
+    if (gone > R.len || (S.t > 0.25 && (g.input.pointer.justDown || g.input.hit('Space') || g.input.hit('Enter')))) { S.rep = null; S.state = 'sweep'; S.t = 0; g.sfx('swish'); }
   }
   function countPins(g) {
     const before = S.frameDown;
@@ -462,11 +498,18 @@
   function moveCamera(dt) {
     const b = S.ball, c = S.cam;
     let want;
+    if (S.state === 'replay') {                        // low down beside the pins, slowly swinging round them
+      const u = S.t * 0.16, sd = S.rep.side, near = S.t < 0.05;
+      want = { x: sd * (1.5 - u * 0.5), y: 0.62 + u * 0.35, z: HEAD_Z + 2.3 - u * 0.4, lx: -sd * 0.15, ly: 0.28, lz: HEAD_Z - 0.6 };
+      for (const key in want) c[key] = near ? want[key] : c[key] + (want[key] - c[key]) * Math.min(1, dt * 5);      // (a cut, not a flight)
+      return;
+    }
     if (S.state === 'aim') want = { x: b.x * 0.55, y: 1.5, z: BALL_Z + 3.2, lx: b.x * 0.15, ly: 0.25, lz: HEAD_Z + 1 };
     else {
       const z = Math.max(b.z + 3.2, HEAD_Z + 4.4);
       want = { x: clamp(b.x, -0.6, 0.6) * 0.4, y: 1.55 - 0.15 * clamp((BALL_Z - b.z) / 12, 0, 1), z, lx: 0, ly: 0.15, lz: Math.min(b.z - 7, HEAD_Z - 1.6) };
-      if (S.state === 'show' || S.state === 'sweep') want.z = Math.max(HEAD_Z + 4.4, c.z);
+      if (S.state === 'show') want.z = Math.max(HEAD_Z + 4.4, c.z);
+      if (S.state === 'sweep' && S.t < 0.05 && Math.abs(c.x) > 1) Object.assign(c, want);        // (back from a replay: a cut)
     }
     const k = Math.min(1, dt * (S.state === 'aim' ? 4 : 7));
     for (const key in want) c[key] += (want[key] - c[key]) * k;
@@ -519,7 +562,8 @@
     cam.position.set(c.x, c.y, c.z); cam.lookAt(c.lx, c.ly, c.lz);
     GL.alley.userData.bumpers.visible = bumpersOn(g);
     // the ball: rolls the way it moves
-    const b = S.ball, ball = GL.ball;
+    const V = S.rep && S.rep.ball ? S.rep : S;                           // (what to show: now, or the replay)
+    const b = V.ball, ball = GL.ball;
     ball.visible = !b.inPit || b.z > L.PIT - 0.3;
     ball.position.set(b.x, BALL_R + b.y, b.z);
     const sq = g.juice.squash('ball'); ball.scale.set(sq.sx, sq.sy, sq.sx);
@@ -531,10 +575,15 @@
     const paint = g.looks.paint(t);
     ball.userData.mat.color.set(paint || S.place.ball).multiplyScalar(1.25);
     GL.ballShadow.position.set(b.x, b.gutter ? -0.12 : 0.004, b.z); GL.ballShadow.visible = ball.visible;
+    // the polished lane: reflections only when there's time for them (not in lite drawing; then the lane isn't see-through)
+    const shine = !g.lite(), lm = GL.alley.userData.lane;
+    if (GL.shine !== shine || GL.shineAt !== GL.placeId) { GL.shine = shine; GL.shineAt = GL.placeId; lm.transparent = shine; lm.needsUpdate = true; }
+    GL.mirror.visible = shine;
+    if (shine) { GL.mBall.visible = ball.visible && !b.gutter; GL.mBall.position.copy(ball.position); GL.mBall.scale.copy(ball.scale); GL.mBall.quaternion.copy(ball.userData.spin.quaternion); }
     // the pins
-    S.pins.forEach((p, i) => {
+    V.pins.forEach((p, i) => {
       const m = GL.pins[i]; if (!m) return;
-      m.g.visible = m.sh.visible = !p.gone;
+      m.g.visible = m.sh.visible = !p.gone; m.mg.visible = false;
       if (p.gone) return;
       const dx = Math.cos(p.dir), dz = Math.sin(p.dir);
       // lean towards (dx, dz): turn round the line (dz, 0, -dx) on the floor
@@ -547,6 +596,7 @@
       m.g.rotation.z += wob;
       m.sh.position.set(p.x + dx * Math.sin(p.tilt) * 0.3, Math.max(-0.12, p.y > 0 ? 0.005 : p.y + 0.005), p.z + dz * Math.sin(p.tilt) * 0.3);
       m.sh.visible = p.sink < 0.5 && p.out !== 'pit';
+      if (shine && p.y > -0.05 && !p.out) { m.mg.visible = true; m.mg.position.copy(m.g.position); m.mg.quaternion.copy(m.g.quaternion); }
     });
     // living bits: the lights on the arch twinkle, the big pin dances, the disco ball turns
     const ud = GL.alley.userData;
@@ -589,6 +639,13 @@
   // the numbers on top: frame balls, the score, the banner, the "swipe up" hint
   function drawHUD(g, ctx) {
     const D = Arcade.draw;
+    if (S.state === 'replay') {                            // film bars + a turning arrow: "look again!"
+      const u = Math.min(1, S.t * 5), bar = 46 * u;
+      ctx.fillStyle = '#16132b'; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
+      ctx.save(); ctx.translate(W / 2, H - 23); ctx.globalAlpha = u; ctx.rotate(-S.t * 2); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(0, 0, 11, -0.4, 4.2); ctx.stroke(); ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.moveTo(17, -8); ctx.lineTo(4, -7); ctx.lineTo(12, 3); ctx.closePath(); ctx.fill(); ctx.restore();
+      return;
+    }
     // frames: a ball per frame (done = filled with its points)
     const n = S.frames, gap = 54, x0 = W / 2 - (n - 1) * gap / 2;
     for (let i = 0; i < n; i++) {
@@ -763,6 +820,8 @@
   window.__bowlTest = {
     roll: (speed = 9, angle = 0, x) => { if (x != null) S.ball.x = x; roll(G, speed, angle); return S.state === 'roll'; },
     screen: (x, y, z) => toScreen(x, y, z),
+    scene: () => GL && GL.scene,
+    gpu: () => GL ? Object.assign({ calls: GL.renderer.info.render.calls, tris: GL.renderer.info.render.triangles }, GL.renderer.info.memory) : null,   // (what the graphics chip holds)
     rack, L, HEAD_Z, BALL_R,
     // run the rules for a while at once (no drawing): for quick tests of many rolls
     step: (sec) => { for (let i = 0; i < Math.round(sec * 120); i++) update(G, 1 / 120); return S.state; },
