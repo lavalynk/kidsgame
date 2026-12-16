@@ -1928,12 +1928,7 @@
     if (phase === 'aim') D.meter(ctx, AX - 60, GROUND + 46, 120, 16, aim.power, aim.power > 0.85 ? '#ef476f' : aim.power > 0.5 ? '#ff8c42' : '#06d6a0');
     if (flying) drawFlying(ctx, flying);
     drawPull(g, ctx);
-    for (const p of popups) {
-      ctx.globalAlpha = Math.min(1, (1.3 - p.t) * 3);
-      const pop = 1 + Math.max(0, 0.25 - p.t) * 1.5;
-      D.text(ctx, p.text, p.x, p.y, { size: Math.round(p.size * pop), color: p.color });
-      ctx.globalAlpha = 1;
-    }
+    for (const p of popups) D.popup(ctx, p, { life: 1.3 });
     if (g.state !== 'menu') { if (friendsGame) drawFriendsHUD(g, ctx); else drawHUD(g, ctx); }
     // level name at the start
     if (banner > 0 && g.state === 'play') {

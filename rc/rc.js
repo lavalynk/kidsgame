@@ -4494,7 +4494,7 @@
     fx.draw(ctx);
     // popups float above things in the world
     drawCloudShadows(ctx, g, vis);                // soft cloud shadows drift over everything
-    for (const p of popups) D.text(ctx, p.text, p.x, p.y, { size: p.size, color: p.color });
+    for (const p of popups) D.popup(ctx, p, { life: 1.2 });
     ctx.restore();
     if (theme.night) drawNight(ctx);
     drawTimeWash(ctx);                            // sunset / dawn / evening tracks

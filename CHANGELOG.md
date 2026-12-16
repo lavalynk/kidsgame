@@ -2,13 +2,21 @@
 
 Newest first. Written for humans.
 
-## Potion Quest: the buttons are off the game
+## 2026-12-16 (Wednesday, late night) — Potion Quest: the buttons are off the game
 Keith: "the controls are over the screen layout and make it hard to play".
 - The arrows and the Attack / Jump / Magic buttons have **their own room** now and never lie on top of the game: beside it on a phone held sideways,
   below it on a tablet or a phone held upright. The game picks whichever gives the bigger picture.
 - The heroes stay the same size on most phones: you see a little less of the meadow left and right instead. (On small phones the picture is smaller.)
 - The hearts, potions and score move into the corners when the home and pause buttons are beside the picture.
 
+## 2026-12-16 (Wednesday, late night) — Bop looks at what you touch
+- On the main screen, **Bop's eyes follow you now.** Touch a game, move the mouse, or move the keyboard ring, and his eyes slide
+  over to look at it. When nothing happens for a moment, they drift back to the middle. Touch Bop himself and he looks right at you.
+  He still blinks, waves and wears his seasonal clothes. Calm motion keeps his eyes still.
+## 2026-12-16 (Wednesday, late night) — Floating words all look alike now
+- The little words that float up when something good happens ("+5", "Great!", "Loop!", "Smash!", "3 in a row!") used to look
+  different in every game: some popped, some just appeared, some faded early. Now all 10 games that have them use the same
+  one: it **pops in** a little big, **settles**, drifts up and **fades** away gently. Calm motion keeps the plain fade.
 ## 2026-12-16 (Wednesday, late night) — Softer buttons and round lettering in every game
 Keith picked "Softer" from two side-by-side pictures of the buttons.
 - **Buttons are calmer now.** Same shapes, outlines and shadows, but the big white shine band and the dark lower half are gone.

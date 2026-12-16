@@ -2085,7 +2085,7 @@
     for (const b of ebullets) drawBullet(ctx, b);
     for (const h of hearts) { ctx.globalAlpha = 1 - h.t / h.life; ART.heart(ctx, h.x, h.y, 9, h.c, 2); }
     ctx.globalAlpha = 1;
-    for (const p of popups) { ctx.globalAlpha = Math.min(1, (1 - p.t) * 2); D.text(ctx, p.text, p.x, p.y, { size: p.size, color: p.color }); }
+    for (const p of popups) D.popup(ctx, p, { life: 1 });
     ctx.globalAlpha = 1;
     ctx.restore();
 

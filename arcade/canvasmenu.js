@@ -435,6 +435,7 @@
       if (row.t === 'mascot') {                                  // (Bop's pieces + his bubble + the logo next to him)
         const f = (row.size || 110) / 220;
         want(row.parts.body, row.size || 110); want(row.parts.lids, row.size || 110);
+        if (row.parts.face && row.parts.eyes) { want(row.parts.face, row.size || 110); want(row.parts.eyes, row.size || 110); }   // (Dec 16: eyes that move)
         want(row.parts.armL, 80 * f); want(row.parts.armR, 80 * f);
         if (row.dress) want(row.dress, row.size || 110);          // (what he wears this season, Nov 25)
         if (row.bubble) want(row.bubble, 120 * f);
@@ -1338,7 +1339,11 @@
   // bubble = onTap (the hub opens the surprise screen) and he waves again. Calm motion: he just stands there,
   // pointing. Nothing here makes the menu "busy": tweens run at the menu's resting 30 pictures a second.
   // Everything is worked out in the drawing's own units (the body is 200 x 220): f = board units per unit.
-  M.mascotInfo = { waves: 0, blinks: 0, pointing: false, bubble: false, dress: false };
+  // (Dec 16, visual plan "Bop looks at the tile you touch") With `parts.face` + `parts.eyes` his eyes are a picture of
+  // their own: a finger or the mouse anywhere on the hub (or the keyboard ring moving to a tile) and his eyes slide a
+  // few units toward it, then drift back to the middle when nothing has happened for a moment. Calm motion: still.
+  M.mascotInfo = { waves: 0, blinks: 0, pointing: false, bubble: false, dress: false, looks: 0, eyes: [0, 0], drawn: false };
+  M.lookAt = null;                                               // (set while Bop is on the screen: (x, y) in screen pixels)
   function mascot(row, width) {
     const P = row.parts, size = row.size || 110, f = size / 220;
     const BW = 330, BH = 236;                                     // (the box: Bop on the left, the bubble on the right)
@@ -1351,21 +1356,26 @@
     const im = (svg, px, ox, oy) => { const p = pic(svg, px); if (p.setOrigin) p.setOrigin(ox, oy); return p; };
     // (made back to front: arms behind the body, the lids on top, the bubble last)
     const armL = im(P.armL, 80 * f, 0.9, 0.5), armR = im(P.armR, 80 * f, 0.1, 0.5);
-    const bodyP = im(P.body, size, 0.5, 0.5), lidsP = im(P.lids, size, 0.5, 0.5);
+    const moving = !!(P.face && P.eyes);
+    const bodyP = im(moving ? P.face : P.body, size, 0.5, 0.5);
+    const eyesP = moving ? im(P.eyes, size, 0.5, 0.5) : null;
+    const lidsP = im(P.lids, size, 0.5, 0.5);
     const dressP = row.dress ? im(row.dress, size, 0.5, 0.5) : null;   // (Nov 25: his seasonal clothes, over the body)
     const bub = row.bubble ? im(row.bubble, 120 * f, 0.5, 0.5) : null;
-    const parts = [armL, armR, bodyP, lidsP].concat(dressP ? [dressP] : [], bub ? [bub] : []);
+    const parts = [armL, armR, bodyP].concat(eyesP ? [eyesP] : [], [lidsP], dressP ? [dressP] : [], bub ? [bub] : []);
     for (const p of parts) box.pin(p);
     lidsP.setVisible(false);
     M.mascotInfo.dress = !!dressP;
+    M.mascotInfo.drawn = bodyP.type === 'Image' && (!eyesP || eyesP.type === 'Image');   // (his pictures were ready, not blank stand-ins)
     // the pose: everything is placed from these numbers every time one changes
-    const pose = { bob: 0, hop: 0, l: -35, r: 35, pop: bub ? 1 : 0, bb: 0, blink: false };
+    const pose = { bob: 0, hop: 0, l: -35, r: 35, pop: bub ? 1 : 0, bb: 0, blink: false, ex: 0, ey: 0 };
     const ok = () => box.active && bodyP.active;
     function place() {
       if (!ok() || !box.setChildLocalPosition) return;
       const dy = pose.bob - pose.hop;
       box.setChildLocalPosition(bodyP, U(BX * f), U((BY + dy) * f));
       box.setChildLocalPosition(lidsP, U(BX * f), U((BY + dy) * f));
+      if (eyesP) box.setChildLocalPosition(eyesP, U((BX + pose.ex) * f), U((BY + dy + pose.ey) * f));
       if (dressP) box.setChildLocalPosition(dressP, U(BX * f), U((BY + dy) * f));
       box.setChildLocalPosition(armL, U(SH_L[0] * f), U((SH_L[1] + dy) * f));
       box.setChildLocalPosition(armR, U(SH_R[0] * f), U((SH_R[1] + dy) * f));
@@ -1417,6 +1427,31 @@
         scene.tweens.add({ targets: { v: 0 }, v: 1, duration: 140, onComplete: () => { pose.blink = false; place(); } });
       });
       every(9000, () => wave(1));
+    }
+    // looking: eyes slide up to 5 units sideways / 3.5 up or down toward a point on the screen, back after 1.8 s
+    if (eyesP) {
+      let eyeTw = null, backTw = null, lastLook = 0;
+      const lookAt = (x, y) => {
+        if (!ok() || calm() || !bodyP.getBounds) return;
+        const b = bodyP.getBounds(), cx = b.centerX, cy = b.top + b.height * (106 / 220);
+        const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy);
+        const near = d < b.width * 0.35;                        // (a finger on Bop himself: he looks at you, straight ahead)
+        const ex = near ? 0 : 5 * dx / d, ey = near ? 0 : 3.5 * dy / d;
+        if (eyeTw) eyeTw.stop(); if (backTw) backTw.stop();
+        eyeTw = tw({ ex, ey, duration: 140, ease: 'Sine.easeOut' });
+        backTw = scene.tweens.add({ targets: { v: 0 }, v: 1, duration: 1800, onComplete: () => { if (ok()) tw({ ex: 0, ey: 0, duration: 380, ease: 'Sine.easeInOut' }); M.mascotInfo.eyes = [0, 0]; } });
+        M.mascotInfo.looks++; M.mascotInfo.eyes = [Math.round(ex * 10) / 10, Math.round(ey * 10) / 10];
+      };
+      const onDown = (p) => { if (!ok()) return off(); lookAt(p.x, p.y); };
+      const onMove = (p) => {                                    // (a mouse that moves: he follows it, a few times a second)
+        if (!ok()) return off();
+        if (p.wasTouch || p.isDown) return;
+        const now = Date.now(); if (now - lastLook < 120) return; lastLook = now; lookAt(p.x, p.y);
+      };
+      const off = () => { scene.input.off('pointerdown', onDown); scene.input.off('pointermove', onMove); if (M.lookAt === lookAt) M.lookAt = null; };
+      scene.input.on('pointerdown', onDown); scene.input.on('pointermove', onMove);
+      bodyP.once('destroy', off);
+      M.lookAt = lookAt;
     }
     const it = { label: row.label || 'Bop', attr: row.attr || 'mascot', onTap: () => {
       if (!calm()) tw({ hop: 12, duration: 150, yoyo: true, ease: 'Quad.easeOut' });
@@ -1570,6 +1605,7 @@
     focusHit = h; focusKey = hitKey(h);
     if (!h) return;
     busy(400);
+    if (M.lookAt && h.obj && h.obj.getBounds) { const b = h.obj.getBounds(); M.lookAt(b.centerX, b.centerY); }   // (Bop looks at it too)
     // something in the scrolling part that is out of sight: scroll it into view
     const sc = M.scroller;
     if (h.inScroll && sc && sc.scene && sc.isOverflow) {

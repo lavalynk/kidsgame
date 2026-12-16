@@ -1131,7 +1131,7 @@
       art: `<path d="M150 70 Q146 30 180 30 Q214 30 210 70 Z" fill="#7bd389" ${LINK}/><circle cx="170" cy="52" r="4" fill="#2b2b2b"/><circle cx="190" cy="52" r="4" fill="#2b2b2b"/>
             <g class="wobble"><path d="M62 40 H78 V60 Q100 72 94 98 Q70 114 46 98 Q40 72 62 60 Z" fill="#4cc9f0" ${LINK}/><rect x="58" y="30" width="24" height="12" rx="4" fill="#c68b59" ${LINK}/><circle cx="60" cy="84" r="6" fill="#fff"/></g>` }),
     view: { w: 760, h: H, flex: true, maxW: 960 },        // (a narrower screen shows a bit less of the place, not smaller heroes)
-    padsClear: true,                     // no button on top of the game (Dec 17, Keith)
+    padsClear: true,                     // no button on top of the game (Dec 16, Keith)
     background: '#3b2a7a',
     // (Dec 4, Keith's "new, catchier tunes": a brassy "bonk-bonk, HUP... HEY!" hero hook that climbs each time, then a marching chorus)
     music: { tempo: 126, root: 57, scale: 'dorian', prog: [[1, 7, 4, 1], [4, 1, 7, 5], [6, 7, 4, 5]], drums: 'march', bass: 'octaves', lead: 'brass', harmony: 'flute', pad: true, arp: true, seed: 1801,

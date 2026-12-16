@@ -3531,7 +3531,7 @@
     }
     fx.draw(ctx);
     drawFakeWalls(ctx, Math.max(0, c0), Math.min(world.cols - 1, c1), r0, r1);
-    for (const q of popups) D.text(ctx, q.text, q.x, q.y, { size: 26, color: q.color });
+    for (const q of popups) D.popup(ctx, q, { life: 1, size: 26 });
     ctx.restore();
     drawForeground(ctx);
 

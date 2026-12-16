@@ -926,7 +926,7 @@
       if (on) D.circle(ctx, x - 3, 149, 3, '#bde0fe', 0);
     }
     D.text(ctx, String(score), W - 140, 40, { size: 34 * g.juice.size('score'), color: '#ffd166' });
-    for (const p of popups) { ctx.globalAlpha = Math.max(0, 1 - p.t); D.text(ctx, p.text, p.x, p.y, { size: 34 * (1 + 0.4 * Math.max(0, 1 - p.t * 5)), color: p.color }); ctx.globalAlpha = 1; }
+    for (const p of popups) D.popup(ctx, p, { life: 1, size: 34 });   // (the kit's one look for floating words)
   }
 
   function drawBubble(ctx, x, y, r, fill) {

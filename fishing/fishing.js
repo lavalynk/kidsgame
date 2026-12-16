@@ -2368,7 +2368,7 @@
     }
     drawPower(g, ctx);
     drawReelBar(g, ctx);
-    for (const p of popups) { ctx.globalAlpha = Math.min(1, (1.5 - p.t) * 3); D.text(ctx, p.text, p.x, p.y, { size: p.size, color: p.color }); ctx.globalAlpha = 1; }
+    for (const p of popups) D.popup(ctx, p, { life: 1.5 });
     // first-time hint
     if (phase === 'idle' && caughtCount === 0 && !card && countdown <= 0) {
       const a = 0.6 + 0.4 * Math.sin(g.time * 4);

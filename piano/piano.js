@@ -490,12 +490,7 @@
     drawPaper(g, ctx);
     drawKeys(g, ctx);
     drawHud(g, ctx);
-    for (const p of popups) {
-      const a = 1 - p.t / 1.1;
-      ctx.globalAlpha = Math.max(0, a);
-      D.text(ctx, p.text, p.x, p.y - p.t * 40, { size: p.big ? 40 : 28, color: p.color });
-      ctx.globalAlpha = 1;
-    }
+    for (const p of popups) D.popup(ctx, { text: p.text, x: p.x, y: p.y - p.t * 40, t: p.t, color: p.color }, { life: 1.1, size: p.big ? 40 : 28 });
   }
 
   // the sheet music: a white paper card with the staff, clef, notes, letters and words
