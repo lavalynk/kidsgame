@@ -146,7 +146,7 @@ Checked on Dec 16, 2026 (versions and sizes from npm; licenses from the projects
 | **Characters:** poses that blend, one-time moves (wave, cheer, land), blinking, looking about, breathing, idle moves, springy ears and tails | `arcade/motion.js` `Animator` | [x] Jungle Jump |
 | **Suspension:** lean, dip, jitter, landings | `arcade/motion.js` `Suspension` | [x] RC. [ ] bike |
 | **Replays** (records positions, plays them back in slow motion) | `arcade/motion.js` `Recorder` | [x] Bowling. [ ] hoops, golf, archery |
-| **Slow motion + camera push-in** | `g.film.slow()`, `g.film.push()` | [x] built, tested. [ ] used in games (Phase 5) |
+| **Slow motion + camera push-in** | `g.film.slow()`, `g.film.push()`, `g.film.hud()` | [x] built, tested. [~] used: fishing's leap, Quest's boss, the archery bullseye (Dec 16) |
 | **Particles:** reused instead of thrown away, at most 360 (180 on slow devices) | `Particles` in `arcade/shared.js` | [x] all games |
 | **Wind lines** when really fast | `g.juice.rush()` | [x] RC. [ ] bike (replace its own), ski |
 | **Phone vibration** on big hits (Android; iPhones don't allow it). Switch in the Parent corner | `g.juice.buzz()` | [x] every game, automatic with hit-stop and shake |
@@ -206,7 +206,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 ### Bullseye Adventure `archery/`  [ ]
 - Has: living backgrounds, archer pulling the bow.
-- [x] Bow bends, string snaps back, arrow wobbles in flight and quivers in the target (Dec 16: `twang` + `twangVib()`, `quiverOf(a)` / `a.hitAt`, follow-through hand `handB` in `drawArcher()`; `__archeryState().twang / .quiver`). [ ] Slow-motion bullseye (`g.film`).
+- [x] Bow bends, string snaps back, arrow wobbles in flight and quivers in the target (Dec 16: `twang` + `twangVib()`, `quiverOf(a)` / `a.hitAt`, follow-through hand `handB` in `drawArcher()`; `__archeryState().twang / .quiver`). [x] Slow-motion bullseye (Dec 16: `bullLookAhead()` flies a pretend copy 0.24 s ahead; a stop worth 10 = `g.film.slow(0.28, 1.05)` + `push`; not in Friends; `__archeryState().bullSlows / .film`; the score steps out of the lean with `g.film.hud(ctx)`).
 
 ### Putt-Putt Park `golf/`  [ ]
 - Has: sand, ice, water, living scenery.

@@ -2,6 +2,16 @@
 
 Newest first. Written for humans.
 
+## 2026-12-16 (Wednesday, late night) — Archery: the slow-motion bullseye
+Visual plan, Phase 4 (Bullseye Adventure).
+- When an arrow is about to land in the very middle of a target, the whole world slows right down and the camera leans in on the
+  target, so you see the arrow go in. Then "Bullseye!", the stars, and everything speeds back up. Balloons and other hits stay
+  normal speed, so the slow motion is something special.
+- The score, stars and arrows left at the top now stay still when the camera leans in (in Archery, Fishing's big catch and
+  Potion Quest's boss moments too); before, they slid off the top for a moment.
+- Not in Friends games (every phone has to keep the same clock), not during "Show me", and not with Calm motion on.
+- `tests/test_archery.py` checks a bullseye goes slow and leans in, a balloon doesn't, and Calm motion stays normal.
+
 ## 2026-12-16 (Wednesday, night) — The loading screen ends with a clean break
 Keith: "After done loading, it should be a clean break to the new page ... the images shouldnt overlap."
 - The purple loading screen used to **fade** away, so for a moment you saw Bop and the game's menu through each other. Now there is

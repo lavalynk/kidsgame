@@ -2482,7 +2482,9 @@
       D.text(ctx, 'Hold, then let go to cast!', 600, 150, { size: 26 });
       ctx.globalAlpha = 1;
     }
+    if (g.state === 'play') g.film.hud(ctx);           // (the score stays put while the camera leans in)
     drawHUD(g, ctx);
+    if (g.state === 'play') g.film.world(ctx);
     drawCard(g, ctx);
     // Friends: big 3, 2, 1, GO! in the middle
     if (countdown > 0) {

@@ -2413,7 +2413,7 @@
         resize();
       }
     }
-    g.film = Arcade.motion ? Arcade.motion.makeFilm(g) : { slow() {}, push() {}, tick: () => 1, apply() {}, reset() {}, info: () => ({ rate: 1 }) };   // (slow motion + camera push-ins: arcade/motion.js)
+    g.film = Arcade.motion ? Arcade.motion.makeFilm(g) : { slow() {}, push() {}, tick: () => 1, apply() {}, hud() {}, world() {}, reset() {}, info: () => ({ rate: 1 }) };   // (slow motion + camera push-ins: arcade/motion.js)
     g.juice = makeJuice(g);                                 // (game feel: see makeJuice above)
 
     // ---- The Star Road (Nov 24, new plan point 8): stars in this game unlock new looks ----
@@ -2667,6 +2667,7 @@
       if (sh) ctx.translate(sh.x, sh.y);
       if (g.state === 'play') g.film.apply(ctx);
       config.draw(g, ctx);
+      if (g.state === 'play') g.film.world(ctx);         // (a game may have stepped out of the camera's push for its score)
       g.particles.draw(ctx);
       if (g.state === 'play') g.juice.drawRush(ctx, g.W, g.H);
       ctx.restore();

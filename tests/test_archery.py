@@ -72,6 +72,10 @@ SPRING = """() => new Promise(done => { let vib = 0, q = 0, n = 0; const t0 = pe
   (function look() { const s = __archeryState(); vib = Math.max(vib, Math.abs((s.twang || {}).vib || 0));
     for (const v of s.quiver) q = Math.max(q, Math.abs(v)); n++;
     if (performance.now() - t0 < 2500) requestAnimationFrame(look); else done({ vib, q, n, shots: (s.twang || {}).n || 0 }); })(); })"""
+# Dec 16: the slowest the game ran and whether the camera leaned in, while an arrow flies (slow-motion bullseye)
+SLOWMO = """() => new Promise(done => { let rate = 1, push = false; const t0 = performance.now();
+  (function look() { const f = __archeryState().film || {}; rate = Math.min(rate, f.rate == null ? 1 : f.rate); push = push || !!f.pushing;
+    if (performance.now() - t0 < 3000) requestAnimationFrame(look); else done({ rate, push, slows: __archeryState().bullSlows }); })(); })"""
 
 with sync_playwright() as pw:
     b = pw.chromium.launch()
@@ -100,6 +104,20 @@ with sync_playwright() as pw:
     check(s['score'] > before and s['stats']['hits'] >= 1, f"an arrow in the target scores ({before} -> {s['score']})")
     check(spring['shots'] >= 2 and spring['vib'] > 0.3 and spring['q'] > 0.03, f"the string snaps back + wobbles, the arrow quivers in the target ({spring})")
     pg.screenshot(path=str(OUT / 'archery-target.png'))
+
+    # ---- slow-motion bullseye (Dec 16) ----
+    play(pg, BALLOONS)
+    best, before = shoot(pg, 'ring')
+    sm = pg.evaluate(SLOWMO)
+    pg.wait_for_function("__archeryState().phase === 'ready' || __archeryState().phase === 'end'", timeout=10000)
+    s = ST(pg)
+    if s['stats']['bullseyes'] >= 1:
+        check(sm['slows'] >= 1 and sm['rate'] < 0.6 and sm['push'], f"a bullseye goes in slow motion, the camera leans in ({sm})")
+    else:
+        check(False, f"the helper's best ring shot was a bullseye ({best}, {s['stats']})")
+    best, before = shoot(pg, 'balloon')
+    sm2 = pg.evaluate(SLOWMO)
+    check(sm2['slows'] == sm['slows'] or ST(pg)['stats']['bullseyes'] > s['stats']['bullseyes'], f"no slow motion for a balloon ({sm2})")
 
     # ---- the other kinds of target ----
     for lv in OTHERS:
@@ -151,6 +169,9 @@ with sync_playwright() as pw:
     pg.wait_for_function("__archeryState().phase === 'ready' || __archeryState().phase === 'end'", timeout=10000)
     check(ST(pg)['score'] > before, 'Calm motion: the prize wheel still plays')
     check(spring['vib'] == 0 and spring['q'] == 0, f'Calm motion: no string wobble, no quivering arrows ({spring})')
+    play(pg, BALLOONS)
+    shoot(pg, 'ring'); sm = pg.evaluate(SLOWMO)
+    check(sm['rate'] == 1 and not sm['push'], f'Calm motion: no slow motion or camera lean ({sm})')
 
     # ---- phone sideways ----
     ph = b.new_page(viewport={'width': 844, 'height': 390}, is_mobile=True, has_touch=True, device_scale_factor=2)

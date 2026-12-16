@@ -179,6 +179,7 @@
   // ---------------------------------------------------------------
   let L = null;         // level definition being played
   let theme = THEMES.meadow;
+  let bullSlows = 0;    // slow-motion bullseyes so far (Dec 16, tests)
   let twang = null;     // the last release: { t = clock then, p = how far it was pulled, n = count } (Dec 16)
   let clock = 0;        // level time in seconds (moves things)
   let things = [];      // targets, balloons, stars, wheels
@@ -324,6 +325,7 @@
     window.__archeryState = () => ({
       level: L.id, phase, score, friends: friendsGame && { order: order.slice(), mySeat, shots: Object.assign({}, frShots), scores: Object.assign({}, frScores), turn: shooterSeat(), queue: frQueue.length }, arrowsLeft: L.practice ? -1 : arrowsLeft, shots, wind, thresholds, stats: Object.assign({}, stats),
       aim: { angle: aim.angle / DEG, power: aim.power },
+      bullSlows, film: g.film && g.film.info(),
       twang: twang && { t: twang.t, p: twang.p, n: twang.n, vib: twangVib() }, quiver: arrows.map(quiverOf),
       arrows: arrows.map(a => ({ state: a.state, x: Math.round(a.x), y: Math.round(a.y), on: a.on ? things.indexOf(a.on) : -1, points: a.points })),
       targets: things.map(t => { const p = posOf(t, clock); return { kind: t.kind, alive: t.alive, x: Math.round(p.x), y: Math.round(p.y), r: t.r || t.R, facing: p.face }; }),
@@ -619,6 +621,7 @@
     if (a.path && a.age - (a.path.t || 0) > 0.05) { a.path.push({ x: a.x, y: a.y }); a.path.t = a.age; }   // (the "last shot" dots)
     if (trailId === 'sparkle' && Math.random() < dt * 30) g.particles.burst(a.x, a.y, { count: 1, shape: 'star', colors: ['#ffd166', '#fff3b0'], speed: 40, gravity: 60, size: 9, life: 0.5 });
 
+    if (!a.slowChecked && a.age > 0.08) bullLookAhead(g, a);
     const r = probe(px, py, a.x, a.y, clock);
     for (const pp of r.pops) popThing(g, pp.thing);
     const s = r.stop;
@@ -633,6 +636,32 @@
       a.state = 'gone';
       popup('Whoosh!', Math.min(a.x, W - 90), Math.min(a.y, H - 120), '#ffffff', 26);
       settle();
+    }
+  }
+
+  // Slow-motion bullseye (Dec 16, visual plan): a moment before an arrow lands in the very middle, the world slows down
+  // and the camera leans in, so the child SEES it go in. The arrow flies a pretend copy a little way ahead (the same steps
+  // and the same targets as the real one); only for your own arrow, not in Friends (every phone must keep the same clock)
+  // and not during "Show me" (g.film skips that) or in Calm motion (g.film does nothing).
+  const BULL_AHEAD = 0.24;       // game seconds ahead
+  function bullLookAhead(g, a) {
+    if (friendsGame || !g.film) { a.slowChecked = true; return; }
+    const c = { x: a.x, y: a.y, vx: a.vx, vy: a.vy };
+    for (let t = 0; t < BULL_AHEAD; t += STEP) {
+      const px = c.x, py = c.y;
+      stepArrow(c, STEP);
+      const r = probe(px, py, c.x, c.y, clock + t + STEP);
+      if (r.pops.length) return;              // a balloon on the way: look again after it
+      if (r.stop) {
+        a.slowChecked = true;
+        if (r.stop.points >= 10) {
+          bullSlows++;
+          g.film.slow(0.28, 1.05);
+          g.film.push(r.stop.x, r.stop.y, 1.14, 1.7);
+          g.sfx('whoosh', { rate: 0.45 });
+        }
+        return;
+      }
     }
   }
 
@@ -1954,6 +1983,7 @@
     if (flying) drawFlying(ctx, flying);
     drawPull(g, ctx);
     for (const p of popups) D.popup(ctx, p, { life: 1.3 });
+    if (g.state === 'play') g.film.hud(ctx);       // (the score stays put while the camera leans in on a bullseye)
     if (g.state !== 'menu') { if (friendsGame) drawFriendsHUD(g, ctx); else drawHUD(g, ctx); }
     // level name at the start
     if (banner > 0 && g.state === 'play') {

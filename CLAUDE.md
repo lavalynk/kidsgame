@@ -725,6 +725,9 @@ them alone unless Keith asks to bring traced art back.
   there) and `bounce` (`R.shrooms`, caps at `SHROOM_TOP`, `shroomAt()`, landing = `BOUNCE_V` up, `m.boing`; `jumpGood()` counts a cap
   as a landing). Trophies `raft`, `bounce`, `rainbow`. Hooks `__trailTest.raftAt/onRaft/boings`. Test `tests/test_trail_new.py`.
 - **Archery's springy bow** (Dec 16, visual plan): `shoot()` sets `twang = { t, p, n }`; `drawArcher()` bends the bow with the pull, the string overshoots (`twangVib()`) while the pulling hand (`handB`) follows through; flying arrows wobble (`a.age`), a stuck arrow quivers round its tip (`quiverOf(a)`, `a.hitAt`). None of it in Calm. Hooks `__archeryState().twang / .quiver`; checked in `tests/test_archery.py`.
+- **Archery slow-motion bullseye** (Dec 16, visual plan): `bullLookAhead()` (above `settle()`) flies a pretend copy of your arrow 0.24 s
+  ahead; a stop worth 10 = `g.film.slow` + `g.film.push` (not in Friends; `__archeryState().bullSlows / .film`). Games call `g.film.hud(ctx)`
+  before their score so it doesn't lean with the camera (archery, fishing, quest). Test `tests/test_archery.py` + `tests/test_motion.py`.
 - **Archery living backgrounds** (Nov 22, plan point 2): "Living backgrounds" section in archery.js: `paintScene()` paints
   `sky` / `far` / `land` once per place + time + hills + sharpness (`sceneFor()`, `scenes`); live bits between them (`drawSails`,
   `drawBoat`, `drawWaves`, `drawBirds`, `drawSmoke`, swaying `tree` / `palm`, nodding `flower`) and `drawAir()` floaters are worked
