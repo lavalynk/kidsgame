@@ -2,6 +2,10 @@
 
 Newest first. Written for humans.
 
+## 2026-12-16 (Wednesday, late night) — Bop looks at what you touch
+- On the main screen, **Bop's eyes follow you now.** Touch a game, move the mouse, or move the keyboard ring, and his eyes slide
+  over to look at it. When nothing happens for a moment, they drift back to the middle. Touch Bop himself and he looks right at you.
+  He still blinks, waves and wears his seasonal clothes. Calm motion keeps his eyes still.
 ## 2026-12-16 (Wednesday, late night) — Floating words all look alike now
 - The little words that float up when something good happens ("+5", "Great!", "Loop!", "Smash!", "3 in a row!") used to look
   different in every game: some popped, some just appeared, some faded early. Now all 10 games that have them use the same

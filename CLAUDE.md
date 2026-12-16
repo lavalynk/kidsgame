@@ -185,6 +185,7 @@ them alone unless Keith asks to bring traced art back.
   "The loading cover": purple room + 5 bouncing balls, `body::after` + `html::after`), and canvasmenu.js `M.reveal()` takes it off one
   frame after the first screen is drawn (`revealSoon()` at the end of `drawBuilt()`); pages that open no canvas menu by `load` + 500 ms are
   shown then; 6 s / 9 s at the most. Headless tests skip it unless localStorage `kidsArcade.testBoot` (`tests/test_boot.py`).
+- **Bop's eyes** (Dec 16): `Arcade.mascot` also has `face` (body without eyes) and `eyes` (the eyes alone, same 200x220 box); the hub's `mascot()` row draws those two when both are there, so `ArcadeMenus.lookAt(x, y)` can slide the eyes (touch, mouse, keyboard ring via setFocus). `__hubState().mascot` has `looks`, `eyes`, `drawn`. Calm = still. Checks in `tests/test_mascot.py`.
 - **Floating words** (Dec 16): every game's "+5" / "Great!" words are drawn by `Arcade.draw.popup(ctx, p, { life, size })` (shared.js, next to `draw.text`): pop in, settle, fade over the last third; Calm = fade only. A game keeps its own `popups` list (moves y, counts t) and calls it; a new game does the same. `tests/test_popup.py`.
 - **Menu polish + keys** (Dec 16, Keith live: "polished menus on all devices"): in `arcade/canvasmenu.js` the old screen fades out
   (`clear(fade)`, 180 ms, its taps switched off at once; `M.fading()` for tests) unless the new one is a title or Calm motion is on.

@@ -8,7 +8,8 @@ Checks, on the canvas hub:
   * tapping him opens the Daily Surprise screen ('hub-daily'); closing it brings the hub back
   * heart mode and a phone held sideways (no room) have no Bop; upright phone + tablet do, and he fits
   * once today's surprise is done, the bubble shows the opened present
-  * Calm motion: no hello wave, he's already pointing, nothing blinks or bobs
+  * his eyes follow the mouse / the keyboard ring (Dec 16) and drift back to the middle
+  * Calm motion: no hello wave, he's already pointing, nothing blinks or bobs, eyes stay still
   * a hub with Bop on it is still a resting menu (pacing: not drawn every frame)
 Screenshots: tests/out/mascot-*.png
 """
@@ -55,9 +56,30 @@ with sync_playwright() as pw:
     check(it and it['w'] >= 70 and it['h'] >= 70, f'Bop is big enough to tap ({it and round(it["w"])} x {it and round(it["h"])})')
     logo = pg.evaluate("ArcadeMenus.current().rows[0]")
     check(logo['t'] == 'mascot' and logo['hello'] and 'svg' in logo['bubble'], 'the top row = the logo + Bop, saying hello, with a bubble')
+    check(bop(pg).get('drawn'), 'his body and eyes are real pictures (not blank stand-ins)')
     check(wait_for(pg, '__hubState().mascot.waves >= 1'), 'he waves hello')
     check(wait_for(pg, '__hubState().mascot.pointing && __hubState().mascot.bubble'), 'then he points at the bubble with the present')
     check(wait_for(pg, '__hubState().mascot.blinks >= 1', 8000), 'he blinks')
+
+    # (Dec 16) he looks where you point: eyes slide toward the mouse, then drift back to the middle
+    it = cmenu.find(pg, 'mascot')
+    ey = it['y'] + it['h'] * 0.45
+    looks = bop(pg)['looks']
+    pg.mouse.move(5, ey); pg.wait_for_timeout(300)
+    st = bop(pg)
+    check(st['looks'] > looks and st['eyes'][0] < -2, f'the mouse far to the left: Bop looks left ({st["eyes"]})')
+    pg.mouse.move(1270, ey); pg.wait_for_timeout(300)
+    st = bop(pg)
+    check(st['eyes'][0] > 2, f'the mouse far to the right: Bop looks right ({st["eyes"]})')
+    pg.mouse.move(it['x'] + it['w'] / 2, 850); pg.wait_for_timeout(300)
+    st = bop(pg)
+    check(st['eyes'][1] > 0, f'the mouse below him: he looks down ({st["eyes"]})')
+    pg.screenshot(path=str(OUT / 'mascot-looking.png'))
+    check(wait_for(pg, '__hubState().mascot.eyes[0] == 0 && __hubState().mascot.eyes[1] == 0', 4000), 'when nothing moves, his eyes go back to the middle')
+    looks = bop(pg)['looks']
+    pg.keyboard.press('ArrowDown'); pg.wait_for_timeout(250); pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(300)
+    check(bop(pg)['looks'] > looks, 'the keyboard ring moving to a tile: Bop looks at it too')
+    pg.mouse.move(640, 5)
     pg.wait_for_timeout(1500)
     pace = pg.evaluate('ArcadeMenus.pacing()')
     check(not pace['quick'], f'the hub with Bop on it is a resting menu ({pace})')
@@ -106,6 +128,9 @@ with sync_playwright() as pw:
     st = bop(pg)
     check(st['pointing'] and st['bubble'], 'Calm motion: Bop is already pointing at the bubble')
     check(st['waves'] == 0 and st['blinks'] == 0, f'Calm motion: no waving, no blinking ({st})')
+    it = cmenu.find(pg, 'mascot')
+    pg.mouse.move(5, it['y'] + it['h'] * 0.45); pg.wait_for_timeout(300)
+    check(bop(pg)['looks'] == 0, 'Calm motion: his eyes stay still when the mouse moves')
     ctx.close()
     b.close()
 

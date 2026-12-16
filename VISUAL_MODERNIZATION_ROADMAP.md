@@ -232,7 +232,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 ### Hub, My House, Sticker Book, Jukebox  [ ]
 - Has: Bop, seasons, tile previews, the pet, dancing stickers.
-- [ ] Bop and the pet on the Animator. [ ] Bop looks at the tile you touch. [ ] Smooth change from tile to game.
+- [ ] Bop and the pet on the Animator. [x] Bop looks at the tile you touch (Dec 16: his eyes are their own picture and slide toward a touch, the mouse or the keyboard ring). [ ] Smooth change from tile to game.
 
 ---
 

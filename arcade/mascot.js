@@ -27,7 +27,12 @@
   const svg = (w, h, body) => `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
 
   // the body + face (feet, antenna, round body with a shine, a lighter tummy, eyes, cheeks, smile)
-  const body = svg(200, 220,
+  // (Dec 16: built from two halves so the hub can move his eyes: `face` = all of it but the eyes, `eyes` = the two
+  // eyes with their shines on a see-through picture of the same size. `body` = both together, as before.)
+  const EYES = `<ellipse cx="74" cy="106" rx="15" ry="19" fill="${INK}"/><ellipse cx="126" cy="106" rx="15" ry="19" fill="${INK}"/>` +
+    `<circle cx="69" cy="98" r="6" fill="#fff"/><circle cx="121" cy="98" r="6" fill="#fff"/>` +
+    `<circle cx="79" cy="114" r="2.5" fill="#fff"/><circle cx="131" cy="114" r="2.5" fill="#fff"/>`;
+  const faceParts = (withEyes) => (
     `<defs><radialGradient id="bopg" cx="0.36" cy="0.3" r="0.75"><stop offset="0" stop-color="${LIGHT}"/>` +
     `<stop offset="0.55" stop-color="${YELLOW}"/><stop offset="1" stop-color="${DEEP}"/></radialGradient>` +
     `<radialGradient id="bopb" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#ff8fa3"/><stop offset="1" stop-color="#e63950"/></radialGradient></defs>` +
@@ -42,15 +47,14 @@
     `<ellipse cx="70" cy="74" rx="20" ry="11" fill="#fff" opacity="0.7" transform="rotate(-30 70 74)"/>` +
     // a lighter tummy
     `<ellipse cx="100" cy="166" rx="34" ry="20" fill="#fff1b8" opacity="0.85"/>` +
-    // eyes with shines
-    `<ellipse cx="74" cy="106" rx="15" ry="19" fill="${INK}"/><ellipse cx="126" cy="106" rx="15" ry="19" fill="${INK}"/>` +
-    `<circle cx="69" cy="98" r="6" fill="#fff"/><circle cx="121" cy="98" r="6" fill="#fff"/>` +
-    `<circle cx="79" cy="114" r="2.5" fill="#fff"/><circle cx="131" cy="114" r="2.5" fill="#fff"/>` +
+    // eyes with shines (left out of `face`: the hub slides them a few units to look at things)
+    (withEyes ? EYES : '') +
     // cheeks
     `<ellipse cx="52" cy="132" rx="13" ry="8" fill="#ff8fab"/><ellipse cx="148" cy="132" rx="13" ry="8" fill="#ff8fab"/>` +
     // an open smile with a tongue
     `<path d="M76 127 Q100 133 124 127 Q118 156 100 156 Q82 156 76 127 Z" fill="#c9184a" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>` +
     `<path d="M88 146 Q100 138 112 146 Q106 153 100 153 Q94 153 88 146 Z" fill="#ff8fab"/>`);
+  const body = svg(200, 220, faceParts(true)), face = svg(200, 220, faceParts(false)), eyes = svg(200, 220, EYES);
 
   // the eyelids (a blink): body-colored covers over the eyes with a happy closed-eye line
   const lids = svg(200, 220,
@@ -115,5 +119,5 @@
   //  for the Winter Wonderland looks + places)
 
   window.Arcade = window.Arcade || {};
-  Arcade.mascot = { name: 'Bop', body, lids, armL: arm(true), armR: arm(false), bubble, dress };
+  Arcade.mascot = { name: 'Bop', body, face, eyes, lids, armL: arm(true), armR: arm(false), bubble, dress };
 })();
