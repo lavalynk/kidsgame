@@ -9,6 +9,8 @@ Checks, over a little web server like GitHub Pages, on a few pages at phone, tab
      (the middle of the first picture is the cover's purple);
   2. it goes away by itself, quickly, and only once the first menu is open and drawn (or, on a page that starts without
      a menu, the maze, as soon as the page has loaded);
+  2b. it goes with a clean break, never a fade (Keith, Dec 16: "the images shouldnt overlap"): the purple room is
+      never see-through on any frame, Bop and the balls are gone the moment it starts to go, and it lifts away quickly;
   3. headless tests that don't ask for it never see it (localStorage kidsArcade.testBoot), so other tests are unchanged;
   4. no JavaScript errors.
 Run: python3 tests/test_boot.py
@@ -33,6 +35,14 @@ BASE = f'http://127.0.0.1:{srv.server_address[1]}/'
 ON = "try { localStorage.setItem('kidsArcade.testBoot', '1'); } catch (e) { }"
 # (what the cover looked like at the very start: recorded before any of the page's own scripts run)
 SEEN = """document.addEventListener('DOMContentLoaded', () => { window.__bootAtStart = document.documentElement.classList.contains('ar-boot'); });"""
+# (every frame while the cover is on: how see-through the purple room and Bop are)
+WATCH = """(() => { const r = window.__bootFrames = [];
+  const tick = () => { const de = document.documentElement; if (de && de.classList.contains('ar-boot') && document.body) {
+      const a = getComputedStyle(document.body, '::after'), b = getComputedStyle(de, '::after');
+      r.push({ t: performance.now(), gone: de.classList.contains('ar-booted'), op: +a.opacity, tf: a.transform,
+               bop: b.visibility === 'hidden' ? 0 : +b.opacity }); }
+    if (r.length < 4000) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick); })();"""
 PAGES = ['hub', 'jungle', 'rc', 'bowl', 'ski', 'stickers', 'maze']
 SIZES = [('phone', 390, 844, True), ('tablet', 1024, 768, True), ('computer', 1280, 800, False)]
 LIMIT = 8000 * cmenu.SLOW
@@ -47,7 +57,7 @@ with sync_playwright() as pw:
         for size, w, h, touch in SIZES:
             if size != 'tablet' and name not in ('hub', 'jungle', 'maze'): continue
             ctx = br.new_context(viewport={'width': w, 'height': h}, has_touch=touch, service_workers='block')
-            ctx.add_init_script(ON); ctx.add_init_script(SEEN)
+            ctx.add_init_script(ON); ctx.add_init_script(SEEN); ctx.add_init_script(WATCH)
             pg = ctx.new_page()
             pg.on('pageerror', lambda e, n=name: errors.append(f'{n}: {e}'))
             url = BASE if name == 'hub' else BASE + name + '/'
@@ -67,6 +77,13 @@ with sync_playwright() as pw:
             except Exception: ok = False
             t = pg.evaluate('window.ArcadeMenus ? ArcadeMenus.revealedAt : null')
             check(ok, f'{name} ({size}): the cover goes away by itself (after {t} ms)')
+            fr = pg.evaluate('window.__bootFrames || []')
+            going = [f for f in fr if f['gone']]
+            check(all(f['op'] >= 0.999 for f in fr), f'{name} ({size}): the purple room is never see-through (no fade over the page)')
+            check(all(f['bop'] < 0.01 for f in going), f'{name} ({size}): Bop and the balls are gone the moment the cover goes')
+            if going:
+                span = going[-1]['t'] - going[0]['t']
+                check(span < 600, f'{name} ({size}): the cover lifts away quickly ({span:.0f} ms, {len(going)} frames)')
             if name == 'maze':
                 check(pg.evaluate('!!(window.__mazeState && __mazeState())'), f'{name} ({size}): the maze is there when the cover goes')
             else:
