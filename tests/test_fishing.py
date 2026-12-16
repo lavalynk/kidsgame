@@ -75,6 +75,7 @@ with sync_playwright() as pw:
     play(pg, {'id': 'pond-relax', 'loc': 'pond', 'mode': 'relax'})
     s = ST(pg)
     check(s['goal']['i'] == 0 and s['goal']['def'] == {'n': 3} and s['shells'] == 0, f"pond: goal 1 = catch 3 fish, 0 shells ({s['goal']})")
+    check(s['reflectBands'] > 0, f"the shore is reflected in the water ({s['reflectBands']} bands drawn)")
     pg.screenshot(path=str(OUT / 'fishing-pond.png'))
     pg.evaluate('__fishingBot(true)')
     seen = set(); bend = 0; beat = 0

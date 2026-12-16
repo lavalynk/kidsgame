@@ -286,7 +286,7 @@
       bobber: bobber && { x: bobber.x, y: bobber.y, lureY: bobber.lureY, lureTarget: bobber.lureTarget, dip: bobber.dip },
       fish: fish.map(f => ({ id: f.id, species: f.sp.id, rarity: f.sp.rarity, x: f.x, y: f.y, state: f.state, beat: f.beat || 1 })),
       hooked: hooked && hooked.sp.id,
-      tension, catchProgress, greenZone: greenZone(g), redTime, flex: { x: flex.x, v: flex.v, want: flex.want, kicks: flex.kicks },
+      tension, catchProgress, greenZone: greenZone(g), redTime, flex: { x: flex.x, v: flex.v, want: flex.want, kicks: flex.kicks }, reflectBands,
       bursting: burst > 0, biteT, nibblesLeft: nib ? nib.left : 0,
       caught: caughtCount, score, timeLeft, bonusT, stats,
       book: JSON.parse(JSON.stringify(book(g))),
@@ -1666,6 +1666,7 @@
     for (let x = 0; x <= W; x += 16) ctx.lineTo(x, waveY(x, t));
     ctx.lineTo(W, H); ctx.closePath(); ctx.clip();
     ctx.drawImage(layers().under, 0, 0);
+    drawReflection(g, ctx, t);
 
     // sunbeams swaying under the water
     ctx.globalAlpha = loc.night ? 0.06 : 0.12;
@@ -1723,6 +1724,30 @@
       ctx.beginPath(); ctx.arc(bx, b.y, b.r, 0, Math.PI * 2); ctx.stroke();
       ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.arc(bx - b.r * 0.35, b.y - b.r * 0.35, b.r * 0.28, 0, Math.PI * 2); ctx.fill();
     }
+  }
+
+  // The shore upside down in the water (Dec 16, visual plan): the bottom of the painted sky picture (hills, trees,
+  // the barn, the pier's far end...) mirrored just under the surface, cut into thin bands that each sway sideways
+  // with the waves and fade with depth. Calm motion keeps the bands still. Counted in reflectBands (tests).
+  const REFLECT = { depth: 72, band: 6, alpha: 0.34 };
+  let reflectBands = 0;
+  function drawReflection(g, ctx, t) {
+    if (frozen) return;   // under the ice sheet you'd never see it
+    const sky = layers().sky, calm = Arcade.calm && Arcade.calm();
+    const n = Math.ceil(REFLECT.depth / REFLECT.band);
+    for (let i = 0; i < n; i++) {
+      const d = i * REFLECT.band;                         // how far under the surface this band is
+      const k = 1 - d / REFLECT.depth;                    // fades out with depth
+      const dx = calm ? 0 : Math.sin(t * 1.7 + i * 0.85) * (1.5 + i * 0.45) + Math.sin(t * 0.6 + i * 0.3) * 2;
+      ctx.globalAlpha = REFLECT.alpha * k * (loc.night ? 0.8 : 1);
+      // the row d pixels ABOVE the water line lands d pixels BELOW it (a mirror), squashed a little (reflections look shorter)
+      const srcY = WATER - (d + REFLECT.band) * 1.15;
+      ctx.save(); ctx.translate(dx, WATER + d + REFLECT.band + 0.5); ctx.scale(1, -1);   // flipped: the top of the band goes down
+      ctx.drawImage(sky, 0, Math.max(0, srcY), W, REFLECT.band * 1.15, 0, 0, W, REFLECT.band + 0.5);
+      ctx.restore();
+      reflectBands++;
+    }
+    ctx.globalAlpha = 1;
   }
 
   // Things ON the water surface (drawn after the fish so the surface line sits on top)
