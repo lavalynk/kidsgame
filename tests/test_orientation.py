@@ -79,7 +79,16 @@ def look_ok(pg, tag, phone):
         check(c['x'] >= -1 and c['y'] >= -1 and c['x'] + c['w'] <= vw + 1 and c['y'] + c['h'] <= vh + 1, f'{tag}: the game picture fits on the screen')
         # (it fills the screen one way or the other: letterboxed, never tiny)
         use = max(c['w'] / vw, c['h'] / vh)
-        check(use >= 0.85, f'{tag}: the game picture fills the screen one way ({use:.0%})')
+        # (padsClear games: the buttons have their own room beside / below the picture, so it's a bit smaller, but never covered)
+        side = pg.evaluate("window.__game && __game.padSide") if 'quest' in tag else ''
+        check(use >= (0.6 if side else 0.85), f'{tag}: the game picture fills the screen one way ({use:.0%})')
+        if side:
+            on = []
+            for p in L['pads']:
+                x, y, r = p['x'] + p['w'] / 2, p['y'] + p['h'] / 2, p['w'] / 2
+                nx, ny = min(max(x, c['x']), c['x'] + c['w']), min(max(y, c['y']), c['y'] + c['h'])
+                if ((x - nx) ** 2 + (y - ny) ** 2) ** 0.5 < r: on.append(p['id'])
+            check(L['pads'] and not on, f'{tag}: no button lies on top of the game {on}')
     off = [p['id'] for p in L['pads'] if p['x'] < -1 or p['y'] < -1 or p['x'] + p['w'] > vw + 1 or p['y'] + p['h'] > vh + 1]
     check(not off, f'{tag}: every touch button is on the screen {off}')
     under = [p['id'] for p in L['pads'] for k in L['corners'] if overlap(p, k, 2)]

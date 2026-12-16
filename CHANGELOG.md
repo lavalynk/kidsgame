@@ -2,6 +2,21 @@
 
 Newest first. Written for humans.
 
+## 2026-12-16 (Wednesday, night) — The loading screen ends with a clean break
+Keith: "After done loading, it should be a clean break to the new page ... the images shouldnt overlap."
+- The purple loading screen used to **fade** away, so for a moment you saw Bop and the game's menu through each other. Now there is
+  no fading at all: the moment the page is ready, Bop and the balls are gone, and the purple screen **lifts up and away** in a quarter
+  of a second, like a page being turned up. The loading screen and the new page are never mixed together.
+- With Calm motion on (or a device that asks for less motion) it is a plain cut.
+- `tests/test_boot.py` now watches every frame on phone, tablet and computer sizes: the purple screen is never see-through.
+
+## 2026-12-16 (Wednesday, late night) — Potion Quest: the buttons are off the game
+Keith: "the controls are over the screen layout and make it hard to play".
+- The arrows and the Attack / Jump / Magic buttons have **their own room** now and never lie on top of the game: beside it on a phone held sideways,
+  below it on a tablet or a phone held upright. The game picks whichever gives the bigger picture.
+- The heroes stay the same size on most phones: you see a little less of the meadow left and right instead. (On small phones the picture is smaller.)
+- The hearts, potions and score move into the corners when the home and pause buttons are beside the picture.
+
 ## 2026-12-16 (Wednesday, late night) — Fishing Frenzy: a springy rod, fighting fish, reflections, the big catch
 - The fishing rod now **bends like a real one**. It whips forward when you cast, gives a little twitch when a fish nibbles,
   and when a fish is on the hook it **bends toward the fish** and bounces when the fish tugs. A loose line sways gently in

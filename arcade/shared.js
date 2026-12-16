@@ -2315,6 +2315,7 @@
     g.setOneThumb = (on) => {
       g.oneThumb = !!(on && config.oneThumb);
       document.body.classList.toggle('ar-thumb', g.oneThumb);
+      if (config.padsClear) resize();                       // (fewer buttons = more room for the picture)
       padReset();
     };
     // tests: where the buttons are, which are lit, which keys are held
@@ -2329,6 +2330,30 @@
         x: b.left, y: b.top, w: b.width, h: b.height, color: r.el.style.getPropertyValue('--pc') };
     }) })) });
 
+    // ---- the buttons get their OWN room (Dec 16, Keith: "the controls are over the screen, hard to play") ----
+    // config.padsClear: on a touch screen the game picture gives up some space, so no button ever lies on top of it.
+    // Two ways to do that: the buttons beside the picture (a phone held sideways) or below it (a tablet, or a phone
+    // held upright). We try both and take the one with the bigger picture. g.padSide = 'side' / 'below' / '' (no buttons).
+    // (Best together with view.flex: then the view gets a bit narrower instead of everything getting smaller.)
+    function padRoom(availW, availH, inW, inH) {
+      const body = document.body.classList; g.padSide = '';
+      canvas.style.marginBottom = '';
+      if (!body.contains('ar-touch')) return [availW, availH];
+      const phone = isPhone(), thumb = g.oneThumb, SPAN = 2.44;                   // (a pad is SPAN buttons wide and high)
+      const size = (w, h) => {                                                      // how big would the picture be in this much room?
+        const vw = config.view.flex ? math.clamp(g.H * w / h, config.view.w, config.view.maxW || config.view.w * 1.4) : g.W, k = Math.min(w / vw, h / g.H);
+        return w > 0 && h > 0 ? vw * k * g.H * k : 0;
+      };
+      const bSide = math.clamp(inW * 0.073, 60, 84), bBelow = phone ? Math.min(68, inW * 0.175) : math.clamp(inH * 0.1, 70, 84);
+      const padW = thumb ? (innerHeight <= 460 ? 100 : 120) : bSide * SPAN, padH = thumb ? 124 : bBelow * SPAN;
+      const side = [Math.min(availW, inW - 2 * (padW + 14)), availH], below = [availW, Math.min(availH, inH - padH - 22 - (phone ? innerHeight * 0.05 : 0))];
+      const useSide = size(...side) >= size(...below);
+      g.padSide = useSide ? 'side' : 'below';
+      if (!useSide) canvas.style.marginBottom = (inH - below[1]) + 'px';        // (the picture sits in the middle of the room that's left)
+      document.body.style.setProperty('--b', (useSide ? bSide : bBelow) + 'px');
+      return useSide ? side : below;
+    }
+
     // ---- sizing: letterbox the view into the window ----
     function resize() {
       redrawNow = true;                                  // (a resized canvas is blank: draw it again at once, even when paused)
@@ -2338,7 +2363,8 @@
       const fit = isPhone() ? PHONE_FIT : 1;             // phones: 90% of the screen
       // (minus the room the notch / rounded corners / home bar take: the stage's padding, see shared.css)
       const st = getComputedStyle(stage), notchW = (parseFloat(st.paddingLeft) || 0) + (parseFloat(st.paddingRight) || 0), notchH = (parseFloat(st.paddingTop) || 0) + (parseFloat(st.paddingBottom) || 0);
-      const availW = Math.min(innerWidth * fit, innerWidth - notchW) - 8, availH = Math.min(innerHeight * fit, innerHeight - notchH) - 8;
+      let availW = Math.min(innerWidth * fit, innerWidth - notchW) - 8, availH = Math.min(innerHeight * fit, innerHeight - notchH) - 8;
+      if (config.padsClear) [availW, availH] = padRoom(availW, availH, innerWidth - notchW, innerHeight - notchH);
       // view.flex: the game can be drawn wider than view.w (up to view.maxW) so a
       // wide phone screen is filled edge to edge instead of showing bars on the sides
       if (config.view.flex) g.W = Math.round(Math.max(config.view.w, Math.min(config.view.maxW || config.view.w * 1.4, g.H * availW / availH)));
@@ -2352,6 +2378,8 @@
       offX = (innerWidth - cssW) / 2; offY = (innerHeight - cssH) / 2;
       const tall = innerHeight > innerWidth * 1.1 && config.view.w > config.view.h && innerWidth < 900;
       document.body.classList.toggle('ar-tall', tall);
+      document.body.classList.toggle('ar-padside', g.padSide === 'side');
+      document.body.classList.toggle('ar-padbelow', g.padSide === 'below');
       tallPhone = tall && isPhone();
       drawFrame();
     }

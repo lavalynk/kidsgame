@@ -81,7 +81,7 @@ with sync_playwright() as pw:
             btns = [x for p in P['pads'] for x in p['buttons']]
             shown = [x for x in btns if x['shown']]
             check(len(btns) >= 2 and len(shown) == len(btns), f'{tag}: all {len(btns)} touch buttons show')
-            small = 67 if shape == 'upright' else 70
+            small = 67 if shape == 'upright' else 60 if game == 'quest' else 70      # (Potion Quest: beside the picture, and the whole pad around them counts)
             check(all(x['w'] >= small and abs(x['w'] - x['h']) < 1 for x in shown), f'{tag}: every button is big (>= {small} px: {sorted(round(x["w"]) for x in shown)})')
             check(all(x['x'] >= 0 and x['y'] >= 0 and x['x'] + x['w'] <= w + 0.5 and x['y'] + x['h'] <= h + 0.5 for x in shown), f'{tag}: every button is on the screen')
             # (the 4-way pad's round buttons sit in a diamond: their boxes may touch at the corners, the circles may not)

@@ -217,7 +217,7 @@ with sync_playwright() as pw:
     box = ph.locator('canvas').first.bounding_box()
     btns = ph.evaluate("[...document.querySelectorAll('button')].filter(b => ['Attack', 'Magic', 'Jump', 'Left', 'Right', 'Up', 'Down'].includes(b.getAttribute('aria-label')) && b.getBoundingClientRect().width > 0).map(b => Math.round(b.getBoundingClientRect().width))")
     check(box['x'] >= 0 and box['x'] + box['width'] <= 845 and box['y'] + box['height'] <= 391, f"phone sideways: the game fits ({round(box['width'])} x {round(box['height'])})")
-    check(len(btns) == 7 and min(btns) >= 66, f'phone: big Left / Right / Up / Down + Jump, Attack, Magic buttons ({btns})')
+    check(len(btns) == 7 and min(btns) >= 60, f'phone: big Left / Right / Up / Down + Jump, Attack, Magic buttons ({btns})')
     ph.screenshot(path=str(OUT / 'quest-phone.png'))
 
     check(not errors, f'no JavaScript errors ({errors})')

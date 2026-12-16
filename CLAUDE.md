@@ -185,6 +185,8 @@ them alone unless Keith asks to bring traced art back.
   "The loading cover": purple room + 5 bouncing balls, `body::after` + `html::after`), and canvasmenu.js `M.reveal()` takes it off one
   frame after the first screen is drawn (`revealSoon()` at the end of `drawBuilt()`); pages that open no canvas menu by `load` + 500 ms are
   shown then; 6 s / 9 s at the most. Headless tests skip it unless localStorage `kidsArcade.testBoot` (`tests/test_boot.py`).
+  Going away = `html.ar-booted` (Dec 16, later, Keith: "a clean break ... the images shouldnt overlap"): NO fade. Bop + balls are hidden at
+  once, the purple room (never see-through) slides up off the screen in 0.26 s; Calm / less motion = a plain cut. test_boot checks every frame.
 - **Leaving a page** (Dec 16): use `Arcade.goTo(url, { wait })` (shared.js, near the end) instead of `location.href = ...`: the purple room (`#ar-leave`, css/style.css, the loading cover's colors) grows from the last touch (or the middle), then the page changes after max(wait, 320) ms; `wait` defaults to 160 (time for the sound); Calm = no circle; Back (bfcache) removes it. `tests/test_leave.py`.
 - **Bop's eyes** (Dec 16): `Arcade.mascot` also has `face` (body without eyes) and `eyes` (the eyes alone, same 200x220 box); the hub's `mascot()` row draws those two when both are there, so `ArcadeMenus.lookAt(x, y)` can slide the eyes (touch, mouse, keyboard ring via setFocus). `__hubState().mascot` has `looks`, `eyes`, `drawn`. Calm = still. Checks in `tests/test_mascot.py`.
 - **Floating words** (Dec 16): every game's "+5" / "Great!" words are drawn by `Arcade.draw.popup(ctx, p, { life, size })` (shared.js, next to `draw.text`): pop in, settle, fade over the last third; Calm = fade only. A game keeps its own `popups` list (moves y, counts t) and calls it; a new game does the same. `tests/test_popup.py`.
@@ -845,6 +847,9 @@ them alone unless Keith asks to bring traced art back.
   `JUMP`, `startJump()` / `updateJump()` (head boing), `launch()` / `updateFlying()` (foe state `fly`, `ko` = poofs on landing), `shatter()`,
   `animateHero()`. `hurtHero()` does nothing while `h.z > JUMP.clear`. Keys: arrows / WASD, Space / Z / J attack, C / K / Shift jump, X / L magic.
   Hooks `__questState().z/.swing/.hits/.flew/.kicks/.boings/.pose`, `__questTest.foe(type, x, y)`. Preview `tools/preview_quest.py`.
+- **Buttons never on the game** (Dec 16, Keith): `config.padsClear: true` (+ `view.flex`): shared.js `padRoom()` gives the buttons room beside
+  (`g.padSide` 'side', body.ar-padside) or below ('below') the picture, sets `--b`; Potion Quest only so far (its `W` is a `let` = `g.W`, 760-960;
+  use W, never 960). Checked in `tests/test_orientation.py`.
 - **4-way pad + fan** (Dec 16): `config.buttons.layout = { left: 'cross', right: 'fan' }` (shared.js `crossAt()`; shared.css, `--b` = size): cross = the 4
   arrows in a diamond, a thumb between two holds both; fan = [top, beside, main].
 - **Potion Quest** (`quest/`, Nov 13; Keith's "game like Golden Axe"): `quest/art.js` = the drawings, `quest/quest.js` = the rules.
