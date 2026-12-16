@@ -4,7 +4,8 @@ Run:  python3 tests/test_fishing.py
 Checks:
   * the title menu has picture buttons for the Fish Book, the Aquarium (Tank) and the Shop,
     and on a phone held sideways every button fits on the screen (two rows)
-  * the game's own bot (__fishingBot) really fishes: casts, waits for the bite, reels in 3 fish
+  * the game's own bot (__fishingBot) really fishes: casts, waits for the bite, reels in 3 fish;
+    the rod bends (a spring) toward the fish while reeling and kicks forward on a cast
   * every catch gives shells; the first goal ("catch 3 fish") finishes and gives its shells,
     the catch card shows GOAL!, then the next goals (a Bluegill, 3 kinds, a Perch, a BIG Carp...)
   * the Shell Shop: too few shells = nothing bought; buying a plant / the Shrimp bait takes shells,
@@ -76,13 +77,15 @@ with sync_playwright() as pw:
     check(s['goal']['i'] == 0 and s['goal']['def'] == {'n': 3} and s['shells'] == 0, f"pond: goal 1 = catch 3 fish, 0 shells ({s['goal']})")
     pg.screenshot(path=str(OUT / 'fishing-pond.png'))
     pg.evaluate('__fishingBot(true)')
-    seen = set()
+    seen = set(); bend = 0
     for k in range(400):
-        ph = ST(pg)['phase']; seen.add(ph)
-        if ST(pg)['caught'] >= 1: break
+        st = ST(pg); ph = st['phase']; seen.add(ph)
+        if ph == 'reeling': bend = max(bend, st['flex']['x'])
+        if st['caught'] >= 1: break
         if ph == 'reeling' and 'shot' not in seen: seen.add('shot'); pg.screenshot(path=str(OUT / 'fishing-reel.png'))
         pg.wait_for_timeout(100)
     check(ST(pg)['caught'] >= 1 and {'charging', 'flying', 'waiting', 'reeling'} <= seen, f'bot: cast, waited, reeled in a fish ({sorted(seen)})')
+    check(bend > 12 and ST(pg)['flex']['kicks'] >= 1, f"the rod bends toward the fish while reeling and kicks on the cast (bend {bend:.1f}, kicks {ST(pg)['flex']['kicks']})")
     pg.wait_for_timeout(500); pg.screenshot(path=str(OUT / 'fishing-card.png'))
     check(ST(pg)['shells'] >= 1, f"a catch gives shells ({ST(pg)['shells']})")
     pg.wait_for_function('__fishingState().caught >= 3', timeout=120000)

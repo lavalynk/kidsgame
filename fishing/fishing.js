@@ -286,7 +286,7 @@
       bobber: bobber && { x: bobber.x, y: bobber.y, lureY: bobber.lureY, lureTarget: bobber.lureTarget, dip: bobber.dip },
       fish: fish.map(f => ({ id: f.id, species: f.sp.id, rarity: f.sp.rarity, x: f.x, y: f.y, state: f.state })),
       hooked: hooked && hooked.sp.id,
-      tension, catchProgress, greenZone: greenZone(g), redTime,
+      tension, catchProgress, greenZone: greenZone(g), redTime, flex: { x: flex.x, v: flex.v, want: flex.want, kicks: flex.kicks },
       bursting: burst > 0, biteT, nibblesLeft: nib ? nib.left : 0,
       caught: caughtCount, score, timeLeft, bonusT, stats,
       book: JSON.parse(JSON.stringify(book(g))),
@@ -347,14 +347,27 @@
   // (local = inside the bobbing boat's drawing, so without the bob)
   function rodTip(local) {
     let x = HANDS.x + Math.cos(rodA) * ROD_LEN, y = HANDS.y + Math.sin(rodA) * ROD_LEN + (local ? 0 : boatBob());
-    // the rod bends toward the fish while reeling
-    if (phase === 'reeling' && hooked) {
-      const k = 10 + tension * 26;
-      const dx = hooked.x - x, dy = hooked.y - y, d = Math.hypot(dx, dy) || 1;
-      x += dx / d * k; y += dy / d * k;
-    }
+    // the rod's tip is pulled toward the line by the springy bend (flex, below)
+    x += flex.dx * flex.x; y += flex.dy * flex.x;
     return { x, y };
   }
+  // ---- A springy rod (Dec 16, visual plan) ----
+  // The rod's bend is a spring: it bends toward the fish while reeling (more when the line is tight), twitches
+  // on a nibble, kicks on a cast, and wobbles when a fish tugs, instead of jumping from one shape to the next.
+  const flex = { x: 0, v: 0, dx: 0, dy: 1, want: 0, kicks: 0 };
+  function flexStep(g, dt) {
+    const calm = Arcade.calm && Arcade.calm();
+    const tipX = HANDS.x + Math.cos(rodA) * ROD_LEN, tipY = HANDS.y + Math.sin(rodA) * ROD_LEN;
+    let want = 0, to = null;
+    if (phase === 'reeling' && hooked) { want = 10 + tension * 26 + (burst > 0 && !calm ? 6 : 0); to = hooked; }
+    else if (bobber && phase !== 'flying') { want = 3 + Math.max(0, bobber.dip) * 0.12; to = { x: bobber.x, y: WATER }; }
+    if (to) { const dx = to.x - tipX, dy = to.y - tipY, d = Math.hypot(dx, dy) || 1; flex.dx += (dx / d - flex.dx) * Math.min(1, dt * 8); flex.dy += (dy / d - flex.dy) * Math.min(1, dt * 8); }
+    flex.want = want;
+    if (calm) { flex.x += (want - flex.x) * Math.min(1, dt * 10); flex.v = 0; return; }
+    flex.v += ((want - flex.x) * 160 - flex.v * 11) * dt;        // a spring with a little bounce
+    flex.x += flex.v * dt;
+  }
+  function flexKick(v) { if (!(Arcade.calm && Arcade.calm())) { flex.v += v; flex.kicks++; } }
 
   // Where the bobber will land for a given power (shown while charging).
   function castTarget(p) {
@@ -423,6 +436,7 @@
   let musicPhase = null;
   function update(g, dt) {
     nowT = g.time;
+    flexStep(g, dt);
     // the Star Road (Nov 24): the trail you wear follows the lure (through the air on a cast, then under the water)
     if (bobber) g.looks.trail(bobber.x, bobber.lureY, { scale: 0.8 });
     if (phase !== musicPhase) { musicPhase = phase; g.music.mood({ energy: PHASE_ENERGY[phase] != null ? PHASE_ENERGY[phase] : 1 }); }
@@ -645,6 +659,7 @@
     };
     phase = 'flying';
     charge = null;
+    flex.dx = Math.cos(rodA + Math.PI / 2); flex.dy = Math.sin(rodA + Math.PI / 2); flexKick(-260 - p * 220);   // the rod whips forward
     g.sfx('whoosh');
   }
 
@@ -821,6 +836,7 @@
       nib.wait = math.rand(0.6, 1.2);
       f.peck = 1;
       bobber.dipV += 55;                     // a small bob
+      flexKick(70);                          // (the rod tip twitches)
       ripple(bobber.x, 0.4);
       g.sfx('nibble');
       return;
@@ -831,6 +847,7 @@
     nib = null;
     biteT = g.pick(2.0, 1.3, 0.85) * (rod.rainbow ? 1.15 : 1) + (isBonus() ? 0.3 : 0);
     bobber.dipV += 220;
+    flexKick(180);
     ripple(bobber.x, 1.2);
     g.sfx('pop');
     g.sfx('bite');
@@ -2046,8 +2063,21 @@
     // sagging line from the rod tip to the bobber
     const sag = phase === 'flying' ? 10 : phase === 'reeling' ? 60 * (1 - tension) + 4 : 46;
     ctx.strokeStyle = loc.night ? '#dfe7ff' : '#2b2b2b'; ctx.lineWidth = 2;
+    // Dec 16: a loose line drifts a little in the breeze; a very tight one hums (a fast small shiver)
+    const calm = Arcade.calm && Arcade.calm();
+    const sway = calm || phase === 'flying' ? 0 : Math.sin(g.time * 1.3) * 7 * (phase === 'reeling' ? 1 - tension : 1);
+    const hum = !calm && phase === 'reeling' && tension > 0.7 ? (tension - 0.7) * 10 : 0;
+    const qx = (tip.x + b.x) / 2 + sway, qy = Math.max(tip.y, by) + sag - Math.abs(b.x - tip.x) * 0.05;
     ctx.beginPath(); ctx.moveTo(tip.x, tip.y);
-    ctx.quadraticCurveTo((tip.x + b.x) / 2, Math.max(tip.y, by) + sag - Math.abs(b.x - tip.x) * 0.05, b.x, by);
+    if (hum > 0) {
+      // the same curve, walked in small steps, each pushed sideways by a wave that runs along the line
+      const nX = -(by - tip.y), nY = b.x - tip.x, nl = Math.hypot(nX, nY) || 1;
+      for (let i = 1; i <= 24; i++) {
+        const u = i / 24, w = 1 - u, px = w * w * tip.x + 2 * w * u * qx + u * u * b.x, py = w * w * tip.y + 2 * w * u * qy + u * u * by;
+        const off = Math.sin(u * Math.PI) * Math.sin(g.time * 70 + u * 9) * hum;
+        ctx.lineTo(px + nX / nl * off, py + nY / nl * off);
+      }
+    } else ctx.quadraticCurveTo(qx, qy, b.x, by);
     ctx.stroke();
     if (phase === 'flying') { drawBobber(ctx, b.x, by, 0); return; }
     // the line under the water down to the lure

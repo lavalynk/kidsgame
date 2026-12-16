@@ -2,6 +2,11 @@
 
 Newest first. Written for humans.
 
+## 2026-12-16 (Wednesday, late night) — Fishing Frenzy: a springy rod
+- The fishing rod now **bends like a real one**. It whips forward when you cast, gives a little twitch when a fish nibbles,
+  and when a fish is on the hook it **bends toward the fish** and bounces when the fish tugs. A loose line sways gently in
+  the breeze, and a very tight line **shivers** so you can see it's about to snap. Calm motion keeps it steady.
+
 ## 2026-12-16 (Wednesday, late night) — Bullseye Adventure: a springy bow
 - Pip's bow now **bends further the harder you pull**, and when you let go the string **snaps forward and wobbles**
   while Pip's hand stays back for a moment, like a real archer. The arrow wiggles a little as it leaves the bow, and an
