@@ -6,6 +6,8 @@ Newest first. Written for humans.
 - The fishing rod now **bends like a real one**. It whips forward when you cast, gives a little twitch when a fish nibbles,
   and when a fish is on the hook it **bends toward the fish** and bounces when the fish tugs. A loose line sways gently in
   the breeze, and a very tight line **shivers** so you can see it's about to snap. Calm motion keeps it steady.
+- Fish **swim harder when they're excited**: their tails beat a bit faster when they come to look at the bait, and a
+  hooked fish beats its tail fast and swings its whole body as it fights, hardest when the line is tight or it makes a dash.
 
 ## 2026-12-16 (Wednesday, late night) — Bullseye Adventure: a springy bow
 - Pip's bow now **bends further the harder you pull**, and when you let go the string **snaps forward and wobbles**

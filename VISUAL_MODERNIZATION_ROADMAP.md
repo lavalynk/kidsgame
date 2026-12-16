@@ -202,7 +202,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 ### Fishing Frenzy `fishing/`  [ ]
 - Has: bobbing boat, ripples, light rays.
-- [x] Rod that bends with the pull, line with slack (Dec 16: `flex` spring in fishing.js: cast whip, nibble twitch, bends + bounces toward the hooked fish; loose line sways, tight line hums). [ ] Fish tails that swim faster when hooked. [ ] Waves on the surface with reflections. [ ] "Caught it!" close-up.
+- [x] Rod that bends with the pull, line with slack (Dec 16: `flex` spring in fishing.js: cast whip, nibble twitch, bends + bounces toward the hooked fish; loose line sways, tight line hums). [x] Fish tails that swim faster when hooked (Dec 16: each fish's own tail clock `f.tp` at `f.beat`; hooked = faster + `thrash` body swing). [ ] Waves on the surface with reflections. [ ] "Caught it!" close-up.
 
 ### Bullseye Adventure `archery/`  [ ]
 - Has: living backgrounds, archer pulling the bow.

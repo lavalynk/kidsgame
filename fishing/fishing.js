@@ -284,7 +284,7 @@
       phase, mode, loc: locId, frozen, holes: frozen ? ICE_HOLES.slice() : null, rod: rod.id, difficulty: g.difficulty, friends: friendsGame, countdown, ended,
       friendBest: JSON.parse(JSON.stringify(friendBest)), best: stats.best && { species: stats.best.sp.id, cm: stats.best.cm },
       bobber: bobber && { x: bobber.x, y: bobber.y, lureY: bobber.lureY, lureTarget: bobber.lureTarget, dip: bobber.dip },
-      fish: fish.map(f => ({ id: f.id, species: f.sp.id, rarity: f.sp.rarity, x: f.x, y: f.y, state: f.state })),
+      fish: fish.map(f => ({ id: f.id, species: f.sp.id, rarity: f.sp.rarity, x: f.x, y: f.y, state: f.state, beat: f.beat || 1 })),
       hooked: hooked && hooked.sp.id,
       tension, catchProgress, greenZone: greenZone(g), redTime, flex: { x: flex.x, v: flex.v, want: flex.want, kicks: flex.kicks },
       bursting: burst > 0, biteT, nibblesLeft: nib ? nib.left : 0,
@@ -737,6 +737,12 @@
 
     for (const f of fish) {
       f.t += dt;
+      // the tail's own clock (Dec 16): it beats faster when the fish is excited, and fastest on the hook,
+      // fighting harder while the line is tight or the fish makes a dash
+      const beat = f.state === 'hooked' ? 2.2 + tension * 1.6 + (burst > 0 ? 1.6 : 0)
+        : f.state === 'flee' ? 2.4 : f.state === 'approach' || f.state === 'nibble' || f.state === 'bite' ? 1.5 : 1;
+      f.beat = (f.beat || 1) + (beat - (f.beat || 1)) * Math.min(1, dt * 6);   // speeds up and calms down smoothly
+      f.tp = (f.tp || 0) + dt * f.beat;
       if (f.shy > 0) f.shy -= dt;
       f.face += (f.dir - f.face) * Math.min(1, dt * 7);   // smooth turning
       const R = RARITY[f.sp.rarity];
@@ -1090,6 +1096,8 @@
     ctx.translate(x, y);
     ctx.scale(Math.abs(face) < 0.15 ? 0.15 * Math.sign(face || 1) : face, 1);
     if (o.rot) ctx.rotate(o.rot);
+    // a hooked fish's whole body swings against its tail as it fights (o.thrash = how hard, 0..1)
+    if (o.thrash) ctx.rotate(-Math.sin((o.tail == null ? t : o.tail) * 9) * 0.07 * o.thrash);
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     ctx.strokeStyle = INK; ctx.lineWidth = lw;
 
@@ -1117,7 +1125,7 @@
     // --- tail (wags) ---
     ctx.save();
     ctx.translate(-ra * 0.88, 0);
-    ctx.rotate(Math.sin(t * 9) * 0.22 * wig);
+    ctx.rotate(Math.sin((o.tail == null ? t : o.tail) * 9) * 0.22 * wig);
     const tl = (round ? a * 0.5 : a * 0.55), th = (round ? b * 0.55 : b * 0.85);
     ctx.beginPath();
     if (sp.tail === 'fork') {
@@ -2369,7 +2377,8 @@
     // fish (behind the surface line)
     for (const f of fish) {
       const shake = f.state === 'bite' ? Math.sin(g.time * 40) * 2 : 0;
-      drawFish(ctx, f.sp, f.x + shake, f.y, f.face, f.scale, f.t + (f.state === 'hooked' && burst > 0 ? g.time * 2 : 0), { wiggle: f.state === 'hooked' ? 2 : f.sp.swim === 'drift' ? 0.6 : 1 });
+      const fight = f.state === 'hooked' && !(Arcade.calm && Arcade.calm()) ? Math.min(1, 0.4 + tension * 0.6 + (burst > 0 ? 0.4 : 0)) : 0;
+      drawFish(ctx, f.sp, f.x + shake, f.y, f.face, f.scale, f.t, { tail: f.tp, thrash: fight, wiggle: f.state === 'hooked' ? 1.6 + fight * 0.6 : f.sp.swim === 'drift' ? 0.6 : 1 });
       // a little "?" when a fish gets curious, "!" on a bite
       if (f.state === 'approach') D.text(ctx, '?', f.x, f.y - fishLen(f) * f.sp.hgt * 0.5 - 20, { size: 24, color: '#ffd166' });
     }
