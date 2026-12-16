@@ -170,7 +170,8 @@
   }
   function makeHero(def) {
     const max = maxHearts(G, def);
-    return { def, x: 140, y: 440, face: 1, walk: 0, bonk: -1, cool: 0, hurt: 0, hearts: max, max, target: null, hitDone: false,
+    // (touch screens: a bit further in, so the arrows never cover him)
+    return { def, x: document.body.classList.contains('ar-touch') && !G.oneThumb ? 270 : 140, y: 440, face: 1, walk: 0, bonk: -1, cool: 0, hurt: 0, hearts: max, max, target: null, hitDone: false,
       z: 0, vz: 0,                        // jumping: how high above the ground, and how fast up (+) / down (-)
       n: 0, chain: 0,                     // the combo: which swing this is (0, 1, 2 = the big one, 3 = the flying kick), and how long until it starts over
       wantB: 0, wantJ: 0,                 // a press a moment too early is remembered (so no tap is ever lost)

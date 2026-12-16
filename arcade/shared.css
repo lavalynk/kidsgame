@@ -678,3 +678,5 @@ body .ar-pad.fan button svg { width: 62% !important; height: 62% !important; }
 @media (min-height: 700px) and (min-width: 900px) { .ar-pad.cross, .ar-pad.fan { --b: 88px; } }
 html.ar-phone body.ar-tall .ar-pad.cross, html.ar-phone body.ar-tall .ar-pad.fan { --b: 68px; max-width: none; }
 html.ar-phone body.ar-tall .ar-pad.cross, html.ar-phone body.ar-tall .ar-pad.fan { --b: min(68px, 17.5vw); }
+html.ar-phone .ar-pad.cross button:not(.down) { opacity: 0.62; }      /* (sideways the arrows lie over the game: see-through until you press them) */
+html.ar-phone body.ar-tall .ar-pad.cross button { opacity: 1; }
