@@ -447,7 +447,7 @@
         if (f.label <= 0) continue;
         ctx.globalAlpha = Math.min(1, f.label * 2);
         const R = F.RARITY[f.sp.rarity], y = Math.max(GLASS.y + 30, f.y - f.sp.len * f.scale * f.sp.hgt * 0.5 - 40);   // (never above the glass)
-        ctx.font = '800 22px "Comic Sans MS", "Chalkboard SE", sans-serif';
+        ctx.font = '700 22px "Fredoka", "Comic Sans MS", "Chalkboard SE", sans-serif';
         const w = Math.max(ctx.measureText(f.sp.name).width + 30, R.stars * 22 + 20);
         const x = Math.max(GLASS.x + w / 2 + 6, Math.min(GLASS.x + GLASS.w - w / 2 - 6, f.x));
         dr.box(ctx, x - w / 2, y - 22, w, 58, 16, '#fff', 3);

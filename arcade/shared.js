@@ -1688,7 +1688,7 @@
     // Chunky outlined text (HUD numbers, "GO!")
     text(ctx, str, x, y, o = {}) {
       ctx.save();
-      ctx.font = `800 ${o.size || 28}px "Comic Sans MS", "Chalkboard SE", "Trebuchet MS", sans-serif`;
+      ctx.font = `700 ${o.size || 28}px "Fredoka", "Comic Sans MS", "Chalkboard SE", "Trebuchet MS", sans-serif`;
       ctx.textAlign = o.align || 'center';
       ctx.textBaseline = o.base || 'middle';
       ctx.lineJoin = 'round';
@@ -3766,6 +3766,7 @@
   //   trophy(col, cx, top, s)     a shiny cup (1 = 100 units tall)
   //   sparkle(x, y, r, col)       a 4-point twinkle
   // (Words stay Arial Black: an SVG drawn as a picture can't use the page's Fredoka font.)
+  // (Dec 16, Keith picked the "Softer" menus: the white shine is fainter, the dark side lighter.)
   // ---------------------------------------------------------------
   const svgGloss = (() => {
     const INK = '#2b2b2b';
@@ -3779,7 +3780,7 @@
       `<linearGradient id="gl-${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset="0.5" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient>`).join('') +
       '<radialGradient id="gl-glow"><stop offset="0" stop-color="#fff6c2" stop-opacity="0.95"/><stop offset="0.55" stop-color="#ffd166" stop-opacity="0.35"/><stop offset="1" stop-color="#ffd166" stop-opacity="0"/></radialGradient>' +
       '<radialGradient id="gl-floor"><stop offset="0" stop-color="#000" stop-opacity="0.28"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>' +
-      '<linearGradient id="gl-shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.75"/><stop offset="1" stop-color="#fff" stop-opacity="0.05"/></linearGradient>' +
+      '<linearGradient id="gl-shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
       '</defs>';
     const fill = (kind) => BLENDS[kind] ? `url(#gl-${kind})` : kind;     // (or any plain color)
     const f = (n) => Math.round(n * 10) / 10;
@@ -3787,7 +3788,7 @@
     function step(x, y, w, h, kind, me) {
       return `<rect x="${f(x + 5)}" y="${f(y + 6)}" width="${w}" height="${h}" rx="12" fill="#000" opacity="0.18"/>` +
         `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${fill(kind)}"/>` +
-        `<rect x="${f(x + w - 16)}" y="${f(y + 6)}" width="12" height="${f(h - 12)}" rx="6" fill="#000" opacity="0.08"/>` +
+        `<rect x="${f(x + w - 16)}" y="${f(y + 6)}" width="12" height="${f(h - 12)}" rx="6" fill="#000" opacity="0.04"/>` +
         `<rect x="${f(x + 8)}" y="${f(y + 6)}" width="${f(w - 16)}" height="${f(Math.min(22, h * 0.3))}" rx="8" fill="url(#gl-shine)"/>` +
         (me ? `<rect x="${f(x - 4)}" y="${f(y - 4)}" width="${w + 8}" height="${h + 8}" rx="15" fill="none" stroke="#ffd166" stroke-width="8"/>` : '') +
         `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="none" stroke="${INK}" stroke-width="${me ? 4 : 5}"/>`;

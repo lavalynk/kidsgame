@@ -2,6 +2,15 @@
 
 Newest first. Written for humans.
 
+## 2026-12-16 (Wednesday, late night) — Softer buttons and round lettering in every game
+Keith picked "Softer" from two side-by-side pictures of the buttons.
+- **Buttons are calmer now.** Same shapes, outlines and shadows, but the big white shine band and the dark lower half are gone.
+  Each button keeps just a thin, faint highlight, and the round buttons (Play, Levels, Prizes) are plain balls instead of shiny
+  marbles. This goes for the canvas menus, the HTML buttons (coloring, maze, the player editor, the corner buttons) and the
+  podiums and tables in the results pictures.
+- **The games use the same round letters as the menus.** Scores, timers, "Hold, then let go to cast!", "Rocket start!" and the
+  other words inside the games were drawn in whatever the device had (often Comic Sans). They now use Fredoka, the round,
+  friendly font the menus already use, so everything looks like one arcade. It's already on every page, so nothing extra loads.
 ## 2026-12-16 (Wednesday, evening) — Potion Quest is a real side-walking brawler now
 Keith: "a highly optimized visual upgrade on Potion Quest... up down left right controls, also jump, magic, attack buttons".
 - **New buttons.** A four-way pad on the left (it goes diagonally too, and a thumb can slide all the way round), and

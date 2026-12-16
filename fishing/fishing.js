@@ -1236,7 +1236,7 @@
     else {
       // just a "?" for fish not found yet
       ctx.fillStyle = '#fff';
-      ctx.font = `800 ${Math.round(b * 1.1)}px "Comic Sans MS", sans-serif`;
+      ctx.font = `700 ${Math.round(b * 1.1)}px "Fredoka", "Comic Sans MS", sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.save(); if (face < 0) ctx.scale(-1, 1); ctx.fillText('?', 0, b * 0.05); ctx.restore();
     }
@@ -1326,7 +1326,7 @@
       ctx.fillStyle = sp.belly;
       for (let i = 3; i < 15; i += 3) { ctx.beginPath(); ctx.arc(pts[i][0], pts[i][1], b * 0.35, 0, Math.PI * 2); ctx.fill(); }
     } else {
-      ctx.fillStyle = '#fff'; ctx.font = `800 ${Math.round(b * 2)}px "Comic Sans MS", sans-serif`;
+      ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(b * 2)}px "Fredoka", "Comic Sans MS", sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', 0, 0);
     }
   }

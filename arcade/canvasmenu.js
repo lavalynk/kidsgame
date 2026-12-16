@@ -523,6 +523,11 @@
   const slow = () => !!(window.Arcade && Arcade.parent && Arcade.parent.lite && Arcade.parent.lite());
   const fxOK = () => !!(game && game.renderer && game.renderer.type === Phaser.WEBGL) && !slow();
   // gloss(sizer, w, h, color, opt): give a Rex sizer the layered glossy background; returns [layers], base = [1]
+  // (Dec 16, Keith picked it from two side-by-side pictures: "Softer") SOFT = the same shapes, outlines and shadows,
+  // nearly flat: no dark lower half, a thin faint shine, plain round balls. The old glossy look stays behind a
+  // switch for comparison pictures only: localStorage 'kidsArcade.menuShine' = 'glossy'.
+  const SOFT = (() => { try { return localStorage.getItem('kidsArcade.menuShine') !== 'glossy'; } catch (e) { return true; } })();
+  M.soft = SOFT;
   function gloss(sizer, w, h, color, opt = {}) {
     const rad = opt.r === 'pill' ? h / 2 : Math.min(opt.r != null ? opt.r : 20, w / 2, h / 2);
     const line = opt.line != null ? opt.line : 5, depth = opt.depth != null ? opt.depth : 5;
@@ -534,36 +539,36 @@
     const base = box(w, h, color, { r: opt.r, line, lineColor: opt.lineColor });
     sizer.addBackground(base); layers.push(base);
     // (a layer's corners may never be rounder than half its own height, or Rex draws a giant shape)
-    const in1 = line + 1, shadeH = h * 0.45 - in1, shineH = h * 0.36 - line - 3;
-    if (shadeH > 8) {
-      const shade = scene.rexUI.add.roundRectangle(0, 0, U(w), U(shadeH), U(Math.min(rad * 0.8, shadeH / 2 - 1)), 0x000000, 0.1);
+    const in1 = line + 1, shadeH = h * 0.45 - in1, shineH = h * (SOFT ? 0.16 : 0.36) - line - 3;
+    if (shadeH > 8 && !SOFT) {
+      const shade = scene.rexUI.add.roundRectangle(0, 0, U(w), U(shadeH), U(Math.min(rad * 0.8, shadeH / 2 - 1)), 0x000000, SOFT ? 0.04 : 0.1);
       sizer.addBackground(shade, { top: U(h - in1 - shadeH), bottom: U(in1), left: U(in1), right: U(in1) }); layers.push(shade);
     }
     if (shineH > 6) {
       const side = Math.min(w * 0.3, rad * 0.45 + line + 6);
-      const shine = scene.rexUI.add.roundRectangle(0, 0, U(w), U(shineH), U(Math.min(rad * 0.6, shineH / 2 - 1)), 0xffffff, opt.shine != null ? opt.shine : 0.45);
+      const shine = scene.rexUI.add.roundRectangle(0, 0, U(w), U(shineH), U(Math.min(rad * 0.6, shineH / 2 - 1)), 0xffffff, (opt.shine != null ? opt.shine : 0.45) * (SOFT ? 0.35 : 1));
       sizer.addBackground(shine, { top: U(line + 3), bottom: U(h - line - 3 - shineH), left: U(side), right: U(side) }); layers.push(shine);
     }
     return layers;
   }
   // a shiny ball (a round button): painted once per color + size on a hidden canvas, then used as a picture
   function ballTex(color, d, ring) {
-    const px = Math.max(8, Math.round(d)), key = 'ball' + color.toString(16) + '_' + px + '_' + Math.round(ring);
+    const px = Math.max(8, Math.round(d)), key = 'ball' + color.toString(16) + '_' + px + '_' + Math.round(ring) + (SOFT ? 's' : '');
     if (scene.textures.exists(key)) return key;
     const cv = document.createElement('canvas'); cv.width = cv.height = px;
     const c = cv.getContext('2d'), r = px / 2;
     // the ball: light on top, its own color in the middle, darker round the edge
     const g = c.createRadialGradient(r, px * 0.32, px * 0.04, r, r * 1.05, r);
-    g.addColorStop(0, css(lighter(color, 0.6))); g.addColorStop(0.55, css(color)); g.addColorStop(1, css(darker(color, 0.2)));
+    g.addColorStop(0, css(lighter(color, SOFT ? 0.05 : 0.6))); g.addColorStop(0.55, css(color)); g.addColorStop(1, css(darker(color, SOFT ? 0.03 : 0.2)));
     c.fillStyle = g; c.beginPath(); c.arc(r, r, r - ring / 2, 0, Math.PI * 2); c.fill();
     // a soft light along the bottom inside edge (light bouncing back up)
-    c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = ring * 0.7;
+    c.strokeStyle = SOFT ? 'rgba(255,255,255,0)' : 'rgba(255,255,255,0.35)'; c.lineWidth = ring * 0.7;
     c.beginPath(); c.arc(r, r, r - ring * 1.6, Math.PI * 0.2, Math.PI * 0.8); c.stroke();
     // the black outline
     c.strokeStyle = '#2b2b2b'; c.lineWidth = ring; c.beginPath(); c.arc(r, r, r - ring / 2, 0, Math.PI * 2); c.stroke();
     // the shine: a soft white oval near the top
     const sg = c.createLinearGradient(0, px * 0.12, 0, px * 0.42);
-    sg.addColorStop(0, 'rgba(255,255,255,0.85)'); sg.addColorStop(1, 'rgba(255,255,255,0)');
+    sg.addColorStop(0, SOFT ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.85)'); sg.addColorStop(1, 'rgba(255,255,255,0)');
     c.fillStyle = sg; c.beginPath(); c.ellipse(r, px * 0.27, px * 0.29, px * 0.15, 0, 0, Math.PI * 2); c.fill();
     scene.textures.addCanvas(key, cv);
     return key;
