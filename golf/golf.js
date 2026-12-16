@@ -334,6 +334,7 @@
     window.__golfState = () => ({
       hole: S.hole.id, idx: S.idx, strokes: S.strokes, par: S.hole.par, state: S.state, moving: S.moving, done: S.done, course: S.course, card: S.card.slice(),
       ball: { x: Math.round(S.ball.x), y: Math.round(S.ball.y) }, cup: S.hole.cup, cupR: cupOptions().cupR, magnetR: cupOptions().magnetR, holes: S.list.length, beach: S.beach, snow: S.snow, bumps: S.bumps || 0, crabs: S.crabs || 0,
+      rolled: S.rolled || 0, spin: S.spin ? S.spin.slice() : null,   // how far the ball has turned (radians) + its turn
     });
     // test helpers: putt (angle in radians, power 0..1); let the test bot pick a good putt
     window.__golfShoot = (angle, power) => (S.state === 'aim' ? (shoot(angle, power), true) : false);
@@ -933,7 +934,8 @@
         // squash and stretch (game feel): along the way it's moving (S.sqA); stretched when hit, flat against walls
         const q = g.juice.squash('ball'), a = S.sqA || 0;
         ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(q.sy, q.sx); ctx.rotate(-a); ctx.translate(-x, -y);
-        drawBall(ctx, x, y, r, pickedBall(g).color, t);
+        rollBall(x, y, r);
+        drawBall(ctx, x, y, r, pickedBall(g).color, t, S.spin);
         ctx.restore();
       }
     }
@@ -975,10 +977,57 @@
     }
   }
 
-  function drawBall(ctx, x, y, r, color, t) {
-    draw.circle(ctx, x + 2, y + 4, r, 'rgba(0,0,0,0.22)', 0);
+  // ---- A ball that really rolls (Dec 16, visual plan) ----
+  // The ball keeps a little "turn" (a 3 x 3 rotation, S.spin). Each picture, the distance it moved
+  // turns it about the line across its path, the way a real ball rolls on the grass. The dots on it
+  // (the dimples) are points on the ball, so you can see it roll and slow down.
+  const DIMPLES = (() => {
+    const out = [], q = 1 / Math.sqrt(3);
+    [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].forEach(p => out.push(p));
+    for (const a of [-q, q]) for (const b of [-q, q]) for (const c of [-q, q]) out.push([a, b, c]);
+    return out;
+  })();
+  function rollBall(x, y, r) {
+    const last = S.rollAt;
+    S.rollAt = { x, y };
+    if (!S.spin) S.spin = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+    if (!last || r <= 0) return;
+    const dx = x - last.x, dy = y - last.y, d = Math.hypot(dx, dy);
+    if (d < 0.01 || d > 60) return;                 // still, or put back on the tee (no rolling then)
+    // turn about the axis (-dy, dx, 0) by the distance / radius: the top of the ball moves the way it goes
+    const ax = -dy / d, ay = dx / d, th = d / r, c = Math.cos(th), sn = Math.sin(th), k = 1 - c;
+    const R = [c + ax * ax * k, ax * ay * k, ay * sn,
+               ax * ay * k, c + ay * ay * k, -ax * sn,
+               -ay * sn, ax * sn, c];
+    const M = S.spin, out = new Array(9);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) out[i * 3 + j] = R[i * 3] * M[j] + R[i * 3 + 1] * M[3 + j] + R[i * 3 + 2] * M[6 + j];
+    S.spin = out;
+    S.rolled = (S.rolled || 0) + th;
+  }
+  function drawBall(ctx, x, y, r, color, t, spin) {
+    // a soft shadow where the ball touches the grass (darkest right under it)
+    const sh = ctx.createRadialGradient(x + 2, y + r * 0.55, 0, x + 2, y + r * 0.55, r * 1.35);
+    sh.addColorStop(0, 'rgba(0,0,0,0.34)'); sh.addColorStop(0.55, 'rgba(0,0,0,0.16)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sh; ctx.beginPath(); ctx.ellipse(x + 2, y + r * 0.55, r * 1.35, r * 0.95, 0, 0, Math.PI * 2); ctx.fill();
     if (color === 'rainbow') { const gr = ctx.createLinearGradient(x - r, y - r, x + r, y + r); ['#ef476f', '#ffd166', '#06d6a0', '#4cc9f0', '#c77dff'].forEach((c, i) => gr.addColorStop(i / 4, c)); color = gr; }
-    draw.circle(ctx, x, y, r, color, 3);
+    draw.circle(ctx, x, y, r, color, 0);
+    // the dimples on the side that faces up (they slide round as it rolls)
+    if (spin) {
+      ctx.fillStyle = 'rgba(40,30,60,0.2)';
+      for (const p of DIMPLES) {
+        const px = spin[0] * p[0] + spin[1] * p[1] + spin[2] * p[2];
+        const py = spin[3] * p[0] + spin[4] * p[1] + spin[5] * p[2];
+        const pz = spin[6] * p[0] + spin[7] * p[1] + spin[8] * p[2];
+        if (pz < 0.15) continue;
+        const a = Math.atan2(py, px), rr = r * 0.2;
+        ctx.beginPath(); ctx.ellipse(x + px * r * 0.82, y + py * r * 0.82, rr * Math.max(0.35, pz), rr, a, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    // round shading: light from the top left, a little darker at the bottom right
+    const sd = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.2, x, y, r * 1.05);
+    sd.addColorStop(0, 'rgba(255,255,255,0.25)'); sd.addColorStop(0.6, 'rgba(255,255,255,0)'); sd.addColorStop(1, 'rgba(40,30,80,0.28)');
+    ctx.fillStyle = sd; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    draw.circle(ctx, x, y, r, null, 3);
     draw.circle(ctx, x - r * 0.3, y - r * 0.35, r * 0.28, 'rgba(255,255,255,0.9)', 0);
   }
   function drawDuck(ctx, x, y, dir) {

@@ -2,6 +2,11 @@
 
 Newest first. Written for humans.
 
+## 2026-12-16 (Wednesday, late night) — Putt-Putt Park: a ball that really rolls
+- The golf ball now has little dimples that turn as it rolls, so you can see it spin fast after a big putt and slow down
+  before it stops. It also has a soft round shading and a soft shadow where it touches the grass, so it sits on the green
+  instead of looking like a sticker on top of it.
+
 ## 2026-12-16 (Wednesday, late night) — From the game tile straight into the game
 - Tapping a game on the main screen used to cut to a blank moment before the game's loading picture. Now the arcade's purple room
   **grows out of the tile you touched** until it fills the screen, and the game's loading picture (Bop and the bouncing balls)

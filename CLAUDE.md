@@ -835,7 +835,7 @@ them alone unless Keith asks to bring traced art back.
   `crabs` (moving bumpers, `crabPos()`), `bridges` (rects where water doesn't count: `wet()`), `castles` (blocks drawn as sandcastles));
   `COURSES` (section + `look` colors + course tile id `course` / `course2`), `courseOf(id)`; the picker has `levelTabs` Park / Beach;
   the beach opens after park hole 3 (`beachOpen`). All ball movement is one function, `step()`; the aiming dots and the
-  test bot run the same function on a pretend ball (`sim()`). Test hooks: `__golfState()`, `__golfShoot(angle, power)`, `__golfBot()`.
+  test bot run the same function on a pretend ball (`sim()`). Test hooks: `__golfState()`, `__golfShoot(angle, power)`, `__golfBot()`. The ball rolls (Dec 16): `rollBall()` keeps a 3 x 3 turn `S.spin` (turned by distance / radius each picture), `drawBall(..., spin)` draws the `DIMPLES` that face up + shading + a soft shadow; `__golfState().rolled`.
   A new daily challenge list must keep "never the same game two days in a row" (`tests/test_daily.py`; the list is walked 7 at a time).
 - **Potion Quest, the brawler** (Dec 16, Keith): `quest/heroes.js` (`QuestHeroes`: a skeleton hero; `CLIPS` / `SHOTS` = poses as numbers, feet
   by `knee()`, `COMBO` = each hero's 3 swings, `swoosh()`), `quest/scenery.js` (`QuestScenery`: `PAINT` = 6 layers per theme painted ONCE at

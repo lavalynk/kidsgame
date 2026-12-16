@@ -171,6 +171,10 @@ with sync_playwright() as pw:
     pg.evaluate('__golfShoot(0, 0.55)'); pg.wait_for_function(REST, timeout=15000)
     s = ST(pg)
     check(s['state'] == 'in' or s['ball']['x'] > 560, f"Boardwalk: straight along the bridge, over the water, no splash ({s['ball']})")
+    # the ball rolls (Dec 16): it turned about as far as it went (distance / radius), and its turn is still a clean turn
+    m = s['spin'] or [0] * 9
+    det = (m[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (m[3] * m[8] - m[5] * m[6]) + m[2] * (m[3] * m[7] - m[4] * m[6]))
+    check(s['rolled'] > 20 and abs(det - 1) < 0.01, f"the ball rolls as it goes: turned {round(s['rolled'])} radians, turn still clean (det {round(det, 3)})")
     play(pg, {'id': 'b3'})
     pg.evaluate('__golfShoot(-0.32, 0.5)')
     pg.wait_for_function('__golfState().state === "splash"', timeout=8000)
