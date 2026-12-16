@@ -103,6 +103,7 @@
           scene = this; ready = true;
           fit();
           watchFingers();
+          keysSetup();
           pace();
           if (pending) { const s = pending; pending = null; M.open(s); }
           else game.loop.sleep();                         // (asleep while no menu is open: no work for the phone)
@@ -324,11 +325,28 @@
     if (ready) game.loop.sleep();
   };
   let swipeOff = null;
-  function clear() {
+  // clear(fade): take the open screen away. fade = it melts away (Dec 16, roadmap "screen changes that flow (menus now
+  // cut)"): the old screen stays where it is, under the new one, can't be tapped any more and fades out in a moment,
+  // so going from a title to a menu panel (or from panel to panel) flows instead of jumping. Not in calm mode.
+  let fading = [];
+  function clear(fade) {
     if (swipeOff) { swipeOff(); swipeOff = null; }
     for (const f of liveTicks) scene.events.off('update', f);
     liveTicks = [];
-    for (const o of root) o.destroy(); root = []; hits = []; pvTiles = []; pvTimer = null; M.previewInfo.now = null; if (scene) scene.tweens.killAll();
+    for (const o of fading) if (o.scene) o.destroy();             // (one still fading from before: gone now)
+    fading = [];
+    const old = root;
+    M.lastClear = { fade: !!fade, pieces: old.length, calm: calm() };   // (tests: how the last screen went away)
+    root = []; hits = []; pvTiles = []; pvTimer = null; M.previewInfo.now = null; if (scene) scene.tweens.killAll();
+    if (fade && old.length && scene && !calm()) {
+      for (const o of old) {
+        const all = o.getAllChildren ? [o, ...o.getAllChildren()] : [o];
+        for (const c of all) if (c.input && c.disableInteractive) c.disableInteractive();
+      }
+      fading = old;
+      scene.tweens.add({ targets: old, alpha: 0, duration: 180, ease: 'Sine.easeIn',
+        onComplete: () => { for (const o of old) if (o.scene) o.destroy(); if (fading === old) fading = []; } });
+    } else for (const o of old) o.destroy();
   }
   // a live row: the game's canvas becomes a texture that is refreshed every frame
   let liveNo = 0;
@@ -435,7 +453,7 @@
     // the same screen again (it changed): keep the scroll spot, no pop-in
     const same = !!(screen.id && lastId === screen.id && M.scroller && M.scroller.scene);
     const keepT = same && screen.tab === lastTab ? M.scroller.t : 0;   // (another tab: back to the top)
-    clear();
+    clear(!same && !fitting && screen.look !== 'title');         // (a title covers everything at once: no fade under it)
     M.scroller = null;
     busy(same ? 400 : 1500);                                     // (pacing: the pop-in / the change is drawn smoothly)
     draw(screen, same && !fitting);
@@ -1176,11 +1194,12 @@
   // no tile behind it, the picture IS the button (a shiny app icon, iconPic() in index.html), like a phone's home
   // screen; the stars / medals sit under it on a little white pill. Picked (a hearted game while picking hearts) =
   // a yellow glow behind the icon. it.badge (today's surprise present) bounces on its corner like on any tile.
+  let bareTiles = false;                 // (a row of logo tiles where none has stars yet: see the 'tiles' row)
   function logoTile(it, w, h) {
     const s = scene.rexUI.add.sizer({ width: U(w), height: U(h), orientation: 'y', space: { top: U(2), bottom: U(4), item: U(5) } });
     const bg = scene.add.rectangle(0, 0, 10, 10, 0xffffff, 0);           // (invisible: just something to hold the tile's size)
     s.addBackground(bg);
-    const d = Math.min(w - 4, h - 44);                                    // the icon: as big as the room above the stars allows
+    const d = Math.min(w - 4, h - (bareTiles ? 8 : 44));                  // the icon: as big as the room above the stars allows
     if (it.picked) {
       const glow = scene.add.image(0, 0, ballTex(0xffd166, U(d + 14), U(5)));
       s.addBackground(glow, { top: U(-5), bottom: U(h - d - 9), left: U((w - d - 14) / 2), right: U((w - d - 14) / 2) });
@@ -1479,7 +1498,7 @@
       input: 'drag', valuechangeCallback: (v) => row.onChange && row.onChange(v),
     });
     s.add(sl, { align: 'center' });
-    hits.push({ obj: sl, it: { label: row.label || 'slider', attr: row.attr } });
+    hits.push({ obj: sl, it: { label: row.label || 'slider', attr: row.attr }, slider: true });
     return s;
   }
   // a row of things that wraps onto more lines when it doesn't fit
@@ -1516,12 +1535,149 @@
     }
     if (screen.look === 'title') drawTitle(screen, W, H, bw, bh, same);
     else drawPanel(screen, W, H, bw, bh, same);
-    // keys
+    // keys (see "Keys" below: arrows / Tab move a glowing ring, Enter / Space press, the rest goes to screen.onKey)
     if (scene.input.keyboard) {
       scene.input.keyboard.removeAllListeners('keydown');
-      scene.input.keyboard.on('keydown', (e) => { if (screen.onKey) screen.onKey(e.code); });
+      scene.input.keyboard.on('keydown', (e) => onKeyDown(screen, e));
     }
+    keysDrawn(screen);
   }
+
+  // ---- Keys (Dec 16, Keith: "nicer and better menus that work on all devices") ----
+  // On a computer every menu also works with the keyboard: the arrow keys (or Tab / Shift+Tab) move a glowing gold
+  // ring from button to button, Enter or Space presses the one in the ring, Escape is the screen's own "back"
+  // (screen.onKey). Left / right on a volume slider moves the slider. The ring only shows once a key was used, so a
+  // child playing with fingers or a mouse never sees it; a tap or a click hides it again. After a screen is redrawn
+  // (or a new one opens) the ring comes back on the same button (by its attr), or on the screen's main button.
+  // Not on a "tap anywhere" screen (any key starts there) or for the Sticker Book's left / right page turns.
+  // Tests: M.focused() = the attr / label in the ring ('' = none), M.key(code) = press a key.
+  let kbd = false, focusKey = '', focusHit = null, ring = null;
+  const hitKey = (h) => h ? h.it.attr || h.it.label || h.it.name || '' : '';
+  function focusables() {
+    return hits.filter(h => h.obj.active && h.obj.visible !== false && (h.slider || (h.it.onTap && !h.drags)));
+  }
+  function mainHit(list) {
+    return list.find(h => h.it.big) || list.find(h => ['start', 'resume', 'next', 'ok', 'tapstart'].includes(h.it.attr))
+      || list.find(h => !h.inScroll || h.obj.getBounds().centerY < game.scale.height) || list[0];
+  }
+  const mid = (h) => { const b = h.obj.getBounds(); return { x: b.centerX, y: b.centerY }; };
+  function setFocus(h) {
+    focusHit = h; focusKey = hitKey(h);
+    if (!h) return;
+    busy(400);
+    // something in the scrolling part that is out of sight: scroll it into view
+    const sc = M.scroller;
+    if (h.inScroll && sc && sc.scene && sc.isOverflow) {
+      const v = sc.getBounds(), b = h.obj.getBounds(), pad = U(14);
+      let oy = sc.childOY;
+      if (b.top < v.top + pad) oy += v.top + pad - b.top;
+      else if (b.bottom > v.bottom - pad) oy -= b.bottom - (v.bottom - pad);
+      oy = Math.max(sc.bottomChildOY, Math.min(sc.topChildOY, oy));
+      if (oy !== sc.childOY) {
+        const o = { y: sc.childOY };
+        scene.tweens.add({ targets: o, y: oy, duration: calm() ? 1 : 180, ease: 'Cubic.easeOut', onUpdate: () => { if (sc.scene) sc.childOY = o.y; } });
+      }
+    }
+    if (ring && !calm()) { ring.setScale(1.06); scene.tweens.add({ targets: ring, scale: 1, duration: 160, ease: 'Back.easeOut' }); }
+  }
+  // the next button in that direction: the nearest one ahead, going a little sideways counts extra
+  function stepFocus(dx, dy) {
+    const list = focusables();
+    if (!list.length) return;
+    const cur = list.includes(focusHit) ? focusHit : null;
+    if (!cur) { setFocus(mainHit(list)); return; }
+    const c = mid(cur);
+    let best = null, score = Infinity;
+    for (const h of list) {
+      if (h === cur) continue;
+      const p = mid(h), ax = p.x - c.x, ay = p.y - c.y;
+      const along = ax * dx + ay * dy, across = Math.abs(dx ? ay : ax);
+      if (along <= U(6)) continue;
+      const sc = along + across * 2.2;
+      if (sc < score) { score = sc; best = h; }
+    }
+    if (best) setFocus(best);
+    else if (cur.obj && M.wiggle && !cur.slider) M.wiggle(cur.obj);   // (nothing further that way)
+  }
+  function tabFocus(back) {
+    const list = focusables();
+    if (!list.length) return;
+    const i = list.indexOf(focusHit);
+    setFocus(i < 0 ? mainHit(list) : list[(i + (back ? list.length - 1 : 1)) % list.length]);
+  }
+  function pressFocus() {
+    const h = focusHit;
+    if (!h || !h.obj.active) return false;
+    if (h.slider) return true;
+    if (h.it.hold) { M.wiggle(h.obj); return true; }             // (a hold button, like the Parent corner's door: hold only)
+    if (h.it.onTap) {
+      const kids = (h.obj.getChildren ? h.obj.getChildren() : [h.obj]).filter(c => c.setScale && c.scale);
+      if (!calm()) for (const o of kids) scene.tweens.add({ targets: o, scale: o.scale * 0.92, duration: 60, yoyo: true });
+      h.it.onTap(h.obj);
+    }
+    return true;
+  }
+  const NAV = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  function onKeyDown(screen, e) {
+    const code = e.code || e.key;
+    const nav = !screen.tapAnywhere && (NAV[code] || code === 'Tab') && !(screen.onSwipe && (code === 'ArrowLeft' || code === 'ArrowRight'));
+    if (nav) {
+      if (e.preventDefault) e.preventDefault();
+      const first = !kbd || !focusables().includes(focusHit);
+      kbd = true;
+      if (code === 'Tab') tabFocus(e.shiftKey);
+      else if (focusHit && focusHit.slider && NAV[code][0] && !first) {
+        const sl = focusHit.obj; sl.value = Math.max(0, Math.min(1, sl.value + 0.1 * NAV[code][0]));
+      }
+      else if (first) setFocus(mainHit(focusables()));
+      else stepFocus(...NAV[code]);
+      return;
+    }
+    if ((code === 'Enter' || code === 'Space' || code === 'NumpadEnter') && !screen.tapAnywhere) {
+      if (e.preventDefault) e.preventDefault();
+      if (kbd && focusables().includes(focusHit)) { pressFocus(); return; }
+      if (!screen.onKey) { kbd = true; setFocus(mainHit(focusables())); return; }
+    }
+    if (screen.onKey) screen.onKey(code);
+  }
+  // a new screen was drawn: the ring goes back on the same button, or the main one
+  function keysDrawn(screen) {
+    focusHit = null;
+    if (ring && ring.scene) ring.setScale(1);
+    if (!kbd || screen.tapAnywhere) return;
+    const list = focusables();
+    const h = list.find(x => hitKey(x) === focusKey) || mainHit(list);
+    focusHit = h || null; focusKey = hitKey(h);
+  }
+  // the ring itself: a rounded gold outline with a soft white edge round the button, breathing a little
+  function ringTick() {
+    const h = focusHit, show = kbd && M.isOpen && h && h.obj.active;
+    if (!show) { if (ring) ring.setVisible(false); return; }
+    if (!ring || !ring.scene) { ring = scene.add.graphics().setDepth(5000); }
+    let b = h.obj.getBounds();
+    if (h.inScroll && M.scroller && M.scroller.scene) {
+      const v = M.scroller.getBounds();
+      if (b.centerY < v.top || b.centerY > v.bottom) { ring.setVisible(false); return; }
+    }
+    const pad = U(7), r = Math.min(U(26), (b.height + pad * 2) / 2);
+    const x = b.x - pad, y = b.y - pad, w = b.width + pad * 2, hh = b.height + pad * 2;
+    const t = calm() ? 1 : 0.8 + 0.2 * Math.sin(performance.now() / 260);
+    ring.clear();
+    ring.lineStyle(U(10), 0xffffff, 0.35 * t); ring.strokeRoundedRect(x - U(2), y - U(2), w + U(4), hh + U(4), r + U(2));
+    ring.lineStyle(U(5), 0xffd166, t); ring.strokeRoundedRect(x, y, w, hh, r);
+    ring.setVisible(true);
+    // (scaling round its own middle when it pops: the ring is drawn at its real spot, so move the origin there)
+    ring.setPosition(0, 0);
+    if (ring.scale !== 1) { const cx = x + w / 2, cy = y + hh / 2; ring.setPosition(cx * (1 - ring.scale), cy * (1 - ring.scale)); }
+  }
+  function keysSetup() {
+    scene.events.on('update', ringTick);
+    scene.events.on('update', edgeTick);                         // (the soft edges on a list that scrolls)
+    scene.input.on('pointerdown', () => { kbd = false; });       // (a finger or the mouse: the ring goes away)
+  }
+  M.fading = () => fading.filter(o => o.scene).length;          // (tests: pieces of the last screen still melting away)
+  M.focused = () => (kbd && focusHit && focusHit.obj.active ? hitKey(focusHit) : '');
+  M.key = (code, shift) => { if (current && scene) onKeyDown(current, { code, shiftKey: !!shift }); };
 
   // row.bg = a color: the row sits on a colored card (a page of the Sticker Book, Nov 21)
   function rowObject(row, width) {
@@ -1575,7 +1731,11 @@
       return s;
     }), 8);
     if (row.t === 'tiles') {
-      const tw = row.w || 136, th = row.h || 150;
+      const tw = row.w || 136;
+      // (Dec 16) game logo tiles keep room under the picture for their stars and medals; when none of them has any
+      // yet (a new player), that room was a big empty gap between the rows of games. It goes, the icons stay as big.
+      bareTiles = row.items.every(it => it.heading || (it.logo && !(it.meta && it.meta.length)));
+      const th = bareTiles ? Math.min(row.h || 150, tw + 8) : (row.h || 150);
       // (a heading gets a line of its own: the tiles after it start on a new line)
       const gap = row.gap != null ? row.gap : 12;                  // (Dec 8: `gap` = room between tiles; My House's top row uses 6)
       const r = scene.rexUI.add.fixWidthSizer({ width: U(width), space: { item: U(gap), line: U(gap) }, align: 'center' });
@@ -1585,6 +1745,7 @@
         r.add(headingSign(it.heading, width));                    // (Nov 23: on a little shiny ribbon)
         r.addNewLine();
       });
+      bareTiles = false;
       return r;
     }
     if (row.t === 'buttons') return wrapRow(width, row.items.map(it => button(it, it.color === 'big')), 12);
@@ -1608,6 +1769,84 @@
   }
 
   let popLater = [];
+  let panelFit = { id: null, h: 0 };
+  // (Dec 16) the lowest edge of the corner buttons (home, pause) that stand over the board between x0 and x1,
+  // in canvas pixels; 0 when none does
+  function cornerBottom(x0, x1) {
+    let b = 0;
+    for (const el of document.querySelectorAll('.ar-corner')) {
+      if (!el.offsetParent || getComputedStyle(el).visibility === 'hidden') continue;
+      const r = el.getBoundingClientRect();
+      if (!r.width || r.right * dpr < x0 || r.left * dpr > x1) continue;
+      b = Math.max(b, r.bottom * dpr);
+    }
+    return b;
+  }
+  // the panel's top shine: white fading to nothing, painted once per size
+  function shineTex(w, h, r) {
+    w = Math.max(8, w); h = Math.max(8, h);
+    const key = 'shine_' + w + '_' + h;
+    if (scene.textures.exists(key)) return key;
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const c = cv.getContext('2d');
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, 'rgba(255,255,255,0.11)'); g.addColorStop(0.45, 'rgba(255,255,255,0.05)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g; c.beginPath();
+    if (c.roundRect) c.roundRect(0, 0, w, h, [r, r, 0, 0]); else c.rect(0, 0, w, h);
+    c.fill();
+    scene.textures.addCanvas(key, cv);
+    return key;
+  }
+  // (Dec 16) Soft edges on a list that scrolls: when there's more above or below, the list fades into the panel's
+  // purple at that edge instead of being cut off by a hard line (the hint that there's more to see). Painted in the
+  // panel's own colors (it gets darker from left to right), pinned to the panel so they pop in and fade with it.
+  const PANEL_A = 0x3c2c93, PANEL_B = 0x1d1450;
+  function fadeTex(w, h, ca, cb, down) {
+    w = Math.max(8, Math.round(w)); h = Math.max(4, Math.round(h));
+    const key = 'edge_' + w + '_' + h + '_' + ca.toString(16) + '_' + cb.toString(16) + (down ? 'd' : 'u');
+    if (scene.textures.exists(key)) return key;
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const c = cv.getContext('2d');
+    const g = c.createLinearGradient(0, 0, w, 0);
+    g.addColorStop(0, css(ca)); g.addColorStop(1, css(cb));
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.globalCompositeOperation = 'destination-in';
+    const a = c.createLinearGradient(0, 0, 0, h);
+    a.addColorStop(down ? 1 : 0, 'rgba(0,0,0,1)'); a.addColorStop(down ? 0 : 1, 'rgba(0,0,0,0)');
+    c.fillStyle = a; c.fillRect(0, 0, w, h);
+    scene.textures.addCanvas(key, cv);
+    return key;
+  }
+  let edges = null;
+  function edgeFades(panel, sc, pl, pw) {
+    edges = null;
+    if (!sc.isOverflow) return;
+    const v = sc.getBounds(), sb = sc.getElement('slider');
+    const x0 = v.left, x1 = sb && sb.visible ? sb.getBounds().left - U(4) : v.right;
+    const fh = Math.min(U(30), v.height / 6);
+    const at = (x) => mixC(PANEL_A, PANEL_B, Math.max(0, Math.min(1, (x - pl) / pw)));
+    const mk = (y, down) => {
+      const o = scene.add.image((x0 + x1) / 2, y, fadeTex(x1 - x0, fh, at(x0), at(x1), down));
+      panel.pin(o);
+      return o;
+    };
+    edges = { panel, sc, top: mk(v.top + fh / 2, false), bot: mk(v.bottom - fh / 2, true), a: [-1, -1] };
+    edgeTick();
+  }
+  function edgeTick() {
+    const e = edges;
+    if (!e || !e.top.scene || !e.sc.scene) { edges = null; return; }
+    const want = [e.sc.childOY < -2 ? 1 : 0, e.sc.childOY > e.sc.bottomChildOY + 2 ? 1 : 0];
+    [e.top, e.bot].forEach((o, i) => {
+      const a = e.a[i] < 0 || calm() ? want[i] : e.a[i] + (want[i] - e.a[i]) * 0.3;
+      const now = Math.abs(a - want[i]) < 0.02 ? want[i] : a;
+      if (now !== e.a[i]) {
+        e.a[i] = now;
+        if (e.panel.setChildLocalAlpha) e.panel.setChildLocalAlpha(o, now); else o.setAlpha(now);
+        if (now !== want[i]) busy(80);
+      }
+    });
+  }
   function popNow() {
     if (calm()) { popLater = []; return; }       // (calm: everything is already at its size)
     for (const [o, delay, sparks] of popLater) {
@@ -1617,8 +1856,13 @@
     popLater = [];
   }
   function drawPanel(screen, W, H, bw, bh, same) {
-    const pw = U(bw), ph = U(bh), inner = bw - 60;
-    const panel = scene.rexUI.add.sizer({ x: W / 2, y: H / 2, width: pw, height: ph, orientation: 'y',
+    const pw = U(bw), inner = bw - 60;
+    let ph = U(bh), cy = H / 2;
+    // (Dec 16) a phone held upright: the corner home button sat on the panel's top corner. The panel now starts
+    // just under it (it gives up that strip at the top; it's never more than a seventh of its height).
+    const cb = cornerBottom(W / 2 - pw / 2, W / 2 + pw / 2);
+    if (!wide && cb > cy - ph / 2) { const cut = Math.min(cb - (cy - ph / 2) + U(6), ph / 7); ph -= cut; cy += cut / 2; }
+    const panel = scene.rexUI.add.sizer({ x: W / 2, y: cy, width: pw, height: ph, orientation: 'y',
       space: { left: U(24), right: U(24), top: U(18), bottom: U(20), item: U(12) } });
     // (Nov 23) the panel: a drop shadow, a purple that gets deeper towards the bottom, a gold rim, a thin light line
     // just inside the rim and a soft shine across the top
@@ -1627,11 +1871,13 @@
     panel.addBackground(grad);
     const rim = scene.rexUI.add.roundRectangle(0, 0, pw, ph, U(27), 0x000000, 0).setStrokeStyle(U(2.5), 0xffffff, 0.28);
     panel.addBackground(rim, { top: U(9), bottom: U(9), left: U(9), right: U(9) });
-    const topShine = scene.rexUI.add.roundRectangle(0, 0, pw, U(60), U(24), 0xffffff, 0.07);
-    panel.addBackground(topShine, { top: U(12), bottom: ph - U(72), left: U(30), right: U(30) });
+    // (Dec 16) the soft shine across the top: it fades out downwards (it was a flat band with a hard bottom edge
+    //  that looked like a stray bar behind the title)
+    const topShine = scene.add.image(0, 0, shineTex(Math.round(pw - U(60)), Math.round(U(72)), U(24)));
+    panel.addBackground(topShine, { top: U(12), bottom: ph - U(84), left: U(30), right: U(30) });
     // (Nov 25) a season on the hub: things falling behind the menu + a little decoration on the rim (seasonFx())
     // (made now, so they're drawn over the panel's background but under everything in it)
-    const seasonal = screen.season ? seasonFx(screen.season, W / 2 - pw / 2, H / 2 - ph / 2, pw, ph) : ((M.seasonInfo = { season: '', falling: 0, decor: 0 }), []);
+    const seasonal = screen.season ? seasonFx(screen.season, W / 2 - pw / 2, cy - ph / 2, pw, ph) : ((M.seasonInfo = { season: '', falling: 0, decor: 0 }), []);
     if (screen.banner) {
       // (Nov 23: a shiny sign like the titles, a bit squarer and bigger: "You did it!")
       const b = scene.rexUI.add.sizer({ orientation: 'x', space: { left: U(30), right: U(30), top: U(6), bottom: U(6) } });
@@ -1659,7 +1905,8 @@
     const scroller = scene.rexUI.add.scrollablePanel({
       width: U(inner), scrollMode: 0,
       panel: { child: body, mask: { padding: 2 } },
-      slider: { track: box(14, 10, 0xffffff, { r: 7, line: 3, alpha: 0.35 }), thumb: box(22, 60, 0xffd166, { r: 11, line: 3 }) },
+      // (Dec 16: a slimmer scroll bar: a dark groove with a gold handle, instead of a chunky yellow bar)
+      slider: { track: box(8, 10, 0x000000, { r: 4, line: 0, alpha: 0.28 }), thumb: box(14, 56, 0xffd166, { r: 7, line: 2.5 }) },
       mouseWheelScroller: { focus: false, speed: 0.5 },
       scroller: false,                                           // (dragging with a finger: our own dragScroll() below, Nov 21)
       space: { panel: U(8) },
@@ -1667,6 +1914,21 @@
     panel.add(scroller, { proportion: 1, align: 'center', expand: true });
     if (screen.footer) panel.add(rowObject(screen.footer, inner), { align: 'center' });
     panel.layout();
+    // (Dec 16) a short screen ("Who's playing?" on a phone: two tiles and a row of buttons) no longer sits in a
+    // tall panel with a big empty middle: the panel shrinks to fit (it stays at least about a third of the board).
+    // The same screen drawn again keeps its size, so switching tabs or flipping a setting doesn't make it jump.
+    let fitH = ph;
+    if (same && panelFit.id === screen.id) fitH = Math.min(ph, panelFit.h);
+    else if (!scroller.isOverflow && !screen.fullPanel) {
+      const spare = scroller.childVisibleHeight - scroller.childHeight;
+      if (spare > U(30)) fitH = Math.max(ph - spare + U(14), Math.min(ph, U(wide ? 260 : 320)));
+    }
+    panelFit = { id: screen.id, h: fitH };
+    if (fitH < ph - 1) {
+      panel.getSizerConfig(topShine).padding.bottom = fitH - U(84);   // (the shine keeps its height at the top)
+      panel.setMinSize(pw, fitH); panel.layout();
+    }
+    edgeFades(panel, scroller, W / 2 - pw / 2, pw);
     if (!screen.noDrag) dragScroll(scroller);                    // (a screen with a drawing board: dragging draws, it doesn't scroll)
     // (no need for a scroll bar when everything fits)
     const sb = scroller.getElement('slider');

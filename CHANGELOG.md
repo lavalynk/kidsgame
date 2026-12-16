@@ -2,6 +2,22 @@
 
 Newest first. Written for humans.
 
+## 2026-12-16 (Wednesday, night) — Menus that feel finished (Keith: "nicer and better menus that work on all devices")
+- **Screens melt into each other.** Opening Levels, Prizes or the pause menu used to cut from one picture to the next. Now the old
+  screen fades away for a fifth of a second while the new one pops in. (Calm motion keeps the plain cut.)
+- **Short menus fit their buttons.** "Who's playing?" on a phone was a tall purple box with a big empty middle. A menu with only a
+  few buttons now gets a panel just big enough for them, in the middle of the screen.
+- **Lists that scroll show it.** When there is more above or below, the list fades softly into the purple at that edge instead of
+  being chopped off by a hard line, and the scroll bar is a slim gold handle in a dark groove instead of a chunky yellow bar.
+- **The shine across the top of every menu fades out** instead of ending in a hard line that looked like a stray bar behind the title.
+- **The home button no longer sits on the menu** on a phone held upright: the menu starts just under it.
+- **The games on the main screen sit closer together** for a new player: the room kept under each game for stars and medals is only
+  there once some game has them.
+- **Keyboard controls everywhere.** On a computer or a tablet with a keyboard, the arrow keys (or Tab) move a glowing gold ring from
+  button to button and Enter or Space presses it; left and right move a volume slider; Escape goes back. A mouse click or a finger
+  hides the ring again. Before, the arrow keys did nothing on most menus.
+- New test: `tests/test_menu_keys.py` (the ring, moving it, Enter, Escape, the pause menu, the fade between screens).
+
 ## 2026-12-16 (Wednesday, evening) — A proper loading screen (Keith: "it sometimes shows the game itself")
 - **No more peek at the game while it loads.** The first time a game opened, the phone showed whatever was ready first: often
   the game's own world for a moment (it was drawn before the title screen was finished), or the arcade's empty buttons. Now

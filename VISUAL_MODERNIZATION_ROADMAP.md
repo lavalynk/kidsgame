@@ -238,7 +238,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 ## 6. Cinematic moments and interface (Phase 5)
 - [ ] One "film" style for every game: bars, a short look at the place, "3-2-1" that lands on the beat, always skippable with a tap, never twice in a row.
 - [ ] Boss and character introductions (space, quest). [ ] Trophy and personal-best moment. [ ] Replays: hoops, golf, archery.
-- [ ] Screen changes that flow (menus now cut). [ ] One `g.popup()`. [ ] Fredoka in the games. [~] Loading picture (Dec 16, Keith live: a loading cover on every page, five bouncing balls; Bop on it still to do).
+- [x] Screen changes that flow (Dec 16, Keith live: the old menu fades out while the new one pops in; also short menus fit, soft scroll edges, slim scroll bar, keyboard ring). [ ] One `g.popup()`. [ ] Fredoka in the games. [~] Loading picture (Dec 16, Keith live: a loading cover on every page, five bouncing balls; Bop on it still to do).
 - [ ] Menus: less shine. Keith asked for "glossy" on Nov 23 and now for "not excessively glossy": keep the shapes, tone down the gradients, show him two versions first.
 
 ## 7. Phones and graphics settings (Phase 6)

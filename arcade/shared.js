@@ -2138,7 +2138,9 @@
         if (g.state === 'play') pause(); else if (g.state === 'paused') resume();
         return;
       }
-      if (GAME_KEYS.has(e.code)) e.preventDefault();
+      // (a canvas menu is open: leave the arrows / Space to it. Phaser skips a key whose default was already stopped,
+      //  and the menus move their focus ring with the arrows: canvasmenu.js "Keys")
+      if (GAME_KEYS.has(e.code) && !(CM && CM.isOpen)) e.preventDefault();
       if (!input.keys.has(e.code)) input.pressed.add(e.code);
       input.keys.add(e.code);
       audio.resume();
