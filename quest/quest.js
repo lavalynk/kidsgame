@@ -33,7 +33,9 @@
   'use strict';
   const { draw, math, icons } = Arcade;
   const Art = QuestArt;
-  const W = 960, H = 540;
+  // W = how much of the place you see: 960, or less on a phone, where the buttons have their own room beside the picture
+  let W = 960;
+  const H = 540;
   const TOP = 330;                       // where the ground starts
   const Y0 = 378, Y1 = 500;              // feet can be between these (near the back ... near the front)
   const MAX_POTIONS = 6;
@@ -122,7 +124,7 @@
   // Starting a stage
   // ---------------------------------------------------------------
   function setup(g, level) {
-    G = g;
+    G = g; W = g.W;
     const st = STAGES.find(s => s.id === level.id) || STAGES[0];
     const back = resume && resume.level === st.id ? resume : null;
     const on = !back && !level.fresh && carry && carry.next === st.id ? carry : null;      // carrying on from the stage before
@@ -170,8 +172,7 @@
   }
   function makeHero(def) {
     const max = maxHearts(G, def);
-    // (touch screens: a bit further in, so the arrows never cover him)
-    return { def, x: document.body.classList.contains('ar-touch') && !G.oneThumb ? 270 : 140, y: 440, face: 1, walk: 0, bonk: -1, cool: 0, hurt: 0, hearts: max, max, target: null, hitDone: false,
+    return { def, x: 140, y: 440, face: 1, walk: 0, bonk: -1, cool: 0, hurt: 0, hearts: max, max, target: null, hitDone: false,
       z: 0, vz: 0,                        // jumping: how high above the ground, and how fast up (+) / down (-)
       n: 0, chain: 0,                     // the combo: which swing this is (0, 1, 2 = the big one, 3 = the flying kick), and how long until it starts over
       wantB: 0, wantJ: 0,                 // a press a moment too early is remembered (so no tap is ever lost)
@@ -878,6 +879,7 @@
   // ---------------------------------------------------------------
   function update(g, dt) { for (let i = 0; i < (S.fast || 1); i++) tick(g, dt); }
   function tick(g, dt) {
+    if (W !== g.W) { W = g.W; if (S.locked) S.cam = S.st.waves[S.wave].at - W / 2; }        // (the screen was turned)
     S.t += dt;
     if (S.locked) S.waveT[S.wave] = (S.waveT[S.wave] || 0) + dt;      // (the playtest robot: how long each wave takes)
     for (const q of S.texts) q.t += dt; S.texts = S.texts.filter(q => q.t < 1.1);
@@ -984,7 +986,7 @@
   // ---------------------------------------------------------------
   // "Pick your hero": three big cards. Tap one (or left / right + Space).
   // ---------------------------------------------------------------
-  const CARD = { w: 250, h: 330, y: 150, xs: [70, 355, 640] };
+  const CARD = { w: 250, h: 330, y: 150, get xs() { const gap = Math.min(35, (W - 750) / 4), x0 = (W - 750 - 2 * gap) / 2; return [0, 1, 2].map(i => x0 + i * (250 + gap)); } };
   function pickScreen(g) {
     const p = g.input.pointer;
     if (g.input.hit('ArrowRight', 'KeyD')) { S.pick = (S.pick + 1) % 3; g.sfx('click'); }
@@ -1022,6 +1024,7 @@
   // ---------------------------------------------------------------
   function render(g, ctx) {
     if (!S) return;
+    W = g.W;
     if (S.phase === 'pick') { drawPick(g, ctx); return; }
     const st = S.st, h = S.hero, t = S.t;
     ctx.save();
@@ -1071,11 +1074,12 @@
 
     // ---- on top: hearts, potions, score, the boss's bar, GO! ----
     const hk = G.juice.size('hearts'), pk = G.juice.size('potions'), sk = G.juice.size('score');   // (numbers that boing: g.juice.pop)
-    for (let i = 0; i < h.max; i++) Art.heart(ctx, 118 + i * 34, 32, hk, i < h.hearts);
-    for (let i = 0; i < MAX_POTIONS; i++) Art.potion(ctx, 118 + i * 30, 86, 0.8 * pk, i >= S.potions);
-    if (S.potions > 0) { const lv = Math.min(3, Math.ceil(S.potions / 2)); for (let i = 0; i < lv; i++) draw.star(ctx, 118 + MAX_POTIONS * 30 + 14 + i * 24, 76, 10 + Math.sin(t * 6 + i) * 1.5, '#ffd166', 2.5); }
-    draw.text(ctx, String(S.score), W - 110, 36, { size: 32 * sk, color: '#ffd166', align: 'right' });
-    if (S.hitT > 0 && S.hits >= 3 && !S.won) { ctx.globalAlpha = Math.min(1, S.hitT * 2); draw.text(ctx, S.hits + ' hits!', W - 110, 84, { size: (26 + Math.min(14, S.hits)) * G.juice.size('hits'), color: S.hits >= 10 ? '#ff8fab' : '#fff', align: 'right' }); ctx.globalAlpha = 1; }
+    const L = g.padSide === 'side' ? 34 : 118, R = g.padSide === 'side' ? W - 24 : W - 110;        // (the corner buttons lie beside the picture then)
+    for (let i = 0; i < h.max; i++) Art.heart(ctx, L + i * 34, 32, hk, i < h.hearts);
+    for (let i = 0; i < MAX_POTIONS; i++) Art.potion(ctx, L + i * 30, 86, 0.8 * pk, i >= S.potions);
+    if (S.potions > 0) { const lv = Math.min(3, Math.ceil(S.potions / 2)); for (let i = 0; i < lv; i++) draw.star(ctx, L + MAX_POTIONS * 30 + 14 + i * 24, 76, 10 + Math.sin(t * 6 + i) * 1.5, '#ffd166', 2.5); }
+    draw.text(ctx, String(S.score), R, 36, { size: 32 * sk, color: '#ffd166', align: 'right' });
+    if (S.hitT > 0 && S.hits >= 3 && !S.won) { ctx.globalAlpha = Math.min(1, S.hitT * 2); draw.text(ctx, S.hits + ' hits!', R, 84, { size: (26 + Math.min(14, S.hits)) * G.juice.size('hits'), color: S.hits >= 10 ? '#ff8fab' : '#fff', align: 'right' }); ctx.globalAlpha = 1; }
     const king = S.foes.find(isBoss);
     if (king && king.state !== 'poof') draw.meter(ctx, W / 2 - 170, 96, 340, 22, king.hp / king.max, FOES[king.type].color);
     // which wave: a row of dots (the crown = the boss)
@@ -1126,7 +1130,8 @@
       title: 'Potion', title2: 'Quest', colors: ['#bdefff', '#c77dff'], bg: '#7b5fd6',
       art: `<path d="M150 70 Q146 30 180 30 Q214 30 210 70 Z" fill="#7bd389" ${LINK}/><circle cx="170" cy="52" r="4" fill="#2b2b2b"/><circle cx="190" cy="52" r="4" fill="#2b2b2b"/>
             <g class="wobble"><path d="M62 40 H78 V60 Q100 72 94 98 Q70 114 46 98 Q40 72 62 60 Z" fill="#4cc9f0" ${LINK}/><rect x="58" y="30" width="24" height="12" rx="4" fill="#c68b59" ${LINK}/><circle cx="60" cy="84" r="6" fill="#fff"/></g>` }),
-    view: { w: W, h: H },
+    view: { w: 760, h: H, flex: true, maxW: 960 },        // (a narrower screen shows a bit less of the place, not smaller heroes)
+    padsClear: true,                     // no button on top of the game (Dec 17, Keith)
     background: '#3b2a7a',
     // (Dec 4, Keith's "new, catchier tunes": a brassy "bonk-bonk, HUP... HEY!" hero hook that climbs each time, then a marching chorus)
     music: { tempo: 126, root: 57, scale: 'dorian', prog: [[1, 7, 4, 1], [4, 1, 7, 5], [6, 7, 4, 5]], drums: 'march', bass: 'octaves', lead: 'brass', harmony: 'flute', pad: true, arp: true, seed: 1801,

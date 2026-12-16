@@ -305,4 +305,5 @@ and music volume; sound effects volume and "all sound off" are shared on the dev
 buttons: { left: [Left, Right, Up, Down], right: [Magic, Jump, Attack /* main */], layout: { left: 'cross', right: 'fan' } }
 ```
 `cross` puts the four arrow keys in a diamond; a thumb between two of them holds both (diagonals), and it can slide all the way round.
+`padsClear: true` gives the buttons their own room beside or below the picture, so they never cover the game (best with `view.flex`; read `g.W`).
 `fan` puts the main button in the corner, the 2nd beside it and the 1st above it. Potion Quest is the example.

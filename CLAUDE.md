@@ -841,6 +841,9 @@ them alone unless Keith asks to bring traced art back.
   `JUMP`, `startJump()` / `updateJump()` (head boing), `launch()` / `updateFlying()` (foe state `fly`, `ko` = poofs on landing), `shatter()`,
   `animateHero()`. `hurtHero()` does nothing while `h.z > JUMP.clear`. Keys: arrows / WASD, Space / Z / J attack, C / K / Shift jump, X / L magic.
   Hooks `__questState().z/.swing/.hits/.flew/.kicks/.boings/.pose`, `__questTest.foe(type, x, y)`. Preview `tools/preview_quest.py`.
+- **Buttons never on the game** (Dec 17, Keith): `config.padsClear: true` (+ `view.flex`): shared.js `padRoom()` gives the buttons room beside
+  (`g.padSide` 'side', body.ar-padside) or below ('below') the picture, sets `--b`; Potion Quest only so far (its `W` is a `let` = `g.W`, 760-960;
+  use W, never 960). Checked in `tests/test_orientation.py`.
 - **4-way pad + fan** (Dec 16): `config.buttons.layout = { left: 'cross', right: 'fan' }` (shared.js `crossAt()`; shared.css, `--b` = size): cross = the 4
   arrows in a diamond, a thumb between two holds both; fan = [top, beside, main].
 - **Potion Quest** (`quest/`, Nov 13; Keith's "game like Golden Axe"): `quest/art.js` = the drawings, `quest/quest.js` = the rules.

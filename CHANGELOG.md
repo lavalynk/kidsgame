@@ -2,6 +2,13 @@
 
 Newest first. Written for humans.
 
+## Potion Quest: the buttons are off the game
+Keith: "the controls are over the screen layout and make it hard to play".
+- The arrows and the Attack / Jump / Magic buttons have **their own room** now and never lie on top of the game: beside it on a phone held sideways,
+  below it on a tablet or a phone held upright. The game picks whichever gives the bigger picture.
+- The heroes stay the same size on most phones: you see a little less of the meadow left and right instead. (On small phones the picture is smaller.)
+- The hearts, potions and score move into the corners when the home and pause buttons are beside the picture.
+
 ## 2026-12-16 (Wednesday, late night) — Softer buttons and round lettering in every game
 Keith picked "Softer" from two side-by-side pictures of the buttons.
 - **Buttons are calmer now.** Same shapes, outlines and shadows, but the big white shine band and the dark lower half are gone.
