@@ -178,6 +178,11 @@ them alone unless Keith asks to bring traced art back.
   Title-menu picture rows wrap (`.ar-picsmall`). RC's own menus: `html.rc-tall` (upright: 540 wide, as tall as the screen, 3 across,
   scrolls; the builder stays wide: `.rc-wide`) and `html.rc-small` (zoom under 60%: big bottom buttons). Test: `tests/test_phones.py`
   (every page x 9 phone shapes x upright/sideways: nothing off the screen, nothing tiny, nothing under the corner buttons).
+- **The loading cover** (Dec 16, Keith: "lag when loading the game for the first time where it sometimes shows the game itself"):
+  every page's `<head>` script (the one with the font preload; a new page copies it) puts `html.ar-boot` on at once (css/style.css
+  "The loading cover": purple room + 5 bouncing balls, `body::after` + `html::after`), and canvasmenu.js `M.reveal()` takes it off one
+  frame after the first screen is drawn (`revealSoon()` at the end of `drawBuilt()`); pages that open no canvas menu by `load` + 500 ms are
+  shown then; 6 s / 9 s at the most. Headless tests skip it unless localStorage `kidsArcade.testBoot` (`tests/test_boot.py`).
 - **Home button + controls card** (Nov 20, Keith): the corner home button (`.ar-back`, z 36) sits above every menu (HTML overlay
   z 30, canvas menu z 32) so it always works (test `tests/test_home.py`). Every kit game shows the **controls card** (`showControls()`
   in shared.js: the first `config.controlsSteps || 4` how-to pictures) each time a round starts; the game is frozen until a tap/key.

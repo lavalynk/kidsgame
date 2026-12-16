@@ -25,6 +25,14 @@
 
   const STEP = 1 / 120;          // physics step in seconds
 
+  // The loading cover (Dec 16, css/style.css): canvasmenu.js takes it off when the first menu is drawn. A page without
+  // Phaser (the canvas menus) has nothing to wait for, so it's taken off as soon as the page has loaded.
+  addEventListener('load', () => setTimeout(() => {
+    if (window.ArcadeMenus && ArcadeMenus.reveal) return;
+    document.documentElement.classList.add('ar-booted');
+    setTimeout(() => document.documentElement.classList.remove('ar-boot', 'ar-booted'), 420);
+  }, 0));
+
   // Phones (Keith, Nov 5): everything uses only 90% of the screen, leaving a
   // 5% border all round, so nothing hides under rounded corners, the notch or
   // the edge of a phone case. CSS reads the 'ar-phone' class (see shared.css).

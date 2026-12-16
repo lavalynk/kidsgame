@@ -2,6 +2,14 @@
 
 Newest first. Written for humans.
 
+## 2026-12-16 (Wednesday, evening) — A proper loading screen (Keith: "it sometimes shows the game itself")
+- **No more peek at the game while it loads.** The first time a game opened, the phone showed whatever was ready first: often
+  the game's own world for a moment (it was drawn before the title screen was finished), or the arcade's empty buttons. Now
+  every page starts on the arcade's purple room with five bouncing balls, and that fades away the moment the first menu is
+  really drawn. On a fast connection it's a blink; on a slow one it's a friendly wait instead of a jumble.
+- Grown-ups who turned on Calm motion get the balls standing still.
+- New test: `tests/test_boot.py` (the cover is there from the first moment, covers the screen, and goes away only once the menu is drawn).
+
 ## 2026-12-16 (Wednesday, later) — Visual modernization: the plan + the first three games
 Keith's new goal: no more new games for now, make the ones we have look and feel professionally made. The whole plan, with what's done
 and what's next for every game, is in `VISUAL_MODERNIZATION_ROADMAP.md`.

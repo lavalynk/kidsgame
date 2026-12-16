@@ -269,9 +269,36 @@
     return out;
   };
 
+  // ---- The loading cover (Dec 16, Keith: "lag when loading the game for the first time where it sometimes shows the
+  // game itself") ----
+  // Every page's <head> puts html.ar-boot on before anything is drawn (css/style.css "The loading cover": the purple
+  // arcade room with five bouncing balls). It comes off here, the moment the first screen has really been drawn on the
+  // canvas (one frame after drawBuilt()), so a child never sees a half-made menu or the game behind it. A page whose
+  // first view isn't a canvas menu (nothing was opened by the time the page has loaded) is shown at once instead.
+  // M.reveal() can be called by a page too. Tests: M.revealedAt (ms after the page started), tests/test_boot.py.
+  const docEl = document.documentElement;
+  let revealed = !docEl.classList.contains('ar-boot');
+  M.opened = false;
+  M.revealedAt = revealed ? 0 : null;
+  M.reveal = () => {
+    if (revealed) return;
+    revealed = true; M.revealedAt = Math.round(performance.now());
+    docEl.classList.add('ar-booted');
+    setTimeout(() => docEl.classList.remove('ar-boot', 'ar-booted'), 420);
+  };
+  const revealSoon = () => {
+    if (revealed || !game) return;
+    game.events.once('postrender', () => requestAnimationFrame(M.reveal));
+  };
+  addEventListener('load', () => {
+    setTimeout(() => { if (!M.opened) M.reveal(); }, 500);       // (no canvas menu to wait for)
+    setTimeout(M.reveal, 6000);                                 // (a menu that never got drawn: don't hide the page)
+  });
+
   // ---- open a screen ----
   M.open = (screen) => {
     if (M.dry) { M.prepare(screen); return; }                // (getting ready only: see M.prepare)
+    M.opened = true;
     boot();
     current = screen; M.isOpen = true;
     if (!game || !game.loop || !game.loop.running) fingers = 0;   // (the menu was asleep: no finger can still be counted as down)
@@ -421,6 +448,7 @@
       lastId = null;                                             // (so the 2nd draw pops in like a new screen)
       return build(screen, (fitting || 0) + 1);
     }
+    revealSoon();                                                // (the loading cover can go: see "The loading cover")
   }
   // the picture rows a screen.fit screen may shrink (big ones only: never the stars or a medal)
   function fitRows(screen) {

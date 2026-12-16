@@ -12,10 +12,13 @@
   <meta name="apple-mobile-web-app-title" content="Kids Arcade">
   <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
   <title>Maze</title>
-  <link rel="stylesheet" href="../css/style.css?v=202612161319">
+  <link rel="stylesheet" href="../css/style.css?v=202612161913">
   <!-- (Nov 24, plan point 9: start fetching the two menu fonts right away, not after the big scripts;
        only from a web address: a page opened from the disk can't preload fonts) -->
-  <script>if (/^http/.test(location.protocol)) for (const f of ['LilitaOne', 'Fredoka-600']) document.write('<link rel="preload" href="../arcade/fonts/' + f + '.woff2" as="font" type="font/woff2" crossorigin>');</script>
+  <script>/* the loading cover (css/style.css "The loading cover"): on at once, off when the first menu is drawn */
+  try { if (!navigator.webdriver || localStorage.getItem('kidsArcade.testBoot')) { document.documentElement.classList.add('ar-boot');
+    setTimeout(function () { document.documentElement.classList.add('ar-booted'); }, 9000); } } catch (e) { }
+  if (/^http/.test(location.protocol)) for (const f of ['LilitaOne', 'Fredoka-600']) document.write('<link rel="preload" href="../arcade/fonts/' + f + '.woff2" as="font" type="font/woff2" crossorigin>');</script>
   <style>
     body { display: flex; flex-direction: column; height: 100dvh; }
 
@@ -261,17 +264,17 @@
 
   <div id="winStars" class="winstars"></div>
 
-  <script src="../arcade/gsap.min.js?v=202612161319"></script>  <!-- GSAP: bouncy menu animations (arcade/LIBRARIES.md) -->
-  <script src="../arcade/zzfx.js?v=202612161319"></script>
-  <script src="../arcade/sounds.js?v=202612161319"></script>
-  <script src="../arcade/shared.js?v=202612161319"></script> <!-- only for saving progress to the arcade -->
-  <script src="../arcade/stickers.js?v=202612161319"></script>  <!-- the sticker book -->
-  <script src="../arcade/daily.js?v=202612161319"></script>  <!-- the daily surprise -->
-  <script src="../arcade/parent.js?v=202612161319"></script>  <!-- play time + time limit (the Parent corner) -->
-  <script src="../arcade/phaser.min.js?v=202612161319"></script>  <!-- Phaser 3: draws the map menu -->
-  <script src="../arcade/rexui.min.js?v=202612161319"></script>  <!-- Rex UI: buttons, grids and scrolling panels for Phaser -->
-  <script src="../arcade/canvasmenu.js?v=202612161319"></script>  <!-- the menus, drawn by Phaser (arcade/canvasmenu.js) -->
-  <script src="maze.js?v=202612161319"></script>
-  <script src="duo.js?v=202612161319"></script>  <!-- Maze for two (two kids, one tablet) -->
+  <script src="../arcade/gsap.min.js?v=202612161913"></script>  <!-- GSAP: bouncy menu animations (arcade/LIBRARIES.md) -->
+  <script src="../arcade/zzfx.js?v=202612161913"></script>
+  <script src="../arcade/sounds.js?v=202612161913"></script>
+  <script src="../arcade/shared.js?v=202612161913"></script> <!-- only for saving progress to the arcade -->
+  <script src="../arcade/stickers.js?v=202612161913"></script>  <!-- the sticker book -->
+  <script src="../arcade/daily.js?v=202612161913"></script>  <!-- the daily surprise -->
+  <script src="../arcade/parent.js?v=202612161913"></script>  <!-- play time + time limit (the Parent corner) -->
+  <script src="../arcade/phaser.min.js?v=202612161913"></script>  <!-- Phaser 3: draws the map menu -->
+  <script src="../arcade/rexui.min.js?v=202612161913"></script>  <!-- Rex UI: buttons, grids and scrolling panels for Phaser -->
+  <script src="../arcade/canvasmenu.js?v=202612161913"></script>  <!-- the menus, drawn by Phaser (arcade/canvasmenu.js) -->
+  <script src="maze.js?v=202612161913"></script>
+  <script src="duo.js?v=202612161913"></script>  <!-- Maze for two (two kids, one tablet) -->
 </body>
 </html>
