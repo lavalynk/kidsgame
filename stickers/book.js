@@ -5,6 +5,7 @@
 // The stickers themselves are in arcade/stickers.js.
 (function () {
   'use strict';
+  Arcade.audio.useSounds('stickers'); Arcade.audio.zzWarm();   // paper pages + stickers coming off their sheet (arcade/sounds.js)
   const ST = Arcade.stickers;
   ST.check(true);                         // (catch up on anything earned before the book existed)
   const fresh = ST.unseen();              // new since last time: these wiggle
@@ -84,7 +85,7 @@
       slidesPerView: 1, spaceBetween: 30, speed: 380, grabCursor: true, keyboard: { enabled: true }, resistanceRatio: 0.55,
       navigation: { prevEl: '#prev', nextEl: '#next' },
       pagination: { el: '#dots', clickable: true },
-      on: { slideChange: () => Arcade.sfx('swish') },
+      on: { slideChange: () => Arcade.sfx('page') },
     });
   }
   const canvasBook = !!(window.ArcadeMenus && window.Phaser);     // (Phaser draws the book: see "Canvas menus" below)
@@ -111,7 +112,7 @@
     if (!b) return;
     Arcade.audio.resume();
     const s = ST.list.find(x => x.id === b.dataset.sticker), have = ST.has(s.id);
-    Arcade.sfx(have ? 'star' : 'pop');
+    Arcade.sfx(have ? 'peel' : 'empty');
     card.style.setProperty('--c', Arcade.mixWhite(s.color, 0.25));
     const play = !own(s.game) && !have
       ? `<a class="round go" href="../${s.game}/index.html" aria-label="Play ${nameOf(s.game)}">${Arcade.icons.play}</a>` : '';
@@ -139,7 +140,7 @@
     CM.lockIcon = null;
     const DOT = (on) => `<circle r="${on ? 9 : 7}" fill="${on ? '#ffd166' : '#ffffff'}" stroke="#2b2b2b" stroke-width="3.5"${on ? '' : ' opacity="0.6"'}/>`;
     const dots = (n, at) => `<svg viewBox="0 0 ${n * 26} 24" xmlns="http://www.w3.org/2000/svg">${Array.from({ length: n }, (_, i) => `<g transform="translate(${13 + i * 26} 12)">${DOT(i === at)}</g>`).join('')}</svg>`;
-    const SWISH = () => { Arcade.audio.resume(); Arcade.sfx('swish'); };
+    const SWISH = () => { Arcade.audio.resume(); Arcade.sfx('page'); };
     const pageColor = (game) => game === 'arcade' ? '#ff8fc4' : game === 'surprise' ? '#ffcf70' : Arcade.mixWhite(ST.list.find(s => s.game === game).color, 0.25);
     const playable = (game) => !own(game) || game === 'surprise';
     const goPlay = (game) => { Arcade.sfx('click'); location.href = game === 'surprise' ? '../index.html' : `../${game}/index.html`; };
@@ -163,7 +164,7 @@
       const stickers = ST.list.filter(s => s.game === game);
       const badgeTile = {
         pic: game === 'surprise' ? Arcade.daily.gift(false) : badge(game), fill: true, attr: 'game-' + game, label: nameOf(game),
-        onTap: (o) => { if (playable(game)) goPlay(game); else { Arcade.sfx('pop'); CM.wiggle(o); } },
+        onTap: (o) => { if (playable(game)) goPlay(game); else { Arcade.sfx('empty'); CM.wiggle(o); } },
       };
       const tiles = stickers.map(s => {
         const have = ST.has(s.id);
@@ -189,7 +190,7 @@
         spreadNo = n; SWISH(); bookScreen(); return true;
       };
       const arrow = (d, attr, icon) => ({ icon, label: '', attr, minW: 110, color: 'white', dim: spreadNo + d < 0 || spreadNo + d >= groups.length,
-        onTap: (o) => { if (!turn(d)) { Arcade.sfx('pop'); CM.wiggle(o); } } });
+        onTap: (o) => { if (!turn(d)) { Arcade.sfx('empty'); CM.wiggle(o); } } });
       CM.open({ id: 'stickers-book', tab: spreadNo,
         top: [
           topRow(),
@@ -217,7 +218,7 @@
         rows.push({ t: 'live', canvas: stageNow.canvas, w: wide ? 280 : 380, attr: 'dancer', label: s.name, frame: false, onTap: () => stageNow && stageNow.dance() });
         setTimeout(() => { if (stageNow && CM.screen() === 'stickers-one') stageNow.dance(); }, 260);
       } else {
-        Arcade.sfx(have ? 'star' : 'pop');
+        Arcade.sfx(have ? 'peel' : 'empty');
         rows.push({ t: 'pics', items: [have ? ST.svg(s, false) : lockedBig(s)], size: wide ? 250 : 260 });
       }
       if (have) rows.push({ t: 'text', text: s.name, size: 34, big: true, color: '#ffd166' });
@@ -294,7 +295,7 @@
     function lookScreen(game, r) {
       Arcade.audio.resume();
       const have = LK.gotIn(game).includes(r.id), wide = innerWidth >= innerHeight;
-      Arcade.sfx(have ? 'sparkle' : 'pop');
+      Arcade.sfx(have ? 'sparkle' : 'empty');
       const rows = [{ t: 'pics', items: [have ? r.svg : paleLook(r.svg)], size: wide ? 230 : 250, glow: have }];
       if (have) rows.push({ t: 'text', text: r.name, size: 34, big: true, color: '#ffd166' });
       rows.push({ t: 'pics', items: [onCard(badge(game), 0)], size: 96 });

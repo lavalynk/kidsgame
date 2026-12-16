@@ -548,15 +548,24 @@
           if (this.zzPlay(r, o)) return;
         }
       }
-      this.sfxClassic(name);
+      this.sfxClassic(name, opts);
     },
     // The classic sounds (before Dec 14): built from oscillators on the fly.
-    sfxClassic(name) {
+    // (opts.rate = higher / lower, opts.vol = softer, like the new ones)
+    sfxClassic(name, opts) {
       // Each sound is a few layers played together: a main tone, a soft body
       // underneath, a bit of noise for texture, and a sparkle on top. They all
       // go through the room reverb a little, so they sound round instead of beepy.
-      const T = (f, l, o) => this.tone(f, l, o);
-      const N = (l, o) => this.noise(l, o);
+      const rate = opts && opts.rate || 1, vol = opts && opts.vol != null ? opts.vol : 1;
+      const T = (f, l, o) => { o = o || {}; this.tone(f * rate, l, Object.assign({}, o, { slide: o.slide && o.slide * rate, vol: (o.vol == null ? 0.3 : o.vol) * vol })); };
+      const N = (l, o) => { o = o || {}; this.noise(l, Object.assign({}, o, { vol: (o.vol == null ? 0.3 : o.vol) * vol })); };
+      // a sound only this game has (its old version sits next to the new recipe in arcade/sounds.js, "part 3")
+      const own = ((window.ArcadeSounds && ArcadeSounds.classic || {})[this.zzGame] || {})[name];
+      if (own) {
+        own(T, N, (list, gap, len, o) => list.forEach((f, i) => T(f, len, Object.assign({}, o, { delay: i * gap }))),
+          (n) => { const keep = this.zzGame; this.zzGame = ''; this.sfxClassic(n, opts); this.zzGame = keep; });
+        return;
+      }
       const arp = (notes, gap, o) => notes.forEach((f, i) => T(f, o.len || 0.14, Object.assign({}, o, { delay: (o.delay || 0) + i * gap })));
       switch (name) {
         case 'click':  T(880, 0.05, { type: 'triangle', vol: 0.2 }); T(1760, 0.03, { type: 'sine', vol: 0.08 }); break;
@@ -2029,7 +2038,7 @@
       // pick a value by difficulty: g.pick(easy, normal, challenge)
       pick(e, n, c) { return { easy: e, normal: n, challenge: c }[this.difficulty]; },
       store() { store.save(); },
-      sfx: (n) => audio.sfx(n),
+      sfx: (n, o) => audio.sfx(n, o),           // (o = { rate: higher / lower, vol: softer })
       tone: (f, l, o) => audio.tone(f, l, o),
       toast,
       unlock(key, label) {

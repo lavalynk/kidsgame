@@ -1083,12 +1083,12 @@
       // a bouncy cloud: a soft "boing" (a bigger one + sparkles for a super bounce); the cloud squishes (world.bounce)
       cloud(c, r, big, v) {
         if (big) {
-          g.tone(196, 0.32, { slide: 880, type: 'sine', vol: 0.32 }); g.sfx('sparkle'); sq.hit(-0.38);
+          g.sfx('bigboing'); g.sfx('sparkle'); sq.hit(-0.38);
           g.juice.sparkle(p.x + PW / 2, p.y + PH, { to: fx, count: 9, colors: ['#ffd166', '#ffffff', '#ff8fc8', '#7bd3f7'] });
           if (!finished) g.achieve('cloud');
           if (!bot.on && (g.save.data.superBounces = (g.save.data.superBounces || 0) + 1) <= 3) popup('Super bounce!', p.x + PW / 2, p.y - 20, '#ffffff');
         } else {
-          g.tone(240 + v * 0.12, 0.18, { slide: 420 + v * 0.3, type: 'sine', vol: 0.12 + v / 4000 });   // smaller bounce = a quieter, lower boing
+          g.sfx('boing', { rate: 0.8 + v * 0.0005, vol: Math.min(1, 0.48 + v / 1000) });   // smaller bounce = a quieter, lower boing
           sq.hit(-0.12 - v / 4000);
         }
         for (let k = -1; k <= 1; k++) if (tileAt(world, c + k, r) === '@') world.bounce[(c + k) + ',' + r] = big ? 1 : Math.min(1, v / 820);
@@ -1096,7 +1096,7 @@
         g.juice.dust(p.x + PW / 2, p.y + PH, { to: fx, count: big ? 8 : 4, colors: ['#ffffff', '#e6ecff'], size: 14 });
       },
       jelly(c, r) {
-        g.tone(330, 0.2, { slide: 660, type: 'sine', vol: 0.3 });
+        g.sfx('jelly');
         world.bounce[c + ',' + r] = 1;
         sq.hit(0.3);
         g.juice.dust(p.x + PW / 2, p.y + PH, { to: fx, count: 6, colors: ['#ff6fb5', '#ffd6ec', '#fff'], size: 12 });
@@ -1166,7 +1166,7 @@
         eng.hero.body.setVelocityY(p.vy);
         g.juice.squash('hero').hit(-0.28); cr.squish = 1;
         g.juice.dust(cr.x + cr.w / 2, cr.y, { to: fx, count: 5, colors: ['#ffffff', '#fff3b0'], size: 11 });
-        g.tone(260, 0.18, { slide: 620, type: 'sine', vol: 0.3 });
+        g.sfx('bop');
         popup('Boing!', cr.x + cr.w / 2, cr.y - 10, '#ffffff');
       } else {
         hurt(g, cr.x + cr.w / 2);

@@ -2,6 +2,24 @@
 
 Newest first. Written for humans.
 
+## 2026-12-16 (Wednesday) — Nicer sound effects, part 3: every last beep
+This finishes point 17 of the 20-point plan. Games still made a lot of their small sounds as plain computer beeps. Those are
+proper sounds now, and the pages that had no sounds of their own got a set: **119 new sounds** in all.
+- **Mini RC Racers** (40, the most): the bee buzzes, the whirlwind flutters, the ghost goes "oooOOO", the disco ball plays a little
+  beat; plus the car powers, drifting, landing, and the last seconds of Coin Rush.
+- **The other games:** the bow creaks and twangs, a little bell rings when a fish bites, pins clack on pins, crabs go snip-snip,
+  Hoop Heroes has an arena horn, sinky sand goes "glub glub glub", and the big space bosses have a rumbly (not scary) roar.
+- **My House:** things thump down on a wooden floor, the shop goes "ka-ching", the pet purrs and munches. **Sticker Book:** pages rustle
+  and stickers peel off their sheet. **Coloring:** filling a part is a drop of paint, a different note each time like before.
+  **Maze:** pattering feet, a knock-knock on the locked door, rattling dice. **Piano Star:** soft wooden menu taps and a very
+  soft bump for a wrong key.
+- **Fixed: the maze ignored the mute button and the volume slider.** Its sounds went past the arcade's volume. Now they follow it.
+- **Kept on purpose:** each animal's voice, each maze friend's own call, the cheering crowd at the RC finish line, and the
+  dancing stickers.
+- **Compare them yourself:** https://lavalynk.github.io/kidsgame/tools/sounds.html has every sound, Classic and New side by side.
+  I measure sounds but can't hear them, so if one sounds worse to you, say which and it goes back.
+- Next: **color by number** in the coloring book (point 7), the last point of the 20-point plan.
+
 ## 2026-12-15 (Tuesday, evening) — Bop's sticker calendar + Dot, the helper buddy
 Keith asked for points 18, 19 and 20 of the 20-point plan:
 - **Bop's sticker calendar (18):** finish a round of anything and Bop gives you a **stamp**, one a day. Tap the present at the bottom of

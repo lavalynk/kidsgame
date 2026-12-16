@@ -485,9 +485,9 @@
     if (firing && w.fire && fireCD <= 0) {
       fireCD = w.gap[lv - 1];
       w.fire(lv);
-      g.tone(980 + Math.random() * 120, 0.05, { type: 'sine', slide: 600, vol: 0.06 });
+      g.sfx('blaster');
     }
-    if (beamOn && Math.random() < dt * 30) g.tone(500 + Math.random() * 600, 0.05, { type: 'triangle', vol: 0.04 });
+    if (beamOn && Math.random() < dt * 30) g.sfx('beam');
     // Lightning Zap: every so often, a bolt jumps to the nearest enemy and on to the next ones
     if (w.zap && firing) {
       zapT -= dt;
@@ -567,7 +567,7 @@
     if (!to) return;
     const a = Math.atan2(to.y - p.y, to.x - p.x);
     shots.push({ x: p.x + 14, y: p.y, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, r: 8, dmg: 1, pierce: 0, kind: 'dot', life: 1.6, t: 0 });
-    g.tone(1320, 0.05, { type: 'sine', slide: 500, vol: 0.05 });
+    g.sfx('drone');
     p.cd = PAL.shoot; p.shots++;
   }
 
@@ -598,7 +598,7 @@
       const last = cur; cur = null; let bd = 180;
       for (const e of targets) { if (done.has(e) || e.dead) continue; const d = math.dist(last.x, last.y, e.x, e.y); if (d < bd) { bd = d; cur = e; } }
     }
-    if (path.length > 1) { bolts.push({ path, t: 0 }); g.tone(1400, 0.06, { type: 'square', slide: 300, vol: 0.05 }); }
+    if (path.length > 1) { bolts.push({ path, t: 0 }); g.sfx('bolt'); }
   }
   function equip(g, id) {
     const w = ship.weapon;
@@ -753,7 +753,7 @@
       }
       maybeDrop(e);
     } else if (dmg >= 1) {
-      g.tone(e.type === 'rock' ? 220 : 520, 0.05, { type: 'triangle', vol: 0.12 });
+      g.sfx('chip', { rate: e.type === 'rock' ? 0.45 : 1 });
       e.sq = G.juice.squash(e).hit(0.22);                                    // (a bonk squashes it like jelly)
     }
   }
@@ -883,7 +883,7 @@
                 const a = Math.atan2(s.y - e.y, s.x - e.x);
                 const spread = e.type === 'orbiter' ? [-0.25, 0.25] : [0];
                 for (const da of spread) ebullets.push(makeBullet(e.x - 20, e.y, Math.cos(a + da) * K.bulletSpeed, Math.sin(a + da) * K.bulletSpeed));
-                g.tone(300, 0.12, { type: 'sine', slide: 500, vol: 0.15 });
+                g.sfx('puff');
               }
             }
           } else { e.puff = 0; e.x -= 140 * edt; if (e.y0 != null) e.y0 -= 60 * edt; else e.y -= 60 * edt; }
@@ -1042,7 +1042,7 @@
         if (b.shotT <= 0 && b.k < 2) {
           b.shotT = 0.6; b.k++;
           for (const x of b.cols) if (ebullets.length < K.maxBullets * 2) ebullets.push(makeBullet(x, -20, 0, K.bulletSpeed * 0.8, 'drop'));
-          g.tone(900, 0.06, { type: 'sine', slide: 600, vol: 0.07 });
+          g.sfx('drip');
         }
       } },
     // three quick aimed puffs
@@ -1118,7 +1118,7 @@
         if (b.shotT <= 0 && b.k < 3) {
           b.shotT = 0.35; b.k++;
           for (const x of b.cols) { const m = makeBullet(x, -20, 0, K.bulletSpeed * 1.2, b.chimera ? 'meteor' : 'bubble'); m.r += b.chimera ? 3 : 0; ebullets.push(m); }
-          g.tone(700, 0.08, { type: 'sine', slide: 300, vol: 0.08 });
+          g.sfx('drip', { rate: 0.75 });
         }
       } },
     // a wall of bubbles with a gap to fly through
@@ -1240,7 +1240,7 @@
     if (boss.t > 30) { dmg *= 1.6; if (!boss.tired) { boss.tired = true; popup("It's getting tired!", boss.x, boss.y - 120, '#9bf6ff', 30); } }
     boss.hp -= dmg;
     boss.flash = 0.06;
-    if (dmg >= 1) g.tone(400 + Math.random() * 80, 0.04, { type: 'triangle', vol: 0.1 });
+    if (dmg >= 1) g.sfx('chip', { rate: 0.85, vol: 0.8 });
     if (dmg >= 1 && !(boss.sq && Math.abs(boss.sq.a) > 0.03)) boss.sq = g.juice.squash(boss).hit(0.08);
     if (boss.hp <= 0) {
       boss.hp = 0;
@@ -1358,9 +1358,8 @@
     return { x: chim.x, y: chim.y + 62, r: 50 + chim.jaw * 14 };
   }
   function roar(g, k) {
-    // a deep, rumbly ROAR (made from a low wobbly tone + noise)
-    g.tone(110, 0.9 * k + 0.3, { type: 'sawtooth', slide: 55, vol: 0.22 * k + 0.05, filter: 700, vib: 0.06, vibRate: 13 });
-    Arcade.audio.noise(0.9 * k + 0.2, { filter: 'lowpass', freq: 600, sweep: 150, vol: 0.25 * k });
+    // a deep, rumbly ROAR (k = how big: a small one is softer, higher and shorter)
+    g.sfx('roar', { vol: 0.2 + 0.8 * k, rate: 1.3 - 0.3 * k });
   }
   function updateChimera(g, dt) {
     const c = chim;
@@ -1421,7 +1420,7 @@
     if (c.part === 'maw' && c.jaw > 0.6) dmg *= 2;
     if (c.modeT > 0 && c.phaseT > 50) dmg *= 1.5;     // a long fight: it's getting tired
     c.hp -= dmg; c.flash = 0.06;
-    if (dmg >= 1) g.tone(300 + Math.random() * 60, 0.05, { type: 'triangle', vol: 0.1 });
+    if (dmg >= 1) g.sfx('chip', { rate: 0.63, vol: 0.8 });
     if (c.hp > 0) return;
     c.hp = 0;
     // this part goes calm (turns to starlight)

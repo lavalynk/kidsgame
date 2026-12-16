@@ -226,10 +226,10 @@
     for (const c of steps) {
       if (p.trail.length > 1 && p.trail[p.trail.length - 2] === c) p.trail.pop(); else p.trail.push(c);
       p.moves++;
-      tone((p.i ? 520 : 400) + (p.trail.length % 12) * 30, 0, 0.08, 0.035);   // (each player ticks in their own voice)
+      sound('patter', { rate: ((p.i ? 520 : 400) + (p.trail.length % 12) * 30) / 440 });   // (each player ticks in their own voice)
       for (const gm of p.gems) if (gm.k === c && !gm.got) {
         gm.got = true; gm.el.remove();
-        tone(1175, 0, 0.12, 0.1); tone(1568, 0.08, 0.2, 0.1);
+        sound('gem');
         burst(p, c, 6, 9, ['#4cc9f0']);
       }
     }
@@ -256,7 +256,7 @@
     clearTimeout(p.idle);
     p.heroEl.classList.add('happy');
     burst(p, duo.goal, 14, 30, ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#9b5de5', '#f15bb5']);
-    if (p.place === 1) { jingle(); friendCall(p.f, 0.65); } else { [659, 784, 988].forEach((f, i) => tone(f, i * 0.12, 0.3)); friendCall(p.f, 0.45); }
+    if (p.place === 1) { jingle(); friendCall(p.f, 0.65); } else { sound('second'); friendCall(p.f, 0.45); }
     const gems = p.gems.filter(g => g.got).length;
     p.badge.innerHTML = CUP(p.place) + (gems ? '<div class="duo-gems">' + ('<svg viewBox="0 0 100 100">' + GEM_ART + '</svg>').repeat(gems) + '</div>' : '');
     p.badge.classList.add('show');
@@ -303,7 +303,7 @@
     newMaze();    // (the one-player maze is made fresh: the race borrowed its maze maker)
   }
   document.getElementById('duoBack').addEventListener('click', () => { stop(); openMap(); });
-  document.getElementById('duoAgain').addEventListener('click', () => { tone(660, 0, 0.1, 0.05); newRace(); });
+  document.getElementById('duoAgain').addEventListener('click', () => { sound('tap'); newRace(); });
 
   // keys on a computer: W A S D = player 1, arrows = player 2 (in screen directions, also for the turned-round maze)
   addEventListener('keydown', (e) => {

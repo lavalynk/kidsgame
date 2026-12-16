@@ -26,6 +26,7 @@
 // =====================================================================
 (function () {
   'use strict';
+  Arcade.audio.useSounds('house'); Arcade.audio.zzWarm();     // My House's own sounds (arcade/sounds.js)
   const START_COINS = 3;
   const I = 'stroke="#2b2b2b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"';
   const I3 = 'stroke="#2b2b2b" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"';
@@ -869,7 +870,7 @@
     if (what === 'back') { delete h.pos[spot]; save(); Arcade.sfx('swish'); redraw(); return; }
     const id = what, it = itemById(id).item;
     if (h.owned.includes(id) || (it.prize && hasPrize(it.prize))) {   // yours already (or a claw prize you won): put it in the room
-      h.placed[spot] = id; trying = null; save(); Arcade.sfx('click'); redraw(); return;
+      h.placed[spot] = id; trying = null; save(); Arcade.sfx('place'); redraw(); return;
     }
     if (trying !== id) {                          // first tap: try it in the room
       trying = id; Arcade.sfx('pop'); redraw(); return;

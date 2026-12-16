@@ -34,19 +34,33 @@
   const A = Arcade.audio, list = document.getElementById('list');
   const NAMES = { kit: 'Every game (the kit)', space: 'Space Defender', jungle: 'Jungle Jump', rc: 'Mini RC Racers', abc: 'Bubble School',
     bike: 'Turbo Bike', hoops: 'Hoop Heroes', golf: 'Putt-Putt Park', archery: 'Bullseye Adventure', trail: 'Treasure Trail', quest: 'Potion Quest',
-    fishing: 'Fishing Frenzy', feed: 'Feed the Animals', claw: 'Claw Catch', bowl: 'Bowling Buddies', ski: 'Snowy Slopes' };
+    fishing: 'Fishing Frenzy', feed: 'Feed the Animals', claw: 'Claw Catch', bowl: 'Bowling Buddies', ski: 'Snowy Slopes', piano: 'Piano Star (menus)',
+    house: 'My House', stickers: 'Sticker Book', coloring: 'Coloring', maze: 'Maze Explorer' };
   // what each sound is for, in plain words (so you know what you're judging)
   const WHAT = {
-    bike: { boost: 'boost pad, loop', whoosh: 'take-off, turbo, tricks', spring: 'jelly pad', land: 'bouncy landing', crash: 'a tumble, too hot', coin: 'coins for a trick', bonk: 'wobble', hit: 'rough landing' },
-    hoops: { swish: 'through the net', clang: 'ball on the rim', thud: 'off the backboard', plink: 'ball bouncing', coin: 'a basket', whoosh: 'throwing a ball' },
-    golf: { hit: 'the putter', coin: 'ball in the cup', spring: 'bumper', splash: 'into the water', swish: 'sand, next hole', whoosh: 'down a pipe', pop: 'ball comes back' },
-    archery: { whoosh: 'the arrow flies', coin: 'hit the target', star: 'bullseye', pop: 'balloon', spring: 'a target pops up', power: 'bonus' },
-    trail: { jump: 'jump', land: 'landing', swish: 'grab a vine', coin: 'treasure', spring: 'bouncy mushroom', hurt: 'ouch', splash: 'into the pond', whoosh: 'let go of a vine', bonk: 'bump' },
+    rc: { quack: 'Ducky: off a ramp', rocket: 'Rocket: boost', warble: 'UFO', vroom: 'fast start', chug: 'through the oil', splish: 'through a puddle', bong: 'Tank: shield', ding: 'lucky car', jingle: 'ice cream van', twinkle: 'coin car', rumble: 'onto the grass',
+      spark: 'drift sparks', zip: 'drift boost', gift: 'a new item', mega: 'Mega Car', freeze: 'Freeze', fizz: 'Firework Party', ghosty: 'Ghost', popper: 'Popper', warp: 'Warp', snow: 'Giant Snowball', boomer: 'Boomerang', toss: 'Water Balloon', bee: 'Busy Bee',
+      whirl: 'Whirlwind', dragon: 'Bubble Dragon', swap: 'Swap-O', disco: 'Disco Ball', ouch: 'lost a heart', heart: 'found a heart', bigcoin: 'big coin', note: 'coins in a row', clock: 'last seconds', callout: 'Pip calls you', tune: "Pip's notes", dirt: 'landing', starup: 'a star',
+      boo: 'Boo says hi', pass: 'you pass a car', firework: 'fireworks at the finish' },
+    space: { blaster: 'your ship shoots (many a second)', beam: 'the laser beam', drone: 'helper drones', bolt: 'chain lightning', chip: 'a hit', puff: 'a robot blows a bubble', drip: 'bubbles rain down', roar: 'a big boss' },
+    abc: { boop: 'the same wrong bubble', hehe: 'tickle Ollie', touch: 'start tracing' },
+    jungle: { bigboing: 'super bounce', boing: 'bouncy cloud', jelly: 'jelly block', bop: 'hop on a critter' },
+    piano: { click: 'menu tap', star: '10 in a row', boop: 'not that key' },
+    house: { pop: 'pick something', swish: 'put it away', place: 'put it in the room', coin: 'buy something', jump: 'your animal hops', plink: "the pet's ball", purr: 'pat the pet', munch: 'the pet eats' },
+    stickers: { page: 'turn the page', peel: 'look at a sticker', empty: "a sticker you don't have yet" },
+    coloring: { bloop: 'fill a part', twinkle: 'magic crayon', tap: 'buttons' },
+    maze: { patter: 'walking', knock: 'locked door', key: 'the key', gem: 'a gem', teehee: 'the treat runs off', tada: 'you did it!', second: 'second (Maze for two)', tap: 'buttons', notyet: 'not yet', dig: 'Maze Maker: dig', fill: 'Maze Maker: erase', undo: 'undo', clear: 'start again', dice: 'the dice', put: 'put the treat' },
+    bike: { boost: 'boost pad, loop', whoosh: 'take-off, turbo, tricks', spring: 'jelly pad', land: 'bouncy landing', crash: 'a tumble, too hot', coin: 'coins for a trick', bonk: 'wobble', hit: 'rough landing',
+      hot: 'nearly too hot', flipped: 'trick done', twirl: 'a flip starts', twist: 'a small trick', yay: 'the crowd', note: 'coins' },
+    hoops: { swish: 'through the net', clang: 'ball on the rim', thud: 'off the backboard', plink: 'ball bouncing', coin: 'a basket', whoosh: 'throwing a ball', clock: 'last seconds', buzzer: 'time is up', flame: 'on fire!', dud: 'missed' },
+    golf: { hit: 'the putter', coin: 'ball in the cup', spring: 'bumper', splash: 'into the water', swish: 'sand, next hole', whoosh: 'down a pipe', pop: 'ball comes back', tap: 'how hard you putt', crab: 'a crab', wall: 'the wooden edge', icy: 'onto the ice' },
+    archery: { whoosh: 'the arrow flies', coin: 'hit the target', star: 'bullseye', pop: 'balloon', spring: 'a target pops up', power: 'bonus', creak: 'pull the bow', twang: 'let go', earth: 'into the grass', thunk: 'into the target' },
+    trail: { jump: 'jump', land: 'landing', swish: 'grab a vine', coin: 'treasure', spring: 'bouncy mushroom', hurt: 'ouch', splash: 'into the pond', whoosh: 'let go of a vine', bonk: 'bump', sink: 'sinky sand' },
     quest: { swish: 'swing', hit: 'bonk a blob', clang: 'off a shell', coin: 'potion, coin', crash: 'a jar, a snowball', shoot: 'a puffball, a throw', zap: "the wizard's spark", power: 'magic spell', jump: 'a jelly hop', whoosh: 'a baddie rushes' },
-    fishing: { splash: 'splash', pop: 'a bite!', whoosh: 'cast, let a fish go', swish: 'the fish darts off', power: 'got one!', coin: 'shells, new fish', bonk: 'too early' },
-    feed: { pop: 'pick up, yum!', plink: 'a new wish', swish: 'the snack flies over', whoosh: 'the snack flies back' },
-    claw: { whoosh: 'down the prize chute', thud: 'the claw lands', pop: 'got a toy', plink: 'a wobbly grip', swish: 'a new toy drops in', power: 'the lucky claw', bonk: 'missed' },
-    bowl: { whoosh: 'the ball rolls', clang: 'pins falling', thud: 'into the gutter', spring: 'rubber bumper', swish: 'the sweeper', coin: 'pins counted' },
+    fishing: { splash: 'splash', pop: 'a bite!', whoosh: 'cast, let a fish go', swish: 'the fish darts off', power: 'got one!', coin: 'shells, new fish', bonk: 'too early', wait: 'wait...', late: 'too slow', jig: 'wiggle the lure', nibble: 'a nibble', bite: 'the bell on the rod', snap: 'the fish gets away' },
+    feed: { pop: 'pick up, yum!', plink: 'a new wish', swish: 'the snack flies over', whoosh: 'the snack flies back', nope: 'not that one', munch: 'munch munch' },
+    claw: { whoosh: 'down the prize chute', thud: 'the claw lands', pop: 'got a toy', plink: 'a wobbly grip', swish: 'a new toy drops in', power: 'the lucky claw', bonk: 'missed', servo: 'the claw starts' },
+    bowl: { whoosh: 'the ball rolls', clang: 'pins falling', thud: 'into the gutter', spring: 'rubber bumper', swish: 'the sweeper', coin: 'pins counted', roll: 'rolling (many a second)', topple: 'a pin falls', clack: 'pin on pin', nope: 'no pins' },
     ski: { coin: 'snowflake', sparkle: 'through a gate', jump: 'hop', land: 'landing', boost: 'off a ramp', whoosh: 'spin', bonk: 'tumble', plink: 'a flag, a mogul', pop: "Fluff's hug" },
   };
   function play(name, game, style) {

@@ -740,7 +740,7 @@
       // (Playtest, Nov 23: "Too hot!" came as a surprise: the heat meter is up in the corner and children watch the
       //  bike. Now, nearly too hot, steam puffs out of the bike and it beeps: tee... tee-tee... let go!)
       for (const w of [0.78, 0.86, 0.93]) if (was < w && b.heat >= w && !g.little) {
-        g.tone(w > 0.9 ? 1175 : w > 0.8 ? 988 : 784, 0.09, { type: 'square', vol: 0.07 });
+        g.sfx('hot', { rate: w > 0.9 ? 1.5 : w > 0.8 ? 1.26 : 1 });
         popup(w > 0.9 ? 'Hot!' : '', b.x - camX, laneY(b.laneF) - 96, '#ff6b6b');
       }
       if (b.heat > 0.78 && !g.little && Math.random() < dt * 30) g.particles.burst(b.x - camX - 14, laneY(b.laneF) - b.h - 30, { count: 1, colors: ['#ffffff', '#ffd6d6'], speed: 70, gravity: -140, size: 14, life: 0.6 });
@@ -886,7 +886,7 @@
           rate = Math.max(rate, easyish ? need : Math.min(need, rate * 1.8));
         }
         tr.t += dt; tr.p = Math.min(1, tr.p + rate * dt);
-        if (!tr.done && tr.p >= 1) { tr.done = true; b.tricksDone = (b.tricksDone || 0) + 1; b.bigDone = (b.bigDone || 0) + 1; (b.kinds = b.kinds || []).push(tr.kind); g.tone(990, 0.14, { type: 'triangle', slide: 1480, vol: 0.14 }); }
+        if (!tr.done && tr.p >= 1) { tr.done = true; b.tricksDone = (b.tricksDone || 0) + 1; b.bigDone = (b.bigDone || 0) + 1; (b.kinds = b.kinds || []).push(tr.kind); g.sfx('flipped', { rate: 1.12 }); }
         tr.k += ((tr.done ? 0 : 1) - tr.k) * Math.min(1, dt * 12);              // the rider tucks in, then sits up again
         // a ring of little stars whooshes round the bike while it goes round
         if (!tr.done && Math.random() < dt * 40) {
@@ -895,7 +895,7 @@
         }
       } else if (tr) {
         tr.t += dt * (g.little ? 1.5 : 1);
-        if (!tr.done && tr.t >= TRICK_TIME) { tr.done = true; b.tricksDone = (b.tricksDone || 0) + 1; (b.kinds = b.kinds || []).push(tr.kind); g.tone(880, 0.12, { type: 'triangle', slide: 1320, vol: 0.14 }); }
+        if (!tr.done && tr.t >= TRICK_TIME) { tr.done = true; b.tricksDone = (b.tricksDone || 0) + 1; (b.kinds = b.kinds || []).push(tr.kind); g.sfx('flipped'); }
         tr.k += ((tr.done && tr.t > TRICK_TIME + 0.12 ? 0 : 1) - tr.k) * Math.min(1, dt * 14);   // into the pose, hold, back out
       }
       const kind = inp.hit('ArrowUp', 'KeyW') ? 'superman' : inp.hit('ArrowDown', 'KeyS') ? 'nohands' : tapTrick ? 'tap' : null;
@@ -1059,9 +1059,9 @@
     if (bike.vy < 60) bike.vy = Math.max(bike.vy, 60);       // a little lift as the trick starts
     if (isBig(kind)) {
       stats.tried = (stats.tried || 0) + 1;
-      g.sfx('whoosh'); g.tone(kind === 'flip' ? 440 : 660, 0.22, { type: 'triangle', slide: kind === 'flip' ? 1320 : 990, vol: 0.13 });
+      g.sfx('whoosh'); g.sfx('twirl', { rate: kind === 'flip' ? 1 : 1.35 });
       g.juice.squash('bike').hit(-0.18);
-    } else g.tone(520, 0.1, { type: 'triangle', slide: 900, vol: 0.15 });
+    } else g.sfx('twist');
   }
   // Seconds until the bike lands (from its height above the ground now, its speed up, and the floaty
   // trick gravity). Used to hurry a flip / spin on Easy so it's done in time.
@@ -1092,7 +1092,7 @@
   }
   const pickOk = () => ['I\'m OK!', 'Boing!', 'Whoops!', 'Back up!'][Math.floor(Math.random() * 4)];
   // the crowd cheers (a happy rising "yay")
-  function cheer(g) { [523, 659, 784].forEach((f, i) => g.tone(f, 0.12, { type: 'triangle', vol: 0.12, delay: i * 0.06 })); }
+  function cheer(g) { g.sfx('yay'); }
 
   // Coins: fly through them (right lane, right height). Every 25 coins you ever collect
   // = 1 coin for your house (see house/house.js).
@@ -1103,7 +1103,7 @@
       c.got = true;
       const n = c.star ? 5 : 1;
       gainCoins(g, n);
-      g.tone(c.star ? 1320 : 990 + (coinsGot % 6) * 60, 0.08, { type: 'square', vol: 0.1 });
+      g.sfx('note', { rate: c.star ? 1.333 : 1 + (coinsGot % 6) * 0.06 });
       if (c.star) { g.sfx('star'); popup('+5', c.x - camX, laneY(lane) - c.h - 30, '#ffd166'); }
       if (c.star) g.juice.sparkle(c.x - camX, laneY(lane) - c.h, { count: 14, size: 12 });
       else g.particles.burst(c.x - camX, laneY(lane) - c.h, { count: 5, colors: ['#ffc93c', '#fff'], speed: 120, gravity: 0, size: 8, life: 0.4, shape: 'star' });

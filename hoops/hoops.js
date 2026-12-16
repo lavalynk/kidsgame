@@ -342,8 +342,8 @@
       const before = timeLeft;
       timeLeft = Math.max(0, timeLeft - dt);
       if (before > 10 && timeLeft <= 10 && L.time > 10) { bigText = { text: '3-POINT BONUS!', t: 2, color: '#ffd166' }; g.sfx('unlock'); g.juice.pop('big', 0.5); }
-      if (Math.ceil(before) !== Math.ceil(timeLeft) && timeLeft <= 5 && timeLeft > 0) g.tone(880, 0.08, { type: 'square', vol: 0.15 });
-      if (timeLeft <= 0) { over = true; endWait = 1.6; g.tone(160, 0.9, { type: 'sawtooth', vol: 0.25 }); bigText = { text: 'BUZZER!', t: 1.4, color: '#ef476f' }; g.juice.pop('big', 0.5); }
+      if (Math.ceil(before) !== Math.ceil(timeLeft) && timeLeft <= 5 && timeLeft > 0) g.sfx('clock');
+      if (timeLeft <= 0) { over = true; endWait = 1.6; g.sfx('buzzer'); bigText = { text: 'BUZZER!', t: 1.4, color: '#ef476f' }; g.juice.pop('big', 0.5); }
     }
     // the hoop: slides back for the bonus round, and wiggles on some levels
     const wantZ = inBonus() || (over && timeLeft <= 0 && L.time > 10 && hoop.z > HOOP_Z + 0.5) ? BONUS_Z : HOOP_Z;
@@ -547,8 +547,7 @@
       g.music.mood({ energy: 2 }); g.music.stinger('streak');   // on fire = all-out music
       bigText = { text: "YOU'RE ON FIRE!", t: 1.8, color: '#ff8c42' };
       g.juice.flash('#ff8c42', 0.22); g.juice.shake(7); g.juice.pop('big', 0.5);
-      Arcade.audio.noise(0.8, { filter: 'bandpass', freq: 700, vol: 0.35 });
-      g.tone(220, 0.6, { type: 'sawtooth', slide: 660, vol: 0.12 });
+      g.sfx('flame');
     }
     if (streak >= 10) g.achieve('streak10');
     fx.burst(r.x, r.y + 20, { count: onFire ? 26 : 12, colors: onFire ? ['#ff8c42', '#ffd166', '#ef476f'] : ['#ffffff', '#ffd166'], speed: 200, size: 10, gravity: 300, life: 0.6 });
@@ -558,7 +557,7 @@
     if (onFire) { popups.push({ text: 'Fire out!', x: W / 2, y: 220, t: 0, color: '#8ecae6' }); g.sfx('aww'); }
     if (onFire) g.music.mood({ energy: 1 });
     streak = 0; onFire = false;
-    g.tone(120, 0.12, { type: 'triangle', vol: 0.2 });
+    g.sfx('dud');
   }
 
   function finishRound(g) {

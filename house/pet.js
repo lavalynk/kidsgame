@@ -79,8 +79,8 @@
     A.tone(v.f * up, 0.16, { type: v.type, vol: 0.14, slide: v.f * up * v.slide, filter: 3000 });
     A.tone(v.f * up * 1.25, 0.18, { type: v.type, vol: 0.12, slide: v.f * up * 1.25 * v.slide, filter: 3000, delay: 0.2 });
   }
-  function purr() { Arcade.audio.tone(140, 0.35, { type: 'triangle', vol: 0.2, vib: 0.08, vibRate: 24, slide: 120 }); }
-  function munch() { for (let i = 0; i < 2; i++) Arcade.audio.tone(190 + i * 30, 0.07, { type: 'triangle', vol: 0.3, delay: i * 0.13, slide: 120 }); }
+  function purr() { Arcade.sfx('purr'); }
+  function munch() { Arcade.sfx('munch'); }
 
   // ---------------------------------------------------------------
   // The brain: a list of things to do, one after the other.

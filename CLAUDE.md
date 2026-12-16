@@ -40,7 +40,8 @@ of earlier runs, so everything you need is in this repo.
    (Dec 14: point 17, part 1 = **nicer sound effects with ZzFX**: the kit's 32 sounds + own sets for Space, Jungle, RC, Bubble School, done; see "Sound effects (ZzFX)" under Tech. Next part: the other games' sets, then the games' own `audio.tone()` sounds; then 18, 19...)
    (Dec 15, scheduled run: point 17, part 2 = own sound sets for the other 11 arcade games + the red GitHub tests repaired, done.
    (Dec 15, Keith live "execute points 18/19/20": 18 Bop's sticker calendar + 19 Dot the helper buddy, done; 20 the big check, done: **only 17 (the rest of the sounds) + 7 (color by number) are left of the 20-point plan.**)
-   Next part of 17: My House + Sticker Book + Piano Star's menus (call `Arcade.audio.useSounds()` there), then the `audio.tone()` sounds; then 18, 19...)
+   (Dec 16: point 17, part 3 = the pages' sets (My House, Sticker Book, coloring, maze, Piano's menus) + every game's own beeps
+   as named sounds, done: **point 17 is finished; only point 7, color by number, is left of the 20-point plan: do it next.**)
 4. Test it: open the pages in a headless browser (or at least load and lint the JS),
    make sure nothing on the hub or existing games broke. After pushing, GitHub runs every test file too
    (`.github/workflows/tests.yml`, one job per `tests/test_*.py`; a new test file is picked up by itself).
@@ -394,7 +395,8 @@ them alone unless Keith asks to bring traced art back.
   <kit|game> --trim` (matches the classic loudness; also mp3s in tests/out/sfx/). `tools/sounds.html` = side by side for Keith.
   `audio.renderSfx(name, style, game)` records one (tests). Test `tests/test_sfx.py`. Sets: every arcade game but piano / coloring / maze
   (Dec 15: part 2 added bike, hoops, golf, archery, trail, quest, fishing, feed, claw, bowl, ski). Building blocks at the top of
-  sounds.js: `air()` (noise rush), `knock()` (wood), `tine()` (metal / glass), `drops()`, `later(L, sec)`. `ArcadeSounds.lift[set][name]` =
+  sounds.js (part 3, Dec 16: a game never beeps with `g.tone()`: its own sounds are in `more` there, `name: [recipe, classic version]` ->
+  `ArcadeSounds.classic[game][name]`, played with `g.sfx(name, { rate, vol })`; the maze calls `sound(name, opts)`; test_sfx checks): `air()` (noise rush), `knock()` (wood), `tine()` (metal / glass), `drops()`, `later(L, sec)`. `ArcadeSounds.lift[set][name]` =
   dB a sound may be louder than its classic one (the classic whoosh / swish were nearly silent); the trim tool adds it, the test
   checks it stays quieter than a coin. A new game: add its set + its name in `tools/sounds.html`, then `--trim`.
 - **Music**: songs are recipes with hand-written tunes (`tune: { A, B, C }`, `prog: [verse, chorus, bridge]`);

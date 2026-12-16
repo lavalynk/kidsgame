@@ -226,7 +226,7 @@
     S.phase = 'down'; S.pt = 0; S.used++;
     const u = under(S.cx); aimAt(u && u.t);
     S.aimed = u && { t: u.t, off: u.off };     // (what the child aimed at, see 'down')
-    g.sfx('click'); g.tone(330, 0.12, { type: 'square', vol: 0.15 }); g.tone(262, 0.18, { type: 'square', vol: 0.15, delay: 0.1 });
+    g.sfx('click'); g.sfx('servo');
     S.btnDown = 0.25;
     g.juice.squash('claw').hit(-0.2);
   }

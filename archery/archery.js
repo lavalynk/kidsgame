@@ -581,7 +581,7 @@
 
   // a soft "creak" every quarter of the pull, so you can hear the power
   function creak(g, before, after) {
-    if (Math.floor(after * 4) > Math.floor(before * 4)) g.tone(300 + after * 500, 0.05, { type: 'triangle', vol: 0.12 });
+    if (Math.floor(after * 4) > Math.floor(before * 4)) g.sfx('creak', { rate: 0.6 + after * 0.8 });
   }
 
   function shoot(g) {
@@ -602,8 +602,7 @@
       if (!L.practice) arrowsLeft--;
     }
     // string twang + whoosh
-    g.tone(180 + aim.power * 140, 0.22, { type: 'triangle', slide: 90, vol: 0.32 });
-    g.tone(520, 0.08, { type: 'square', slide: 260, vol: 0.08 });
+    g.sfx('twang', { rate: 0.75 + aim.power * 0.5 });
     g.sfx('whoosh');
     aim.power = 0;
   }
@@ -651,7 +650,7 @@
   function landed(g, a, s) {
     settle();
     if (s.kind === 'ground' || s.kind === 'post') {
-      g.tone(120, 0.12, { type: 'triangle', slide: 70, vol: 0.3 });      // soft thud
+      g.sfx('earth');      // soft thud
       g.particles.burst(s.x, s.y, { count: 8, angle: -Math.PI / 2, spread: 2, speed: 120, size: 7, life: 0.5, colors: [theme.ground2, theme.ground] });
       // gentle "almost!" if it landed near a target
       const near = things.some(t => t.alive && t.kind !== 'balloon' && Math.abs(posOf(t, clock).x - s.x) < 90);
@@ -659,8 +658,7 @@
       return;
     }
     // a target! thunk + points
-    g.tone(150, 0.1, { type: 'square', slide: 80, vol: 0.28 });
-    g.tone(90, 0.12, { type: 'triangle', vol: 0.3 });
+    g.sfx('thunk');
     addScore(s.points);
     if (mine()) stats.hits++;
     if (s.points >= 10) {

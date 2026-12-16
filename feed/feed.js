@@ -269,7 +269,7 @@
       // not what it wants: a gentle head shake, and the food hops back
       an.no = 0.8; an.sq.hit(0.12);
       if (an.wish) S.oops++;
-      g.tone(330, 0.13, { type: 'triangle', vol: 0.25 }); g.tone(262, 0.16, { type: 'triangle', vol: 0.25, delay: 0.15 });
+      g.sfx('nope');
       back(g, food, slot, m.x, m.y);
       return;
     }
@@ -311,7 +311,7 @@
   }
   // munch munch: three soft little bites
   function munch(g) {
-    for (let i = 0; i < 3; i++) g.tone(180 + i * 20, 0.07, { type: 'triangle', vol: 0.35, delay: 0.12 + i * 0.16, slide: 0.6 });
+    g.sfx('munch');
   }
   // each animal's own happy little sound
   function voice(g, an, up = 1) {

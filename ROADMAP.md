@@ -212,7 +212,7 @@ still want React, e.g. for a grown-ups page, and a run will try it there.)
   their own. The big arrow = a new maze. No doors / bridges / dark caves / hopping treats in a race; little kids a smaller
   maze. Keys: W A S D + arrows. `maze/duo.js`, test `tests/test_maze_duo.py` (two real fingers at once). Ideas for later:
   "together" mode (both friends in ONE maze, meeting in the middle), a race over Friends on two tablets, a tally of wins.)
-- [ ] 17. **Nicer sound effects (library: ZzFX, MIT, tiny).** Every game's sounds re-made with one small sound maker, each game
+- [x] 17. **Nicer sound effects (library: ZzFX, MIT, tiny).** Every game's sounds re-made with one small sound maker, each game
   its own set; only kept where it sounds better side by side.
   (Dec 14, part 1: done. `arcade/zzfx.js` (ZzFX 1.4.0's sound maker, 7 KB, on every page) + `arcade/sounds.js` (the recipes):
   all 32 of the kit's sounds re-made, each as loud as the classic one (`tools/listen_sfx.py --trim`), and the first 4 games'
@@ -227,6 +227,12 @@ still want React, e.g. for a grown-ups page, and a run will try it there.)
   Sounds that used to be almost silent (the rolling bowling ball, the net, the arrow, the fishing line) can be heard now, always
   quieter than a coin (`lift` in `arcade/sounds.js`). Next parts: My House + Sticker Book + Piano Star's menus, then the sounds
   games make themselves with `audio.tone()` (RC has 40).)
+  (Dec 16, part 3: done. **My House, the Sticker Book, the coloring book, the maze and Piano Star's menus have their own sounds, and
+  every little beep a game made by itself is a proper sound now**: 119 new ones (40 in RC: items, powers, drifting, ghosts; the
+  bow, the bite bell, pins on pins, the arena horn, Cloud Kingdom's boings...). The maze's sounds ignored mute and the volume
+  slider; fixed. Left as they were on purpose: every animal's + maze friend's own voice, the crowd at RC's finish line, the
+  dancing stickers. **Point 17 is finished.** Keith: anything that sounds worse on tools/sounds.html goes back to classic, just say
+  which. Only point 7 (color by number) is left of the 20-point plan.)
 - [x] 18. **Bop's sticker calendar on the hub:** play any day = a stamp; 7 stamps = a surprise look.
   (Dec 15, Keith live: done. The first round finished on a day, in any game, the maze or the coloring book = a **stamp** from Bop. The
   card is on the surprise screen (the present in the hub's bar, or tap Bop): 7 spots with the date under each stamp; the 7th

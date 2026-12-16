@@ -15,6 +15,8 @@
 // The address bar remembers which picture is open (coloring/index.html#tiger),
 // so the phone's back button goes from a picture back to the picker.
 
+if (window.Arcade && Arcade.audio) { Arcade.audio.useSounds('coloring'); Arcade.audio.zzWarm(); }   // its own sounds (arcade/sounds.js)
+
 // ---------- Colors ----------
 // Two preset boxes of crayons. The swap button switches between them;
 // the "+" button lets you pick any color (kept in "custom").
@@ -684,7 +686,7 @@ function doneScreen() {
 }
 function closeMenus() { if (CM && CM.isOpen) CM.close(); }
 // a little "boop" for menu taps (the arcade's sound kit, when it's there)
-function beep(f) { if (window.Arcade && Arcade.audio) try { Arcade.audio.resume(); Arcade.audio.tone(f, 0.08, { type: 'triangle', vol: 0.15 }); } catch (e) { /* no sound: fine */ } }
+function beep(f) { if (window.Arcade && Arcade.audio) try { Arcade.audio.resume(); Arcade.sfx('tap', { rate: f / 600 }); } catch (e) { /* no sound: fine */ } }
 // Sounds while coloring (Nov 21): a soft "pop" when a part fills (a different note each time, from a
 // happy 5-note scale, so coloring sounds a bit like a tune) and a little twinkle for magic crayons.
 const POP_NOTES = [523, 587, 659, 784, 880, 1047];
@@ -695,14 +697,14 @@ function pop() {
     Arcade.audio.resume();
     popAt = (popAt + 1 + Math.floor(Math.random() * 3)) % POP_NOTES.length;
     const f = POP_NOTES[popAt];
-    Arcade.audio.tone(f * 0.6, 0.12, { type: 'sine', vol: 0.22, slide: f * 1.3 });   // the "bloop" (slides up)
+    Arcade.sfx('bloop', { rate: f * 0.6 / 400 });   // the "bloop" (slides up)
   } catch (e) { /* no sound: fine */ }
 }
 function twinkle() {
   if (!(window.Arcade && Arcade.audio)) return;
   try {
     Arcade.audio.resume();
-    [1047, 1319, 1568, 2093].forEach((f, i) => Arcade.audio.tone(f, 0.16, { type: 'triangle', vol: 0.13, delay: i * 0.06 }));
+    Arcade.sfx('twinkle');
   } catch (e) { /* no sound: fine */ }
 }
 window.__coloringSounds = { pop, twinkle };

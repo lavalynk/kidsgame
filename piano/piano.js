@@ -295,7 +295,7 @@
       // not that one: the key wiggles, the right key starts to glow (after enough tries)
       misses++; streak = 0;
       k.wiggle = 0.4;
-      g.tone(150, 0.12, { type: 'sine', vol: 0.12, delay: 0.05 });   // a soft "boop"
+      g.sfx('boop');   // a soft "boop"
     }
   }
 

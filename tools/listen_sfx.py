@@ -72,7 +72,7 @@ if __name__ == '__main__':
             old, a = measure(pg, n, 'classic')
             if TRIM:
                 # (sounds with a lot of randomness, like plink, differ each time: average 6 tries of both)
-                reps = 6 if n in ('plink', 'step') else 1
+                reps = 12 if n == 'beam' else 6 if n in ('plink', 'step') else 1
                 lo = sum(measure(pg, n, 'classic')[0]['loud'] for _ in range(reps)) / reps if reps > 1 else old['loud']
                 ln = sum(measure(pg, n, 'new', True)[0]['loud'] for _ in range(reps)) / reps
                 trims[n] = round(10 ** ((lo + LOUDER.get(n, 0) - ln) / 20), 2)

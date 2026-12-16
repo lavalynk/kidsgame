@@ -794,7 +794,7 @@ const duoNow = () => !!(window.MazeDuo && MazeDuo.on());   // Maze for two is on
 function knock() {
   if (!doorEl || doorEl.__busy) return;
   doorEl.__busy = true;
-  tone(180, 0, 0.12, 0.12); tone(160, 0.14, 0.12, 0.12);
+  sound('knock');
   doorEl.animate([{ opacity: 1 }, { opacity: 0.5 }, { opacity: 1 }], { duration: 400 });
   if (keyEl) keyEl.animate([{ opacity: 1 }, { opacity: 0.3 }, { opacity: 1 }, { opacity: 0.3 }, { opacity: 1 }], { duration: 900 });
   setTimeout(() => { doorEl.__busy = false; }, 400);
@@ -805,14 +805,14 @@ function pickUp(c) {
   if (c === keyCell && !hasKey) {
     hasKey = true;
     if (keyEl) keyEl.remove();
-    [784, 988, 1319].forEach((f, i) => tone(f, i * 0.08, 0.2, 0.1));
+    sound('key');
     if (doorEl) { doorEl.style.transition = 'opacity 0.6s'; doorEl.style.opacity = '0.25'; }  // the door unlocks
   }
   for (const gm of gems) {
     if (gm.k === c && !gm.got) {
       gm.got = true;
       gm.el.remove();
-      tone(1175, 0, 0.12, 0.1); tone(1568, 0.08, 0.2, 0.1);
+      sound('gem');
       const [x, y] = center(c);
       for (let i = 0; i < 6; i++) {
         const a = Math.PI * 2 * i / 6;
@@ -940,23 +940,17 @@ addEventListener('keydown', (e) => {
 });
 
 // ---------- Gentle sounds (made by the browser, no sound files) ----------
-let audio;
+// (Dec 16: they go through the arcade's own sound desk now, so the volume knob and mute work here too.
+//  The sounds themselves are recipes in arcade/sounds.js, the set called 'maze'.)
+const snd = window.Arcade && Arcade.audio;
+if (snd) { snd.useSounds('maze'); snd.zzWarm(); }
+function sound(name, opts) { if (snd) try { snd.resume(); snd.sfx(name, opts); } catch (e) { /* no sound available - that's fine */ } }
+// one plain note (the friends' own calls are little tunes made of these)
 function tone(freq, when, length, volume = 0.08) {
-  try {
-    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-    const t = audio.currentTime + when;
-    const osc = audio.createOscillator();
-    const gain = audio.createGain();
-    osc.type = 'sine';
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(volume, t);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
-    osc.connect(gain).connect(audio.destination);
-    osc.start(t); osc.stop(t + length);
-  } catch (e) { /* no sound available - that's fine */ }
+  if (snd) try { snd.resume(); snd.tone(freq, length, { type: 'sine', vol: volume * 1.8, delay: when, hold: 0.05 }); } catch (e) { /* no sound: fine */ }
 }
 // a soft tick that climbs in pitch as the trail gets longer
-function blip(n) { tone(440 + (n % 12) * 30, 0, 0.08, 0.04); }
+function blip(n) { sound('patter', { rate: 1 + (n % 12) * 0.068 }); }
 // happy "ta-da": C E G C
 // ---------- Music (Nov 22: off until the note button is tapped) ----------
 // A tiptoe-and-explore tune on a ukulele with a whistle on top. It's a song recipe like every
@@ -975,8 +969,8 @@ window.__pageMusic = () => ({ saved: !!saved.music, playing: music ? music.on() 
 function musicMood() { if (music) music.mood({ muffle: fogHoles ? 0.5 : 0, tempo: fogHoles ? 0.92 : 1 }); }
 
 // the cheeky treat's "tee-hee!" (three quick high notes going up)
-function giggle() { [1047, 1319, 1175, 1568].forEach((f, i) => tone(f, i * 0.07, 0.08, 0.06)); }
-function jingle() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.13, 0.35)); }
+function giggle() { sound('teehee'); }
+function jingle() { sound('tada'); }
 // each friend's own happy call (Nov 21, last run): a bee buzzes low, a mouse squeaks high, a frog goes "rib-bit"...
 function friendCall(f, when = 0) { (f.call || []).forEach((n, i) => tone(n, when + i * 0.11, 0.14, 0.07)); }
 
@@ -1032,13 +1026,13 @@ const mapOpen = () => !!(CM && CM.isOpen && CM.screen() === 'maze-map');
 function openMap() {
   if (!CM) return;
   clearTimeout(idleTimer);
-  const pick = (id) => { saved.buddy = id; persist(); const f = FRIENDS.find(x => x.id === id); if (f) friendCall(f); else tone(880, 0, 0.12); openMap(); };
+  const pick = (id) => { saved.buddy = id; persist(); const f = FRIENDS.find(x => x.id === id); if (f) friendCall(f); else sound('dice'); openMap(); };
   const mixOn = saved.buddy === 'mix' || !unlocked().some(f => f.id === saved.buddy);
   const buddies = [{ pic: `<svg viewBox="0 0 100 100">${DICE}</svg>`, fill: true, attr: 'buddy-mix', picked: mixOn, onTap: () => pick('mix') }];
   for (const f of FRIENDS) {
     const ok = (saved.done || 0) >= f.need;
     buddies.push({ pic: buddyPic(f, ok), fill: ok, attr: 'buddy-' + f.id, locked: !ok, picked: ok && !mixOn && saved.buddy === f.id,
-      onTap: (o) => { if (ok) pick(f.id); else { CM.wiggle(o); tone(220, 0, 0.12, 0.05); } } });   // (locked: a "not yet" wobble)
+      onTap: (o) => { if (ok) pick(f.id); else { CM.wiggle(o); sound('notyet'); } } });   // (locked: a "not yet" wobble)
   }
   // Maze for two (Dec 13, maze/duo.js): two friends side by side = two kids on one tablet, racing
   if (window.MazeDuo) buddies.splice(1, 0, { pic: MazeDuo.ICON, fill: true, attr: 'two', say: 'Maze for two', onTap: MazeDuo.picker });
@@ -1069,7 +1063,7 @@ const mineOpen = () => !!(CM && CM.isOpen && CM.screen() === 'maze-mine');
 function openMine() {
   if (!CM) return;
   clearTimeout(idleTimer);
-  tone(660, 0, 0.1, 0.05);
+  sound('tap');
   const mine = [0, 1, 2].map(i => ({ pic: mineThumb(saved.made[i]), fill: true, attr: 'made-' + i,
     onTap: () => { CM.close(); openMaker(i); } }));
   CM.open({
@@ -1217,7 +1211,7 @@ function makerBar() {
     b.addEventListener('click', onTap);
     return b;
   };
-  const pickTool = t => () => { tool = t; tone(660, 0, 0.08, 0.05); makerBar(); drawMaker(); };
+  const pickTool = t => () => { tool = t; sound('tap'); makerBar(); drawMaker(); };
   const tools = document.getElementById('mkTools'), acts = document.getElementById('mkActions');
   tools.innerHTML = acts.innerHTML = '';
   [btn('dig', 'Dig a path', MK_ICONS.dig, pickTool('dig')),
@@ -1247,20 +1241,20 @@ function makerUndo() {
   if (!mkUndo.length) { wiggleBtn('mk-undo'); return; }
   const d = JSON.parse(mkUndo.pop());
   mk = { slot: mk.slot, n: d.n, links: new Set(d.p), s: d.s, g: d.g, gems: d.gems, t: d.t };
-  tone(520, 0, 0.08, 0.05); tone(392, 0.07, 0.1, 0.05);
+  sound('undo');
   mkChanged(); makerBar();
 }
 function makerClear() {
   mkSnap();
   const t = mk.t;
   mk = mkEmpty(mk.slot); mk.t = t;
-  [392, 330, 262].forEach((f, i) => tone(f, i * 0.07, 0.1, 0.05));
+  sound('clear');
   mkChanged();
 }
 function makerPaint() {
   mkSnap();
   mk.t = (mk.t + 1) % MINE_COLORS.length;
-  tone(784, 0, 0.1, 0.05);
+  sound('tap', { rate: 1.19 });
   mkChanged(); makerBar();
 }
 // The dice: a whole new maze to play or change (every dot is used; friend and treat far apart; 2 gems in dead ends)
@@ -1281,13 +1275,13 @@ function makerDice() {
   mk.s = farthestFrom(all[0]); mk.g = farthestFrom(mk.s);
   mk.gems = shuffle(all.filter(k => k !== mk.s && k !== mk.g && open[k].length === 1)).slice(0, 2);
   open = save;
-  [523, 659, 587, 784].forEach((f, i) => tone(f, i * 0.06, 0.1, 0.05));
+  sound('dice');
   mkChanged();
 }
 function wiggleBtn(id) {
   const b = document.getElementById(id); if (!b) return;
   b.classList.remove('mk-wiggle'); void b.offsetWidth; b.classList.add('mk-wiggle');
-  tone(220, 0, 0.12, 0.05);
+  sound('notyet');
 }
 
 // Fingers on the board
@@ -1310,12 +1304,12 @@ function makerDown(e) {
     if (k === other) { mkUndo.pop(); wiggleBtn('mk-' + tool); return; }
     mk[tool === 'friend' ? 's' : 'g'] = k;
     mk.gems = mk.gems.filter(g => g !== k);
-    if (tool === 'friend') friendCall(friend); else [784, 1047].forEach((f, i) => tone(f, i * 0.08, 0.15, 0.06));
+    if (tool === 'friend') friendCall(friend); else sound('put');
     tool = 'dig'; makerBar();                 // (back to digging by itself)
   } else if (tool === 'gem') {
     if (k === mk.s || k === mk.g) { mkUndo.pop(); wiggleBtn('mk-gem'); return; }
-    if (mk.gems.includes(k)) { mk.gems = mk.gems.filter(g => g !== k); tone(600, 0, 0.1, 0.05); }
-    else if (mk.gems.length < MAX_GEMS) { mk.gems.push(k); tone(1175, 0, 0.12, 0.08); tone(1568, 0.08, 0.2, 0.08); }
+    if (mk.gems.includes(k)) { mk.gems = mk.gems.filter(g => g !== k); sound('tap', { rate: 0.9 }); }
+    else if (mk.gems.length < MAX_GEMS) { mk.gems.push(k); sound('gem'); }
     else { mkUndo.pop(); wiggleBtn('mk-gem'); return; }
   }
   mkChanged();
@@ -1323,8 +1317,8 @@ function makerDown(e) {
 // dig (or rub out) between two neighbor dots
 function mkDig(a, b) {
   const l = link(a, b);
-  if (tool === 'dig' && !mk.links.has(l)) { mk.links.add(l); tone(300 + Math.random() * 80, 0, 0.06, 0.05); return true; }
-  if (tool === 'erase' && mk.links.has(l)) { mk.links.delete(l); tone(200, 0, 0.06, 0.05); return true; }
+  if (tool === 'dig' && !mk.links.has(l)) { mk.links.add(l); sound('dig'); return true; }
+  if (tool === 'erase' && mk.links.has(l)) { mk.links.delete(l); sound('fill'); return true; }
   return false;
 }
 function makerMove(e) {

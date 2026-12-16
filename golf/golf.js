@@ -349,7 +349,7 @@
     S.strokes++; S.moving = true; S.state = 'roll'; S.walls = 0; S.bumps = 0; S.fromSand = false;
     S.still = { x: S.ball.x, y: S.ball.y, n: 0 };
     S.aim = null; S.keyPower = 0; S.intro = 0;
-    G.sfx('hit'); G.tone(300 + power * 500, 0.08, { type: 'triangle', vol: 0.2 });
+    G.sfx('hit'); G.sfx('tap', { rate: 0.6 + power * 0.8 });
     G.juice.pop('strokes', 0.3);
     S.sqA = angle; G.juice.squash('ball').hit(-0.15 - 0.25 * math.clamp(power, 0, 1));   // (game feel: the ball stretches the way it's hit)
     G.juice.dust(S.ball.x - Math.cos(angle) * 10, S.ball.y - Math.sin(angle) * 10, { count: 3 + Math.round(power * 4), colors: ['#d8f3dc', '#ffffff'], size: 12, speed: 60 });
@@ -436,11 +436,11 @@
         const wasSand = b.sand, wasIce = b.ice;
         const ev = step(b, h, S.t, dt / SUB, o);
         if (b.crabbed >= 0 || b.bumped >= 0) { S.sqA = Math.atan2(b.vy, b.vx); g.juice.squash('ball').hit(0.32); g.juice.sparkle(b.x, b.y, { count: 5, size: 8, colors: ['#ffffff', '#ffd166'] }); }
-        if (b.crabbed >= 0) { S.squish['c' + b.crabbed] = 1; S.crabs = (S.crabs || 0) + 1; g.sfx('spring'); g.tone(880, 0.06, { type: 'square', vol: 0.12 }); g.achieve('crab'); }
+        if (b.crabbed >= 0) { S.squish['c' + b.crabbed] = 1; S.crabs = (S.crabs || 0) + 1; g.sfx('spring'); g.sfx('crab'); g.achieve('crab'); }
         if (b.bounced > 60) {
           S.walls++;
           if (b.bounced > 120) {
-            g.tone(500 + Math.min(400, b.bounced), 0.05, { type: 'triangle', vol: Math.min(0.3, b.bounced / 2000 + 0.08) });
+            g.sfx('wall', { rate: 0.8 + Math.min(400, b.bounced) / 1000, vol: Math.min(1, b.bounced / 600 + 0.27) });
             // game feel: the ball squashes flat against the wall and kicks up a little puff
             S.sqA = Math.atan2(b.vy, b.vx); g.juice.squash('ball').hit(Math.min(0.35, 0.1 + b.bounced / 1600));
             if (b.bounced > 260) g.juice.dust(b.x, b.y, { count: 3, colors: ['#ffffff', '#e9f5db'], size: 11, speed: 50 });
@@ -448,7 +448,7 @@
         }
         if (b.bumped >= 0) { S.squish['b' + b.bumped] = 1; S.bumps++; g.sfx('spring'); if (S.bumps >= 3) g.achieve('boing'); }
         // onto the ice: a little twinkle and a shiny "shhh" (the snow drifts puff up white, the sand yellow)
-        if (b.ice && !wasIce) { g.juice.sparkle(b.x, b.y, { count: 6, size: 9, colors: ['#ffffff', '#bfe9ff'] }); g.tone(1568, 0.12, { type: 'sine', vol: 0.1, slide: 2093 }); g.achieve('icy'); }
+        if (b.ice && !wasIce) { g.juice.sparkle(b.x, b.y, { count: 6, size: 9, colors: ['#ffffff', '#bfe9ff'] }); g.sfx('icy'); g.achieve('icy'); }
         if (b.sand && !wasSand && S.snow) { g.juice.dust(b.x, b.y, { count: 6, colors: ['#ffffff', '#e3f2fd'], size: 15 }); g.sfx('swish'); g.particles.burst(b.x, b.y, { count: 10, colors: ['#ffffff', '#dceffa'], speed: 150, size: 5, life: 0.45, gravity: 160 }); }
         else if (b.sand && !wasSand) { g.juice.dust(b.x, b.y, { count: 5, colors: ['#f4d58d', '#fff1c1'], size: 14 }); g.sfx('swish'); g.particles.burst(b.x, b.y, { count: 8, colors: ['#f4d58d', '#e9c46a'], speed: 140, size: 5, life: 0.4, gravity: 200 }); }
         if (ev === 'cup') { holed(); return; }

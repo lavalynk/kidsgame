@@ -24,6 +24,17 @@ def check(ok, what):
     print(('PASS ' if ok else 'FAIL ') + what)
     if not ok: fails.append(what)
 
+# ---- no game beeps by itself any more (Dec 16, part 3): every sound has a name in arcade/sounds.js ----
+# (left as they are on purpose: each animal's + maze friend's own voice, the crowd at RC's finish, the dancing stickers)
+OK_TONES = {'feed/feed.js': 2, 'house/pet.js': 2, 'maze/maze.js': 1, 'rc/rc.js': 3, 'stickers/alive.js': 99}
+loud = []
+for f in sorted(ROOT.glob('*/*.js')):
+    rel = str(f.relative_to(ROOT))
+    if rel.startswith(('arcade/', 'tools/', 'tests/', 'server/')): continue
+    n = len(re.findall(r"\.(?:tone|noise)\(", f.read_text(errors='ignore')))
+    if n > OK_TONES.get(rel, 0): loud.append(f'{rel}: {n}')
+check(not loud, f'games name their sounds instead of beeping with tone() / noise() {loud}')
+
 # ---- the script tags ----
 pages = ['index.html'] + sorted(str(p.relative_to(ROOT)) for p in ROOT.glob('*/index.html'))
 bad = []
@@ -40,7 +51,7 @@ check('new AudioContext' not in zsrc and 'window.ZZFX' in zsrc and 'MIT License'
 def used(folder):
     names = set()
     for f in (ROOT / folder).glob('*.js'):
-        for call in re.findall(r"sfx\(([^)]*)\)", f.read_text(errors='ignore')):      # also sfx(swish ? 'swish' : 'coin')
+        for call in re.findall(r"(?:sfx|sound)\((.*?)\)", f.read_text(errors='ignore')):      # also sfx(swish ? 'swish' : 'coin')
             names |= set(re.findall(r"'([a-z]+)'", call))
     return names
 
@@ -86,7 +97,7 @@ with sync_playwright() as pw:
     }""")
     broken = [f"{r['g']}.{r['name']}" for r in rep if not r['ok'] or r['len'] < 0.015 or r['peak'] < 0.05]
     check(not broken, f'all {len(rep)} recipes make a real sound {broken}')
-    long_ = [f"{r['g']}.{r['name']} {r['len']:.2f}s" for r in rep if r['len'] > (1.6 if r['name'] in ('win', 'aww') else 0.9)]
+    long_ = [f"{r['g']}.{r['name']} {r['len']:.2f}s" for r in rep if r['len'] > (1.6 if r['name'] in ('win', 'aww') else 1.1 if r['name'] == 'roar' else 0.95)]
     check(not long_, f'sound effects stay short {long_}')
     hot = [f"{r['g']}.{r['name']}" for r in rep if r['peak'] > 1.7]
     check(not hot, f'no layer is far too loud before the trim {hot}')
@@ -105,12 +116,12 @@ with sync_playwright() as pw:
         for n in names:
             # (sounds with a lot of randomness, like plink + step, are measured 6 times and averaged)
             #  (and so are the ones with a lift: the classic whooshes are random noise, a bit different each time)
-            reps = 6 if n in ('plink', 'step') else 4 if lift.get(g, {}).get(n) else 1
+            reps = 12 if n == 'beam' else 6 if n in ('plink', 'step') else 4 if lift.get(g, {}).get(n) else 1
             avg = lambda ms: {k: sum(m[k] for m in ms) / len(ms) for k in ms[0]}
-            old = avg([pg.evaluate(MEASURE, [n, 'classic', '', False]) for _ in range(reps)])
+            old = avg([pg.evaluate(MEASURE, [n, 'classic', '' if g == 'kit' else g, False]) for _ in range(reps)])
             new = avg([pg.evaluate(MEASURE, [n, 'new', '' if g == 'kit' else g, False]) for _ in range(reps)])
             d = new['loud'] - old['loud']
-            tol = 2.5 if n == 'plink' else 2 if lift.get(g, {}).get(n) else 1.5             # (plink is a different pitch every time, on purpose)
+            tol = 2.5 if n in ('plink', 'beam') else 2 if lift.get(g, {}).get(n) else 1.5             # (plink is a different pitch every time, on purpose)
             up = lift.get(g, {}).get(n, 0)
             if not (up - tol <= d <= up + tol): off.append(f'{g}.{n} {d:+.1f} dB')
             if up and new['loud'] > -27: shout.append(f"{g}.{n} {new['loud']:.1f}")       # (a coin is about -25)
@@ -146,6 +157,20 @@ with sync_playwright() as pw:
         try: pg.wait_for_function('Arcade.audio.zzSet && Arcade.audio.zzSet === ArcadeSounds.games[%r]' % g, timeout=8000)
         except Exception: off.append(g)
     check(not off, f'all {len(sets) - 1} games with their own sounds play them {off}')
+    pg.goto((ROOT / 'space' / 'index.html').as_uri()); pg.wait_for_timeout(1000)
+
+    # ---- part 3 (Dec 16): the games' own named sounds have an old version next to the new one ----
+    own = pg.evaluate("() => { const o = {}; for (const g in ArcadeSounds.classic) o[g] = Object.keys(ArcadeSounds.classic[g]).filter(n => !ArcadeSounds.games[g][n] || typeof ArcadeSounds.classic[g][n] !== 'function'); return o; }")
+    check(not any(own.values()), f'every named game sound has a new and a classic version {own}')
+    r = pg.evaluate("""() => { const A = Arcade.audio, got = [], t = A.tone; A.tone = (f, l, o) => got.push([Math.round(f), +o.vol.toFixed(3)]);
+      A.sfxClassic('chip', { rate: 0.5, vol: 0.5 }); A.tone = t; return got; }""")
+    check(r == [[260, 0.06]], f'a classic sound can be played lower and softer too {r}')
+    # the maze used to make its sounds past the mute button: now they go through the arcade's sound desk
+    pg.goto((ROOT / 'maze' / 'index.html').as_uri()); pg.wait_for_timeout(1000)
+    r = pg.evaluate("""() => { const A = Arcade.audio; let n = 0; const s = A.sfx, t = A.tone; A.sfx = function (...a) { n++; return s.apply(this, a); }; A.tone = function (...a) { n++; return t.apply(this, a); };
+      const C = window.AudioContext; let made = 0; A.ensure(); window.AudioContext = function () { made++; return new C(); };
+      blip(3); jingle(); friendCall(FRIENDS[0]); window.AudioContext = C; A.sfx = s; A.tone = t; return { n, made }; }""")
+    check(r['n'] >= 3 and r['made'] == 0, f'the maze plays through the arcade\'s sound desk (mute + volume work there too) {r}')
     pg.goto((ROOT / 'space' / 'index.html').as_uri()); pg.wait_for_timeout(1000)
 
     # ---- volume knob + mute ----

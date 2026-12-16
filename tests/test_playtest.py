@@ -155,7 +155,7 @@ with sync_playwright() as pw:
     pg.evaluate("document.activeElement && document.activeElement.blur(); __game.play(__bikeTrack('t10'))")
     pg.wait_for_function("typeof __bikeKid === 'function' && __bikeState().level === 't10'")
     pg.evaluate('__bikeKid(true, 13)'); pg.evaluate('__bikeStep(3.3)')
-    for _ in range(300):
+    for _ in range(1500):        # (it can fly right over a ramp that is low just then: the next one will do)
         if pg.evaluate('__bikeState().lift'): break
         pg.evaluate('__bikeStep(0.02)')
     on_lift = pg.evaluate('__bikeState().lift')

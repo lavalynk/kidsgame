@@ -383,7 +383,7 @@
     } else if (b.tried) {
       // (Nov 23, playtest) the same wrong bubble again: it just wobbles a little (no new "miss")
       b.shake = 0.3; g.juice.squash(b).hit(0.15);
-      g.tone(330, 0.08, { type: 'sine', vol: 0.12 });
+      g.sfx('boop');
     } else {
       // a wrong bubble just wobbles: try again! It goes see-through, so the next try is one of the others.
       if (firstTry) wrongQs++;
@@ -521,7 +521,7 @@
       return 'question';
     } else if (Math.hypot(pt.x - 80, pt.y - 470) < 60) {
       // tapping Ollie makes him giggle (5 times = secret trophy)
-      ollie.taps++; ollie.mood = 'happy'; ollie.t = 0.8; g.tone(700, 0.08, { type: 'triangle', slide: 1000, vol: 0.2 });
+      ollie.taps++; ollie.mood = 'happy'; ollie.t = 0.8; g.sfx('hehe');
       if (ollie.taps >= 5) g.achieve('tickle');
       return 'ollie';
     } else {
@@ -595,7 +595,7 @@
     const near = (k) => Math.hypot(P.x - here[0], P.y - here[1]) < k;
     const was = T.on;
     if (P.justDown) {
-      if (near(T.tol + 12)) { T.on = true; g.tone(520, 0.06, { type: 'sine', vol: 0.1 }); }
+      if (near(T.tol + 12)) { T.on = true; g.sfx('touch'); }
       else if (P.y > SLATE.y) { T.nudge = 0.8; T.idle = Math.max(T.idle, traceHint(g)); }   // the dot bounces: start here!
     } else if (P.down && !T.on && near(T.tol * 0.7)) T.on = true;   // (slid onto the dot: that's fine too)
     const moved = T.lx == null ? 0 : Math.hypot(P.x - T.lx, P.y - T.ly);   // how far the finger went since the last step
@@ -619,7 +619,7 @@
     if (bd < T.tol) { if (fwd && best > i0) { T.s = st.pts[best][2]; T.idle = 0; } }
     else if (bd > T.tol * 2.3) {                    // wandered far off: the paint stops and waits at the green dot
       T.on = false; T.offs++; misses++;
-      g.tone(330, 0.08, { type: 'sine', vol: 0.1 });
+      g.sfx('boop');
       return;
     }
     if (T.s >= st.len - END) strokeDone(g, P);

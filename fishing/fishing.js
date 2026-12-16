@@ -567,7 +567,7 @@
           if (g.difficulty === 'easy' || g.oneThumb || (hooked.forgave || 0) < g.pick(9, 2, 1)) {   // (one thumb: never scares them)
             hooked.forgave = (hooked.forgave || 0) + 1;
             popup('Wait...', bobber.x, WATER - 50, '#ffd166');
-            g.tone(520, 0.08, { type: 'sine', vol: 0.15 });
+            g.sfx('wait');
             break;
           }
           stats.early++;
@@ -595,7 +595,7 @@
           stats.late++;
           scare(hooked, 2.5, true);
           popup('Too slow!', bobber.x, WATER - 50, '#ffafcc');
-          g.tone(330, 0.25, { type: 'triangle', slide: 260, vol: 0.2 });
+          g.sfx('late');
           hooked = null; nib = null; phase = 'waiting'; gesture = null;
         }
         break;
@@ -696,7 +696,7 @@
         bobber.jiggle = 2;
         bobber.lureY -= 12; bobber.dipV += 40;
         ripple(bobber.x, 0.5);
-        g.tone(620, 0.06, { type: 'sine', vol: 0.15 });
+        g.sfx('jig');
       }
       gesture = null;
     }
@@ -822,7 +822,7 @@
       f.peck = 1;
       bobber.dipV += 55;                     // a small bob
       ripple(bobber.x, 0.4);
-      g.tone(760, 0.05, { type: 'sine', vol: 0.18 });
+      g.sfx('nibble');
       return;
     }
     // BITE!
@@ -833,7 +833,7 @@
     bobber.dipV += 220;
     ripple(bobber.x, 1.2);
     g.sfx('pop');
-    g.tone(1046, 0.18, { type: 'square', vol: 0.15, delay: 0.05 });
+    g.sfx('bite');
     g.particles.burst(bobber.x, WATER, { count: 10, angle: -Math.PI / 2, spread: 1.4, speed: 160, size: 8, gravity: 600, colors: ['#ffffff', '#bde0fe'] });
   }
 
@@ -879,7 +879,7 @@
     const snapAfter = g.pick(Infinity, 2.6, 1.7);
     if (redTime > snapAfter) {
       stats.snaps++;
-      g.sfx('whoosh'); g.tone(300, 0.3, { type: 'triangle', slide: 200, vol: 0.2 });
+      g.sfx('whoosh'); g.sfx('snap');
       popup('Snap! It swam away', f.x, WATER - 40, '#ffafcc', 28);
       f.state = 'flee'; f.dir = 1; f.timer = 2; f.shy = 8; f.baseY = f.y;
       hooked = null; bobber = null; phase = 'idle';

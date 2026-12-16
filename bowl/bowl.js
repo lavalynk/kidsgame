@@ -235,7 +235,7 @@
     if (b.z < L.PIT) { b.inPit = true; b.vx = b.vz = 0; }
     if (sp < 0.4) b.inPit = true;
     // the rolling rumble
-    if (!b.inPit && Math.floor(S.clock * 9) !== Math.floor((S.clock - dt) * 9) && !g.demo) g.tone(62 + sp * 4, 0.12, { type: 'triangle', vol: 0.09 });
+    if (!b.inPit && Math.floor(S.clock * 9) !== Math.floor((S.clock - dt) * 9) && !g.demo) g.sfx('roll', { rate: (62 + sp * 4) / 90 });
     // the worn trail (the Star Road) follows the ball on the screen
     const at = toScreen(b.x, BALL_R, b.z);
     if (at) g.looks.trail(at.x, at.y, { on: !b.inPit && !b.gutter });
@@ -326,7 +326,7 @@
           // it lands on its side: a bump that slides it along
           p.vx += Math.cos(p.dir) * p.tiltV * 0.25; p.vz += Math.sin(p.dir) * p.tiltV * 0.25;
           p.tiltV = 0;
-          if (S.clacks < 30) g.tone(160 + Math.random() * 60, 0.07, { type: 'triangle', vol: 0.12 });
+          if (S.clacks < 30) g.sfx('topple', { rate: 0.85 + Math.random() * 0.3 });
         }
       }
       // sliding (lying pins roll + slide further; the ice is slippery)
@@ -352,9 +352,7 @@
   function clack(g, j) {
     if (S.clacks > 26 || g.demo && S.clacks > 10) return;
     S.clacks++; S.hits++;
-    const f = 520 + Math.random() * 420;
-    g.tone(f, 0.05, { type: 'square', vol: Math.min(0.16, 0.05 + j * 0.02) });
-    g.tone(f * 0.5, 0.08, { type: 'triangle', vol: Math.min(0.14, 0.04 + j * 0.02), delay: 0.01 });
+    g.sfx('clack', { rate: 0.72 + Math.random() * 0.56, vol: Math.min(1, 0.31 + j * 0.125) });
   }
   const isDown = (p) => !!(p.gone || p.out || p.tilt > 0.45);
   const moving = () => S.pins.some(p => !p.gone && !p.out && (Math.hypot(p.vx, p.vz) > 0.06 || Math.abs(p.tiltV) > 0.15 || (!p.lying && p.tilt > 0.02 && p.tilt < 1.4)));
@@ -407,7 +405,7 @@
       g.music.stinger('treasure'); g.sfx('star');
       g.particles.burst(mid.x, mid.y, { count: Arcade.calm && Arcade.calm() ? 5 : 16, shape: 'star', colors: ['#ffd166', '#06d6a0', '#4cc9f0'], speed: 240, gravity: 220, life: 1.1 });
     } else if (now > 0) { g.sfx('coin'); g.juice.sparkle(mid.x, mid.y, { count: 6 + now }); }
-    else g.tone(330, 0.14, { type: 'triangle', vol: 0.2 }), g.tone(262, 0.18, { type: 'triangle', vol: 0.2, delay: 0.15 });
+    else g.sfx('nope');
     if (!g.demo) {
       const d = g.save.data;
       d.pins = (d.pins || 0) + now;

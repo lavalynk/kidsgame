@@ -82,9 +82,9 @@ mute, difficulty (restarts), start over, levels, back to arcade.
 | `g.input.hit('Space')` | true once per press |
 | `g.input.pointer` | `{x, y, down, justDown, justUp, startX, startY}` in VIEW coordinates (mouse + touch) |
 | `g.particles.burst(x, y, {count, colors, speed, size, life, gravity, shape:'circle'\|'star'\|'square', angle, spread})` | screen-space particles, drawn on top automatically |
-| `g.sfx(name)` | click jump land spring coin star pop hit bonk crash shoot zap boost power swish splash whoosh tick beep go win aww unlock, and the game-feel sounds sparkle poof clang thud plink |
+| `g.sfx(name, { rate, vol })` | click jump land spring coin star pop hit bonk crash shoot zap boost power swish splash whoosh tick beep go win aww unlock, and the game-feel sounds sparkle poof clang thud plink |
 | `g.juice` | **game feel** (Nov 22): `squash(key)` (`.hit(0.3)` squash / `.hit(-0.3)` stretch, then `.apply(ctx, x, footY)` or `.sx/.sy`), `dust(x, y, {dir, color, to})`, `sparkle(x, y, {colors, to})`, `poof(x, y)`, `stop(0.05)` (tiny pause on a big hit), `flash(color, 0.25)`, `shake(px)`, `pop(key)` + `size(key)` (a number that boings). `to` = your own world-space Particles. All turned down in Calm motion. See "Game feel" below |
-| `g.tone(freq, seconds, {type, slide, vol, delay})` | custom beep |
+| `g.tone(freq, seconds, {type, slide, vol, delay})` | one plain note. Don't use it for a game's sound effects: give the sound a name in `arcade/sounds.js` instead (see Sound effects; `tests/test_sfx.py` checks) |
 | `g.finish({win, score, stars:0-3, medal:'gold'\|'silver'\|'bronze'\|null, time, title, lines:[...], next:bool, delay, buttons})` | end the round; the kit records bests per level and shows results. Optional `buttons: [{icon, label, cls, onClick}]` replaces Next/Again/Levels; `extraButtons` (same format) adds buttons in front of them; `rows: [screen rows]` adds rows to a canvas-menu results screen (Turbo Bike's cup table) |
 | `g.save` | this game's saved record: `{levels: {id: {score, stars, medal, time, done}}, best, unlocked: [], data: {}}`. Put your own stuff in `g.save.data`, then call `g.store()` |
 | `g.unlock(key, label)` / `g.isUnlocked(key)` | unlockables with a toast |
@@ -243,8 +243,12 @@ New / Classic sounds (`Arcade.parent.soundsStyle()`). `opts`: `vol`, `rate`, `pa
 - **Loudness:** after adding or changing a recipe run `python3 tools/listen_sfx.py <kit | game id> --trim`: it records the
   classic and new sound and writes a trim into sounds.js so the new one is as loud (the games' volumes were tuned around the
   classic ones). Without `--trim` it prints the numbers and makes `tests/out/sfx/<set>.mp3` (classic, then new, each sound).
-- A game's set may only hold names the game plays (`tests/test_sfx.py` checks). A brand-new name with only a game recipe
-  works, but with Classic sounds on it plays the classic default beep, so prefer adding a classic case too.
+- **A sound only one game has** (Dec 16, part 3): add it to `more` in `arcade/sounds.js` under the game's id as
+  `name: [recipe, (T, N, arp, K) => classic version]`, then call `g.sfx('name')`. `rate` plays it higher / lower (coins that climb:
+  `{ rate: 1.06 ** n }`), `vol` softer. The classic version plays when the Parent corner says Classic.
+- Pages that aren't kit games (My House, Sticker Book, coloring, maze) call `Arcade.audio.useSounds('<id>')` + `zzWarm()` themselves.
+- A game's set may only hold names the game plays (`tests/test_sfx.py` checks). A brand-new name needs its classic
+  version too (the `more` list above), or Classic plays a default beep.
 - `tools/sounds.html` = every sound, Classic / New / Both buttons, for listening on a phone (not linked from the arcade).
 - Keep them round and short: sine / triangle, square only with a filter (20 = a negative number), noise with a low filter.
 

@@ -565,22 +565,6 @@
     } catch (e) { /* no voice: the beeps still play */ }
   }
   // A crowd cheering at the finish line: a swell of noise + some happy "woo!" whistles
-  // A little sound for each car style's special power (only for your car).
-  function perkSound(kind) {
-    const A = Arcade.audio, T2 = (f, l, o) => A.tone(f, l, o);
-    if (kind === 'quack') { T2(620, 0.12, { type: 'square', slide: 380, vol: 0.2 }); T2(580, 0.14, { type: 'square', slide: 340, vol: 0.2, delay: 0.15 }); }
-    else if (kind === 'rocket') { A.noise(0.6, { filter: 'bandpass', freq: 900, vol: 0.35 }); T2(200, 0.5, { type: 'sawtooth', slide: 900, vol: 0.08 }); }
-    else if (kind === 'warble') { for (let i = 0; i < 6; i++) T2(i % 2 ? 900 : 650, 0.09, { type: 'sine', vol: 0.15, delay: i * 0.07 }); }
-    else if (kind === 'vroom') { T2(90, 0.45, { type: 'sawtooth', slide: 320, vol: 0.12 }); A.noise(0.3, { freq: 600, vol: 0.15 }); }
-    else if (kind === 'chug') { for (let i = 0; i < 4; i++) T2(70, 0.08, { type: 'square', vol: 0.18, delay: i * 0.11 }); }
-    else if (kind === 'splish') { A.noise(0.2, { filter: 'highpass', freq: 2500, vol: 0.2 }); T2(1200, 0.12, { type: 'sine', slide: 2200, vol: 0.12, delay: 0.05 }); }
-    else if (kind === 'bong') { T2(220, 0.5, { type: 'triangle', vol: 0.25 }); T2(165, 0.6, { type: 'triangle', vol: 0.2, delay: 0.2 }); }
-    else if (kind === 'ding') { [1047, 1319, 1568].forEach((f, i) => T2(f, 0.18, { type: 'sine', vol: 0.15, delay: i * 0.06 })); }
-    else if (kind === 'jingle') { [784, 988, 1175, 988, 1319].forEach((f, i) => T2(f, 0.16, { type: 'triangle', vol: 0.13, delay: i * 0.13 })); }   // ice cream van tune
-    else if (kind === 'sparkle') { T2(1760, 0.1, { type: 'sine', vol: 0.1, delay: 0.04 }); T2(2349, 0.1, { type: 'sine', vol: 0.08, delay: 0.09 }); }
-    else if (kind === 'rumble') { A.noise(0.5, { freq: 180, vol: 0.35 }); T2(55, 0.45, { type: 'sawtooth', vol: 0.12 }); }
-  }
-
   function cheer() {
     const A = Arcade.audio, c = A.ensure(); if (!c) return;
     A.noise(1.8, { filter: 'bandpass', freq: 1100, vol: 0.32 });
@@ -1205,7 +1189,7 @@
       const lv = DRIFT.lv.filter(x => d.t >= x).length;
       if (lv > d.lv) {                                  // the sparks change color: a rising "ting"
         d.lv = lv;
-        g.tone(660 + lv * 220, 0.1, { type: 'triangle', vol: 0.12, slide: 990 + lv * 260 });
+        g.sfx('spark', { rate: 0.75 + lv * 0.25 });
       }
       if (d.lv && Math.random() < dt * 36) {            // sparks from the back wheels
         const ca = Math.cos(c.a), sa = Math.sin(c.a), side = Math.random() < 0.5 ? 1 : -1;
@@ -1220,7 +1204,7 @@
       c.driftBoosts = (c.driftBoosts || 0) + 1;
       squashCar(g, c, -0.15 - d.lv * 0.06);
       popup(DRIFT.words[d.lv - 1], c.x, c.y - 56, DRIFT.colors[d.lv - 1][1], 26 + d.lv * 4);
-      g.tone(300, 0.25, { type: 'sawtooth', slide: 700 + d.lv * 150, vol: 0.1 });
+      g.sfx('zip', { rate: 0.85 + d.lv * 0.15 });
       fx.burst(c.x - Math.cos(c.a) * 24, c.y - Math.sin(c.a) * 24, { count: 8 + d.lv * 4, shape: 'star', speed: 180, gravity: 0, size: 10, life: 0.45, colors: DRIFT.colors[d.lv - 1] });
     }
     d.on = false; d.wait = 0; d.t = 0; d.lv = 0;
@@ -1806,7 +1790,7 @@
     g.juice.pop('item', 0.6); squashCar(g, c, -0.16);
     popup(rare ? 'Rare!' : 'Upgrade!', c.x, c.y - 70, RARITY_COLOR[RARITY[c.item]], 36);
     fx.burst(c.x, c.y, { count: rare ? 22 : 14, shape: 'star', colors: rare ? ['#ffd166', '#fff', '#ffc93c'] : ['#b9fbc0', '#fff', '#80ed99'], speed: 220, gravity: 0, size: 14, life: 0.7 });
-    if (rare) g.sfx('star'); else [660, 880].forEach((f, i) => g.tone(f, 0.12, { type: 'triangle', vol: 0.16, delay: i * 0.07 }));
+    if (rare) g.sfx('star'); else g.sfx('gift');
     upgrades++;
   }
   let upgrades = 0;           // (tests: how many upgrades this race)
@@ -1828,7 +1812,7 @@
     if (it === 'snowball' || it === 'boomerang') { throwShot(g, c, it); return; }
     if (it === 'mega') {                   // Mega Car: your car grows HUGE for 5 seconds and pushes everyone aside
       c.mega = 5; c.shield = Math.max(c.shield, 5);
-      if (c.isPlayer) { g.tone(160, 0.6, { type: 'sawtooth', slide: 80, vol: 0.18 }); g.sfx('power'); popup('MEGA CAR!', c.x, c.y - 80, '#ff8fab', 40); }
+      if (c.isPlayer) { g.sfx('mega'); g.sfx('power'); popup('MEGA CAR!', c.x, c.y - 80, '#ff8fab', 40); }
       fx.burst(c.x, c.y, { count: 30, shape: 'star', colors: ['#ffafcc', '#ffd166', '#ffffff'], speed: 260, gravity: 0, size: 14, life: 0.8 });
       return;
     }
@@ -1839,14 +1823,14 @@
         fx.burst(o.x, o.y, { count: 14, shape: 'star', colors: ['#ffffff', '#bde0fe', '#9bf6ff'], speed: 160, gravity: 0, size: 11, life: 0.7 });
         if (o.isPlayer) popup('Brrr!', o.x, o.y - 50, '#bde0fe');
       }
-      if (c.isPlayer) { [1568, 1319, 1175, 988].forEach((f, i) => g.tone(f, 0.18, { type: 'sine', vol: 0.12, delay: i * 0.07 })); popup('Freeze!', c.x, c.y - 70, '#bde0fe', 40); }
+      if (c.isPlayer) { g.sfx('freeze'); popup('Freeze!', c.x, c.y - 70, '#bde0fe', 40); }
       return;
     }
     if (it === 'fireworks') {              // Firework Party: a little rocket chases each of the other cars (3 at most)
       const list = cars.filter(o => o !== c && !o.finished && (mode === 'battle' || o.progress >= c.progress - 200))
         .sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y)).slice(0, 3);
       list.forEach((o, i) => shots.push({ kind: 'firework', x: c.x, y: c.y, vx: Math.cos(c.a + (i - 1) * 0.5) * 500, vy: Math.sin(c.a + (i - 1) * 0.5) * 500, target: o, r: 16, life: 3, t: 0, owner: c, hit: [], h: c.h || 0, col: ['#ef476f', '#ffd166', '#06d6a0'][i] }));
-      if (c.isPlayer) { Arcade.audio.noise(0.4, { filter: 'highpass', freq: 1200, vol: 0.3 }); popup('Firework Party!', c.x, c.y - 70, '#ffd166', 36); }
+      if (c.isPlayer) { g.sfx('fizz'); popup('Firework Party!', c.x, c.y - 70, '#ffd166', 36); }
       return;
     }
     if (newItem(g, c, it)) return;          // the 12 items added for "30 items total" (below)
@@ -1870,14 +1854,14 @@
       if (c.isPlayer) { g.sfx('coin'); popup('+' + add + ' coins!', c.x, c.y - 50, '#ffc93c'); fx.burst(c.x, c.y, { count: 14, colors: ['#ffc93c', '#ffd166', '#fff'], speed: 200, gravity: 0, size: 10, life: 0.6 }); }
     } else if (it === 'boost') {
       c.boost = 1.3 * (c.stats.nitro || 1) * (hasPerk(c, 'boost') ? 1.35 : 1);   // nitro upgrade = longer boost
-      if (c.isPlayer && hasPerk(c, 'boost')) perkSound('rocket');
+      if (c.isPlayer && hasPerk(c, 'boost')) g.sfx('rocket');
       if (c.isPlayer) { g.sfx('boost'); popup('Boost!', c.x, c.y - 50, '#ff8c42'); }
     } else if (it === 'spring') {          // Pogo Spring: boing! a big jump over everything
       c.air = c.airMax = 0.9; c.boost = Math.max(c.boost, 0.4);
       if (c.isPlayer) { g.sfx('spring'); popup('Boing!', c.x, c.y - 50, '#06d6a0'); }
     } else if (it === 'phase') {           // Ghost: see-through, cars and oil can't touch you
       c.ghost = 3; c.phaseT = 3;
-      if (c.isPlayer) { g.tone(500, 0.5, { type: 'sine', slide: 900, vol: 0.12 }); popup('Ghost!', c.x, c.y - 50, '#e0e7ff'); }
+      if (c.isPlayer) { g.sfx('ghosty'); popup('Ghost!', c.x, c.y - 50, '#e0e7ff'); }
     } else if (it === 'magnet') {          // Magnet: pulled along toward the car in front
       c.magnet = 3.5;
       if (c.isPlayer) { g.sfx('power'); popup('Magnet!', c.x, c.y - 50, '#ef476f'); }
@@ -1889,7 +1873,7 @@
         o.wob = 0.8; o.vx *= 0.8; o.vy *= 0.8;
         if (o.isPlayer) popup('Confetti!', o.x, o.y - 50, '#f15bb5');
       }
-      if (c.isPlayer) { Arcade.audio.noise(0.25, { filter: 'highpass', freq: 1500, vol: 0.3 }); g.sfx('pop'); popup('Pop!', c.x, c.y - 50, '#f15bb5'); }
+      if (c.isPlayer) { g.sfx('popper'); g.sfx('pop'); popup('Pop!', c.x, c.y - 50, '#f15bb5'); }
       if (c.isPlayer && mode === 'friends') {
         for (const f of Object.values(friendCars)) if (!f.finished && f.progress > c.progress && f.progress - c.progress <= 700) fx.burst(f.x, f.y - 10, { count: 24, shape: 'square', speed: 220, gravity: 0, size: 9, life: 0.8 });
         tell({ t: 'popper', p: Math.round(c.progress) });
@@ -1901,10 +1885,10 @@
       const sp = Math.max(200, Math.hypot(c.vx, c.vy)); c.vx = p.tx * sp; c.vy = p.ty * sp;
       c.hint = p.i; c.ghost = Math.max(c.ghost, 0.8);
       fx.burst(c.x, c.y, { count: 20, shape: 'star', speed: 180, gravity: 0, size: 12, life: 0.6 });
-      if (c.isPlayer) { [523, 659, 784, 1047].forEach((f, i) => g.tone(f, 0.12, { type: 'triangle', vol: 0.15, delay: i * 0.05 })); popup('Warp!', c.x, c.y - 50, '#9b5de5'); }
+      if (c.isPlayer) { g.sfx('warp'); popup('Warp!', c.x, c.y - 50, '#9b5de5'); }
     } else if (it === 'shield') {
       c.shield = hasPerk(c, 'tank') ? 12 : 6;
-      if (c.isPlayer && hasPerk(c, 'tank')) perkSound('bong');
+      if (c.isPlayer && hasPerk(c, 'tank')) g.sfx('bong');
       if (c.isPlayer) { g.sfx('power'); popup('Shield!', c.x, c.y - 50, '#4cc9f0'); }
     } else if (it === 'bubble') {
       // aim at the closest car ahead of us in the race
@@ -2014,8 +1998,8 @@
     if (kind === 'snowball') shots.push({ kind, x: c.x + ca * 34, y: c.y + sa * 34, vx: ca * (560 + sp), vy: sa * (560 + sp), r: 16, life: 2.6, t: 0, owner: c, hit: [], h: c.h || 0, hint: c.hint });
     else shots.push({ kind, x: c.x, y: c.y, x0: c.x, y0: c.y, a: c.a, side: Math.random() < 0.5 ? -1 : 1, r: 22, life: 1.7, t: 0, owner: c, hit: [], h: c.h || 0 });
     if (c.isPlayer) {
-      if (kind === 'snowball') { Arcade.audio.noise(0.3, { freq: 300, vol: 0.3 }); popup('Giant Snowball!', c.x, c.y - 50, '#ffffff'); }
-      else { g.tone(600, 0.4, { type: 'triangle', slide: 1200, vol: 0.14 }); popup('Boomerang!', c.x, c.y - 50, '#f15bb5'); }
+      if (kind === 'snowball') { g.sfx('snow'); popup('Giant Snowball!', c.x, c.y - 50, '#ffffff'); }
+      else { g.sfx('boomer'); popup('Boomerang!', c.x, c.y - 50, '#f15bb5'); }
     }
   }
   function updateShots(g, dt) {
@@ -2215,7 +2199,7 @@
     if (it === 'balloon') {                            // a water balloon in a big arc, splash where it lands
       const sp = 480 + Math.max(0, c.vF || 0) * 0.8;
       shots.push({ kind: 'balloon', x: c.x, y: c.y, vx: Math.cos(c.a) * sp, vy: Math.sin(c.a) * sp, r: 14, life: 0.85, t: 0, owner: c, hit: [], h: c.h || 0 });
-      if (c.isPlayer) { g.tone(500, 0.3, { type: 'sine', slide: 900, vol: 0.12 }); say('Water Balloon!', '#4cc9f0'); }
+      if (c.isPlayer) { g.sfx('toss'); say('Water Balloon!', '#4cc9f0'); }
       return true;
     }
     if (it === 'bee') {                                // a busy bee buzzes off to the car in front (the leader / the most hearts)
@@ -2223,19 +2207,19 @@
       if (mode === 'battle') target = cars.filter(o => o !== c).sort((a, b) => b.hearts - a.hearts)[0];
       else target = cars.filter(o => o !== c && !o.finished).sort((a, b) => a.position - b.position)[0];
       if (target) shots.push({ kind: 'bee', x: c.x, y: c.y, vx: Math.cos(c.a) * 300, vy: Math.sin(c.a) * 300, target, r: 18, life: 6, t: 0, owner: c, hit: [], h: c.h || 0 });
-      if (c.isPlayer) { g.tone(220, 0.5, { type: 'sawtooth', vol: 0.06 }); say('Busy Bee!', '#ffd166'); }
+      if (c.isPlayer) { g.sfx('bee'); say('Busy Bee!', '#ffd166'); }
       return true;
     }
     if (it === 'whirl') {                              // a little whirlwind spins away down the road
       const lat = c.near ? c.near.side * Math.min(c.near.dist, T.hw * 0.6) : 0;
       shots.push({ kind: 'whirl', x: c.x, y: c.y, s: c.s || 0, lat, a: c.a, vx: Math.cos(c.a) * 620, vy: Math.sin(c.a) * 620, r: 26, life: 2.6, t: 0, owner: c, hit: [], h: c.h || 0 });
-      if (c.isPlayer) { Arcade.audio.noise(0.6, { filter: 'bandpass', freq: 700, vol: 0.25 }); say('Whirlwind!', '#bde0fe'); }
+      if (c.isPlayer) { g.sfx('whirl'); say('Whirlwind!', '#bde0fe'); }
       return true;
     }
     if (it === 'dragon') {                             // SPECIAL: a friendly dragon flies over and drops a bubble on each car
       const list = cars.filter(o => o !== c && !o.finished && (mode === 'battle' || o.progress >= c.progress - 200)).slice(0, 4);
       shots.push({ kind: 'dragon', x: c.x, y: c.y, vx: Math.cos(c.a) * 700, vy: Math.sin(c.a) * 700, r: 0, life: 2.2, t: 0, owner: c, hit: [], h: 0, todo: list, next: 0.2 });
-      if (c.isPlayer) { [392, 523, 659, 784].forEach((f, i) => g.tone(f, 0.2, { type: 'square', vol: 0.08, delay: i * 0.1 })); say('Bubble Dragon!', '#06d6a0'); }
+      if (c.isPlayer) { g.sfx('dragon'); say('Bubble Dragon!', '#06d6a0'); }
       return true;
     }
     if (it === 'swap') {                               // SPECIAL: swap places with the car just in front of you
@@ -2244,7 +2228,7 @@
       for (const p of [c, o]) fx.burst(p.x, p.y, { count: 24, shape: 'star', colors: ['#9b5de5', '#ffffff', '#f15bb5'], speed: 220, gravity: 0, size: 12, life: 0.7 });
       for (const k of ['x', 'y', 'a', 'vx', 'vy', 's', 'lap', 'cp', 'progress', 'hint', 'near', 'h', 'lapStart', 'onShort']) { const t = c[k]; c[k] = o[k]; o[k] = t; }
       c.ghost = Math.max(c.ghost, 0.6); o.ghost = Math.max(o.ghost, 0.6);
-      if (c.isPlayer) { [880, 660, 880, 1100].forEach((f, i) => g.tone(f, 0.12, { type: 'triangle', vol: 0.15, delay: i * 0.06 })); say('Swap-O!', '#9b5de5'); }
+      if (c.isPlayer) { g.sfx('swap'); say('Swap-O!', '#9b5de5'); }
       return true;
     }
     if (it === 'disco') {                              // SPECIAL: a disco ball: every other car dances in a circle
@@ -2255,7 +2239,7 @@
         else { o.spin = Math.max(o.spin, 1.1); o.oilCool = 2.5; o.vx *= 0.6; o.vy *= 0.6; }
         if (o.isPlayer) popup('Dance!', o.x, o.y - 50, '#f15bb5');
       }
-      if (c.isPlayer) { [523, 659, 784, 1047, 784, 659].forEach((f, i) => g.tone(f, 0.12, { type: 'square', vol: 0.08, delay: i * 0.1 })); say('Disco Ball!', '#ffd166'); }
+      if (c.isPlayer) { g.sfx('disco'); say('Disco Ball!', '#ffd166'); }
       return true;
     }
     return false;
@@ -2460,7 +2444,7 @@
     c.ghost = 1.5;                       // blinks for a moment: nothing can hit it again yet
     fx.burst(c.x, c.y - 30, { count: 10, colors: ['#ef476f', '#ff8fab', '#ffffff'], speed: 160, gravity: 200, size: 11, life: 0.7 });
     squashCar(g, c, 0.3);
-    if (c.isPlayer) { g.sfx('bonk'); g.tone(520, 0.25, { type: 'triangle', slide: 260, vol: 0.18 }); popup(c.hearts ? 'Ouch!' : 'Poof!', c.x, c.y - 60, '#ff8fab', 34); g.juice.stop(0.06); g.juice.flash('#ff8fab', 0.2); g.juice.pop('hearts', 0.4); }
+    if (c.isPlayer) { g.sfx('bonk'); g.sfx('ouch'); popup(c.hearts ? 'Ouch!' : 'Poof!', c.x, c.y - 60, '#ff8fab', 34); g.juice.stop(0.06); g.juice.flash('#ff8fab', 0.2); g.juice.pop('hearts', 0.4); }
     else if (by && by.isPlayer) { g.sfx('star'); popup('Got one!', c.x, c.y - 60, '#ffd166', 30); g.juice.stop(0.04); }
     if (c.hearts <= 0) knockOut(g, c);
     return true;
@@ -2588,7 +2572,7 @@
     if (it === 'popper') {             // confetti all round: every car close by loses a heart
       fx.burst(c.x, c.y, { count: 40, shape: 'square', speed: 320, gravity: 0, size: 10, life: 0.9 });
       for (const o of cars.slice()) if (o !== c && Math.hypot(o.x - c.x, o.y - c.y) < 240) { o.wob = 0.8; hurt(g, o, c); }
-      if (c.isPlayer) { Arcade.audio.noise(0.25, { filter: 'highpass', freq: 1500, vol: 0.3 }); g.sfx('pop'); popup('Pop!', c.x, c.y - 50, '#f15bb5'); }
+      if (c.isPlayer) { g.sfx('popper'); g.sfx('pop'); popup('Pop!', c.x, c.y - 50, '#f15bb5'); }
       return true;
     }
     return false;
@@ -2695,7 +2679,7 @@
       if (heartPick && c.hearts < c.maxHearts && Math.hypot(c.x - heartPick.x, c.y - heartPick.y) < 40) {
         c.hearts++; heartPick = null;
         fx.burst(c.x, c.y - 30, { count: 16, colors: ['#ef476f', '#ff8fab', '#ffffff'], speed: 180, gravity: 0, size: 12, life: 0.7 });
-        if (c.isPlayer) { [784, 988, 1319].forEach((f, i) => g.tone(f, 0.14, { type: 'triangle', vol: 0.16, delay: i * 0.07 })); popup('+1 heart!', c.x, c.y - 60, '#ff8fab', 34); }
+        if (c.isPlayer) { g.sfx('heart'); popup('+1 heart!', c.x, c.y - 60, '#ff8fab', 34); }
       }
       // dust + boost flames
       const ca = Math.cos(c.a), sa = Math.sin(c.a);
@@ -2906,14 +2890,14 @@
       if (cn.kind === 'clock') {
         cn.t = RUSH.clockBack; rush.left += RUSH.clockAdd; rush.clocks++;
         popup('+' + RUSH.clockAdd, cn.x, cn.y - 50, '#06d6a0', 40);
-        g.tone(520, 0.12, { type: 'triangle', vol: 0.2, slide: 1040 }); g.sfx('star');
+        g.sfx('bigcoin'); g.sfx('star');
         fx.burst(cn.x, cn.y, { count: 14, colors: ['#06d6a0', '#fff'], speed: 200, gravity: 0, size: 10, life: 0.6 });
         continue;
       }
       cn.t = RUSH.back;
       rush.got += cn.value; rush.streak++; rush.streakT = 0.9;
       g.juice.pop('rush', cn.kind === 'big' ? 0.5 : 0.3);
-      g.tone(880 * Math.pow(1.06, Math.min(12, rush.streak)), 0.09, { type: 'square', vol: 0.12 });
+      g.sfx('note', { rate: Math.pow(1.06, Math.min(12, rush.streak)) });
       fx.burst(cn.x, cn.y, { count: cn.kind === 'big' ? 16 : 6, colors: ['#ffc93c', '#fff'], speed: 140, gravity: 0, size: 8, life: 0.45 });
       if (cn.kind === 'big') { popup('+5', cn.x, cn.y - 50, '#ffc93c', 40); g.sfx('star'); }
       if (rush.streak === 5) popup('All 5!', c.x, c.y - 60, '#ffc93c', 32);
@@ -2921,7 +2905,7 @@
     rush.left -= dt;
     // the last 5 seconds: a tick each second
     const sec = Math.ceil(rush.left);
-    if (sec <= 5 && sec >= 1 && sec !== rush.tick) { rush.tick = sec; g.tone(sec === 1 ? 990 : 660, 0.08, { type: 'square', vol: 0.15 }); }
+    if (sec <= 5 && sec >= 1 && sec !== rush.tick) { rush.tick = sec; g.sfx('clock', { rate: sec === 1 ? 1.5 : 1 }); }
     if (rush.left <= 0) {                                                // time's up!
       rush.left = 0;
       c.finished = true; c.finishTime = Math.round(raceTime * 100) / 100;
@@ -3017,7 +3001,7 @@
     if (lead.waited > FOLLOW.patience) want = 1;
     lead.rate += (want - lead.rate) * Math.min(1, dt * 3);
     lead.t += dt * lead.rate;
-    if (want < 0.3 && raceTime - lead.said > 5) { lead.said = raceTime; popup('Over here!', pip.x, pip.y - 70, PIP_COLOR, 30); g.tone(780, 0.1, { type: 'triangle', vol: 0.15 }); g.tone(980, 0.12, { type: 'triangle', vol: 0.15, delay: 0.12 }); }
+    if (want < 0.3 && raceTime - lead.said > 5) { lead.said = raceTime; popup('Over here!', pip.x, pip.y - 70, PIP_COLOR, 30); g.sfx('callout'); }
     // drop a note behind Pip (only while Pip is moving)
     lead.dropT += dt * lead.rate;
     if (lead.dropT >= FOLLOW.drop && pip.p < (FOLLOW.laps + 1) * T.L - 40) {
@@ -3034,7 +3018,7 @@
       n.got = true; lead.got++;
       // each note plays the next step up a happy scale
       const step = [0, 2, 4, 5, 7, 9, 11, 12][lead.got % 8];
-      g.tone(523 * Math.pow(2, step / 12), 0.14, { type: 'triangle', vol: 0.18 });
+      g.sfx('tune', { rate: Math.pow(2, step / 12) });
       fx.burst(n.x, n.y, { count: 6, colors: [NOTE_COLORS[n.k % 5], '#fff'], speed: 120, gravity: 0, size: 8, life: 0.45 });
     }
     // Pip crossed the finish line after the last lap: the end
@@ -3170,10 +3154,10 @@
         if (g.demo && !player.item) player.item = mode === 'battle' ? 'bubble' : 'boost';   // ("Show me": a gift to show off)
         g.music.mood({ energy: 1 });        // the whole band comes in at "Go!"
         for (const o of cars) if (!o.isPlayer && hasPerk(o, 'launch')) o.boost = 0.9;      // rival Zoomers rocket-start too
-        if (hasPerk(player, 'launch')) { player.boost = 0.9; popup('Rocket start!', player.x, player.y - 60, '#ff8c42', 32); perkSound('vroom'); }
-        else if (hasPerk(player, 'speed')) perkSound('vroom');
-        else if (hasPerk(player, 'weather')) perkSound('jingle');
-        else if (hasPerk(player, 'hover')) perkSound('warble');
+        if (hasPerk(player, 'launch')) { player.boost = 0.9; popup('Rocket start!', player.x, player.y - 60, '#ff8c42', 32); g.sfx('vroom'); }
+        else if (hasPerk(player, 'speed')) g.sfx('vroom');
+        else if (hasPerk(player, 'weather')) g.sfx('jingle');
+        else if (hasPerk(player, 'hover')) g.sfx('warble');
       }
       // engine idles (and revs a little on each beep) while we wait
       if (!engine.n) engine.start();
@@ -3280,8 +3264,8 @@
           c.air = 0;
           fx.burst(c.x, c.y, { count: 12, colors: theme.dust, speed: 160, gravity: 0, size: 12, life: 0.5 });
           squashCar(g, c, 0.38);
-          if (c.isPlayer) { Arcade.audio.noise(0.2, { freq: 400, vol: 0.35 }); g.sfx('thud'); g.juice.dust(c.x, c.y, { to: fx, count: 7, colors: theme.dust, size: 20 }); }
-          if (hasPerk(c, 'jump')) { c.boost = Math.max(c.boost, 0.6); if (c.isPlayer) { popup('Quack!', c.x, c.y - 50, '#ffd166'); perkSound('quack'); } }
+          if (c.isPlayer) { g.sfx('dirt'); g.sfx('thud'); g.juice.dust(c.x, c.y, { to: fx, count: 7, colors: theme.dust, size: 20 }); }
+          if (hasPerk(c, 'jump')) { c.boost = Math.max(c.boost, 0.6); if (c.isPlayer) { popup('Quack!', c.x, c.y - 50, '#ffd166'); g.sfx('quack'); } }
         }
       }
       locate(c);
@@ -3314,7 +3298,7 @@
         if (pd.kind === 'boost') {
           c.boost = Math.max(c.boost, 0.7 * (c.stats.nitro || 1) * (hasPerk(c, 'boost') ? 1.35 : 1));
           if (c.isPlayer) addFeat(g, f => { f.pads = (f.pads || 0) + 1; });   // (for the Rocket)
-          if (c.isPlayer && hasPerk(c, 'boost')) perkSound('rocket');
+          if (c.isPlayer && hasPerk(c, 'boost')) g.sfx('rocket');
           if (c.isPlayer) { g.sfx('boost'); popup('Zoom!', c.x, c.y - 50, '#ff8c42'); }
           squashCar(g, c, -0.28);
         } else if (Math.hypot(c.vx, c.vy) > 200 && !(c.air > 0)) {
@@ -3328,9 +3312,9 @@
         if (cn.t > 0 || Math.hypot(c.x - cn.x, c.y - cn.y) > 28) continue;
         cn.t = 6;                                      // comes back for the next lap
         bonusCoins += cn.value * (hasPerk(c, 'coins') ? 2 : 1);
-        if (hasPerk(c, 'coins')) perkSound('sparkle');
+        if (hasPerk(c, 'coins')) g.sfx('twinkle');
         coinStreak++; coinStreakT = 0.9;
-        g.tone(880 * Math.pow(1.06, Math.min(12, coinStreak)), 0.09, { type: 'square', vol: 0.12 });
+        g.sfx('note', { rate: Math.pow(1.06, Math.min(12, coinStreak)) });
         g.juice.sparkle(cn.x, cn.y, { to: fx, count: 6, size: 8 });
         if (coinStreak === 6) { popup('All 6!', c.x, c.y - 60, '#ffc93c', 32); addFeat(g, f => { f.all6 = true; }); }
       }
@@ -3339,7 +3323,7 @@
       if (c.isPlayer && mode === 'drive' && !c.finished) for (const st of driveStars) {
         if (st.got || st.up !== (c.h > 0.5) || Math.hypot(c.x - st.x, c.y - st.y) > 40) continue;
         st.got = true; starsGot++;
-        g.tone(660 * Math.pow(1.06, starsGot), 0.14, { type: 'triangle', vol: 0.2, slide: 990 * Math.pow(1.06, starsGot) });
+        g.sfx('starup', { rate: Math.pow(1.06, starsGot) });
         g.sfx('star');
         g.juice.sparkle(st.x, st.y, { to: fx, count: 16, size: 13 }); g.juice.pop('stars', 0.45);
         popup(starsGot + '/' + driveStars.length, st.x, st.y - 50, '#ffd166', 36);
@@ -3362,7 +3346,7 @@
         if (h.kind === 'oil') {
           // (oilCool: after a spin you get a moment to drive off the slick,
           //  otherwise a car that stopped on the oil would spin forever)
-          if (hasPerk(c, 'oil')) { if (c.isPlayer && !(c.oilCool > 0)) { c.oilCool = 1; popup('Grip!', c.x, c.y - 50, '#06d6a0'); perkSound('chug'); } }
+          if (hasPerk(c, 'oil')) { if (c.isPlayer && !(c.oilCool > 0)) { c.oilCool = 1; popup('Grip!', c.x, c.y - 50, '#06d6a0'); g.sfx('chug'); } }
           else if (c.spin <= 0 && c.shield <= 0 && c.ghost <= 0 && !(c.oilCool > 0)) {
             c.spin = g.pick(0.55, 0.8, 0.9);
             c.oilCool = c.spin + 1.5;
@@ -3374,7 +3358,7 @@
           if (!c.inPuddle) {
             const slow = h.kind === 'honey' ? 0.45 : 0.7;     // honey is extra sticky
             if (c.shield <= 0 && !hasPerk(c, 'splash')) { c.vx *= slow; c.vy *= slow; }
-            if (c.isPlayer) { g.sfx('splash'); popup('Splash!', c.x, c.y - 50, '#8ecae6'); if (hasPerk(c, 'splash')) perkSound('splish'); }
+            if (c.isPlayer) { g.sfx('splash'); popup('Splash!', c.x, c.y - 50, '#8ecae6'); if (hasPerk(c, 'splash')) g.sfx('splish'); }
             fx.burst(c.x, c.y, { count: 14, colors: ['#8ecae6', '#ffffff', '#4cc9f0'], speed: 200, gravity: 0, size: 10, life: 0.6 });
           }
         }
@@ -3383,7 +3367,7 @@
 
       // Monster Truck: a big rumble when the wheels roll onto the grass
       if (c.isPlayer && hasPerk(c, 'grass')) {
-        if (c.surface === 'grass' && c.lastSurf !== 'grass' && !(c.rumbleCool > raceTime)) { perkSound('rumble'); c.rumbleCool = raceTime + 2; }
+        if (c.surface === 'grass' && c.lastSurf !== 'grass' && !(c.rumbleCool > raceTime)) { g.sfx('rumble'); c.rumbleCool = raceTime + 2; }
         c.lastSurf = c.surface;
       }
       // ---- moving obstacles: a gentle wobble, never a crash ----
@@ -3410,7 +3394,7 @@
         fx.burst(b.x, b.y, { count: 12, shape: 'star', speed: 180, gravity: 0, size: 12, life: 0.6 });
         if (!c.item) {
           giveItem(c);
-          if (c.isPlayer && hasPerk(c, 'lucky')) perkSound('ding');
+          if (c.isPlayer && hasPerk(c, 'lucky')) g.sfx('ding');
           if (c.isPlayer) {
             g.juice.sparkle(b.x, b.y, { to: fx, count: 6 }); g.juice.pop('item', 0.4); squashCar(g, c, -0.12);
             if (RARITY[c.item] === 'rare') { g.sfx('star'); popup('Rare!', c.x, c.y - 70, '#ffd166', 36); fx.burst(c.x, c.y, { count: 20, shape: 'star', colors: ['#ffd166', '#fff', '#ffc93c'], speed: 220, gravity: 0, size: 14, life: 0.7 }); }
@@ -3499,7 +3483,7 @@
     if (mode === 'friends') friendsTick(dt);
     if (boo && !boo.home && raceTime >= boo.t) {          // Boo crossed the finish line
       boo.home = true;
-      if (!player.finished) { const b = booAt(raceTime); popup('Boo!', b.x, b.y - 70, '#e0e7ff', 34); g.tone(700, 0.5, { type: 'sine', slide: 350, vol: 0.12 }); }
+      if (!player.finished) { const b = booAt(raceTime); popup('Boo!', b.x, b.y - 70, '#e0e7ff', 34); g.sfx('boo'); }
     }
     follow(dt);
 
@@ -3532,7 +3516,7 @@
     }
     // a happy little "bling" each time you pass someone
     if (player.position < lastPlace && raceTime > 1) {
-      g.tone(660 + (4 - player.position) * 220, 0.12, { type: 'triangle', vol: 0.18, slide: 1320 });
+      g.sfx('pass', { rate: 0.75 + (4 - player.position) * 0.25 });   // (a better place = a higher note)
       // passing someone on the LAST lap: confetti!
       if (player.lap === laps && !player.finished) {
         popup('Passed!', player.x, player.y - 70, '#f15bb5', 36);
@@ -3589,7 +3573,7 @@
       const x = player.x + Math.cos(a) * r * 1.5, y = player.y + Math.sin(a) * r * 0.8 - 40;
       fx.burst(x, y, { count: party.won ? 30 : 20, shape: 'star', speed: 260, gravity: 90, size: 13, life: 0.95, colors: PARTY_COLORS[party.pops % PARTY_COLORS.length] });
       fx.burst(x, y, { count: 10, speed: 120, gravity: 40, size: 8, life: 0.6, colors: ['#ffffff'] });
-      g.tone(500 + Math.random() * 500, 0.18, { type: 'triangle', vol: 0.12, slide: 1400 + Math.random() * 400 });
+      g.sfx('firework', { rate: 0.75 + Math.random() * 0.5 });
       party.pops++;
       party.next = party.won ? 0.3 : 0.45;
     }
@@ -3657,7 +3641,7 @@
           g.sfx('bonk');
           squashCar(g, a, 0.22); squashCar(g, b, 0.22);
           if (-vrel > 220) g.juice.stop(0.04);
-          Arcade.audio.noise(0.12, { freq: 500, vol: 0.25 });   // + a little "thud"
+          g.sfx('dirt', { rate: 1.3, vol: 0.7 });   // + a little "thud"
           fx.burst((a.x + b.x) / 2, (a.y + b.y) / 2, { count: 6, shape: 'star', speed: 120, gravity: 0, size: 10, life: 0.4 });
         }
       }
@@ -3713,7 +3697,7 @@
           b.life = 0;
           if (c.friend) { fx.burst(b.x, b.y, { count: 14, colors: ['#ffffff', '#9bf6ff', '#ffc8dd'], speed: 180, gravity: 0, size: 10, life: 0.5 }); continue; }   // (their phone floats their car)
           fx.burst(b.x, b.y, { count: 14, colors: ['#ffffff', '#9bf6ff', '#ffc8dd'], speed: 180, gravity: 0, size: 10, life: 0.5 });
-          if (hasPerk(c, 'hover')) { if (c.isPlayer) perkSound('warble'); }   // UFO: the bubble just bounces off
+          if (hasPerk(c, 'hover')) { if (c.isPlayer) g.sfx('warble'); }   // UFO: the bubble just bounces off
           else if (c.shield > 0) { c.shield = 0; }
           else c.bubbled = c.isPlayer ? g.pick(0.7, 1.0, 1.2) : 1.2;
           if (c.isPlayer || b.owner.isPlayer) { g.sfx('pop'); popup(c.shield > 0 ? 'Blocked!' : 'Pop!', c.x, c.y - 50, '#9bf6ff'); }
