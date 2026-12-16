@@ -150,6 +150,8 @@ with sync_playwright() as pw:
     check(r and r['n'] >= 3, f'pins knock each other over (one ball, {r and r["n"]} pins)')
 
     # ---- Disco Night + Penguin Ice look ----
+    # (drawing quality "Always sharp": a slow test machine would switch to the flat alley by itself, on purpose)
+    fresh(pg, extra={'kidsArcade.parent': '{"gfx": "sharp"}'})
     for pid in ['disco', 'ice']:
         play(pg, pid)
         st = ST(pg)
