@@ -206,7 +206,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 ### Bullseye Adventure `archery/`  [ ]
 - Has: living backgrounds, archer pulling the bow.
-- [ ] Bow bends, string snaps back, arrow wobbles in flight and quivers in the target. [ ] Slow-motion bullseye (`g.film`).
+- [x] Bow bends, string snaps back, arrow wobbles in flight and quivers in the target (Dec 16: `twang` + `twangVib()`, `quiverOf(a)` / `a.hitAt`, follow-through hand `handB` in `drawArcher()`; `__archeryState().twang / .quiver`). [ ] Slow-motion bullseye (`g.film`).
 
 ### Putt-Putt Park `golf/`  [ ]
 - Has: sand, ice, water, living scenery.

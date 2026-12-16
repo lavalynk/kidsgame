@@ -179,6 +179,7 @@
   // ---------------------------------------------------------------
   let L = null;         // level definition being played
   let theme = THEMES.meadow;
+  let twang = null;     // the last release: { t = clock then, p = how far it was pulled, n = count } (Dec 16)
   let clock = 0;        // level time in seconds (moves things)
   let things = [];      // targets, balloons, stars, wheels
   let arrows = [];      // every arrow shot (flying or stuck)
@@ -292,7 +293,7 @@
     document.body.style.setProperty('--ar-bg', L.time ? TIMES[L.time].sky[0] : theme.bg);
     hatId = ownedPick(g, HATS, g.save.data.hat);
     trailId = ownedPick(g, TRAILS, g.save.data.trail);
-    clock = 0; arrows = []; flying = null; phase = 'ready'; drag = null; pendingShot = null; ended = false; lastPath = null;
+    clock = 0; twang = null; arrows = []; flying = null; phase = 'ready'; drag = null; pendingShot = null; ended = false; lastPath = null;
     aim = { angle: 20 * DEG, power: 0 };
     shots = 0; score = 0; waitT = 0; popups = []; pops = []; hatsOff = []; banner = 2.2;
     arrowsLeft = L.practice ? Infinity : friendsGame ? FR_ARROWS : L.arrows + g.pick(2, 0, 0);   // Easy: 2 extra arrows
@@ -323,6 +324,7 @@
     window.__archeryState = () => ({
       level: L.id, phase, score, friends: friendsGame && { order: order.slice(), mySeat, shots: Object.assign({}, frShots), scores: Object.assign({}, frScores), turn: shooterSeat(), queue: frQueue.length }, arrowsLeft: L.practice ? -1 : arrowsLeft, shots, wind, thresholds, stats: Object.assign({}, stats),
       aim: { angle: aim.angle / DEG, power: aim.power },
+      twang: twang && { t: twang.t, p: twang.p, n: twang.n, vib: twangVib() }, quiver: arrows.map(quiverOf),
       arrows: arrows.map(a => ({ state: a.state, x: Math.round(a.x), y: Math.round(a.y), on: a.on ? things.indexOf(a.on) : -1, points: a.points })),
       targets: things.map(t => { const p = posOf(t, clock); return { kind: t.kind, alive: t.alive, x: Math.round(p.x), y: Math.round(p.y), r: t.r || t.R, facing: p.face }; }),
     });
@@ -604,6 +606,7 @@
     // string twang + whoosh
     g.sfx('twang', { rate: 0.75 + aim.power * 0.5 });
     g.sfx('whoosh');
+    twang = { t: clock, p: aim.power, n: (twang ? twang.n : 0) + 1 };   // the string snaps back + wobbles (drawArcher)
     aim.power = 0;
   }
 
@@ -620,7 +623,7 @@
     for (const pp of r.pops) popThing(g, pp.thing);
     const s = r.stop;
     if (s) {
-      a.state = 'stuck'; a.x = s.x; a.y = s.y; a.points = s.points;
+      a.state = 'stuck'; a.x = s.x; a.y = s.y; a.points = s.points; a.hitAt = clock;   // (it quivers for a moment: drawStuck)
       if (s.kind === 'ring' || s.kind === 'post') { a.on = s.thing; a.ly = s.ly; a.side = s.side; a.lang = a.ang; }
       else if (s.kind === 'wheel') { a.on = s.thing; a.la = s.la; a.lr = s.lr; a.lang = a.ang - posOf(s.thing, clock).rot; }
       landed(g, a, s);
@@ -1624,9 +1627,24 @@
         ctx.beginPath(); ctx.moveTo(tr[i - 1].x, tr[i - 1].y); ctx.lineTo(tr[i].x, tr[i].y); ctx.stroke();
       }
     }
-    ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(a.ang); arrowShape(ctx, ARROW_LEN, true, ownerColor(a)); ctx.restore();
+    // a real arrow wiggles a little just after it leaves the bow, then flies true (Dec 16)
+    const wob = calmNow() ? 0 : Math.sin(a.age * 42) * 0.09 * Math.exp(-a.age * 3);
+    ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(a.ang + wob); arrowShape(ctx, ARROW_LEN, true, ownerColor(a)); ctx.restore();
   }
 
+  // ---- The bow and arrows feel springy (Dec 16, visual plan) ----
+  // A stuck arrow quivers for a moment: a fast wiggle round its tip that dies away.
+  function quiverOf(a) {
+    if (a.state !== 'stuck' || a.hitAt == null || calmNow()) return 0;
+    const s = clock - a.hitAt;
+    return s < 0 || s > 0.9 ? 0 : Math.sin(s * 48) * 0.16 * Math.exp(-s * 6);
+  }
+  // After a shot the string flies forward past where it rests and wobbles back: -1..1 times the pull it had.
+  function twangVib() {
+    if (!twang || calmNow()) return 0;
+    const s = clock - twang.t;
+    return s < 0 || s > 0.6 ? 0 : Math.cos(s * 40) * Math.exp(-s * 8);
+  }
   // an arrow stuck in something (follows moving / spinning targets)
   const ownerColor = (a) => friendsGame && a.owner != null ? seatColor(a.owner) : null;
   function drawStuck(ctx, a) {
@@ -1640,7 +1658,7 @@
         if (a.on.spin) sx = a.side * p.face;   // turns with the spinning target
       }
     }
-    ctx.save(); ctx.translate(x, y); ctx.scale(sx, 1); ctx.rotate(ang);
+    ctx.save(); ctx.translate(x, y); ctx.scale(sx, 1); ctx.rotate(ang + quiverOf(a));   // (turns round its tip: it quivers)
     ctx.translate(6, 0);                       // tip is buried a little
     arrowShape(ctx, ARROW_LEN, false, ownerColor(a));
     ctx.restore();
@@ -1738,15 +1756,22 @@
     const nx = -dy, ny = dx;                           // across the bow
     const sh = SHOULDER;
     const hand = { x: sh.x + dx * 34, y: sh.y + dy * 34 };
-    const pull = 10 + power * 34;
+    // Dec 16: the bow bends as you pull (its tips come back towards Pip), and after a shot the string snaps
+    // forward past its resting place and wobbles while the pulling hand stays back for a moment (follow-through).
+    const vib = power > 0 ? 0 : twangVib() * (twang ? twang.p : 0);
+    const bend = Math.max(power, Math.abs(vib) * 0.7);
+    const pull = 10 + power * 34 + vib * 30;
     const nock = { x: hand.x - dx * pull, y: hand.y - dy * pull };
-    const tip1 = { x: hand.x + nx * 40 - dx * 10, y: hand.y + ny * 40 - dy * 10 };
-    const tip2 = { x: hand.x - nx * 40 - dx * 10, y: hand.y - ny * 40 - dy * 10 };
+    const back = 10 + 34 * Math.max(power, twang && power === 0 && !calmNow() ? twang.p * Math.max(0, 1 - (clock - twang.t) / 0.45) : 0);
+    const handB = { x: hand.x - dx * back, y: hand.y - dy * back };   // the pulling hand
+    const reach = 40 - bend * 5, sweep = 10 + bend * 12;
+    const tip1 = { x: hand.x + nx * reach - dx * sweep, y: hand.y + ny * reach - dy * sweep };
+    const tip2 = { x: hand.x - nx * reach - dx * sweep, y: hand.y - ny * reach - dy * sweep };
     // front arm
     ctx.strokeStyle = INK; ctx.lineWidth = 11; ctx.beginPath(); ctx.moveTo(sh.x, sh.y); ctx.lineTo(hand.x, hand.y); ctx.stroke();
     ctx.strokeStyle = tunic; ctx.lineWidth = 6; ctx.stroke();
     // bow: a curve bulging toward the target
-    ctx.beginPath(); ctx.moveTo(tip1.x, tip1.y); ctx.quadraticCurveTo(hand.x + dx * 26, hand.y + dy * 26, tip2.x, tip2.y);
+    ctx.beginPath(); ctx.moveTo(tip1.x, tip1.y); ctx.quadraticCurveTo(hand.x + dx * (26 - bend * 6), hand.y + dy * (26 - bend * 6), tip2.x, tip2.y);
     ctx.strokeStyle = INK; ctx.lineWidth = 10; ctx.stroke();
     ctx.strokeStyle = '#c1121f'; ctx.lineWidth = 5; ctx.stroke();
     // string
@@ -1759,9 +1784,9 @@
     }
     D.circle(ctx, hand.x, hand.y, 6, '#ffd6a5', 3);
     // back arm pulls the string
-    ctx.strokeStyle = INK; ctx.lineWidth = 11; ctx.beginPath(); ctx.moveTo(sh.x - 4, sh.y + 2); ctx.lineTo(nock.x, nock.y); ctx.stroke();
+    ctx.strokeStyle = INK; ctx.lineWidth = 11; ctx.beginPath(); ctx.moveTo(sh.x - 4, sh.y + 2); ctx.lineTo(handB.x, handB.y); ctx.stroke();
     ctx.strokeStyle = tunic; ctx.lineWidth = 6; ctx.stroke();
-    D.circle(ctx, nock.x, nock.y, 6, '#ffd6a5', 3);
+    D.circle(ctx, handB.x, handB.y, 6, '#ffd6a5', 3);
     ctx.restore();
   }
 

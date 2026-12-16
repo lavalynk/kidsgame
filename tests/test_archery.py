@@ -67,6 +67,12 @@ def shoot(pg, kind=None):
     best = pg.evaluate(BEST, kind)
     return best, before
 
+# Dec 16: watch the bow + arrows for a while (each picture): the most the string wobbled and the most an arrow quivered
+SPRING = """() => new Promise(done => { let vib = 0, q = 0, n = 0; const t0 = performance.now();
+  (function look() { const s = __archeryState(); vib = Math.max(vib, Math.abs((s.twang || {}).vib || 0));
+    for (const v of s.quiver) q = Math.max(q, Math.abs(v)); n++;
+    if (performance.now() - t0 < 2500) requestAnimationFrame(look); else done({ vib, q, n, shots: (s.twang || {}).n || 0 }); })(); })"""
+
 with sync_playwright() as pw:
     b = pw.chromium.launch()
     pg = b.new_page(viewport={'width': 1100, 'height': 640})
@@ -88,9 +94,11 @@ with sync_playwright() as pw:
     check(s['stats']['balloons'] >= 1 and s['score'] >= before + 5, f"a balloon popped (+5): {s['stats']} score {s['score']}")
     check(sum(1 for t in s['targets'] if t['kind'] == 'balloon' and not t['alive']) >= 1, 'the popped balloon is gone')
     best, before = shoot(pg, 'ring')
+    spring = pg.evaluate(SPRING)
     pg.wait_for_function("__archeryState().phase === 'ready' || __archeryState().phase === 'end'", timeout=10000)
     s = ST(pg)
     check(s['score'] > before and s['stats']['hits'] >= 1, f"an arrow in the target scores ({before} -> {s['score']})")
+    check(spring['shots'] >= 2 and spring['vib'] > 0.3 and spring['q'] > 0.03, f"the string snaps back + wobbles, the arrow quivers in the target ({spring})")
     pg.screenshot(path=str(OUT / 'archery-target.png'))
 
     # ---- the other kinds of target ----
@@ -139,8 +147,10 @@ with sync_playwright() as pw:
     play(pg, OTHERS[0])
     a = pg.screenshot(); pg.wait_for_timeout(300)
     best, before = shoot(pg)
+    spring = pg.evaluate(SPRING)
     pg.wait_for_function("__archeryState().phase === 'ready' || __archeryState().phase === 'end'", timeout=10000)
     check(ST(pg)['score'] > before, 'Calm motion: the prize wheel still plays')
+    check(spring['vib'] == 0 and spring['q'] == 0, f'Calm motion: no string wobble, no quivering arrows ({spring})')
 
     # ---- phone sideways ----
     ph = b.new_page(viewport={'width': 844, 'height': 390}, is_mobile=True, has_touch=True, device_scale_factor=2)

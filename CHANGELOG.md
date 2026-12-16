@@ -2,6 +2,11 @@
 
 Newest first. Written for humans.
 
+## 2026-12-16 (Wednesday, late night) — Bullseye Adventure: a springy bow
+- Pip's bow now **bends further the harder you pull**, and when you let go the string **snaps forward and wobbles**
+  while Pip's hand stays back for a moment, like a real archer. The arrow wiggles a little as it leaves the bow, and an
+  arrow that lands in a target **quivers** for a moment. Calm motion keeps everything still.
+
 ## 2026-12-16 (Wednesday, late night) — Putt-Putt Park: a ball that really rolls
 - The golf ball now has little dimples that turn as it rolls, so you can see it spin fast after a big putt and slow down
   before it stops. It also has a soft round shading and a soft shadow where it touches the grass, so it sits on the green
