@@ -180,6 +180,22 @@ them alone unless Keith asks to bring traced art back.
   Title-menu picture rows wrap (`.ar-picsmall`). RC's own menus: `html.rc-tall` (upright: 540 wide, as tall as the screen, 3 across,
   scrolls; the builder stays wide: `.rc-wide`) and `html.rc-small` (zoom under 60%: big bottom buttons). Test: `tests/test_phones.py`
   (every page x 9 phone shapes x upright/sideways: nothing off the screen, nothing tiny, nothing under the corner buttons).
+- **The loading cover** (Dec 16, Keith: "lag when loading the game for the first time where it sometimes shows the game itself"):
+  every page's `<head>` script (the one with the font preload; a new page copies it) puts `html.ar-boot` on at once (css/style.css
+  "The loading cover": purple room + 5 bouncing balls, `body::after` + `html::after`), and canvasmenu.js `M.reveal()` takes it off one
+  frame after the first screen is drawn (`revealSoon()` at the end of `drawBuilt()`); pages that open no canvas menu by `load` + 500 ms are
+  shown then; 6 s / 9 s at the most. Headless tests skip it unless localStorage `kidsArcade.testBoot` (`tests/test_boot.py`).
+- **Menu polish + keys** (Dec 16, Keith live: "polished menus on all devices"): in `arcade/canvasmenu.js` the old screen fades out
+  (`clear(fade)`, 180 ms, its taps switched off at once; `M.fading()` for tests) unless the new one is a title or Calm motion is on.
+  `drawPanel()`: a short screen shrinks its panel to fit (`panelFit`; the same screen id redrawn keeps its size; `screen.fullPanel`
+  keeps the full height), an upright phone's panel starts under the corner buttons (`cornerBottom()`), the top shine is a fading
+  texture (`shineTex`), a list that scrolls gets soft edges in the panel's colors (`edgeFades()` / `edgeTick()`), slim scroll bar.
+  A row of logo tiles with no stars/medals yet drops the room kept for them (`bareTiles`). **Keys** ("Keys" section): arrows / Tab
+  move a gold ring (`focusables()`, `stepFocus()`, `mainHit()`), Enter/Space press, left/right move a focused slider, other keys go
+  to `screen.onKey`; a pointer hides the ring. The kit no longer calls preventDefault on arrows/Space while a canvas menu is open
+  (Phaser ignores keys that are already prevented). Hooks `M.focused()`, `M.key(code, shift)`. Test `tests/test_menu_keys.py`.
+- **Loading cover picture**: Bop + the five balls, one SVG per variant inside css/style.css; regenerate with `node tools/make_boot_cover.js`
+  after changing Bop (arcade/mascot.js), never by hand.
 - **Home button + controls card** (Nov 20, Keith): the corner home button (`.ar-back`, z 36) sits above every menu (HTML overlay
   z 30, canvas menu z 32) so it always works (test `tests/test_home.py`). Every kit game shows the **controls card** (`showControls()`
   in shared.js: the first `config.controlsSteps || 4` how-to pictures) each time a round starts; the game is frozen until a tap/key.

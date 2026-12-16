@@ -239,7 +239,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 ## 6. Cinematic moments and interface (Phase 5)
 - [ ] One "film" style for every game: bars, a short look at the place, "3-2-1" that lands on the beat, always skippable with a tap, never twice in a row.
 - [ ] Boss and character introductions (space, quest). [ ] Trophy and personal-best moment. [ ] Replays: hoops, golf, archery.
-- [ ] Screen changes that flow (menus now cut). [ ] One `g.popup()`. [ ] Fredoka in the games. [ ] Loading picture with Bop.
+- [x] Screen changes that flow (Dec 16, Keith live: the old menu fades out while the new one pops in; also short menus fit, soft scroll edges, slim scroll bar, keyboard ring). [ ] One `g.popup()`. [ ] Fredoka in the games. [x] Loading picture (Dec 16, Keith live: a loading cover on every page, five bouncing balls + Bop waving above them; `tools/make_boot_cover.js`).
 - [ ] Menus: less shine. Keith asked for "glossy" on Nov 23 and now for "not excessively glossy": keep the shapes, tone down the gradients, show him two versions first.
 
 ## 7. Phones and graphics settings (Phase 6)
@@ -269,6 +269,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 | Dec 16 | Phase 1: audit, baseline, libraries, this file | this file, `tools/visual_shots.py`, `docs/visual/` | - |
 | Dec 16 | Phase 2, first part: `motion.js`, film, wind lines, phone buzz, reused particles, `?debug` | `arcade/motion.js`, `arcade/devtools.js`, `arcade/shared.js`, `arcade/parent.js`, `parent/parent.js` | `test_motion` (new) |
 | Dec 16 | Jungle Jump heroes, RC suspension + exhaust + tires, Bowling places + reflections + replay | `jungle/jungle.js`, `rc/rc.js`, `bowl/*`, `arcade/three.min.js` | 40 test files run, all pass |
+| Dec 16 | Keith live: the loading cover (no peek at the game while a page loads) | `css/style.css`, `arcade/canvasmenu.js`, every page's `<head>` | `test_boot` (new) |
 | Dec 16 | Found by the tests: Bubble School's "Show me" hand gave up after missing a drifting bubble | `abc/abc.js` | `test_showme` |
 | Dec 16 | Potion Quest: brawler moves + 4-way pad, new heroes, places, baddies in motion. Draw 6.2 ms (was 6.2 on the same machine) | `quest/*`, `arcade/shared.js`, `arcade/shared.css` | `test_quest`, `test_touch` + everything that plays quest |
 
