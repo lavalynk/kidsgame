@@ -41,7 +41,7 @@ with sync_playwright() as pw:
     br = pw.chromium.launch()
     pg = br.new_context(viewport={'width': 900, 'height': 600}, service_workers='block').new_page()
     pg.on('pageerror', lambda e: errors.append(str(e)))
-    pg.goto(BASE + 'hoops/'); pg.wait_for_function('window.Arcade && Arcade.draw && Arcade.draw.popup', timeout=15000)
+    pg.goto(BASE + 'hoops/'); pg.wait_for_function("!!(window.Arcade && Arcade.draw && typeof Arcade.draw.popup === 'function')", timeout=15000)
     pg.evaluate("document.fonts.load('700 40px Fredoka')"); pg.wait_for_timeout(300)
     m = {t: pg.evaluate(MEASURE, [t, False]) for t in (0.0, 0.17, 0.5, 1.19, 1.25)}
     print({t: v for t, v in m.items()}, flush=True)
@@ -52,7 +52,7 @@ with sync_playwright() as pw:
     check(m[1.25]['h'] == 0, 'gone after its life')
     # Calm motion: full size from the start
     pg.evaluate("localStorage.setItem('kidsArcade.parent', JSON.stringify({ motion: 'calm' })); Arcade.calm.refresh && Arcade.calm.refresh()")
-    pg.reload(); pg.wait_for_function('window.Arcade && Arcade.draw && Arcade.draw.popup', timeout=15000)
+    pg.reload(); pg.wait_for_function("!!(window.Arcade && Arcade.draw && typeof Arcade.draw.popup === 'function')", timeout=15000)
     pg.evaluate("document.fonts.load('700 40px Fredoka')"); pg.wait_for_timeout(1200)
     c0, c5 = pg.evaluate(MEASURE, [0.05, True]), pg.evaluate(MEASURE, [0.5, True])
     check(abs(c0['h'] - c5['h']) <= 1, f"Calm motion: no pop, the same size from the start ({c0['h']} vs {c5['h']})")
