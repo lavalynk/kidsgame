@@ -174,7 +174,7 @@
     hoop = { x: 0, z: HOOP_Z };
     RIM_H = rimAt(0); hoop.z = hoopZAt(0);           // (the challenge courts' moving hoop starts in the middle)
     rival = L.rival ? { ...L.rival, score: 0, t: 0.8, mult: g.pick(0.7, 1, 1), seed: 7 } : null;
-    aim = 0; charge = null; drag = null; nextBall = 0; ready = true; bigText = null; crowd = 0;
+    aim = 0; charge = null; drag = null; nextBall = 0; ready = true; bigText = null; crowd = 0; aww = 0; fansW = -1;
     net = { swish: 0, fire: 0 };
     if (L.court === 'hot') onFire = true;           // Hot Shots: the net is on fire from the start
     // the two machines next to yours: a kid on the left, your rival on the right
@@ -209,6 +209,7 @@
         stars: solo() ? (score >= goals[2] ? 3 : score >= goals[1] ? 2 : score >= goals[0] ? 1 : 0) : !win ? 0 : score >= L.stars[1] ? 3 : score >= L.stars[0] ? 2 : 1,
         made, shots, swishes, bonusMade, bestStreak };
     };
+    window.__hoopsFans = () => ({ W, fans: fans.map(f => ({ x: Math.round(f.x), s: f.s, jump: f.jump, arms: f.arms })) });   // test-only: the crowd (Dec 17)
     window.__hoopsAimNow = () => { const pp = perfectPower(); shoot(g, pp, (hoop.x - START.x) / flightTime(pp)); };   // test-only (aimed at the hoop as it is NOW)
     window.__hoopsAimAhead = () => { const A = aimFor(clock); shoot(g, A.pp, A.x); };   // test-only: a perfect shot at where a moving hoop WILL be
     window.__hoopsEnd = () => { started = true; timeLeft = Math.min(timeLeft, 0.05); };   // test-only: ring the buzzer
@@ -335,7 +336,7 @@
     if (bigText) { bigText.t -= dt; if (bigText.t <= 0) bigText = null; }
     net.swish = Math.max(0, net.swish - dt * 3);
     stepNet(net, dt, balls);
-    crowd = Math.max(0, crowd - dt);
+    crowd = Math.max(0, crowd - dt); aww = Math.max(0, aww - dt);
     if (replay) { stepReplay(g, dt); return; }
 
     // Friends: 3, 2, 1, GO! — the clock starts at GO for everyone (not at your first shot)
@@ -613,7 +614,7 @@
     b.state = 'bounce'; b.h = rampH(b.z) + BALL_R;      // (it bounces on the ramp from where it landed: see afterShot)
     if (onFire) { popups.push({ text: 'Fire out!', x: W / 2, y: 220, t: 0, color: '#8ecae6' }); g.sfx('aww'); }
     if (onFire) g.music.mood({ energy: 1 });
-    streak = 0; onFire = false;
+    streak = 0; onFire = false; aww = 0.9;
     g.sfx('dud');
   }
 
@@ -694,6 +695,7 @@
     drawRim(ctx, r, t, 'front');
     for (const b of near) drawFlyingBall(ctx, b, t);
     // the ball waiting in your hands + the aim guide
+    drawFans(ctx, scT());
     drawCabinet(ctx);
     drawHandBall(ctx, t);
     fx.draw(ctx);
@@ -1145,6 +1147,94 @@
   }
 
   // the front of the machine (blue with white stripes, like a real arcade cabinet)
+  // ---- the crowd (Dec 17): a few kids standing in front of the machines next door, seen from behind,
+  // watching you play. A basket = they jump and throw their arms up, one after the other (a little wave);
+  // on fire they keep waving; a miss = hands on their heads ("ohh!"). A few circles each, drawn live; they
+  // stand on the cabinet's top edge so it hides their legs. Calm motion: no jumping or swaying, just the arms.
+  let fans = [], fansW = -1, fansSky = '', aww = 0;
+  const FAN_LOOK = [
+    { hair: '#3b2416', skin: '#8d5524', shirt: '#ef476f', style: 'puffs' },
+    { hair: '#f2c14e', skin: '#ffdbac', shirt: '#118ab2', style: 'pony', tie: '#ff5fa2' },
+    { hair: '#1d1d1d', skin: '#c68642', shirt: '#06d6a0', style: 'cap', cap: '#ffd166' },
+    { hair: '#a0522d', skin: '#f1c27d', shirt: '#9b5de5', style: 'short', jersey: '7' },
+    { hair: '#2b1a10', skin: '#e0ac69', shirt: '#ff8c42', style: 'curly' },
+    { hair: '#5a3825', skin: '#ffe0bd', shirt: '#4cc9f0', style: 'bun', tie: '#ffd166' },
+  ];
+  const FAN_DIM = { day: 0.1, sunset: 0.18, evening: 0.28, night: 0.36 };    // later in the day = a little darker
+  function mixHex(a, b, k) {
+    const p = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b);
+    return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join('');
+  }
+  function placeFans() {
+    // as many as fit on each side of your machine (up to 4), none on a very narrow screen
+    const sky = (L && L.sky) || 'day', dim = FAN_DIM[sky] || 0.1, out = [], gap = 74, first = 278;
+    const n = Math.max(0, Math.min(4, Math.floor((W / 2 - 30 - first) / gap) + 1));
+    for (const side of [-1, 1]) for (let i = 0; i < n; i++) {
+      const id = out.length, base = FAN_LOOK[(id * 5 + (side > 0 ? 3 : 0)) % FAN_LOOK.length], look = {};
+      for (const k in base) look[k] = base[k][0] === '#' ? mixHex(base[k], '#1b1440', dim) : base[k];
+      out.push({ x: W / 2 + side * (first + i * gap + (rnd1(id + 3) - 0.5) * 12), s: 0.86 + rnd1(id + 7) * 0.24, look,
+        delay: i * 0.07 + rnd1(id) * 0.05, ph: rnd1(id + 11) * 6.28, jump: 0, arms: 'down' });
+    }
+    fans = out; fansW = W; fansSky = sky;
+  }
+  function drawFans(ctx, t) {
+    if (fansW !== W || fansSky !== ((L && L.sky) || 'day')) placeFans();
+    const calm = calmNow(), top = 506, since = 0.6 - crowd;
+    for (const f of fans) {
+      const s = f.s, c = f.look;
+      // the pose: cheering after a basket, waving while on fire, "ohh" after a miss, else just watching
+      const tc = crowd > 0 ? since - f.delay : -1;
+      let jump = 0, arms = 'down', wave = 0;
+      if (tc >= 0 && tc < 0.55) { arms = 'up'; jump = Math.sin(Math.PI * tc / 0.55) * 20 * s; wave = Math.sin(tc * 18) * 0.5; }
+      else if (crowd > 0 && tc < 0) arms = 'up';
+      else if (onFire && started && !over) { arms = 'up'; jump = Math.abs(Math.sin(t * 5 + f.ph)) * 5 * s; wave = Math.sin(t * 7 + f.ph); }
+      else if (aww > 0) arms = 'head';
+      else jump = (Math.sin(t * 1.7 + f.ph) > 0.93 ? (Math.sin(t * 1.7 + f.ph) - 0.93) * 60 : 0) * s;   // now and then a little hop
+      if (calm) { jump = 0; wave = 0; }
+      f.jump = jump; f.arms = arms;
+      const sway = calm ? 0 : Math.sin(t * 1.3 + f.ph) * 2 * s;
+      const x = f.x + sway, hy = top - 74 * s - jump;           // the head's middle
+      // body: round shoulders and a T-shirt (its bottom goes behind the cabinet)
+      const by = top - 40 * s - jump;
+      ctx.beginPath(); ctx.moveTo(x - 30 * s, top + 8); ctx.lineTo(x - 30 * s, by + 14 * s);
+      ctx.quadraticCurveTo(x - 30 * s, by, x - 14 * s, by); ctx.lineTo(x + 14 * s, by);
+      ctx.quadraticCurveTo(x + 30 * s, by, x + 30 * s, by + 14 * s); ctx.lineTo(x + 30 * s, top + 8); ctx.closePath();
+      ctx.fillStyle = c.shirt; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
+      if (c.jersey) D.text(ctx, c.jersey, x, by + 24 * s, { size: 22 * s, color: '#ffffff' });
+      // neck + ears in skin, then the back of the head (all hair)
+      ctx.fillStyle = c.skin; ctx.fillRect(x - 7 * s, hy + 12 * s, 14 * s, by - hy - 10 * s);
+      for (const e of [-1, 1]) D.circle(ctx, x + e * 21 * s, hy + 3 * s, 6 * s, c.skin, 2.5);
+      if (c.style === 'puffs') for (const e of [-1, 1]) D.circle(ctx, x + e * 16 * s, hy - 15 * s, 11 * s, c.hair, 3);
+      if (c.style === 'bun') D.circle(ctx, x, hy - 21 * s, 10 * s, c.hair, 3);
+      if (c.style === 'curly') for (let k = 0; k < 7; k++) { const a = Math.PI * (0.95 + k * 0.183); D.circle(ctx, x + Math.cos(a) * 20 * s, hy + Math.sin(a) * 20 * s, 8 * s, c.hair, 2.5); }
+      D.circle(ctx, x, hy, 22 * s, c.hair, 3.5);
+      if (c.style === 'bun') { ctx.fillStyle = c.tie; ctx.fillRect(x - 7 * s, hy - 14 * s, 14 * s, 4 * s); }
+      if (c.style === 'pony') {
+        ctx.beginPath(); ctx.ellipse(x, hy + 20 * s, 7 * s, 13 * s, 0, 0, Math.PI * 2);
+        ctx.fillStyle = c.hair; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+        D.circle(ctx, x, hy + 8 * s, 4.5 * s, c.tie, 2);
+      }
+      if (c.style === 'cap') {
+        ctx.beginPath(); ctx.arc(x, hy + 2 * s, 23 * s, Math.PI * 1.03, Math.PI * 1.97); ctx.closePath();
+        ctx.fillStyle = c.cap; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+        D.circle(ctx, x, hy - 21 * s, 3.5 * s, c.cap, 2);
+      }
+      // arms: thick ink, then the sleeve color, then a hand
+      if (arms !== 'down') for (const e of [-1, 1]) {
+        const sx = x + e * 24 * s, sy = by + 10 * s;
+        const pts = arms === 'up'
+          ? [[sx + e * 10 * s, sy - 26 * s], [x + e * (34 + 6 * wave * e) * s, hy - 34 * s]]
+          : [[x + e * 40 * s, hy + 12 * s], [x + e * 18 * s, hy - 12 * s]];
+        for (const [lw, col] of [[13 * s, INK], [7.5 * s, c.shirt]]) {
+          ctx.beginPath(); ctx.moveTo(sx, sy); for (const p of pts) ctx.lineTo(p[0], p[1]);
+          ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = col; ctx.stroke();
+        }
+        const hnd = pts[pts.length - 1]; D.circle(ctx, hnd[0], hnd[1], 7 * s, c.skin, 2.5);
+      }
+    }
+    ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+  }
+
   function drawCabinet(ctx) {
     const top = 506;
     const cg = ctx.createLinearGradient(0, top, 0, H);

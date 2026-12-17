@@ -198,7 +198,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 ### Hoop Heroes `hoops/`  [ ]
 - Has: net, on-fire glow, hall with lights.
-- [x] Net as a little cloth of springs. [x] Backboard shakes (Dec 17: `netCloth`/`stepNet` in hoops.js, `tests/test_hoops.py`). [x] Ball spin with seams (Dec 17: `SEAMS` + `drawSeams()`: 4 rings on a sphere, turned by the backspin, only the near half drawn, a soft shadow on the far side; `__hoopsBallBands()`, `__hoopsSeams()`). [ ] Crowd. [x] Replay of the last basket (Dec 17: the round's best basket after the buzzer, slow as it drops in; `bestShot`, `startReplay`/`stepReplay` in hoops.js).
+- [x] Net as a little cloth of springs. [x] Backboard shakes (Dec 17: `netCloth`/`stepNet` in hoops.js, `tests/test_hoops.py`). [x] Ball spin with seams (Dec 17: `SEAMS` + `drawSeams()`: 4 rings on a sphere, turned by the backspin, only the near half drawn, a soft shadow on the far side; `__hoopsBallBands()`, `__hoopsSeams()`). [x] Crowd (Dec 17: `placeFans`/`drawFans` in hoops.js: kids seen from behind beside your machine, arms up + a jump on a basket, waving on fire, hands on heads on a miss; `__hoopsFans()`). [x] Replay of the last basket (Dec 17: the round's best basket after the buzzer, slow as it drops in; `bestShot`, `startReplay`/`stepReplay` in hoops.js).
 
 ### Fishing Frenzy `fishing/`  [ ]
 - Has: bobbing boat, ripples, light rays.
@@ -277,5 +277,6 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 | Dec 17 | Hoops slow-motion replay of the round's best basket (sports helper) | `hoops/hoops.js` | `test_hoops` (new replay checks) |
 | Dec 17 | Golf slow-motion replay of a great putt (sports helper) | `golf/golf.js` | `test_golf` (new replay check) |
 | Dec 17 | Archery slow-motion replay of the best arrow (sports helper) | `archery/archery.js` | `test_archery` (new replay check) |
+| Dec 17 | Hoop Heroes crowd of kids that cheers (sports helper) | `hoops/hoops.js` | `test_hoops` (new crowd checks) |
 
 Pictures: `docs/visual/potion-quest.jpg`, `docs/visual/baseline-2026-12-16.jpg` (every game before), `docs/visual/2026-12-16.jpg` (before / after), `docs/visual/hero-poses.jpg`.

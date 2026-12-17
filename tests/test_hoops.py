@@ -8,7 +8,7 @@ Shoots a basket, a long shot, a short shot and a wild one to the side, and follo
   * it never goes through the side nets or the back of the cage
   * no JavaScript errors
 """
-import sys, pathlib
+import sys, pathlib, json
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import cmenu as cm
@@ -138,6 +138,31 @@ with sync_playwright() as pw:
         cm.wait_screen(pg, 'results', 12000)
         check(cm.screen(pg) == 'results', 'then the results')
     else: print('  (the round had already ended: no replay check)')
+
+    # Dec 17 (visual plan): a crowd of kids next to your machine cheers a basket and says "ohh" on a miss
+    R1 = { 'id': 'r1', 'diff': 'easy', 'name': 'Ruby Rookie', 'time': 30, 'rival': { 'name': 'Ruby', 'color': '#ef476f', 'rate': 0.4, 'acc': 0.3 }, 'stars': [16, 24] }
+    for view in ((960, 540), (844, 390)):
+        pg = b.new_page(viewport={'width': view[0], 'height': view[1]})
+        pg.on('pageerror', lambda e: errors.append(str(e)))
+        pg.goto((ROOT / 'hoops' / 'index.html').as_uri()); pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_function('window.__game')
+        pg.evaluate(f'__game.play({json.dumps(R1)})')
+        pg.wait_for_function("window.__hoopsFans && __hoopsState().ready && __hoopsState().countdown <= 0", timeout=15000 * cm.SLOW)
+        F = pg.evaluate('__hoopsFans()')
+        xs = [f['x'] for f in F['fans']]
+        check(len(xs) >= 4 and all(abs(x - F['W'] / 2) >= 250 for x in xs) and all(0 < x < F['W'] for x in xs),
+              f"{view[0]}x{view[1]}: {len(xs)} kids watch from beside your machine, none in front of it (W {F['W']:.0f}, x {xs})")
+        if view[0] != 960: pg.close(); continue
+        watch = '''new Promise(res => { let s = { up: 0, head: 0, jump: 0 }; const t0 = performance.now();
+            const look = () => { for (const f of __hoopsFans().fans) { if (f.arms === 'up') s.up++; if (f.arms === 'head') s.head++; s.jump = Math.max(s.jump, f.jump); }
+              if (performance.now() - t0 > 2500) return res(s); requestAnimationFrame(look); }; look(); })'''
+        pg.evaluate('__hoopsShoot(__hoopsPerfect(), 0)')
+        seen = pg.evaluate(watch)
+        check(seen['up'] > 0 and seen['jump'] > 5, f'a basket: the kids jump and throw their arms up ({seen})')
+        pg.wait_for_function('__hoopsState().ready && __hoopsState().balls.length === 0', timeout=15000)
+        pg.evaluate('__hoopsShoot(__hoopsPerfect() * 0.2, 5)')   # (weak and far to the side: a sure miss, even with Easy's aim help)
+        seen = pg.evaluate(watch)
+        check(seen['head'] > 0, f'a miss: hands on their heads, "ohh!" ({seen})')
+        pg.close()
     b.close()
 
 check(not errors, f'no JavaScript errors ({errors[:3]})')
