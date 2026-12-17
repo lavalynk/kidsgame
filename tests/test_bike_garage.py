@@ -54,7 +54,7 @@ def robot_ride(pg, seconds=40):
       const S = __bikeState; __bikeKid(true, 5); let hi = 0, vmax = 0;
       for (let i = 0; i < sec * 120 && !S().finished; i++) { __bikeStep(1 / 120); const b = S().bike; if (b.air && !b.bounce && !b.loop) hi = Math.max(hi, b.h); vmax = Math.max(vmax, b.v); }
       const st = S(); __bikeKid(false);
-      return { hi, vmax, coins: st.coins, pulled: st.stats.pulled || 0, hops: st.stats.hops || 0, fin: st.finished, crashes: st.stats.crashes, ride: st.ride };
+      return { hi, vmax, coins: st.coins, pulled: st.stats.pulled || 0, hops: st.stats.hops || 0, fin: st.finished, crashes: st.stats.crashes, ride: st.ride, said: st.stats.powerSaid || '' };
     }""", seconds)
 
 def ride_with(pg, bike, tid='t1'):
@@ -111,6 +111,7 @@ with sync_playwright() as pw:
     check(red['fin'] and red['pulled'] == 0 and red['hops'] == 0, f"Red Rocket: no powers (pulled {red['pulled']}, hops {red['hops']})")
     bun = ride_with(pg, 'bunny')
     check(bun['ride']['power'] == 'hop' and bun['hops'] >= 2, f"Bunny Hopper hops off the ramps ({bun['hops']})")
+    check(bun['said'] == 'Big jumps!' and red['said'] == '', f"a Garage bike says its power at GO ({bun['said']!r}, red {red['said']!r})")
     check(bun['hi'] > red['hi'] * 1.15, f"Bunny Hopper flies higher ({bun['hi']:.0f} vs {red['hi']:.0f})")
     check(bun['fin'] and bun['crashes'] == 0, f"Bunny Hopper still lands fine (tumbles {bun['crashes']})")
     mag = ride_with(pg, 'magnet')

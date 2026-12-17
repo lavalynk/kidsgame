@@ -124,6 +124,7 @@
   ];
   // what each power does (the rainbow bike has all three kid powers)
   const hasPower = (b, p) => !!b && (b.power === p || (b.power === 'rainbow' && (p === 'hop' || p === 'magnet' || p === 'mud')));
+  const POWER_SAY = { hop: 'Big jumps!', magnet: 'Coin magnet!', mud: 'Mud power!', rocket: 'Rocket turbo!', rainbow: 'Rainbow power!' };
   const HOP_K = 1.25, HOP_UP = 70;          // Bunny Hopper: take-offs (and jelly pads) throw it this much higher
   const MAGNET_REACH = 230;    // Coin Magnet: coins this far ahead (any lane, any height) fly to the bike
   const ROCKET_K = 1.12;       // Rocket: turbo top speed x this, and it pushes harder
@@ -692,7 +693,12 @@
       countdown -= dt;
       const n = Math.ceil(countdown - 0.2);
       if (n !== g.beeped && n >= 1 && n <= 3) { g.beeped = n; g.sfx('beep'); }
-      if (countdown <= 0) g.sfx('go');
+      if (countdown <= 0) {
+        g.sfx('go');
+        // (Dec 17) a Garage bike says its power as it sets off, so a child knows what's special about it
+        const say = POWER_SAY[bikeDef.power];
+        if (say && !g.demo) { stats.powerSaid = say; popup(say, bike.x - camX, laneY(bike.laneF) - 120, bikeDef.color === '#ffffff' ? '#f15bb5' : bikeDef.color); }
+      }
       camX = 0; g.cam.reset(0, 0);
       if (introPeek) camX = peekAt(cdStart - countdown);   // (a new track: a quick look down the road first)
       riderTick(g, bike, dt, false);           // (the rider waits with a foot down, looking about)

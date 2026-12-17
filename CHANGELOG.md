@@ -2,11 +2,16 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, afternoon) — Turbo Bike: bikes say their power
+- When the race starts, a Garage bike shows its power over the bike ("Big jumps!", "Coin magnet!", "Mud power!",
+  "Rocket turbo!", "Rainbow power!"), so a child knows what's special about the bike they picked.
+
 ## 2026-12-17 (Thursday, afternoon) — Turbo Bike: more colors
 - **8 more paint colors** in the Bike Shop (yellow, mint, bright blue, hot pink, silver, aqua, plum, orange): 16 in all.
 - **Patterns for the bike's tank:** stripes, dots, checks, stars, hearts, zigzag and rainbow, 20 coins each.
 - **Colored wheels:** yellow, pink, blue, green, purple or orange wheel middles, 10 coins each.
 - New trophy: Snazzy (buy a pattern).
+
 ## 2026-12-17 (Thursday, afternoon) — Potion Quest: boss music
 - **The 5 big bosses have their own song now.** When one shows up, a bouncy brass march with a silly kazoo answering
   takes over, fun rather than scary. Beat the boss and the song ends with a big happy chord.
