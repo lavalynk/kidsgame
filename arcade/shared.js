@@ -716,7 +716,7 @@
       //     instruments: 'square' 'saw' 'triangle' 'bell' (music box) 'flute' 'brass'
       //                  'steel' (steel drum) 'marimba' 'choir' ("oooh") 'uke' (ukulele) 'whistle' 'kazoo'
       //   pad: true | false | 'choir'  (soft chords underneath)
-      //   arp: true | false | 'B' (chorus only); arpSound: 'marimba' | 'uke' | 'steel' (default: a soft pluck)
+      //   arp: true | false | 'B' (chorus only); arpSound: 'marimba' | 'uke' | 'steel' | 'kalimba' (thumb piano) (default: a soft pluck)
       //   swing (0-0.3), bells (sleigh bells), octave (move the tune up/down)
       happy:  { tempo: 124, root: 60, scale: 'major', prog: [[1, 5, 6, 4], [4, 5, 3, 6]], drums: 'disco', bass: 'octaves', lead: 'square', pad: true, arp: false, seed: 11 },
       race:   { tempo: 150, root: 57, scale: 'minor', prog: [[1, 6, 7, 5], [6, 7, 1, 1]], drums: 'rock', bass: 'eighths', lead: 'saw', pad: true, arp: true, seed: 23 },
@@ -820,7 +820,7 @@
       const g = c.createGain();
       // where it sits left/right in the band (hats a bit right, shaker left, arpeggio bounces around)
       const PANS = { hat: 0.3, open: 0.35, shaker: -0.4, bells: 0.25, pad: 0, pluck: (Math.round(freq) % 3 - 1) * 0.45, clap: -0.1,
-        'arp-marimba': (Math.round(freq) % 3 - 1) * 0.4, 'arp-uke': -0.25, 'arp-steel': 0.3 };
+        'arp-marimba': (Math.round(freq) % 3 - 1) * 0.4, 'arp-kalimba': (Math.round(freq) % 3 - 1) * 0.35, 'arp-uke': -0.25, 'arp-steel': 0.3 };
       const out = PANS[kind] ? this.pan(g, PANS[kind]) : g;
       // The "pump" (Nov 29): pads and bass go through a knob that dips a little on every kick and swells
       // back, so the beat breathes and the kick comes through clearly (how dance music gets its bounce).
@@ -858,7 +858,7 @@
       if (kind.startsWith('arp-')) kind = 'lead-' + kind.slice(4);
       // a real recorded instrument for this kind, once arcade/band.js has loaded (see loadBand)
       if (this.band && this.BAND_KINDS[kind] && this.bandOn() && this.bandNote(kind, freq, t, len, vol, g)) return;
-      kind = { 'lead-glock': 'lead-bell', 'lead-xylo': 'lead-marimba', 'lead-vibes': 'lead-pluck' }[kind] || kind;   // (their home-made stand-ins)
+      kind = { 'lead-glock': 'lead-bell', 'lead-xylo': 'lead-marimba', 'lead-vibes': 'lead-pluck', 'lead-kalimba': 'lead-pluck' }[kind] || kind;   // (their home-made stand-ins)
       // struck and plucked instruments fade fast, so they play a bit louder to match the others
       vol *= { 'lead-marimba': 2.2, 'lead-steel': 1.7, 'lead-uke': 1.3 }[kind] || 1;
       let end;
@@ -1074,14 +1074,14 @@
     // recordings instead of the home-made beeps for the kinds in BAND_KINDS. Until it has loaded, if it can't load,
     // or with the Parent corner's "Classic sounds", the home-made sounds play, so the music never waits.
     band: null, _bandP: null,
-    BAND_KINDS: { 'lead-marimba': 'marimba', 'lead-bell': 'glock', 'lead-glock': 'glock', 'lead-xylo': 'xylo', 'lead-vibes': 'vibes',
+    BAND_KINDS: { 'lead-marimba': 'marimba', 'lead-bell': 'glock', 'lead-glock': 'glock', 'lead-xylo': 'xylo', 'lead-vibes': 'vibes', 'lead-kalimba': 'kalimba',
       pluck: 'vibes', 'lead-pluck': 'vibes', snare: 'snare', clap: 'clap', hat: 'hat', open: 'open', shaker: 'shaker',
       bells: 'bells', tamb: 'tamb', tom: 'tom', crash: 'crash' },
     // how loud each recording plays next to the old sound at the same vol (measured by tests/test_band.py)
-    BAND_GAIN: { marimba: 3.4, glock: 2.5, xylo: 2.3, vibes: 1.55, snare: 0.6, clap: 0.75, hat: 0.7, open: 0.9, shaker: 0.7,
+    BAND_GAIN: { marimba: 3.4, kalimba: 1.5, glock: 2.5, xylo: 2.3, vibes: 1.55, snare: 0.6, clap: 0.75, hat: 0.7, open: 0.9, shaker: 0.7,
       bells: 0.8, tamb: 0.6, tom: 0.95, crash: 4.5 },
     // how long a tuned note may ring past its written length (seconds); real bars ring on, but not forever
-    BAND_RING: { marimba: 0.45, glock: 0.7, xylo: 0.3, vibes: 0.35, tom: 0.5 },
+    BAND_RING: { marimba: 0.45, kalimba: 0.5, glock: 0.7, xylo: 0.3, vibes: 0.35, tom: 0.5 },
     loadBand() {
       if (this._bandP) return this._bandP;
       this._bandP = new Promise((done) => {
@@ -1136,6 +1136,7 @@
       if (set[0].hz) {
         let f = freq || set[0].hz;
         if (name === 'glock' && f < 620) f *= 2;               // a glockenspiel plays an octave up (like a music box)
+        if (name === 'kalimba' && f < 400) f *= 2;             // so does a thumb piano (its lowest tine is about 480 Hz)
         if (name === 'tom') { s = set[0]; rate = Math.pow(f / s.hz, 0.7); }
         else {
           s = set[0];
@@ -1743,13 +1744,15 @@
   //                                The ribbon is widest at the thing and thins + fades behind it (life 0.28 s,
   //                                or g.juice.trail(key, { life: 0.12 }) for a shorter one);
   //                                one plain see-through line in lite drawing, shorter and fainter in Calm motion.
+  //   g.juice.count(key, value)    (Dec 17) a number that counts up instead of jumping: draw g.juice.count('score', score)
+  //                                  and it rolls up to the new score in about a third of a second (going down = at once)
   // `to` = a game's own Particles (world-space ones that move with the camera); otherwise g.particles (the screen).
   // Calm motion (Arcade.calm()): squashes are much smaller, no flashes, no shaking, fewer bits flying about.
   // The tiny pause stays (nothing moves during it). Test hook: g.juice.info().
   // ------------------------------------------------------------------
   function makeJuice(g) {
-    const springs = new Map(), trails = new Map();
-    let jt = 0, stopT = 0, flashT = 0, flashA = 0, flashC = '#ffffff', shakeT = 0, shakeA = 0, counts = { squash: 0, dust: 0, sparkle: 0, poof: 0, stop: 0, flash: 0, shake: 0, pop: 0, buzz: 0, trail: 0 }, rushK = 0, rushA = 0, rushT = 0;
+    const springs = new Map(), trails = new Map(), counters = new Map();
+    let jt = 0, stopT = 0, flashT = 0, flashA = 0, flashC = '#ffffff', shakeT = 0, shakeA = 0, counts = { squash: 0, dust: 0, sparkle: 0, poof: 0, stop: 0, flash: 0, shake: 0, pop: 0, buzz: 0, trail: 0, count: 0 }, rushK = 0, rushA = 0, rushT = 0;
     const few = (n) => calm() ? Math.max(1, Math.round(n * 0.6)) : n;
     const fx = (o) => (o && o.to) || g.particles;
     // a spring that pulls `a` (how squashed) back to 0 with a little wobble
@@ -1798,6 +1801,12 @@
       };
     }
     const J = {
+      count(key, value) {
+        let c = counters.get(key);
+        if (!c) { c = { shown: value, to: value }; counters.set(key, c); }
+        if (value !== c.to) { if (value < c.to) c.shown = value; else counts.count++; c.to = value; }
+        return Math.round(c.shown);
+      },
       trail(key, o) { let t = trails.get(key); if (!t) { t = ribbon(); trails.set(key, t); } if (o && o.life) t.base = o.life; return t; },
       squash(key) { let s = springs.get(key); if (!s) { s = spring(); springs.set(key, s); } return s; },
       dust(x, y, o = {}) {
@@ -1837,6 +1846,7 @@
       step(dt) {
         if (stopT > 0) { stopT -= dt; return; }
         jt += dt; for (const t of trails.values()) t.trim();
+        for (const c of counters.values()) if (c.shown < c.to) c.shown = Math.min(c.to, c.shown + Math.max((c.to - c.shown) * 9, 14) * dt);
         for (const s of springs.values()) s.step(dt);
         flashT = Math.max(0, flashT - dt * 6.5);
         shakeT = Math.max(0, shakeT - dt * 4);
@@ -1862,7 +1872,7 @@
         ctx.globalAlpha = flashA * flashT; ctx.fillStyle = flashC; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
         ctx.restore();
       },
-      reset() { springs.clear(); trails.clear(); stopT = 0; flashT = 0; shakeT = 0; rushK = 0; },
+      reset() { springs.clear(); trails.clear(); counters.clear(); stopT = 0; flashT = 0; shakeT = 0; rushK = 0; },
       // (counts = how many times each helper was used; flashing / shaking = how much is left of the last one)
       info() { return Object.assign({}, counts, { springs: springs.size, trails: [...trails.values()].reduce((n, t) => n + t.pts.length, 0), stopped: stopT > 0, flashing: flashT, shaking: shakeT, rushing: rushK }); },
     };
@@ -2659,17 +2669,41 @@
     // Nov 24 (point 9 part 2): it used to wait for 150 slow frames, which on a tablet managing 10 a second was
     // 15 seconds of jerky play. Now it's TIME: the average of about the last 0.35 s, and after 2.5 s of playing
     // in a row slower than ~33 a second, one step down (then again after another 2.5 s if it's still slow).
-    let slowAvg = 16, slowT = 0;
+    // Dec 17 (visual plan, phase 6): it can go back UP too. Before, one slow start (a phone still busy loading the first
+    // time, or a hot moment) left the device marked slow for good, and every game after that was drawn blurry.
+    //  - the first 1.5 s of each round don't count (pictures and sounds are still being made then)
+    //  - in lite, when the frames come on time AND the game's own work (steps + picture) is small for 6 s in a row,
+    //    one step back up. Sharp for 20 s after that = the device isn't slow after all (Arcade.parent.markFast).
+    //  - slow again within 15 s of going up = it really can't: down again, and no more going up on this page.
+    //  - a lite level set by hand (g.setLite, tests) or by the Parent corner stays as it is.
+    let slowAvg = 16, slowT = 0, workAvg = 4, fastT = 0, warm = 0, upAt = -1, sharpT = 0, upLock = false, ups = 0;
     Particles.lite = lite > 0;
     function watchSpeed(ms) {
-      if (!autoLite || lite >= 2 || ms > 250) return;      // (a long gap = the tab was away, not a slow frame)
+      if (!autoLite || ms > 250) return;                    // (a long gap = the tab was away, not a slow frame)
+      warm += ms; if (warm < 1500) return;
       slowAvg += (ms - slowAvg) * Math.min(0.5, ms / 350);
+      workAvg += ((perf.work || 0) - workAvg) * 0.05;
       slowT = slowAvg > 30 ? slowT + ms : 0;                // (how long it has been slow without a break: one hiccup isn't slow)
-      if (slowT > 2500) {
-        lite++; slowT = 0; slowAvg = 16;
+      if (upAt >= 0) upAt += ms;
+      if (lite < 2 && slowT > 2500) {
+        lite++; slowT = 0; slowAvg = 16; fastT = 0; sharpT = 0;
+        if (upAt >= 0 && upAt < 15000) upLock = true;       // (it went up and couldn't keep up: stay down now)
+        upAt = -1;
         Particles.lite = true;
         if (PA) PA.markSlow();
         resize();
+        return;
+      }
+      if (lite > 0 && !upLock) {
+        fastT = slowAvg < 20 && workAvg < (lite === 2 ? 4 : 5) ? fastT + ms : 0;
+        if (fastT > 6000) {
+          lite--; fastT = 0; slowT = 0; upAt = 0; ups++;
+          Particles.lite = lite > 0;
+          resize();
+        }
+      } else if (lite === 0 && upAt >= 0 && PA) {
+        sharpT += ms;
+        if (sharpT > 20000) { upAt = -1; sharpT = 0; if (PA.markFast) PA.markFast(); }
       }
     }
     g.film = Arcade.motion ? Arcade.motion.makeFilm(g) : { slow() {}, push() {}, tick: () => 1, apply() {}, hud() {}, world() {}, reset() {}, info: () => ({ rate: 1 }) };   // (slow motion + camera push-ins: arcade/motion.js)
@@ -2853,7 +2887,9 @@
       ] }, onKey: (c) => { if (c === 'Enter' || c === 'Space' || c === 'Escape') done(); } });
     }
     g.lite = () => lite;                                    // (for tests and curious games)
-    g.setLite = (n) => { lite = n; Particles.lite = n > 0; resize(); };
+    g.setLite = (n) => { lite = n; upLock = true; Particles.lite = n > 0; resize(); };   // (set by hand = it stays)
+    g.liteInfo = () => ({ lite, ups, upLock, fastT, workAvg, slowAvg, warm });
+    g.liteTest = { watch: watchSpeed, set(n) { lite = n; upLock = false; upAt = -1; warm = 0; fastT = slowT = sharpT = 0; slowAvg = 16; Particles.lite = n > 0; resize(); } };   // (tests: an automatic lite level)
     // In lite drawing the glows go too (Nov 24, point 9 part 2): a glow (shadowBlur) is a blur of everything drawn
     // with it, one of the slowest things a canvas does. While lite, the game's canvas simply ignores glows: the
     // games need do nothing (their hidden pre-painted pictures keep theirs). Grown-ups' "sharp" keeps them.
@@ -2874,7 +2910,7 @@
       perf.frames++;
       const helpOn = g.state === 'play' && !helpOff && !demo;          // (the ? stands there only while a round plays,
       if (helpBtn.hidden === helpOn) helpBtn.hidden = !helpOn;          //  so the menus never make room for it)
-      if (g.state === 'play') watchSpeed(now - last);
+      if (g.state === 'play') watchSpeed(now - last); else warm = 0;
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       if (demo && demo.ending) {             // "Your turn!": the game stands still, then starts fresh
@@ -2903,6 +2939,7 @@
         // (On fast 120 Hz+ screens some frames run no game step at all; clearing then
         //  would swallow a jump press before the game ever saw it.)
         if (steps > 0) { input.pressed.clear(); perf.stepMs += performance.now() - t0; perf.stepN += steps; }
+        perf.workStep = performance.now() - t0;     // (this frame's steps, for the lite watcher's "is there room?")
       } else if (g.state === 'over') {
         g.particles.update(dt); // let the last sparkles finish
       }
@@ -2939,6 +2976,7 @@
         if (perf.flush) ctx.getImageData(0, 0, 1, 1);
         const ms = performance.now() - t0;
         perf.drawMs += ms; perf.drawN++; if (ms > perf.drawWorst) perf.drawWorst = ms;
+        perf.work = (perf.workStep || 0) + ms; perf.workStep = 0;
       }
     }
 

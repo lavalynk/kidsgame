@@ -773,7 +773,7 @@
               B: '10/4 8/2 10 13/4 10 | 11/4 8/2 11 13/4 11 | 12/4 9/2 11 12/4 9 | 7/4 9 12/8',
               C: '4/8 6/8 | 5/8 7/8 | 3/8 5/8 | 5/16' } },
     // (Nov 30: new verse + chorus: a little "yum-yum" bounce that answers itself, then a chorus that climbs)
-    menuMusic: { tempo: 92, root: 62, scale: 'major', prog: [[1, 6, 4, 5], [4, 5, 1, 1], [6, 4, 5, 5]], drums: 'soft', bass: 'whole', lead: 'flute', harmony: 'uke', pad: true, arp: true, arpSound: 'marimba', seed: 2912,
+    menuMusic: { tempo: 92, root: 62, scale: 'major', prog: [[1, 6, 4, 5], [4, 5, 1, 1], [6, 4, 5, 5]], drums: 'soft', bass: 'whole', lead: 'flute', harmony: 'uke', pad: true, arp: true, arpSound: 'kalimba', seed: 2912,
       tune: { A: '5/2 3 5/4 8 5 | 6/2 3 6/4 8 6 | 6/2 4 6/4 8 10 | 9/2 7 5/4 7/8',
               B: '8/4 10/2 8 11/8 | 9/4 11/2 9 12/8 | 10/4 12/2 13 12/8 | 8/12 r/4',
               C: '6/4 8 10/8 | 4/4 6 8/8 | 5/4 7 9/8 | 7/4 5 2/8' } },

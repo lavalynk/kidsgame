@@ -741,7 +741,7 @@
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       ['#ff5fa2', '#4cc9f0', '#ffd166', '#06d6a0'].forEach((col, i) => {
         const s = toScreen(Math.sin(t * 0.7 + i * 1.7) * 2.2, 0, -6 + Math.cos(t * 0.5 + i * 2.3) * 7); if (!s) return;
-        ctx.globalAlpha = 0.28; ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(s.x, s.y, 1.1 * s.s, 0.35 * s.s, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.22; ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(s.x, s.y, 0.85 * s.s, 0.28 * s.s, 0, 0, Math.PI * 2); ctx.fill();
       });
       ctx.restore();
     }

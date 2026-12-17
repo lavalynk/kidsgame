@@ -453,7 +453,9 @@ them alone unless Keith asks to bring traced art back.
   `audio.loadBand()` loads it 1.2 s after the first `play()` (not in any page's script list); `voice()` then plays a recording for the
   kinds in `BAND_KINDS` (`bandNote()`), the home-made sound otherwise (still loading, failed, Parent "Classic sounds"). Loudness next to
   the old sounds is `BAND_GAIN` (measured by `tests/test_band.py`, which prints a table). Song instruments `glock` / `xylo` / `vibes` (kinds
-  `lead-glock` / `lead-xylo` / `lead-vibes`) fall back to bell / marimba / pluck. Leaving a page with `Arcade.goTo()` fades the music out with the purple room.
+  `lead-glock` / `lead-xylo` / `lead-vibes`) fall back to bell / marimba / pluck. `kalimba` (thumb piano, also `arpSound: 'kalimba'`:
+  coloring, maze, feeding menu) falls back to pluck; its tines are hand-tuned, so make_band.py takes their sounding note per file and
+  filters out the other tines ringing along underneath. Leaving a page with `Arcade.goTo()` fades the music out with the purple room.
 - **Space Defender** is three files: `space/data.js` (sectors, mini/big bosses, songs), `space/art.js`
   (every drawing: your ship `drawShip()` (Nov 22), enemies, bosses, the Chimera, weapon icons; `part()` = fill + shade + shine + outline;
   `tools/preview_space.py` shows ships + enemies; the menus' ship pictures are `shipSVG()` in space.js) and `space/space.js` (rules, the 20 WEAPONS list,
@@ -682,6 +684,7 @@ them alone unless Keith asks to bring traced art back.
 - **Lite drawing** (Nov 16, in the kit's `start()`): slow frames for a while -> the canvas is drawn with fewer pixels
   (`lite` 1, then 2) + fewer particles, and `Arcade.parent.markSlow()` remembers it. The Parent corner's Drawing quality
   (`gfx`: auto / fast / sharp) overrides. `g.lite()` / `g.setLite(n)` for tests. Games need do nothing.
+  **Back up** (Dec 17): `watchSpeed()` ignores the first 1.5 s of play (`warm`), and goes one lite level back up after 6 s of quick frames with room to spare (`perf.work` = step + draw ms, averaged); slow again within 15 s = stays lite on that page (`upLock`, also after `g.setLite`). 20 s sharp = `Arcade.parent.markFast()` clears the slow mark. `g.liteInfo()`, `g.liteTest` (tests); test in `tests/test_frames.py`.
 - **Turbo Bike tracks** (`bike/bike.js`, Nov 17): 10 `TRACKS`, each a list of `PIECES` names + a `theme` (`THEMES`) + `par`
   + `diff` (the game's `levelDifficulty`, so adding a track never changes the old ones; never change an id). The 5 newer
   places each have a `special`: `splash` (water across the track), `jelly` (bounce pads, always land fine), `lights`
@@ -848,6 +851,7 @@ them alone unless Keith asks to bring traced art back.
   **Wind lines** (Dec 17, visual plan): bike + ski call the kit's `g.juice.rush(amount, angle)` every step while really fast (bike: speed > 520 or a boost pad, its old `lines` are gone; ski: v / SPEED > 1.04 or a big ramp jump, angle = the way you ski); counted in `__bikeState().rushes` / `__skiState().rushes`, checked in test_bike / test_ski.
   **Contact shadows** (Dec 17, visual plan): `Arcade.draw.shadow(ctx, x, y, w, { up, ry, dark, tint, fall })` (shared.js, next to `meter()`) = a soft oval on the ground that shrinks + fades as `up` (height) grows (`fall` = how fast; flat in lite); `Arcade.draw.shadows` counts them. Bike (under the player's bike), ski (skier: long, blue, down-right; Fluff), RC (`drawCar`, from `c.air` + lift). Checked in test_motion.
   **Motion trails** (Dec 17, visual plan): `g.juice.trail(key, { life })` (makeJuice in shared.js; key = a name or an object) `.add(x, y, on)` every step, `.draw(ctx, { color, width, alpha, glow })` where it belongs (same space as x, y; under the thing); fades over `life` (0.28 s, half in Calm), one line in lite; `info().trail` / `.trails` count spots. Bike `trail('bike')` (turbo > 560 or a boost pad), ski `trail('you', { life: 0.1 })` (tuck / big jump), RC `trail(c)` in `drive()` (boost), drawn under the cars. Checked in test_motion, test_bike, test_ski, test_rc_feel.
+  **Counting numbers** (Dec 17, visual plan): `g.juice.count(key, value)` returns the number to draw: it rolls up to a new value in about a third of a second (down = at once); `info().count` = how many rises. Space (score, combo), bike (coins), RC (Coin Rush). Checked in test_motion.
 - **Feed the Animals** (`feed/`, Nov 29, 20-point plan #9: a game for the youngest, no reading, no losing): `feed/art.js`
   (`window.FeedArt`: `ANIMALS` (12, each `foods` = its 2 wishes, `mouth` = [x, y] in its 200 x 200 box, `top` = head top for hats,
   `voice`), `FOODS` (13, 100 x 100 SVG, no faces), `PLACES` (4 = the levels: farm / jungle / woods / pond, 3 animals each + `extra`

@@ -2468,7 +2468,7 @@
     // coins + your place, under the progress bar
     const cs = g.juice.size('coins');                                    // (boings when you grab a coin)
     D.circle(ctx, px + 10, py + 44, 11 * cs, '#ffc93c', 3);
-    D.text(ctx, String(coinsGot), px + 28, py + 46, { size: 24 * cs, align: 'left' });
+    D.text(ctx, String(g.juice.count('coins', coinsGot)), px + 28, py + 46, { size: 24 * cs, align: 'left' });   // (counts up: trick coins)
     if (ais.length || wisp) D.text(ctx, ['1st', '2nd', '3rd', '4th'][myPlace() - 1], px + 120, py + 46, { size: 28, align: 'left', color: ['#ffc93c', '#dfe7ef', '#e09f5a', '#ffffff'][myPlace() - 1] });
     // in a cup: a little flag + "race 3 of 10"
     if (g.level && g.level.cup) {

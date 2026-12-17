@@ -154,7 +154,7 @@ Checked on Dec 16, 2026 (versions and sizes from npm; licenses from the projects
 | **Shared camera** | `g.cam` | [ ] |
 | **Contact shadows** that shrink as you jump | `Arcade.draw.shadow()` | [x] bike, ski, RC (Dec 17) |
 | **Motion trails** behind fast things | `g.juice.trail()` | [x] bike (turbo + boost pads), ski (tuck + big jumps), RC (boosts) (Dec 17) |
-| **Combo counter, numbers that count up** | `g.juice.count()` | [ ] |
+| **Combo counter, numbers that count up** | `g.juice.count()` | [x] Space (score + combo), bike (coins), RC (Coin Rush) (Dec 17) |
 
 Test: `tests/test_motion.py`. How to use them: `arcade/README.md`, "Characters that feel alive".
 
@@ -245,7 +245,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 ## 7. Phones and graphics settings (Phase 6)
 - [ ] Parent corner: Auto / Low / Medium / High / Ultra (now: Auto / Fast / Sharp; old choices must carry over).
       Low = fewest pixels, no reflections, half the sparkles. Ultra = sharpest, all extras, only ever chosen by hand.
-- [ ] Auto can go back UP after a hot or busy moment (now it only goes down). [ ] 30 a second on purpose on weak devices, evenly, instead of a wobbly 40.
+- [x] Auto can go back UP after a hot or busy moment (now it only goes down). (Dec 17: `watchSpeed()` in shared.js) [ ] 30 a second on purpose on weak devices, evenly, instead of a wobbly 40.
 - [ ] Split `arcade/shared.js` (280 KB) so a page loads only what it uses. [ ] Long-play memory test (10 minutes per game).
 - [ ] Real devices: Keith's phone and tablet with `?debug`; write the numbers here. The test computer can't tell us heat or battery.
 
@@ -279,4 +279,5 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 | Dec 17 | Archery slow-motion replay of the best arrow (sports helper) | `archery/archery.js` | `test_archery` (new replay check) |
 | Dec 17 | Hoop Heroes crowd of kids that cheers (sports helper) | `hoops/hoops.js` | `test_hoops` (new crowd checks) |
 
+| Dec 17 | Bowling Buddies: the flat (no 3D / slow tablet) alley now matches each place: sky, horizon, boards, character pins, rolling ball (sports helper) | `bowl/bowl.js` | `test_bowl` |
 Pictures: `docs/visual/potion-quest.jpg`, `docs/visual/baseline-2026-12-16.jpg` (every game before), `docs/visual/2026-12-16.jpg` (before / after), `docs/visual/hero-poses.jpg`.
