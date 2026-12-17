@@ -169,6 +169,13 @@
   let fitT = 0, fingers = 0, laidOut = '';
   function refit() {
     if (!ready) return;
+    // (a finger is down while the screen changes size, like an Android browser bar sliding in: keep the canvas exactly
+    // where it was on the screen until the finger lifts, so the finger is still on the same button when it does)
+    if (fingerDown() && laidOut && game && game.canvas) {
+      const [lw, lh] = laidOut.split('x');
+      game.canvas.style.width = lw + 'px'; game.canvas.style.height = lh + 'px';
+      if (game.scale && game.scale.updateBounds) game.scale.updateBounds();
+    }
     clearTimeout(fitT);
     fitT = setTimeout(() => {
       if (fingerDown()) return;                           // (the finger's lift below tries again)
