@@ -2,6 +2,11 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Bowling Buddies fills wide phone screens
+- **Bowling Buddies:** on wide phones and wide computer windows the alley now fills the screen edge to edge, with
+  more of the disco floor, trees and fences at the sides, instead of dark bars on the left and right (like Putt-Putt
+  Park and Hoop Heroes already do). The 3D view and the flat view both stretch; the lane and pins stay the same size.
+
 ## 2026-12-17 (Thursday, night) — Mini RC Racers shows its logo again
 - **Mini RC Racers:** now that RC opens straight on its main menu (one start screen instead of two), that menu looks
   like the other games' title screens: RC's logo with the road and the little red car, the big Race! button, and the

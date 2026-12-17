@@ -282,4 +282,5 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 | Dec 17 | Bowling Buddies: the flat (no 3D / slow tablet) alley now matches each place: sky, horizon, boards, character pins, rolling ball (sports helper) | `bowl/bowl.js` | `test_bowl` |
 | Dec 17 | Putt-Putt Park: the windmill bars are real windmill sails with a roof and shadow (sports helper) | `golf/golf.js` | `test_golf` |
 | Dec 17 | Putt-Putt Park: snowy sunset gets a pink glow instead of a tan wash (sports helper) | `golf/golf.js`, `tests/test_golf.py` | `test_golf` |
+| Dec 17 | Bowling Buddies: view.flex (up to 1300 wide), camera aspect follows the width; test_bowl's page math uses the height (sports helper) | `bowl/bowl.js`, `tests/test_bowl.py` | `test_bowl` |
 Pictures: `docs/visual/potion-quest.jpg`, `docs/visual/baseline-2026-12-16.jpg` (every game before), `docs/visual/2026-12-16.jpg` (before / after), `docs/visual/hero-poses.jpg`.

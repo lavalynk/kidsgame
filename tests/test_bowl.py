@@ -42,9 +42,9 @@ def play(pg, pid):
     pg.wait_for_timeout(300)
 
 def to_page(pg, x, y):
-    """view coords (960 x 540) -> page px"""
+    """view coords (960 x 540, wider on wide phones: view.flex) -> page px"""
     r = pg.evaluate("""(() => { const c = [...document.querySelectorAll('canvas')].filter(c => !c.classList.contains('ar-cmenu') && !c.classList.contains('ar-confetti') && c.offsetWidth)[0];
-        const b = c.getBoundingClientRect(); return [b.left, b.top, b.width / 960]; })()""")
+        const b = c.getBoundingClientRect(); return [b.left, b.top, b.height / 540]; })()""")
     return r[0] + x * r[2], r[1] + y * r[2]
 
 def flick(pg, side=0, up=240, dx=0, steps=6):
