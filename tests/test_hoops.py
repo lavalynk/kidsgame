@@ -159,7 +159,7 @@ with sync_playwright() as pw:
         seen = pg.evaluate(watch)
         check(seen['up'] > 0 and seen['jump'] > 5, f'a basket: the kids jump and throw their arms up ({seen})')
         pg.wait_for_function('__hoopsState().ready && __hoopsState().balls.length === 0', timeout=15000)
-        pg.evaluate('__hoopsShoot(__hoopsPerfect() * 0.55, 0)')
+        pg.evaluate('__hoopsShoot(__hoopsPerfect(), 1.4)')   # (wide to the side: a sure miss, even with the little kids' help)
         seen = pg.evaluate(watch)
         check(seen['head'] > 0, f'a miss: hands on their heads, "ohh!" ({seen})')
         pg.close()
