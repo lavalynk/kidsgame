@@ -182,7 +182,7 @@ with sync_playwright() as pw:
                 pg.on('console', lambda m: errs.append('console: ' + m.text[:160]) if m.type == 'error' and 'favicon' not in m.text else None)
                 t0 = time.time(); step(tag + ' load')
                 try:
-                    pg.goto(url.as_uri()); pg.evaluate("localStorage.clear(); sessionStorage.clear()"); pg.reload()
+                    pg.goto(url.as_uri()); pg.evaluate("localStorage.clear(); sessionStorage.clear(); localStorage.setItem('kidsArcade.testControls', '1')"); pg.reload()
                     try: cm.wait_screen(pg, timeout=12000)
                     except Exception: pg.wait_for_timeout(2500)
                     load = time.time() - t0
@@ -194,6 +194,32 @@ with sync_playwright() as pw:
                         step(tag + ' into play'); ok = into_play(pg)
                         if not ok:
                             note(page, shape, 'stuck', f'{way}: could not get from the menu into play (state {pg.evaluate("window.__game && __game.state")}, menu {pg.evaluate("window.ArcadeMenus && ArcadeMenus.isOpen ? ArcadeMenus.screen() : 0")})')
+                        step(tag + ' how-to card'); pg.wait_for_timeout(900)
+                        H = pg.evaluate("""() => { const c = document.querySelector('.ar-controls'); if (!c) return null;
+                          const vw = innerWidth, vh = innerHeight, out = [];
+                          for (const e of c.querySelectorAll('*')) { const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue;
+                            if (r.left < -2 || r.top < -2 || r.right > vw + 2 || r.bottom > vh + 2) out.push((e.className && e.className.baseVal === undefined ? e.className : e.tagName) + ' @' + [r.left, r.top, r.right, r.bottom].map(Math.round)); }
+                          const b = c.querySelector('.ar-ctl-box').getBoundingClientRect();
+                          const small = [...c.querySelectorAll('.ar-step > div:nth-child(2)')].map(e => parseFloat(getComputedStyle(e).fontSize)).filter(f => f < 13);
+                          const btns = [...c.querySelectorAll('button, [role=button]')].filter(e => e !== c).map(e => { const r = e.getBoundingClientRect(); return (e.className || e.tagName) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height); });
+                          return { off: out.slice(0, 4), box: [b.left, b.top, b.width, b.height].map(Math.round), small: small.length, btns,
+                                   said: (window.ArcadeVoice && ArcadeVoice.said || []).slice(-6) }; }""")
+                        if H:
+                            print(f'HOWTO {tag}: box {H["box"]} buttons {H["btns"]} said {H["said"]}', flush=True)
+                            for o in H['off']: note(page, shape, 'cut-off', f'{way} how-to card: {o}')
+                            if H['small']: note(page, shape, 'tiny', f'{way} how-to card: {H["small"]} step labels under 13px')
+                            if not H['said']: note(page, shape, 'voice', f'{way}: how-to card showed but nothing was read out')
+                            shot(pg, tag + '-1howto')
+                            mash(pg, w, h, 6, gap=40)             # a toddler bashes the card
+                            pg.wait_for_timeout(600)
+                            n = pg.evaluate("(window.ArcadeVoice && ArcadeVoice.said || []).length")
+                            left = pg.evaluate("!!document.querySelector('.ar-controls')")
+                            print(f'HOWTO2 {tag}: after 6 taps card still up {left}, lines asked for {n}', flush=True)
+                            if left:
+                                try: pg.locator('.ar-ctl-go').tap(timeout=2000)
+                                except Exception: pass
+                        else:
+                            print(f'HOWTO {tag}: no how-to card', flush=True)
                         pg.wait_for_timeout(2500)
                         L = scan(pg, page, shape, f'{way} playing')
                         blank = shot(pg, tag + '-2play')
