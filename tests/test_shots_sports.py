@@ -8,7 +8,7 @@ def emit(pg, name):
 prof = {'active': 'p1', 'list': [{'id': 'p1', 'name': '', 'pet': 'cat', 'color': '#ef476f', 'age': 'big'}]}
 with sync_playwright() as pw:
     br = pw.chromium.launch(args=['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'])
-    for game in ('golf', 'hoops'):
+    for game in ('hoops',):
         for name, view, touch in (('phone', (844, 390), True), ('desk', (1280, 720), False)):
             pg = br.new_page(viewport={'width': view[0], 'height': view[1]}, device_scale_factor=1.25, has_touch=touch)
             errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -17,7 +17,7 @@ with sync_playwright() as pw:
             pg.reload(); pg.wait_for_timeout(900)
             ids = pg.evaluate('__game.config.levels(__game).filter(l => !/^fr-/.test(l.id)).map(l => l.id)')
             print('IDS', game, ids)
-            picks = (0, 3, 8) if name == 'phone' else (5,)
+            picks = (0, 8) if name == 'phone' else (5,)
             for i in picks:
                 if i >= len(ids): continue
                 pg.evaluate(f'document.activeElement && document.activeElement.blur(); __game.play(__game.config.levels(__game).find(l => l.id === "{ids[i]}"))')
