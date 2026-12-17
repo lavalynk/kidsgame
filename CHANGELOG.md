@@ -2,6 +2,12 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, early morning) — A real ocarina plays the flute tunes
+- The songs that had a home-made flute playing the tune (Jungle Jump, Putt-Putt Park, Potion Quest, Bullseye
+  Adventure, Feed the Animals, Claw Catch and Treasure Trail) now play it on a real recorded ocarina, a little clay flute, with a gentle wobble
+  on long notes. It's a free public-domain recording like the other real instruments, and the home-made flute still
+  plays while it loads or with "Classic sounds".
+
 ## 2026-12-17 (Thursday, early morning) — Potion Quest: 15 places, a story, 100 monsters
 - **A story**: Grumbo the Gloom Wizard took the Rainbow Potion and split it into 5 rainbow drops. Each place starts with a
   short line from the story, and each big boss gives back a drop. Bring all 5 back and Grumbo smiles.
