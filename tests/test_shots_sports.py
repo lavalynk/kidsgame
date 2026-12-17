@@ -1,45 +1,27 @@
-"""Screenshots only (sports helper): Bullseye Adventure replay of the best arrow."""
+"""Screenshots only (sports helper): Hoop Heroes hall, to plan a crowd."""
 import pathlib, sys, base64, json
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from playwright.sync_api import sync_playwright
-import cmenu as cm
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-def emit(pg, name, clip=None):
-    s = base64.b64encode(pg.screenshot(type='jpeg', quality=85, clip=clip)).decode()
+def emit(pg, name):
+    s = base64.b64encode(pg.screenshot(type='jpeg', quality=85)).decode()
     for i in range(0, len(s), 60000): print(f'B64|{name}|{i//60000}|{s[i:i+60000]}', flush=True)
-LV = {'id': 'l2', 'name': 'Balloon Party', 'theme': 'meadow', 'arrows': 2, 'wind': 0, 'stars': [10, 28, 45],
-      'things': [{'kind': 'ring', 'x': 650, 'r': 55}, {'kind': 'balloon', 'x': 420, 'y': 250}, {'kind': 'balloon', 'x': 530, 'y': 185},
-                 {'kind': 'balloon', 'x': 770, 'y': 215}, {'kind': 'balloon', 'x': 865, 'y': 300}]}
-BEST = """(kind) => { let best = null;
-  for (let a = -5; a <= 70; a += 1) for (let p = 0.3; p <= 1.001; p += 0.05) {
-    const ev = __archerySim(a, p).filter(e => !kind || e.kind === kind);
-    const pts = ev.reduce((n, e) => n + e.points, 0);
-    if (!best || pts > best[2]) best = [a, p, pts];
-  }
-  __archeryFire(best[0], best[1]); return best; }"""
-READY = "__archeryState().phase === 'ready' || __archeryState().phase === 'end'"
+R1 = { 'id': 'r1', 'diff': 'easy', 'name': 'Ruby Rookie', 'time': 30, 'rival': { 'name': 'Ruby', 'color': '#ef476f', 'rate': 0.4, 'acc': 0.3 }, 'stars': [16, 24] }
+R8 = { 'id': 'r8', 'diff': 'challenge', 'sky': 'night', 'show': 'finals', 'name': 'The Champ', 'time': 60, 'rival': { 'name': 'Champ', 'color': '#2b2b2b', 'rate': 0.6, 'acc': 0.44 }, 'stars': [62, 84] }
 with sync_playwright() as pw:
     br = pw.chromium.launch()
-    for name, view, kind in (('desk', (960, 540), None), ('phone', (844, 390), 'ring')):
+    for name, view, lv in (('desk', (960, 540), R1), ('phone', (844, 390), R8)):
         pg = br.new_page(viewport={'width': view[0], 'height': view[1]}, device_scale_factor=1.5)
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.clock.install()
-        pg.goto((ROOT / 'archery' / 'index.html').as_uri()); pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_function('window.__game'); pg.wait_for_timeout(400)
-        pg.evaluate(f'__game.play({json.dumps(LV)})')
-        pg.wait_for_function("typeof __archeryState === 'function' && __archeryState().phase === 'ready'", timeout=8000); pg.wait_for_timeout(2400)
-        pg.evaluate('window.__archeryReplayTest = true')
-        print(name, 'shot', pg.evaluate(BEST, kind)); pg.wait_for_function(READY, timeout=10000)
-        for _ in range(6):
-            if pg.evaluate('__archeryState().arrowsLeft') <= 0: break
-            pg.evaluate('__archeryFire(-5, 0.3)'); pg.wait_for_function(READY, timeout=10000)
-        print('best', pg.evaluate('__archeryState().best'))
+        pg.goto((ROOT / 'hoops' / 'index.html').as_uri()); pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_function('window.__game'); pg.wait_for_timeout(400)
+        pg.evaluate(f'__game.play({json.dumps(lv)}); __game.setLite && __game.setLite(0)')
+        pg.wait_for_function("window.__hoopsState && __hoopsState().ready && __hoopsState().countdown <= 0", timeout=15000)
         pg.clock.pause_at(pg.evaluate('Date.now()') + 200)
-        for _ in range(60):
-            if pg.evaluate('__archeryState().replay'): break
-            pg.clock.run_for(100)
-        for i in range(14):
-            st = pg.evaluate('__archeryState().replay'); print('rep', name, i, st)
-            if not st: break
-            emit(pg, f'arch-{name}-replay{i}'); pg.clock.run_for(330)
-        pg.clock.run_for(1500); emit(pg, f'arch-{name}-after')
+        pg.clock.run_for(500); emit(pg, f'hoops-{name}-play')
+        pg.evaluate('__hoopsAimNow()')
+        for i in range(8):
+            pg.clock.run_for(150); 
+        emit(pg, f'hoops-{name}-score')
+        print('state', name, pg.evaluate('JSON.stringify({made:__hoopsState().made, W: __game.W})'))
         print('ERRS', errs)

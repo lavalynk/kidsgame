@@ -145,7 +145,7 @@ Checked on Dec 16, 2026 (versions and sizes from npm; licenses from the projects
 |---|---|---|
 | **Characters:** poses that blend, one-time moves (wave, cheer, land), blinking, looking about, breathing, idle moves, springy ears and tails | `arcade/motion.js` `Animator` | [x] Jungle Jump |
 | **Suspension:** lean, dip, jitter, landings | `arcade/motion.js` `Suspension` | [x] RC. [x] bike (Dec 17) |
-| **Replays** (records positions, plays them back in slow motion) | `arcade/motion.js` `Recorder` | [x] Bowling. [x] Hoops (Dec 17, its own per-ball path). [x] Golf (Dec 17, `record`/`startReplay`/`stepReplay` in golf.js). [ ] archery |
+| **Replays** (records positions, plays them back in slow motion) | `arcade/motion.js` `Recorder` | [x] Bowling. [x] Hoops (Dec 17, its own per-ball path). [x] Golf (Dec 17, `record`/`startReplay`/`stepReplay` in golf.js). [x] Archery (Dec 17, `noteBest`/`startReplay`/`stepReplay` in archery.js) |
 | **Slow motion + camera push-in** | `g.film.slow()`, `g.film.push()`, `g.film.hud()` | [x] built, tested. [~] used: fishing's leap, Quest's boss, the archery bullseye (Dec 16) |
 | **Particles:** reused instead of thrown away, at most 360 (180 on slow devices) | `Particles` in `arcade/shared.js` | [x] all games |
 | **Wind lines** when really fast | `g.juice.rush()` | [x] RC. [ ] bike (replace its own), ski |
@@ -206,7 +206,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 ### Bullseye Adventure `archery/`  [ ]
 - Has: living backgrounds, archer pulling the bow.
-- [x] Bow bends, string snaps back, arrow wobbles in flight and quivers in the target (Dec 16: `twang` + `twangVib()`, `quiverOf(a)` / `a.hitAt`, follow-through hand `handB` in `drawArcher()`; `__archeryState().twang / .quiver`). [x] Slow-motion bullseye (Dec 16: `bullLookAhead()` flies a pretend copy 0.24 s ahead; a stop worth 10 = `g.film.slow(0.28, 1.05)` + `push`; not in Friends; `__archeryState().bullSlows / .film`; the score steps out of the lean with `g.film.hud(ctx)`).
+- [x] Bow bends, string snaps back, arrow wobbles in flight and quivers in the target (Dec 16: `twang` + `twangVib()`, `quiverOf(a)` / `a.hitAt`, follow-through hand `handB` in `drawArcher()`; `__archeryState().twang / .quiver`). [x] Slow-motion bullseye (Dec 16: `bullLookAhead()` flies a pretend copy 0.24 s ahead; a stop worth 10 = `g.film.slow(0.28, 1.05)` + `push`; not in Friends; `__archeryState().bullSlows / .film`; the score steps out of the lean with `g.film.hud(ctx)`). [x] Replay of the best arrow (Dec 17: each arrow's flight is written down (`a.rec`, pops in `a.evs`); `noteBest` keeps the best arrow worth 10 or more; after the last arrow it flies again slowly with the camera leaning in, balloons popping again, film bars, tap to skip; `wantReplay` leaves out Friends, Practice, Calm, lite, Show me and the test robot).
 
 ### Putt-Putt Park `golf/`  [ ]
 - Has: sand, ice, water, living scenery.
@@ -238,7 +238,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 ## 6. Cinematic moments and interface (Phase 5)
 - [ ] One "film" style for every game: bars, a short look at the place, "3-2-1" that lands on the beat, always skippable with a tap, never twice in a row.
-- [ ] Boss and character introductions (space, quest). [ ] Trophy and personal-best moment. [ ] Replays: hoops, golf, archery.
+- [ ] Boss and character introductions (space, quest). [ ] Trophy and personal-best moment. [x] Replays: hoops, golf, archery (Dec 17).
 - [x] Screen changes that flow (Dec 16, Keith live: the old menu fades out while the new one pops in; also short menus fit, soft scroll edges, slim scroll bar, keyboard ring). [x] One popup look (Dec 16: `Arcade.draw.popup(ctx, p, { life, size })` in shared.js; the 10 games keep their own lists and call it; `tests/test_popup.py`). [x] Fredoka in the games (Dec 16: `Arcade.draw.text()`, the page font in css/style.css, Fishing's own words). [x] Loading picture (Dec 16, Keith live: a loading cover on every page, five bouncing balls + Bop waving above them; `tools/make_boot_cover.js`).
 - [x] Menus: less shine. Keith asked for "glossy" on Nov 23 and now for "not excessively glossy": keep the shapes, tone down the gradients, show him two versions first. (Dec 16: shown side by side, **Keith picked "Softer"**: `SOFT` in canvasmenu.js `gloss()` + `ballTex()`, "Glossy HTML buttons" in css/style.css, `svgGloss` shine. The old look only for comparison pictures: localStorage `kidsArcade.menuShine` = `glossy`.)
 
@@ -276,5 +276,6 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 | Dec 17 | Bowling pin machine sweep bar + cheering pins (sports helper) | `bowl/bowl.js` | `test_bowl` (new sweep + cheer checks), `test_playtest` |
 | Dec 17 | Hoops slow-motion replay of the round's best basket (sports helper) | `hoops/hoops.js` | `test_hoops` (new replay checks) |
 | Dec 17 | Golf slow-motion replay of a great putt (sports helper) | `golf/golf.js` | `test_golf` (new replay check) |
+| Dec 17 | Archery slow-motion replay of the best arrow (sports helper) | `archery/archery.js` | `test_archery` (new replay check) |
 
 Pictures: `docs/visual/potion-quest.jpg`, `docs/visual/baseline-2026-12-16.jpg` (every game before), `docs/visual/2026-12-16.jpg` (before / after), `docs/visual/hero-poses.jpg`.
