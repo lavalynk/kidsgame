@@ -535,6 +535,7 @@
     bike = {
       x: 300, h: 0, vy: 0, v: 0, angle: 0, w: 0, lane: myLane, laneF: myLane,
       air: false, heat: 0, over: 0, crash: 0, crashSpin: 0, wheel: 0, lean: 0, airTime: 0,
+      dirt: 0, muddy: false,          // dirt 0..1 = how much mud sticks to the bike + rider (see mudTick())
     };
     // computer riders: in the lanes you're not in (not in Friends races)
     const lanes = [0, 1, 2, 3].filter(l => l !== myLane);
@@ -564,7 +565,7 @@
         perfect: stats.perfect, tricks: stats.tricks || 0, coins: coinsGot, diff: g.difficulty, where: stats.where || [] };
     };
     // peek hook for automated tests
-    window.__bikeState = () => ({ hints: tapHints, wheelies, wh: bike.wh || 0, trick: bike.trick ? { kind: bike.trick.kind, p: bike.trick.p, done: bike.trick.done } : null, drifts: stats.drifts || 0, level: def.id, pieces: def.pieces, theme: def.theme, ride: { top: bikeDef.top, heat: bikeDef.heat, land: bikeDef.land, mud: bikeDef.mud, color: bikeDef.color, flames: !!bikeDef.flames, sticker: bikeDef.sticker }, wallet: shopData(g).wallet, cup: def.cup ? { key: def.cup, track: def.track, race: def.raceNo, state: (g.save.data.cups || {})[def.cup], best: (g.save.data.cupBest || {})[def.cup] || null } : null, diff: g.difficulty, par: def.par || null, dark: !!theme.dark && countdown <= 0 && bike.x > 1200,
+    window.__bikeState = () => ({ hints: tapHints, wheelies, wh: bike.wh || 0, dirt: bike.dirt || 0, mud: { splats: stats.splats || 0, washes: stats.washes || 0, patches: T.feats.filter(f => f.kind === 'mud').map(f => [f.lane, f.x, f.end]), water: T.feats.filter(f => f.kind === 'splash').map(f => [f.x, f.end]) }, trick: bike.trick ? { kind: bike.trick.kind, p: bike.trick.p, done: bike.trick.done } : null, drifts: stats.drifts || 0, level: def.id, pieces: def.pieces, theme: def.theme, ride: { top: bikeDef.top, heat: bikeDef.heat, land: bikeDef.land, mud: bikeDef.mud, color: bikeDef.color, flames: !!bikeDef.flames, sticker: bikeDef.sticker }, wallet: shopData(g).wallet, cup: def.cup ? { key: def.cup, track: def.track, race: def.raceNo, state: (g.save.data.cups || {})[def.cup], best: (g.save.data.cupBest || {})[def.cup] || null } : null, diff: g.difficulty, par: def.par || null, dark: !!theme.dark && countdown <= 0 && bike.x > 1200,
       lift: !bike.air && T.feats.some(f => f.move && bike.x > f.pts[1][0] && bike.x < f.pts[2][0]), bike, raceTime, finished, stats, crowd: { up: fansUp, on: nowS() < hype.at + hype.len, x: Math.round(hype.x) }, slowmo: !!finSlow, film: g.film.info(), finishX: T.finish, countdown, coins: coinsGot, coinCount: T.coins.length, ais: ais.map(a => ({ x: Math.round(a.x), lane: a.lane, done: a.done })), wisp: wisp ? { t: wisp.t, target: wisp.target, x: Math.round(wispAt(raceTime).x) } : null, friends: Object.keys(riders).map(k => ({ x: Math.round(riders[k].x), fin: riders[k].fin })) });
   }
 
@@ -818,6 +819,7 @@
         if (snowy) { stats.drifts = (stats.drifts || 0) + 1; g.juice.poof(b.x - camX, laneY(b.laneF) - 20, { count: 6, size: 26 }); }
         g.particles.burst(b.x - camX, laneY(b.laneF) - 6, { count: 18, angle: -Math.PI / 2, spread: 1.6, colors: SPRAY[snowy ? 'snow' : 'water'], speed: 260, gravity: 700, size: 10, life: 0.7 });
       }
+      if (wet && !b.wet) washMud(g, b);
       b.wet = wet;
       if (wet && b.v > 80 && Math.random() < dt * 40) {       // spray from both wheels
         g.particles.burst(b.x - camX + (Math.random() < 0.5 ? -26 : 26), laneY(b.laneF) - 4, { count: 2, angle: -Math.PI / 2 - 0.5, spread: 1.0, colors: splashIsSnow(T, b.x) ? ['#ffffff', '#dceafa'] : ['#4cc9f0', '#ffffff'], speed: 170, gravity: 600, size: 8, life: 0.5 });
@@ -859,6 +861,7 @@
         const target = Math.atan(slopeAt(T, b.x, b.lane));
         b.angle += (target - b.angle) * Math.min(1, dt * 18);
       }
+      mudTick(g, b, dt, muddy, gas || turbo);
       // dust from the back wheel
       if ((gas || turbo) && b.v > 80 && Math.random() < dt * (muddy ? 50 : 20)) {
         g.particles.burst(b.x - camX - 24, laneY(b.laneF) - b.h - 4, { count: 1, angle: Math.PI + 0.4, spread: 0.6, speed: 90, gravity: 200, size: muddy ? 12 : 9, life: 0.5, colors: muddy ? ['#5b3a1e', '#6d4526'] : [theme.dirt2, '#e6c39a'] });
@@ -924,7 +927,8 @@
         const gA = Math.atan(slopeAt(T, b.x, b.lane));
         if (g.little || g.oneThumb || b.bounce) b.angle = gA;   // little kids (Keith's bike plan #10), one thumb (no lean buttons) and jelly bounces always land flat
         const bounced = b.bounce; b.bounce = false;
-        if (inSplash(T, b.x)) { const snowy = splashIsSnow(T, b.x); g.sfx(snowy ? 'poof' : 'splash'); g.particles.burst(b.x - camX, laneY(b.laneF) - 4, { count: 26, angle: -Math.PI / 2, spread: 2.2, colors: SPRAY[snowy ? 'snow' : 'water'], speed: 320, gravity: 700, size: 11, life: 0.8 }); b.wet = true; }
+        shakeMud(g, b);
+        if (inSplash(T, b.x)) { const snowy = splashIsSnow(T, b.x); g.sfx(snowy ? 'poof' : 'splash'); g.particles.burst(b.x - camX, laneY(b.laneF) - 4, { count: 26, angle: -Math.PI / 2, spread: 2.2, colors: SPRAY[snowy ? 'snow' : 'water'], speed: 320, gravity: 700, size: 11, life: 0.8 }); washMud(g, b); b.wet = true; }
         if (b.trick) b.angle = gA + (b.angle - gA) * 0.3;      // (coming out of a trick the bike straightens up for the landing)
         // a flip / spin still going round when the wheels touch down (Normal / Challenge only: Easy always finishes)
         const big = b.trick && isBig(b.trick.kind) && !b.trick.done ? b.trick : null;
@@ -1112,6 +1116,76 @@
   const pickOk = () => ['I\'m OK!', 'Boing!', 'Whoops!', 'Back up!'][Math.floor(Math.random() * 4)];
   // the crowd cheers (a happy rising "yay")
   function cheer(g) { g.sfx('yay'); }
+
+  // Mud that sticks and flies (Dec 17, visual modernization): riding through a mud patch with the gas on throws
+  // big brown clumps up off the back wheel (they arc and fall), and the mud STICKS: b.dirt (0..1) grows while you
+  // ride in it, and drawBike() paints more and more brown splats on the tires, the frame, the tank and the rider's
+  // legs. It stays on after the mud: a landing shakes a little off, it slowly dries away on its own (~25 s), and
+  // riding through water washes it right off. Only how it LOOKS: mud never changes the speed (the patch itself does).
+  const MUD = { grow: 1.1, dry: 0.04, shake: 0.12, clumps: 14, colors: ['#5b3a1e', '#6d4526', '#7a5230'] };
+  function mudTick(g, b, dt, muddy, gas) {
+    const sx = b.x - camX, gy = laneY(b.laneF) - b.h;
+    if (muddy && !b.muddy) {                     // into the mud: a squelch and a little splat at the wheels
+      g.sfx('splash', { rate: 0.5, vol: 0.55 });
+      stats.splats = (stats.splats || 0) + 1;
+      g.particles.burst(sx - 10, gy - 4, { count: 8, angle: -Math.PI / 2, spread: 1.6, colors: MUD.colors, speed: 170, gravity: 900, size: 10, life: 0.6 });
+    }
+    b.muddy = muddy;
+    if (muddy && b.v > 40) b.dirt = Math.min(1, (b.dirt || 0) + dt * MUD.grow * Math.min(1, b.v / 300));
+    else if (!muddy && b.dirt > 0) b.dirt = Math.max(0, b.dirt - dt * MUD.dry);
+    // clumps flung up off the back wheel (bigger + higher the faster you go)
+    if (muddy && gas && b.v > 80 && Math.random() < dt * MUD.clumps * (g.lite() ? 0.5 : 1)) {
+      const sp = 230 + Math.min(1, b.v / 600) * 220;
+      g.particles.burst(sx - 30, gy - 14, { count: 1 + (Math.random() < 0.4 ? 1 : 0), angle: Math.PI + 0.75, spread: 0.55, colors: MUD.colors, speed: sp, gravity: 1100, size: 9 + Math.random() * 7, life: 0.8 });
+    }
+    // a muddy bike drips now and then
+    if (b.dirt > 0.35 && Math.random() < dt * 3 * b.dirt * (g.lite() ? 0.5 : 1)) {
+      g.particles.burst(sx + (Math.random() * 40 - 20), gy - 10, { count: 1, angle: Math.PI / 2, spread: 0.3, colors: MUD.colors, speed: 30, gravity: 700, size: 5, life: 0.4 });
+    }
+  }
+  // a landing shakes some mud off (a few drops fly out)
+  function shakeMud(g, b) {
+    if (!(b.dirt > 0.1)) return;
+    b.dirt = Math.max(0, b.dirt - MUD.shake);
+    g.particles.burst(b.x - camX, laneY(b.laneF) - b.h - 20, { count: 6, angle: -Math.PI / 2, spread: 2.6, colors: MUD.colors, speed: 160, gravity: 900, size: 7, life: 0.5 });
+  }
+  // water: all clean again
+  function washMud(g, b) {
+    if (!(b.dirt > 0.05)) return;
+    b.dirt = 0; stats.washes = (stats.washes || 0) + 1;
+    g.particles.burst(b.x - camX, laneY(b.laneF) - b.h - 24, { count: 8, angle: -Math.PI / 2, spread: 2, colors: ['#ffffff', '#bde0fe', '#4cc9f0'], speed: 140, gravity: 500, size: 8, life: 0.6, shape: 'bubble' });
+  }
+  // Where the splats go on the bike (drawBike's own coordinates). Each spot shows once dirt passes its `at`, so a
+  // little mud = a few splats low down on the back tire, lots = mud all over. [x, y, size, at, part]
+  const MUD_SPOTS = [
+    [0, 0, 5, 0.02, 'tireB'], [2.1, 0, 4.5, 0.08, 'tireB'], [4.2, 0, 5, 0.15, 'tireB'],
+    [1, 0, 4.5, 0.12, 'tireF'], [3.2, 0, 4, 0.25, 'tireF'], [5.3, 0, 4.5, 0.4, 'tireF'],
+    [-15, -17, 4, 0.2, 'frame'], [-4, -22, 3.5, 0.45, 'frame'], [13, -18, 3.5, 0.55, 'frame'],
+    [-11, -23, 3.5, 0.5, 'body'], [4, -24, 3, 0.7, 'body'], [-2, -29, 2.6, 0.85, 'body'],
+    [0, 0, 4, 0.3, 'foot'], [0, 0, 3.3, 0.6, 'knee'], [0, 0, 3, 0.9, 'hip'],
+  ];
+  // one splat: a blob with two little drops beside it (the same shape every frame: seeded by i)
+  function mudSplat(ctx, x, y, r, i, k) {
+    const rr = r * (0.55 + 0.45 * k);
+    ctx.fillStyle = i % 3 ? '#6d4526' : '#5b3a1e';
+    ctx.beginPath(); ctx.ellipse(x, y, rr * 1.15, rr * 0.85, i * 1.3, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + Math.cos(i * 2.1) * rr * 1.5, y + Math.sin(i * 2.1) * rr * 1.2, rr * 0.38, 0, 7); ctx.fill();
+    if (k > 0.5) { ctx.beginPath(); ctx.arc(x + Math.cos(i * 2.1 + 2.4) * rr * 1.4, y + Math.sin(i * 2.1 + 2.4) * rr, rr * 0.3, 0, 7); ctx.fill(); }
+    if (i % 2 === 0) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(x - rr * 0.35, y - rr * 0.35, rr * 0.28, 0, 7); ctx.fill(); }   // wet shine
+  }
+  function drawMud(ctx, part, dirt, wheel, P) {
+    MUD_SPOTS.forEach((m, i) => {
+      if (m[4] !== part && !(part === 'rider' && (m[4] === 'foot' || m[4] === 'knee' || m[4] === 'hip'))) return;
+      if (dirt <= m[3]) return;
+      const k = Math.min(1, (dirt - m[3]) / 0.2);
+      let x = m[0], y = m[1];
+      if (part === 'tireB' || part === 'tireF') {      // on the tire: turns with the wheel
+        const a = wheel + m[0], wx = part === 'tireB' ? -21 : 21;
+        x = wx + Math.cos(a) * 11; y = -12 + Math.sin(a) * 11;
+      } else if (part === 'rider') { const q = P[m[4]]; x = q[0] + (m[4] === 'hip' ? 2 : 0); y = q[1] + (m[4] === 'foot' ? -1 : 0); }
+      mudSplat(ctx, x, y, m[2], i, k);
+    });
+  }
 
   // The crowd jumps (Dec 17, visual modernization): land a trick (or a perfect landing, or reach the finish) and
   // the fans in the grandstands jump up with their arms in the air. It runs as a WAVE: the fans nearest the bike
@@ -2214,6 +2288,8 @@
         ctx.beginPath(); ctx.moveTo(wx + Math.cos(a) * 6, -12 + Math.sin(a) * 6); ctx.lineTo(wx - Math.cos(a) * 6, -12 - Math.sin(a) * 6); ctx.stroke();
       }
     }
+    const dirt = opts.mud || 0;
+    if (dirt > 0) { drawMud(ctx, 'tireB', dirt, opts.wheel || 0); drawMud(ctx, 'tireF', dirt, opts.wheel || 0); }
     // frame & body. With springs (opts.sus, see suspension()) the body sinks / tips over the wheels: the wheels stay
     // on the ground, the frame bends at the hubs, and everything above (tank, seat, rider) moves with the body.
     const su = opts.sus, hv = su ? su.heave : 0, pt = su ? su.pitch : 0;
@@ -2232,6 +2308,7 @@
     }
     ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = L;
     ctx.beginPath(); ctx.moveTo(-21, -12); ctx.lineTo(...bp(-6, -24)); ctx.lineTo(...bp(10, -24)); ctx.lineTo(21, -12); ctx.stroke();
+    if (dirt > 0) drawMud(ctx, 'frame', dirt);
     if (su) { ctx.save(); ctx.translate(0, -24 + dy); ctx.rotate(rot); ctx.translate(0, 24); }
     ctx.beginPath(); ctx.moveTo(10, -24); ctx.lineTo(16, -36); ctx.stroke();
     D.rr(ctx, -16, -32, 30, 12, 6); ctx.fillStyle = color; ctx.fill(); ctx.stroke();
@@ -2253,6 +2330,7 @@
       ctx.restore();
       D.rr(ctx, -16, -32, 30, 12, 6); ctx.lineWidth = L; ctx.strokeStyle = '#2b2b2b'; ctx.stroke();
     }
+    if (dirt > 0) drawMud(ctx, 'body', dirt);
     D.rr(ctx, -20, -34, 16, 6, 3); ctx.fillStyle = '#2b2b2b'; ctx.fill(); // seat
     // The rider is drawn from a few points (hip, shoulder, head, hands, knee, foot).
     // A trick smoothly blends the normal riding pose into the trick pose (k = 0..1):
@@ -2276,6 +2354,7 @@
     line([P.sh, P.hand], 4, '#2b2b2b');                                          // arm
     if (k > 0.05) line([P.sh, P.hand2], 4, '#2b2b2b');                           // (the other arm, for No hands)
     line([P.hip, P.knee, P.foot], 4, '#2b2b2b');                                 // leg
+    if (dirt > 0) drawMud(ctx, 'rider', dirt, 0, P);
     if (opts.ghost) {                          // Wisp (the Daily Ghost Race): a round ghost head with a happy face
       const [hx, hy] = P.head;
       D.circle(ctx, hx, hy - 2, 12, color, L);
@@ -2404,7 +2483,7 @@
     const hop = b.hop > 0 ? Math.sin(Math.PI * b.hop / 0.35) * 22 : 0;
     ctx.save();
     g.juice.squash('bike').apply(ctx, b.x - camX, laneY(b.laneF) - b.h - hop);   // (game feel: squash + stretch round the wheels)
-    drawBike(ctx, b.x - camX, laneY(b.laneF) - b.h - hop, b.angle, g.looks.paint() || bikeDef.color, { flames: bikeDef.flames, sticker: bikeDef.sticker, wheel: b.wheel, lean: b.lean, spin: b.crash > 0 ? b.crashSpin : 0, trick: b.trick, hat: g.looks.hat, sus: b.crash > 0 ? null : b.sus, wheelie: b.wh || 0 });
+    drawBike(ctx, b.x - camX, laneY(b.laneF) - b.h - hop, b.angle, g.looks.paint() || bikeDef.color, { flames: bikeDef.flames, sticker: bikeDef.sticker, wheel: b.wheel, lean: b.lean, spin: b.crash > 0 ? b.crashSpin : 0, trick: b.trick, hat: g.looks.hat, sus: b.crash > 0 ? null : b.sus, wheelie: b.wh || 0, mud: b.dirt || 0 });
     // "tap!" hint (Dec 9): high in the air with no trick going, a pulsing finger-tap picture over the bike
     // shows a new rider they can tap for a flip (until they've landed 3 flips / spins)
     if (b.air && !b.loop && !b.bounce && !b.trick && b.crash <= 0 && !finished && (g.save.data.bigTricks || 0) < 3 && b.airTime > 0.08 &&

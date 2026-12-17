@@ -187,6 +187,26 @@ with sync_playwright() as pw:
             if (s.state === 'in' || performance.now() - t0 > 9000) done({ rate, push, aces: s.aceSlows, state: s.state }); else requestAnimationFrame(look); })(); })''')
         check(sm['state'] == 'in' and sm['aces'] == 1 and sm['rate'] < 0.6 and sm['push'], f'a hole in one goes in slow motion, the camera leans in on the cup ({sm})')
     else: check(False, 'found a hole-in-one putt on hole 1')
+    # replay of a great putt (Dec 17): a long putt that drops in at par plays again in slow motion, with the camera leaning in
+    play(pg, {'id': 'h1'})
+    pg.evaluate('window.__golfReplayTest = true')
+    pg.evaluate('__golfShoot(Math.atan2(__golfState().cup[1] - __golfState().ball.y, __golfState().cup[0] - __golfState().ball.x), 0.1)')
+    pg.wait_for_function(REST, timeout=15000)
+    far = pg.evaluate('''() => { for (let p = 0.3; p <= 1.001; p += 0.02) for (let d = -0.3; d <= 0.3; d += 0.01) {
+        const s = __golfState(), a = Math.atan2(s.cup[1] - s.ball.y, s.cup[0] - s.ball.x) + d;
+        if (__golfSim(a, p).end === 'cup') return [a, p]; } return null; }''')
+    if far:
+        pg.evaluate(f'__golfShoot({far[0]}, {far[1]})')
+        rp = pg.evaluate('''() => new Promise(done => { let on = false, drop = false, push = false, frames = 0; const t0 = performance.now();
+          (function look() { const s = __golfState(), f = s.film || {};
+            if (s.replay) { on = true; push = push || !!f.pushing; if (s.replay.drop >= 0) drop = true; }
+            frames = Math.max(frames, s.recN || 0);
+            if ((on && !s.replay) || performance.now() - t0 > 12000) done({ on, drop, push, frames, replays: s.replays, done: s.done }); else requestAnimationFrame(look); })(); })''')
+        check(rp['on'] and rp['drop'] and rp['push'] and rp['replays'] == 1, f'a long putt that drops in plays again in slow motion, then drops in again ({rp})')
+        pg.wait_for_function('__golfState().done', timeout=8000); pg.wait_for_timeout(900)
+        check(cm.screen(pg) == 'results', 'then the results')
+    else: check(False, 'found a long putt that drops in on hole 1')
+    pg.evaluate('window.__golfReplayTest = false')
     play(pg, {'id': 'b3'})
     pg.evaluate('__golfShoot(-0.32, 0.5)')
     pg.wait_for_function('__golfState().state === "splash"', timeout=8000)

@@ -9,7 +9,7 @@ Run:  python3 tests/test_bike_tricks.py
   * the "tap!" hint shows in the air for new riders, and stops after 3 landed flips / spins
   * a landed trick makes the fans in the grandstands jump; the last metres before the line go in slow motion (Dec 17)
   * a real finger tap on a phone; "Show me" taps a flip; the playtest robot with taps never tumbles on Easy
-Screenshots in tests/out/bike-flip.png, bike-spin.png, bike-hint.png, bike-crowd.png, bike-finish-slow.png.
+Screenshots in tests/out/bike-flip.png, bike-spin.png, bike-hint.png, bike-crowd.png, bike-finish-slow.png, bike-mud-fly.png, bike-mud-stuck.png.
 """
 import sys, json, pathlib
 from playwright.sync_api import sync_playwright
@@ -141,6 +141,38 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(200)
     check(pg.evaluate('__bikeState().crowd.on'), 'the crowd is still cheering at the finish')
     cmenu.wait_screen(pg, 'results')
+
+    # ---- mud that sticks and flies (Dec 17): ride through a mud patch, the bike gets muddy, water washes it off ----
+    play(pg, 't1', 'easy')
+    m = pg.evaluate('__bikeState().mud')
+    lane, mx, mend = m['patches'][0]
+    pg.evaluate(f"(() => {{ const b = __bikeState().bike; b.x = {mx} - 160; b.lane = b.laneF = {lane}; b.v = 420; b.air = false; b.h = 0; b.crash = 0; b.dirt = 0; }})()")
+    pg.keyboard.down('ArrowRight')
+    shot = False
+    for _ in range(400 * cmenu.SLOW):
+        s = pg.evaluate("(() => { const s = __bikeState(); return { x: s.bike.x, dirt: s.dirt, lane: s.bike.lane }; })()")
+        if not shot and s['x'] > (mx + mend) / 2: pg.screenshot(path=str(OUT / 'bike-mud-fly.png')); shot = True
+        if s['x'] > mend + 60: break
+        pg.wait_for_timeout(16)
+    pg.keyboard.up('ArrowRight')
+    st = pg.evaluate('__bikeState()')
+    print('   after the mud:', round(st['dirt'], 2), st['mud']['splats'], 'splats')
+    check(st['mud']['splats'] >= 1, 'riding into mud makes a squelch + splat')
+    check(st['dirt'] > 0.3, f"mud sticks to the bike ({st['dirt']:.2f})")
+    pg.evaluate("__bikeState().bike.dirt = 1"); pg.wait_for_timeout(300)
+    pg.screenshot(path=str(OUT / 'bike-mud-stuck.png'))
+    d1 = pg.evaluate('__bikeState().dirt'); pg.wait_for_timeout(1500); d2 = pg.evaluate('__bikeState().dirt')
+    check(0.6 < d2 < d1, f"the mud slowly dries off on dry track ({d1:.2f} -> {d2:.2f})")
+    play(pg, 't6', 'easy')
+    w = pg.evaluate('__bikeState().mud')['water'][0]
+    pg.evaluate(f"(() => {{ const b = __bikeState().bike; b.x = {w[0]} - 120; b.v = 380; b.air = false; b.h = 0; b.crash = 0; b.dirt = 0.9; }})()")
+    pg.keyboard.down('ArrowRight')
+    for _ in range(200 * cmenu.SLOW):
+        if pg.evaluate('__bikeState().bike.x') > w[0] + 40: break
+        pg.wait_for_timeout(16)
+    pg.keyboard.up('ArrowRight')
+    st = pg.evaluate('__bikeState()')
+    check(st['dirt'] < 0.05 and st['mud']['washes'] >= 1, f"water washes the mud off ({st['dirt']:.2f}, washes {st['mud']['washes']})")
 
     # ---- the "tap!" hint shows in the air for a new rider (no taps), and stops after 3 landed flips / spins ----
     pg.evaluate('__game.save.data.bigTricks = 0')

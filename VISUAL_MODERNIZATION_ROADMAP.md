@@ -145,7 +145,7 @@ Checked on Dec 16, 2026 (versions and sizes from npm; licenses from the projects
 |---|---|---|
 | **Characters:** poses that blend, one-time moves (wave, cheer, land), blinking, looking about, breathing, idle moves, springy ears and tails | `arcade/motion.js` `Animator` | [x] Jungle Jump |
 | **Suspension:** lean, dip, jitter, landings | `arcade/motion.js` `Suspension` | [x] RC. [x] bike (Dec 17) |
-| **Replays** (records positions, plays them back in slow motion) | `arcade/motion.js` `Recorder` | [x] Bowling. [ ] hoops, golf, archery |
+| **Replays** (records positions, plays them back in slow motion) | `arcade/motion.js` `Recorder` | [x] Bowling. [x] Hoops (Dec 17, its own per-ball path). [ ] golf, archery |
 | **Slow motion + camera push-in** | `g.film.slow()`, `g.film.push()`, `g.film.hud()` | [x] built, tested. [~] used: fishing's leap, Quest's boss, the archery bullseye (Dec 16) |
 | **Particles:** reused instead of thrown away, at most 360 (180 on slow devices) | `Particles` in `arcade/shared.js` | [x] all games |
 | **Wind lines** when really fast | `g.juice.rush()` | [x] RC. [ ] bike (replace its own), ski |
@@ -185,7 +185,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 ### Turbo Bike `bike/`  [ ]
 - Has: flips, rider poses, crowd, living backgrounds, dust.
-- [x] `Suspension` on both wheels (Dec 17: the frame tips and sinks, a yellow back shock squeezes, the rider dips). [ ] Rider on the Animator. [x] Wheelies (Dec 17: a fresh Turbo press pops the front wheel up, held Turbo keeps the nose a little high, it drops back with a bounce). [ ] Mud that sticks and flies. [x] Crowd that jumps when you land a trick (Dec 17: fans with shirts + faces jump up, arms in the air, in a wave that starts by the bike; a perfect landing too). [x] Finish-line slow motion (Dec 17: the last few metres slow right down, the camera leans in and every fan jumps).
+- [x] `Suspension` on both wheels (Dec 17: the frame tips and sinks, a yellow back shock squeezes, the rider dips). [ ] Rider on the Animator. [x] Wheelies (Dec 17: a fresh Turbo press pops the front wheel up, held Turbo keeps the nose a little high, it drops back with a bounce). [x] Mud that sticks and flies (Dec 17: brown clumps fly up off the back wheel, splats build up on the tires, frame, tank and legs, a landing shakes some off, water washes it all away). [x] Crowd that jumps when you land a trick (Dec 17: fans with shirts + faces jump up, arms in the air, in a wave that starts by the bike; a perfect landing too). [x] Finish-line slow motion (Dec 17: the last few metres slow right down, the camera leans in and every fan jumps).
 
 ### Space Defender `space/`  [ ]
 - Has: 6 ships with flames, bosses, poofs.
@@ -198,7 +198,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 ### Hoop Heroes `hoops/`  [ ]
 - Has: net, on-fire glow, hall with lights.
-- [x] Net as a little cloth of springs. [x] Backboard shakes (Dec 17: `netCloth`/`stepNet` in hoops.js, `tests/test_hoops.py`). [x] Ball spin with seams (Dec 17: `SEAMS` + `drawSeams()`: 4 rings on a sphere, turned by the backspin, only the near half drawn, a soft shadow on the far side; `__hoopsBallBands()`, `__hoopsSeams()`). [ ] Crowd. [ ] Replay of the last basket.
+- [x] Net as a little cloth of springs. [x] Backboard shakes (Dec 17: `netCloth`/`stepNet` in hoops.js, `tests/test_hoops.py`). [x] Ball spin with seams (Dec 17: `SEAMS` + `drawSeams()`: 4 rings on a sphere, turned by the backspin, only the near half drawn, a soft shadow on the far side; `__hoopsBallBands()`, `__hoopsSeams()`). [ ] Crowd. [x] Replay of the last basket (Dec 17: the round's best basket after the buzzer, slow as it drops in; `bestShot`, `startReplay`/`stepReplay` in hoops.js).
 
 ### Fishing Frenzy `fishing/`  [ ]
 - Has: bobbing boat, ripples, light rays.
@@ -274,5 +274,6 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 | Dec 16 | Potion Quest: brawler moves + 4-way pad, new heroes, places, baddies in motion. Draw 6.2 ms (was 6.2 on the same machine) | `quest/*`, `arcade/shared.js`, `arcade/shared.css` | `test_quest`, `test_touch` + everything that plays quest |
 | Dec 17 | Golf grass with depth (painted once per hole), Hoops seams on a round ball with backspin (sports helper) | `golf/golf.js`, `hoops/hoops.js` | `test_golf`, `test_hoops` (new seam checks), `test_living_scenery`, `test_frames` |
 | Dec 17 | Bowling pin machine sweep bar + cheering pins (sports helper) | `bowl/bowl.js` | `test_bowl` (new sweep + cheer checks), `test_playtest` |
+| Dec 17 | Hoops slow-motion replay of the round's best basket (sports helper) | `hoops/hoops.js` | `test_hoops` (new replay checks) |
 
 Pictures: `docs/visual/potion-quest.jpg`, `docs/visual/baseline-2026-12-16.jpg` (every game before), `docs/visual/2026-12-16.jpg` (before / after), `docs/visual/hero-poses.jpg`.
