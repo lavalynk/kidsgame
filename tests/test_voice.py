@@ -70,6 +70,8 @@ with sync_playwright() as pw:
         unknown = [t for t in texts if not pg.evaluate('([g, t]) => ArcadeVoice.known(g, t)', [game, t])]
         check(texts and not unknown, f'{game}: every picture has words written for little kids (missing: {unknown})')
         check(len(said) == len(texts) + 1, f'{game}: one line per picture ({len(said) - 1} lines, {len(texts)} pictures)')
+        if game == 'abc':
+            check(not any('?' in t for t in said), 'abc: the question waits until the how-to is read (no talking over it)')
         # the speaker: says it again, the game stays frozen
         sp = pg.locator('.ar-controls .ar-voice')
         check(sp.count() == 1, f'{game}: the card has a speaker button')
@@ -80,6 +82,9 @@ with sync_playwright() as pw:
         c0 = pg.evaluate('__cancels')
         pg.touchscreen.tap(500, 300); pg.wait_for_timeout(500)
         check(pg.locator('.ar-controls').count() == 0 and pg.evaluate('!ArcadeVoice.speaking'), f'{game}: one tap and the game goes on, the voice stops')
+        if game == 'abc':
+            pg.wait_for_timeout(300)
+            check(any('?' in t for t in spoken(pg)[-2:]), f'abc: then the question is read ({spoken(pg)[-2:]})')
         # the ? help button: read again
         n = len(spoken(pg))
         if pg.evaluate("(() => { const b = document.querySelector('.ar-help'); return !!b && !b.hidden; })()"):
@@ -111,6 +116,7 @@ with sync_playwright() as pw:
     pg.goto((ROOT / 'parent' / 'index.html').as_uri())
     pg.evaluate("localStorage.clear(); sessionStorage.setItem('kidsArcade.parentOK', '1')")
     pg.reload(); cm.wait_screen(pg, 'parent')
+    cm.tap(pg, 'device'); pg.wait_for_timeout(300)
     check(cm.find(pg, 'voice-on') is not None and cm.find(pg, 'voice-off') is not None, 'parent: the Read how-to out loud buttons are there')
     if cm.find(pg, 'voice-off'):
         cm.tap_shown(pg, 'voice-off'); pg.wait_for_timeout(400)

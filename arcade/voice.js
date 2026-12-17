@@ -159,7 +159,7 @@
   // ---- the switch (Parent corner) ----
   const KEY = 'kidsArcade.voice';
   function on() { try { return localStorage.getItem(KEY) !== 'off'; } catch (e) { return true; } }
-  function set(v) { try { localStorage.setItem(KEY, v ? 'on' : 'off'); } catch (e) { /* no storage */ } if (!v) stop(); }
+  function set(v) { try { localStorage.setItem(KEY, v ? 'on' : 'off'); } catch (e) { /* no storage */ } if (!v) stop(true); }
   function muted() {
     try { const st = window.Arcade && Arcade.store && Arcade.store.settings ? Arcade.store.settings() : {}; return !!st.muted; } catch (e) { return false; }
   }
@@ -210,11 +210,30 @@
     try { const au = window.Arcade && Arcade.audio; if (au && typeof au.duck === 'function') au.duck(d ? 0.65 : 0); } catch (e) { /* fine */ }
   }
 
+  // ---- one voice at a time ----
+  // Other things on the page talk too (Bubble School reads its question as a round starts, Hold to hear).
+  // While the how-to talks, anything else the page asks the voice to say waits, and is said right after
+  // (when the how-to is finished, or the child taps to play). Somebody else's cancel() only clears what waits.
+  const mine = new WeakSet();
+  let held = [], holding = false;
+  const real = SS ? { speak: SS.speak.bind(SS), cancel: SS.cancel.bind(SS) } : null;
+  if (SS) {
+    try {
+      SS.speak = function (u) { if (holding && !mine.has(u)) { held.push(u); return; } return real.speak(u); };
+      SS.cancel = function () { if (holding) { held = []; return; } return real.cancel(); };
+    } catch (e) { /* a browser that won't let us: then they may talk over each other */ }
+  }
+  function release() {
+    holding = false;
+    const q = held; held = [];
+    if (q.length) setTimeout(() => { for (const u of q) try { real.speak(u); } catch (e) { /* fine */ } }, 80);
+  }
+
   // ---- talking ----
   const V = { said: [], LINES, LAST, linesFor, tidy, on, set, voice: pickVoice, speaking: false };
   let job = 0, card = null, live = null;
   function wiggle(w) { if (live) live.classList.toggle('talk', !!w); }
-  function done(id) { if (id !== job) return; V.speaking = false; wiggle(false); duck(false); }
+  function done(id) { if (id !== job) return; V.speaking = false; wiggle(false); duck(false); release(); }
   // say(lines): read the lines one after another (a little pause between them comes by itself)
   function say(lines, opts) {
     if (!Array.isArray(lines)) lines = [lines];
@@ -224,7 +243,8 @@
     V.said.push(...lines);
     if (muted() || !SS || typeof SpeechSynthesisUtterance === 'undefined') return false;
     const id = ++job;
-    try { SS.cancel(); } catch (e) { /* fine */ }
+    try { real.cancel(); } catch (e) { /* fine */ }
+    held = []; holding = true;
     V.speaking = true; wiggle(true); duck(true);
     const voice = pickVoice();
     // (Chrome sometimes drops a speak() that comes straight after cancel(): wait a moment)
@@ -238,7 +258,7 @@
           u.pitch = 1.08;                   // a touch brighter, still natural (the joke-voice range starts higher)
           u.volume = 1;
           if (i === lines.length - 1) { u.onend = () => done(id); u.onerror = () => done(id); }
-          SS.speak(u);
+          mine.add(u); real.speak(u);
         } catch (e) { done(id); }
       });
       // safety: some devices never send "end" (and a stuck "speaking" would keep the music quiet)
@@ -246,10 +266,14 @@
     }, 60);
     return true;
   }
-  function stop() {
+  // stop(): the how-to stops, what waited is said now. stop(true) (page hidden / left): what waited is dropped too.
+  function stop(drop) {
+    const was = V.speaking || holding;
     job++; card = null;
     V.speaking = false; wiggle(false); duck(false);
-    try { if (SS && (SS.speaking || SS.pending)) SS.cancel(); } catch (e) { /* fine */ }
+    try { if (was && real) real.cancel(); } catch (e) { /* fine */ }
+    if (drop) { held = []; holding = false; }
+    else release();                                // (what waited, like Bubble School's question, is said now)
   }
 
   // ---- the speaker button on the how-to card ----
@@ -293,7 +317,7 @@
   };
   V.known = (game, text) => LINES[game + '|' + text] != null;   // (tests: every card step has words written for it)
   V.say = say;
-  V.stop = stop;
+  V.stop = () => stop(false);
 
   // iPhones + iPads only let a page talk after a tap that asked to talk once: say nothing
   // (volume 0) on the very first touch, so the how-to can talk later
@@ -301,15 +325,15 @@
   function unlock() {
     if (unlocked || !SS) return;
     unlocked = true;
-    try { if (!SS.speaking) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; SS.speak(u); } } catch (e) { /* fine */ }
+    try { if (!SS.speaking) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; mine.add(u); real.speak(u); } } catch (e) { /* fine */ }
     removeEventListener('pointerdown', unlock, true); removeEventListener('keydown', unlock, true);
   }
   if (/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document) {
     addEventListener('pointerdown', unlock, true); addEventListener('keydown', unlock, true);
   }
   // leaving the page or hiding it: stop talking
-  addEventListener('pagehide', stop);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+  addEventListener('pagehide', () => stop(true));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(true); });
 
   window.ArcadeVoice = V;
   // a how-to that opened before this file had loaded (shared.js keeps it in __voiceWait)
