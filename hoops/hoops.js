@@ -1307,6 +1307,41 @@
       noGlow(ctx);
     }
   }
+  // The seams as 3D rings on the ball (Dec 17): two great circles + the two curved side seams, tipped a little
+  // so all four show, then turned by the backspin around the left-right line and seen from the front.
+  // Only the near half of each ring is drawn. `seamPts` keeps the rings so nothing is made each frame.
+  const SEAMS = (() => {
+    const rings = [], N = 40, tilt = 0.5, yaw = 0.42;
+    const ring = (f) => { const pts = []; for (let i = 0; i <= N; i++) pts.push(f(i / N * Math.PI * 2)); rings.push(pts); };
+    ring(a => [0, Math.cos(a), Math.sin(a)]);                       // round the middle, top to bottom
+    ring(a => [Math.cos(a), 0, Math.sin(a)]);                       // round the middle, side to side
+    ring(a => [0.62, 0.78 * Math.cos(a), 0.78 * Math.sin(a)]);      // the curved side seams
+    ring(a => [-0.62, 0.78 * Math.cos(a), 0.78 * Math.sin(a)]);
+    // tip the pattern: turn round the up line (yaw), then round the view line (tilt)
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), ct = Math.cos(tilt), st = Math.sin(tilt);
+    return rings.map(pts => pts.map(([x, y, z]) => { const x1 = x * cy + z * sy, z1 = -x * sy + z * cy; return [x1 * ct - y * st, x1 * st + y * ct, z1]; }));
+  })();
+  function drawSeams(ctx, r, spin, color, lw) {
+    const c = Math.cos(-spin), s = Math.sin(-spin);              // backspin: the near side moves down
+    ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (const pts of SEAMS) {
+      let on = false;
+      for (const [x, y, z] of pts) {
+        const y2 = y * c - z * s, z2 = y * s + z * c;
+        if (z2 > -0.04) { if (on) ctx.lineTo(x * r, y2 * r); else ctx.moveTo(x * r, y2 * r); on = true; } else on = false;
+      }
+    }
+    ctx.stroke();
+  }
+  // test-only: draw a ball at a spin and count its dark (seam) dots in 8 bands from top to bottom
+  window.__hoopsBallBands = (spin) => {
+    const c = document.createElement('canvas'); c.width = c.height = 80; const x = c.getContext('2d');
+    drawBall(x, 40, 40, 34, 'classic', spin); const d = x.getImageData(0, 0, 80, 80).data, bands = new Array(8).fill(0);
+    for (let y = 8; y < 72; y++) for (let xx = 14; xx < 66; xx++) { const i = (y * 80 + xx) * 4; if (d[i + 3] > 200 && d[i] < 90 && d[i + 1] < 90) bands[Math.floor((y - 8) / 8)]++; }
+    return bands;
+  };
+  window.__hoopsSeams = (spin) => SEAMS.reduce((n, pts) => n + pts.filter(([, y, z]) => y * Math.sin(-spin) + z * Math.cos(-spin) > -0.04).length, 0);   // test-only: seam points on the near side
   // Draw a ball: colored body (with a soft shine), basketball seams that spin,
   // and a thick outline. Striped balls (Retro, Rainbow) get colored bands.
   function drawBall(ctx, x, y, r, kind, spin, alpha = 1) {
@@ -1334,13 +1369,15 @@
       ctx.beginPath(); ctx.moveTo(-r * 0.7, -r * 0.2); ctx.lineTo(-r * 0.3, -r * 0.35); ctx.lineTo(-r * 0.1, r * 0.1); ctx.lineTo(r * 0.4, r * 0.25); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(r * 0.2, -r * 0.7); ctx.lineTo(r * 0.3, -r * 0.3); ctx.lineTo(r * 0.65, -r * 0.1); ctx.stroke();
     }
-    // the basketball seams
-    const lw = Math.max(1.5, r * 0.07);
-    ctx.strokeStyle = d.seam; ctx.lineWidth = lw;
-    ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, r); ctx.stroke();
-    ctx.beginPath(); ctx.arc(-r * 1.25, 0, r * 0.9, -1, 1); ctx.stroke();
-    ctx.beginPath(); ctx.arc(r * 1.25, 0, r * 0.9, Math.PI - 1, Math.PI + 1); ctx.stroke();
+    ctx.restore();
+    // the basketball seams, on a real round ball (Dec 17, visual plan): they roll over the top with backspin
+    // instead of turning flat like a wheel; the parts on the far side are hidden
+    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.clip();
+    drawSeams(ctx, r, spin, d.seam, Math.max(1.5, r * 0.07));
+    // the far side in a little shadow, so it looks round
+    const sh = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.35, 0, 0, r * 1.02);
+    sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(0.7, 'rgba(0,0,0,0.05)'); sh.addColorStop(1, 'rgba(0,0,0,0.26)');
+    ctx.fillStyle = sh; ctx.fillRect(-r, -r, r * 2, r * 2);
     ctx.restore();
     // shine (doesn't spin) + outline
     ctx.fillStyle = 'rgba(255,255,255,0.5)';

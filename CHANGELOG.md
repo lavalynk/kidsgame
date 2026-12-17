@@ -2,6 +2,16 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Putt-Putt Park: grass with depth; Hoop Heroes: a real round ball
+Visual plan, Phase 4 (Putt-Putt Park, Hoop Heroes).
+- **Putt-Putt Park:** the course now looks raised off the ground. It throws a soft shadow on the grass around it, the
+  wooden rail has a lit top edge and a darker side, and the rail casts a soft shadow just inside the green. The grass is a
+  little brighter on the sunny side, with fine blades you can see up close. Wooden blocks cast shadows too. On the snowy
+  course the grass has frost sparkles instead of blades. The course is painted once per hole, so it's no slower.
+- **Hoop Heroes:** the ball's lines now sit on a real round ball. When you shoot, the backspin rolls them over the top,
+  the way a real basketball spins, instead of turning flat like a wheel. The far side of the ball is a little shaded.
+- Nothing about how either game plays has changed. `tests/test_hoops.py` checks the lines move as the ball spins.
+
 ## 2026-12-17 (Thursday, early) — Snowy Slopes: snow that looks like snow
 Visual plan, Phase 4 (Snowy Slopes).
 - Turning now throws an arc of snow off the edges of the skis, more when you turn hard and fast. Landings throw snow to both sides.

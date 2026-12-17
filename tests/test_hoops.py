@@ -70,6 +70,11 @@ with sync_playwright() as pw:
         check(per_sec <= 0.85 and r['acc'] <= 0.55, f"rival {r['name']}: about {per_sec * r['time']:.0f} points in {r['time']} s (under half go in)")
         check(r['stars'][0] > per_sec * r['time'] * 1.2, f"{r['name']}: 2 stars ({r['stars'][0]}) needs more than beating them")
 
+    # Dec 17 (visual plan): the seams roll over the top with backspin (a real round ball), not flat like a wheel
+    b0, b1, b2 = pg.evaluate('[__hoopsBallBands(0), __hoopsBallBands(0.5), __hoopsBallBands(0 + Math.PI * 2)]')
+    check(sum(b0) > 40 and b0 != b1 and b0 == b2, f'the ball has seams that move as it spins, and a whole turn looks the same ({sum(b0)} seam dots)')
+    near = pg.evaluate('[__hoopsSeams(0), __hoopsSeams(1.1)]')
+    check(all(50 < n < 120 for n in near), f'only the near half of each seam is drawn ({near} of 164 points)')
     nets = {}
     for name, js in [('basket', '__hoopsShoot(__hoopsPerfect(), 0)'), ('long', '__hoopsShoot(1.2, 0)'), ('short', '__hoopsShoot(0.45, 0)'),
                      ('wild', '__hoopsShoot(__hoopsPerfect(), 1.4)')]:
