@@ -22,6 +22,7 @@ RENDER = """async (calls) => {
     verb: a.verb, sfxVerb: a.sfxVerb, verbOut: a.verbOut, noiseBuf: a.noiseBuf, strings: a._strings, recent: a._sfxRecent };
   const oc = new OfflineAudioContext(2, 44100 * 3, 44100);
   a.bus = null; a.noiseBuf = null; a._strings = null; a._sfxRecent = null; a.build(oc);
+  a.sfxGain.gain.value = 0.8 * 0.7; a.master.gain.value = 1;     // (the usual volumes, like renderSfx)
   const t0 = calls.length ? calls[0][2] : 0;
   for (const [n, o, t] of calls) { a._now = t - t0; a.sfx(n, Object.assign({}, o, { delay: (o && o.delay || 0) + (t - t0) })); }
   a._now = null;
