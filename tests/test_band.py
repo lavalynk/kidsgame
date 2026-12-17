@@ -145,6 +145,22 @@ with sync_playwright() as pw:
         check(st['peak'] < -3, f"{g}-{n} with real instruments: never near clipping (peak {st['peak']:.1f} dB)")
         check(-34 < st['rms'] < -20, f"{g}-{n} with real instruments: about as loud as before ({st['rms']:.1f} dB)")
 
+    # ---- every song in the arcade, with the real instruments (Dec 17): none comes near clipping, none stands out ----
+    every = pg.evaluate("""async () => { const out = [];
+      for (const e of JUKEBOX_SONGS) {
+        const buf = await Arcade.audio.renderOffline(e.song, 6, null, 0);
+        const L = buf.getChannelData(0), R = buf.getChannelData(1), N = L.length; let mid = 0, peak = 0;
+        for (let i = 0; i < N; i++) { const m = (L[i] + R[i]) / 2; mid += m * m; peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i])); }
+        out.push([e.game + '-' + e.n, 10 * Math.log10(mid / N + 1e-12), 20 * Math.log10(peak + 1e-9)]);
+      }
+      return out; }""")
+    rms = sorted(x[1] for x in every); med = rms[len(rms) // 2]
+    print('   every song (rms, peak dB):', ', '.join(f'{n} {r:.0f}/{p:.0f}' for n, r, p in every))
+    hot = [n for n, r, p in every if p > -3]
+    check(not hot, f'all {len(every)} songs with real instruments stay clear of clipping {hot}')
+    odd = [f'{n} {r - med:+.1f}' for n, r, p in every if abs(r - med) > 7]
+    check(not odd, f'no song is much louder or quieter than the others (median {med:.1f} dB) {odd}')
+
     # ---- the recordings really play in every kind of song (compare with them switched off) ----
     DIFF = """async ([g, n]) => { const a = Arcade.audio, e = JUKEBOX_SONGS.find(s => s.game === g && s.n === n);
       let calls = 0; const o = a.bandNote; a.bandNote = function () { const r = o.apply(this, arguments); if (r) calls++; return r; };
