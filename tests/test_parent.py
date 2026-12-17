@@ -168,7 +168,7 @@ with sync_playwright() as pw:
 
     # ---- the time limit ----
     pg.goto(url('rc/index.html')); pg.wait_for_timeout(400)
-    pg.mouse.click(640, 400); pg.wait_for_timeout(700)
+    pg.wait_for_function("window.ArcadeMenus && ArcadeMenus.isOpen && ArcadeMenus.list().length > 0", timeout=8000)   # (Dec 17: straight to the main menu)
     pg.evaluate("__game.play({ id: 't1' })"); pg.wait_for_timeout(500)
     check(pg.locator('[data-timeup]').count() == 0 and pg.evaluate("__game.state") == 'play', 'under the limit: the game plays')
     pg.evaluate("Arcade.parent.add(9 * 60 - 10); for (let i = 0; i < 3; i++) Arcade.parent._tick()"); pg.wait_for_timeout(200)
@@ -212,7 +212,7 @@ with sync_playwright() as pw:
     check(BED(pg) == 0, 'at 6 am: play again')
     # in a game: the game pauses
     T(pg, '19:00'); pg.goto(url('rc/index.html')); pg.wait_for_timeout(400)
-    pg.mouse.click(640, 400); pg.wait_for_timeout(700)
+    pg.wait_for_function("window.ArcadeMenus && ArcadeMenus.isOpen && ArcadeMenus.list().length > 0", timeout=8000)   # (Dec 17: straight to RC's main menu)
     pg.evaluate("__game.play({ id: 't1' })"); pg.wait_for_timeout(500)
     T(pg, '19:35'); pg.evaluate("Arcade.parent._tick()"); pg.wait_for_timeout(200)
     check(BED(pg) == 1 and pg.evaluate("__game.state") == 'paused', 'bedtime in a race: the game pauses behind "Time for bed!"')
