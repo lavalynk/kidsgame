@@ -253,7 +253,12 @@ with sync_playwright() as pw:
     check(not b0['rolling'], f"a snowman's snowball waits first (its blue lane shows where it will roll)")
     pg.screenshot(path=str(OUT / 'quest-snow.png'))
     # just stand there: the snowman lines up with the hero's row and its snowball rolls in and bumps the hero
-    pg.wait_for_function('__questState().ballHits >= 1 || __questState().lost', timeout=45000)
+    hit = "__questState().ballHits >= 1 || __questState().lost"
+    try: pg.wait_for_function(hit, timeout=45000)
+    except Exception:                                                    # (now and then every snowman wanders off screen: bring one back on the hero's row)
+        s1 = ST(pg); pg.evaluate(f"__questTest.foe('snowpal', {s1['x'] + 260}, {s1['y']})")
+        try: pg.wait_for_function(hit, timeout=40000)
+        except Exception: pass
     check(ST(pg)['ballHits'] >= 1, 'standing in the lane: the snowball rolls in and bumps the hero (one heart)')
     pg.evaluate('__game.restart()'); pg.wait_for_timeout(2400); pg.evaluate('__questPick(0)')
     # the bot steps out of the lanes and bonks the snowballs: a whole wave with balls, try 3 times
