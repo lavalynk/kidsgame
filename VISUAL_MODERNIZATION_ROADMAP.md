@@ -151,7 +151,7 @@ Checked on Dec 16, 2026 (versions and sizes from npm; licenses from the projects
 | **Wind lines** when really fast | `g.juice.rush()` | [x] RC. [x] bike (its own lines replaced) + ski (Dec 17) |
 | **Phone vibration** on big hits (Android; iPhones don't allow it). Switch in the Parent corner | `g.juice.buzz()` | [x] every game, automatic with hit-stop and shake |
 | **Diagnostics screen** with switches | `arcade/devtools.js`, only with `?debug` | [x] |
-| **Shared camera** | `g.cam` | [ ] |
+| **Shared camera** | `g.cam` | [x] bike (looks ahead at speed), ski (Dec 17). RC keeps its own (looks into bends, zooms) |
 | **Contact shadows** that shrink as you jump | `Arcade.draw.shadow()` | [x] bike, ski, RC (Dec 17) |
 | **Motion trails** behind fast things | `g.juice.trail()` | [x] bike (turbo + boost pads), ski (tuck + big jumps), RC (boosts) (Dec 17) |
 | **Combo counter, numbers that count up** | `g.juice.count()` | [x] Space (score + combo), bike (coins), RC (Coin Rush) (Dec 17) |
@@ -282,4 +282,5 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 | Dec 17 | Bowling Buddies: the flat (no 3D / slow tablet) alley now matches each place: sky, horizon, boards, character pins, rolling ball (sports helper) | `bowl/bowl.js` | `test_bowl` |
 | Dec 17 | Putt-Putt Park: the windmill bars are real windmill sails with a roof and shadow (sports helper) | `golf/golf.js` | `test_golf` |
 | Dec 17 | Putt-Putt Park: snowy sunset gets a pink glow instead of a tan wash (sports helper) | `golf/golf.js`, `tests/test_golf.py` | `test_golf` |
+| Dec 17 | Bowling Buddies: view.flex (up to 1300 wide), camera aspect follows the width; test_bowl's page math uses the height (sports helper) | `bowl/bowl.js`, `tests/test_bowl.py` | `test_bowl` |
 Pictures: `docs/visual/potion-quest.jpg`, `docs/visual/baseline-2026-12-16.jpg` (every game before), `docs/visual/2026-12-16.jpg` (before / after), `docs/visual/hero-poses.jpg`.

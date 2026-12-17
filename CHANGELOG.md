@@ -2,6 +2,25 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday) — A harp sweep when you win
+- The "you won!" fanfare now has a real harp sweeping up underneath it and landing on the last chord, like a
+  fairy-tale "ta-da". The fanfare is as loud as before. "Classic sounds" in the Parent corner keeps the old one.
+
+## 2026-12-17 (Thursday) — Turbo Bike's camera looks ahead
+
+- When the bike goes fast, the camera now glides a little ahead, so the bike rides further left and you see more of the track coming: ramps and coins show up sooner. It slides back gently when you slow down. Snowy Slopes uses the same smooth camera.
+- The "New sticker!" and trophy notes in games now sit a bit lower on the left, so they don't cover a game's coin or score numbers either.
+
+## 2026-12-17 (Thursday, night) — Bowling Buddies fills wide phone screens
+- **Bowling Buddies:** on wide phones and wide computer windows the alley now fills the screen edge to edge, with
+  more of the disco floor, trees and fences at the sides, instead of dark bars on the left and right (like Putt-Putt
+  Park and Hoop Heroes already do). The 3D view and the flat view both stretch; the lane and pins stay the same size.
+
+## 2026-12-17 (Thursday, night) — Mini RC Racers shows its logo again
+- **Mini RC Racers:** now that RC opens straight on its main menu (one start screen instead of two), that menu looks
+  like the other games' title screens: RC's logo with the road and the little red car, the big Race! button, and the
+  Races, Fun and My Car tiles under it (in one row on a phone held upright).
+
 ## 2026-12-17 (Thursday, night) — Putt-Putt Park: a pink sunset on the snow
 - **Putt-Putt Park:** the Ice Pond hole in the snow happens at sunset, and the warm sunset light made the white snow
   look a muddy tan. Now the snowy course glows soft pink at sunset, the way real snow does when the sun goes down.

@@ -588,7 +588,7 @@
     // arcade/band.js at that pitch (vol is like ZzFX's volume); until the recordings have loaded, and with "Classic
     // sounds", its z plays instead. The first such sound asks for the recordings (a moment later, never mid-tap).
     // how loud a recording at vol 0.5 plays next to a ZzFX note at 0.5 (measured by tests/test_band.py)
-    BAND_SFX: { glock: 2.6, marimba: 1.8, xylo: 2.2, vibes: 1.6 },
+    BAND_SFX: { glock: 2.6, marimba: 1.8, xylo: 2.2, vibes: 1.6, harp: 2.8 },
     bandSfx(L, opts, c) {
       if (!this.bandOn()) { if (!this._bandP && !this._bandT) this._bandT = setTimeout(() => this.loadBand(), 400); return false; }
       const set = this.band[L.band]; if (!set || !set.length || !set[0].hz) return false;
@@ -716,7 +716,7 @@
       //     instruments: 'square' 'saw' 'triangle' 'bell' (music box) 'flute' 'brass'
       //                  'steel' (steel drum) 'marimba' 'choir' ("oooh") 'uke' (ukulele) 'whistle' 'kazoo'
       //   pad: true | false | 'choir'  (soft chords underneath)
-      //   arp: true | false | 'B' (chorus only); arpSound: 'marimba' | 'uke' | 'steel' | 'kalimba' (thumb piano) (default: a soft pluck)
+      //   arp: true | false | 'B' (chorus only); arpSound: 'marimba' | 'uke' | 'steel' | 'kalimba' (thumb piano) | 'harp' (default: a soft pluck)
       //   swing (0-0.3), bells (sleigh bells), octave (move the tune up/down)
       happy:  { tempo: 124, root: 60, scale: 'major', prog: [[1, 5, 6, 4], [4, 5, 3, 6]], drums: 'disco', bass: 'octaves', lead: 'square', pad: true, arp: false, seed: 11 },
       race:   { tempo: 150, root: 57, scale: 'minor', prog: [[1, 6, 7, 5], [6, 7, 1, 1]], drums: 'rock', bass: 'eighths', lead: 'saw', pad: true, arp: true, seed: 23 },
@@ -788,7 +788,9 @@
       const eq = (type, f, gain, q) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; if (gain != null) b.gain.value = gain; if (q) b.Q.value = q; return b; };
       const rumble = eq('highpass', 38, null, 0.7), boom = eq('lowshelf', 140, -2.5), warm = eq('peaking', 320, 1.5, 0.9),
         presence = eq('peaking', 2600, 2, 0.8), fizz = eq('highshelf', 7500, -3.5);
-      comp.connect(rumble).connect(boom).connect(warm).connect(presence).connect(fizz).connect(lp).connect(duck).connect(this.musicGain);
+      // (+ "talk over": duck(k) turns only the music down while a voice speaks, see below)
+      const talk = c.createGain(), talkV = c.createGain(); talk.gain.value = talkV.gain.value = this.duckLevel(this._duckK);
+      comp.connect(rumble).connect(boom).connect(warm).connect(presence).connect(fizz).connect(lp).connect(duck).connect(talk).connect(this.musicGain);
       // Stereo chorus ("wide"): pads, leads and the arpeggio send a copy here. Two short echoes that
       // gently wobble, one on the left and one on the right, make a single synth sound like a few
       // players spread out on a stage instead of one beep in the middle.
@@ -805,10 +807,21 @@
       const echo = c.createDelay(1); const fb = c.createGain(); const tone = c.createBiquadFilter(); const wet = c.createGain();
       tone.type = 'lowpass'; tone.frequency.value = 2400; fb.gain.value = 0.32; wet.gain.value = 0.35;
       echo.connect(tone).connect(fb).connect(echo); tone.connect(wet).connect(comp);
-      const verb = c.createGain(); verb.gain.value = 0.6; verb.connect(this.verb);   // music shares the room reverb
+      const verb = c.createGain(); verb.gain.value = 0.6; verb.connect(talkV).connect(this.verb);   // music shares the room reverb
       const sting = c.createGain(); sting.connect(comp);                            // stingers (little jingles) play here
-      this.bus = { comp, echo, verb, lp, duck, sting, wide };
+      this.bus = { comp, echo, verb, lp, duck, sting, wide, talk: [talk, talkV] };
       return this.bus;
+    },
+    // Turn the music down while someone talks (Dec 17: arcade/voice.js reads a game's instructions aloud and calls
+    // duck(0.65) when it starts, duck(0) when it stops). k = 0 normal .. 1 quietest. Only the music (songs, stingers
+    // and their echo), never the sound effects, and on top of the Parent corner's music volume. Glides over ~0.2 s.
+    _duckK: 0,
+    duckLevel(k) { return 1 - 0.8 * Math.max(0, Math.min(1, +k || 0)); },
+    duck(k) {
+      this._duckK = Math.max(0, Math.min(1, +k || 0));
+      const b = this.bus, c = this.ctx; if (!b || !b.talk || !c) return;
+      const v = this.duckLevel(this._duckK), now = c.currentTime;
+      for (const g of b.talk) { g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(g.gain.value, now); g.gain.setTargetAtTime(v, now, 0.07); }
     },
 
     // One instrument note. kind decides the sound; send = how much echo;
@@ -820,7 +833,7 @@
       const g = c.createGain();
       // where it sits left/right in the band (hats a bit right, shaker left, arpeggio bounces around)
       const PANS = { hat: 0.3, open: 0.35, shaker: -0.4, bells: 0.25, pad: 0, pluck: (Math.round(freq) % 3 - 1) * 0.45, clap: -0.1,
-        'arp-marimba': (Math.round(freq) % 3 - 1) * 0.4, 'arp-kalimba': (Math.round(freq) % 3 - 1) * 0.35, 'arp-uke': -0.25, 'arp-steel': 0.3 };
+        'arp-marimba': (Math.round(freq) % 3 - 1) * 0.4, 'arp-kalimba': (Math.round(freq) % 3 - 1) * 0.35, 'arp-harp': (Math.round(freq) % 3 - 1) * 0.3, 'arp-uke': -0.25, 'arp-steel': 0.3 };
       const out = PANS[kind] ? this.pan(g, PANS[kind]) : g;
       // The "pump" (Nov 29): pads and bass go through a knob that dips a little on every kick and swells
       // back, so the beat breathes and the kick comes through clearly (how dance music gets its bounce).
@@ -858,7 +871,7 @@
       if (kind.startsWith('arp-')) kind = 'lead-' + kind.slice(4);
       // a real recorded instrument for this kind, once arcade/band.js has loaded (see loadBand)
       if (this.band && this.BAND_KINDS[kind] && this.bandOn() && this.bandNote(kind, freq, t, len, vol, g)) return;
-      kind = { 'lead-glock': 'lead-bell', 'lead-xylo': 'lead-marimba', 'lead-vibes': 'lead-pluck', 'lead-kalimba': 'lead-pluck' }[kind] || kind;   // (their home-made stand-ins)
+      kind = { 'lead-glock': 'lead-bell', 'lead-xylo': 'lead-marimba', 'lead-vibes': 'lead-pluck', 'lead-kalimba': 'lead-pluck', 'lead-harp': 'lead-pluck' }[kind] || kind;   // (their home-made stand-ins)
       // struck and plucked instruments fade fast, so they play a bit louder to match the others
       vol *= { 'lead-marimba': 2.2, 'lead-steel': 1.7, 'lead-uke': 1.3 }[kind] || 1;
       let end;
@@ -1074,14 +1087,14 @@
     // recordings instead of the home-made beeps for the kinds in BAND_KINDS. Until it has loaded, if it can't load,
     // or with the Parent corner's "Classic sounds", the home-made sounds play, so the music never waits.
     band: null, _bandP: null,
-    BAND_KINDS: { 'lead-marimba': 'marimba', 'lead-bell': 'glock', 'lead-glock': 'glock', 'lead-xylo': 'xylo', 'lead-vibes': 'vibes', 'lead-kalimba': 'kalimba',
+    BAND_KINDS: { 'lead-marimba': 'marimba', 'lead-bell': 'glock', 'lead-glock': 'glock', 'lead-xylo': 'xylo', 'lead-vibes': 'vibes', 'lead-kalimba': 'kalimba', 'lead-harp': 'harp',
       pluck: 'vibes', 'lead-pluck': 'vibes', snare: 'snare', clap: 'clap', hat: 'hat', open: 'open', shaker: 'shaker',
       bells: 'bells', tamb: 'tamb', tom: 'tom', crash: 'crash' },
     // how loud each recording plays next to the old sound at the same vol (measured by tests/test_band.py)
-    BAND_GAIN: { marimba: 3.4, kalimba: 1.5, glock: 2.5, xylo: 2.3, vibes: 1.55, snare: 0.6, clap: 0.75, hat: 0.7, open: 0.9, shaker: 0.7,
+    BAND_GAIN: { marimba: 3.4, kalimba: 1.5, harp: 1.4, glock: 2.5, xylo: 2.3, vibes: 1.55, snare: 0.6, clap: 0.75, hat: 0.7, open: 0.9, shaker: 0.7,
       bells: 0.8, tamb: 0.6, tom: 0.95, crash: 4.5 },
     // how long a tuned note may ring past its written length (seconds); real bars ring on, but not forever
-    BAND_RING: { marimba: 0.45, kalimba: 0.5, glock: 0.7, xylo: 0.3, vibes: 0.35, tom: 0.5 },
+    BAND_RING: { marimba: 0.45, kalimba: 0.5, harp: 0.6, glock: 0.7, xylo: 0.3, vibes: 0.35, tom: 0.5 },
     loadBand() {
       if (this._bandP) return this._bandP;
       this._bandP = new Promise((done) => {
@@ -1750,6 +1763,37 @@
   // Calm motion (Arcade.calm()): squashes are much smaller, no flashes, no shaking, fewer bits flying about.
   // The tiny pause stays (nothing moves during it). Test hook: g.juice.info().
   // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
+  // g.cam (Dec 17, visual plan Phase 2): ONE following camera for the games that scroll. It glides after its target
+  // (soft follow, the same feel at any screen speed), looks AHEAD in the way you move (the look-ahead itself glides,
+  // so a bump or a sudden turn never jerks the picture) and stops at the edges of the world.
+  //   g.cam.follow(dt, x, y, { vx, vy, lead, max, soft, leadSoft, hold, box })  -> g.cam (its .x / .y = the view's corner)
+  //     x, y   = where the corner would be with no look-ahead (for example: hero.x - 300)
+  //     vx, vy = the speed (px a second); lead = seconds of look-ahead (0.2 = where you'll be in a fifth of a second);
+  //     max    = the most look-ahead in px; soft = how quickly it catches up (bigger = stiffer); hold = keep the look-ahead
+  //     box    = { x0, x1, y0, y1 }, the edges the corner stays inside
+  //   g.cam.reset(x, y) = jump there (a new round). Calm motion: half the look-ahead (less sliding about).
+  // Used by Turbo Bike + Snowy Slopes. Mini RC Racers keeps its own (it also looks into bends and zooms).
+  function makeCam() {
+    const C = { x: 0, y: 0, lx: 0, ly: 0, ready: false };
+    const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+    C.reset = (x = 0, y = 0) => { C.x = x; C.y = y; C.lx = C.ly = 0; C.ready = true; return C; };
+    C.follow = (dt, tx, ty, o = {}) => {
+      const k = 1 - Math.exp(-(o.soft == null ? 8 : o.soft) * dt), kl = 1 - Math.exp(-(o.leadSoft == null ? 2.5 : o.leadSoft) * dt);
+      const cap = o.max == null ? 160 : o.max, lead = (o.lead || 0) * (calm() ? 0.5 : 1);
+      if (!o.hold) {
+        C.lx += (cl((o.vx || 0) * lead, -cap, cap) - C.lx) * kl;
+        C.ly += (cl((o.vy || 0) * lead, -cap, cap) - C.ly) * kl;
+      }
+      const X = tx + C.lx, Y = ty + C.ly;
+      if (!C.ready) { C.x = X; C.y = Y; C.ready = true; }
+      C.x += (X - C.x) * k; C.y += (Y - C.y) * k;
+      if (o.box) { C.x = cl(C.x, o.box.x0, Math.max(o.box.x0, o.box.x1)); C.y = cl(C.y, o.box.y0, Math.max(o.box.y0, o.box.y1)); }
+      return C;
+    };
+    return C;
+  }
+
   function makeJuice(g) {
     const springs = new Map(), trails = new Map(), counters = new Map();
     let jt = 0, stopT = 0, flashT = 0, flashA = 0, flashC = '#ffffff', shakeT = 0, shakeA = 0, counts = { squash: 0, dust: 0, sparkle: 0, poof: 0, stop: 0, flash: 0, shake: 0, pop: 0, buzz: 0, trail: 0, count: 0 }, rushK = 0, rushA = 0, rushT = 0;
@@ -2677,7 +2721,7 @@
     //    one step back up. Sharp for 20 s after that = the device isn't slow after all (Arcade.parent.markFast).
     //  - slow again within 15 s of going up = it really can't: down again, and no more going up on this page.
     //  - a lite level set by hand (g.setLite, tests) or by the Parent corner stays as it is.
-    let slowAvg = 16, slowT = 0, workAvg = 4, fastT = 0, warm = 0, upAt = -1, sharpT = 0, upLock = false, ups = 0;
+    let slowAvg = 16, slowT = 0, workAvg = 4, fastT = 0, warm = 0, upAt = -1, sharpT = 0, upLock = false, ups = 0, handLock = false;
     // Even 30 (Dec 17): a device that is still slow at the lowest lite level used to wobble between 60 and 30 pictures a
     // second (about 40), which looks jerkier than a steady 30. Then the game draws every OTHER screen refresh on purpose
     // (`half`: frame() skips a refresh when less than 30 ms went by; the game's fixed steps keep the speed the same).
@@ -2698,7 +2742,7 @@
       slowT = slowAvg > 30 ? slowT + ms : 0;                // (how long it has been slow without a break: one hiccup isn't slow)
       halfTick(ms);
       if (upAt >= 0) upAt += ms;
-      if (lite < 2 && slowT > 2500) {
+      if (lite < 2 && slowT > 2500 && !handLock) {         // (handLock: set by hand with g.setLite = it stays, down too)
         lite++; slowT = 0; slowAvg = 16; fastT = 0; sharpT = 0;
         if (upAt >= 0 && upAt < 15000) upLock = true;       // (it went up and couldn't keep up: stay down now)
         upAt = -1;
@@ -2721,6 +2765,7 @@
     }
     g.film = Arcade.motion ? Arcade.motion.makeFilm(g) : { slow() {}, push() {}, tick: () => 1, apply() {}, hud() {}, world() {}, reset() {}, info: () => ({ rate: 1 }) };   // (slow motion + camera push-ins: arcade/motion.js)
     g.juice = makeJuice(g);                                 // (game feel: see makeJuice above)
+    g.cam = makeCam();                                      // (the following camera: see makeCam above)
 
     // ---- The Star Road (Nov 24, new plan point 8): stars in this game unlock new looks ----
     // config.looks = { kinds: ['hat', 'trail'] (or 'color': a paint job, Turbo Bike + Mini RC Racers), max: (g) => most stars there are (optional) }
@@ -2900,9 +2945,9 @@
       ] }, onKey: (c) => { if (c === 'Enter' || c === 'Space' || c === 'Escape') done(); } });
     }
     g.lite = () => lite;                                    // (for tests and curious games)
-    g.setLite = (n) => { lite = n; upLock = true; half = false; Particles.lite = n > 0; resize(); };   // (set by hand = it stays)
+    g.setLite = (n) => { lite = n; upLock = true; handLock = true; half = false; Particles.lite = n > 0; resize(); };   // (set by hand = it stays)
     g.liteInfo = () => ({ lite, ups, upLock, fastT, workAvg, slowAvg, warm, half, halfLock });
-    g.liteTest = { watch: watchSpeed, half(on) { half = !!on; halfLock = false; halfOut = false; halfT = calmT = 0; }, set(n) { lite = n; upLock = false; half = halfLock = halfOut = false; halfT = calmT = 0; upAt = -1; warm = 0; fastT = slowT = sharpT = 0; slowAvg = 16; Particles.lite = n > 0; resize(); } };   // (tests: an automatic lite level)
+    g.liteTest = { watch: watchSpeed, half(on) { half = !!on; halfLock = false; halfOut = false; halfT = calmT = 0; }, set(n) { lite = n; upLock = false; handLock = false; half = halfLock = halfOut = false; halfT = calmT = 0; upAt = -1; warm = 0; fastT = slowT = sharpT = 0; slowAvg = 16; Particles.lite = n > 0; resize(); } };   // (tests: an automatic lite level)
     // In lite drawing the glows go too (Nov 24, point 9 part 2): a glow (shadowBlur) is a blur of everything drawn
     // with it, one of the slowest things a canvas does. While lite, the game's canvas simply ignores glows: the
     // games need do nothing (their hidden pre-painted pictures keep theirs). Grown-ups' "sharp" keeps them.

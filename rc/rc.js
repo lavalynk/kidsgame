@@ -6826,10 +6826,12 @@
     ];
     const upright = innerHeight > innerWidth;     // (a phone held upright: the 3 tiles one under the other)
     const lv = nextRace(g);
-    ArcadeMenus.open({ id: 'rc-main', title: 'Mini RC Racers', rows: [
+    // (Dec 17, Keith: "I find it redundant that there is a start screen, and then another start screen". This is now
+    //  the one screen RC opens on, so it has RC's logo, like every other game's title screen; the old tap screen had it.)
+    ArcadeMenus.open({ id: 'rc-main', title: 'Mini RC Racers', look: 'title', logo: g.config.logo, bg: g.config.background, rows: [
       { t: 'round', items: [{ icon: icons.play, label: 'Race!', big: true, attr: 'race', say: 'Race!',
         onTap: () => { Arcade.sfx('click'); if (lv) g.play(lv); else trackMenu(g, 'free'); } }] },
-      { t: 'tiles', w: upright ? 260 : 210, h: upright ? 180 : 210, items: groups },
+      { t: 'tiles', w: upright ? 134 : 140, h: upright ? 150 : 160, gap: 10, items: groups },   // (upright: the 3 in one row)
     ] });
   }
   // the 3 group pages (the tiles keep their old names, menu-cup, menu-free..., so the tests still find them)

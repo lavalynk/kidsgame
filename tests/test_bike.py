@@ -80,6 +80,8 @@ with sync_playwright() as pw:
     pg.keyboard.up('Space'); pg.keyboard.up('ArrowRight')
     check(st['rushes'] > 0, f"flying along on Turbo: the kit's wind lines rush past ({st['rushes']} steps)")
     tr = pg.evaluate('__game.juice.info().trail'); check(tr > 0, f"and a motion trail streams from the back wheel ({tr} spots)")
+    sxs = st['bike']['x'] - st['camX']
+    check(st['bike']['v'] > 400 and 160 <= sxs < 270, f"at speed the camera looks ahead: the bike rides further left ({sxs:.0f} px from the left, was 300)")
 
     # little kid: the bike rides itself, lands flat and never overheats
     start(pg, little=True)

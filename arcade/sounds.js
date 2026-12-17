@@ -40,7 +40,7 @@
   const tine = (vol, f, release, at) => ({ z: [vol, 0.02, f, 0, 0.005, release, 0], at: at || 0 });
   // the same layer, but that many seconds later
   const later = (L, at) => (Array.isArray(L) ? { z: L, at } : Object.assign({}, L, { at: (L.at || 0) + at }));
-  // real = play these layers on a real instrument from the music (Dec 17: 'glock', 'marimba', 'xylo', 'vibes';
+  // real = play these layers on a real instrument from the music (Dec 17: 'glock', 'marimba', 'xylo', 'vibes', 'harp';
   // arcade/band.js): same pitch, volume and timing; the ZzFX numbers stay as the stand-in until the recordings load
   const real = (inst, ring) => (L) => {
     const o = Array.isArray(L) ? { z: L } : Object.assign({}, L);
@@ -92,7 +92,9 @@
     // ---- endings ----
     win:    [].concat(...[[523, 659, 784], [587, 740, 880], [659, 831, 988], [784, 988, 1175, 1568]].map((ch, i) =>
                ch.map((f) => ({ z: [0.22, 0, f, 0.005, i === 3 ? 0.5 : 0.08, i === 3 ? 0.4 : 0.06, 5, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, -1700], at: i * 0.13 }))
-               .concat([{ z: [0.8, 0, [262, 294, 330, 392][i], 0.005, i === 3 ? 0.5 : 0.08, i === 3 ? 0.4 : 0.06, 1], at: i * 0.13 }]))),
+               .concat([{ z: [0.8, 0, [262, 294, 330, 392][i], 0.005, i === 3 ? 0.5 : 0.08, i === 3 ? 0.4 : 0.06, 1], at: i * 0.13 }])))
+               // (Dec 17) a real harp sweeps up under it and lands on the last chord, like a fairy-tale "ta-da"
+               .concat(notes([392, 440, 494, 587, 659, 784, 880, 988, 1175, 1319, 1568], 0.035, (f) => [0.18, 0, f, 0, 0.01, 0.25, 0]).map(real('harp', 0.9))),
     aww:    [[0.5, 0, 392, 0.02, 0.2, 0.1, 1, 1, -0.1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, -600], { z: [0.5, 0, 370, 0.02, 0.2, 0.1, 1, 1, -0.1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, -600], at: 0.3 },
              { z: [0.5, 0, 349, 0.02, 0.35, 0.45, 1, 1, -0.25, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, -600], at: 0.6 }],     // a sad little trombone, but soft
   };
@@ -389,7 +391,8 @@
       late:    [[[0.6, 0.02, 330, 0.01, 0.08, 0.18, 0, 1, -0.6]], (T) => T(330, 0.25, { type: 'triangle', slide: 260, vol: 0.2 })],
       jig:     [[[0.5, 0.04, 620, 0, 0.01, 0.06, 0, 1, 4]], (T) => T(620, 0.06, { type: 'sine', vol: 0.15 })],
       nibble:  [[[0.55, 0.04, 700, 0, 0.01, 0.05, 0, 1, 9]], (T) => T(760, 0.05, { type: 'sine', vol: 0.18 })],                              // the bobber dips: "bip"
-      bite:    [[tine(0.5, 1046, 0.22, 0.05), tine(0.2, 2092, 0.14, 0.05), tine(0.35, 1046, 0.2, 0.14)], (T) => T(1046, 0.18, { type: 'square', vol: 0.15, delay: 0.05 })],   // the little bell on the rod
+      bite:    [[tine(0.5, 1046, 0.22, 0.05), tine(0.2, 2092, 0.14, 0.05), tine(0.35, 1046, 0.2, 0.14)].map((L) => (L.z[1] = 0, L)),   // (no pitch wobble: two rings of one bell, never beating)
+               (T) => T(1046, 0.18, { type: 'square', vol: 0.15, delay: 0.05 })],   // the little bell on the rod
       snap:    [[[0.7, 0.03, 320, 0, 0.04, 0.22, 1, 1, -0.8, 0, 0, 0, 0.05]], (T) => T(300, 0.3, { type: 'triangle', slide: 200, vol: 0.2 })],
     },
     feed: {
