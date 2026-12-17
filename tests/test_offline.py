@@ -41,7 +41,7 @@ with sync_playwright() as pw:
     n = 0
     for _ in range(60):
         n = pg.evaluate("caches.keys().then(ks => ks.length ? caches.open(ks[0]).then(c => c.keys()).then(r => r.length) : 0)")
-        if n >= sw.count("',") : break
+        if n >= sw.count("\n  ['"): break        # (one line per file in sw.js FILES)
         pg.wait_for_timeout(250)
     check(n >= 40, f'the offline copy is saved ({n} files)')
     check(pg.evaluate("document.querySelector('link[rel=manifest]') !== null"), 'hub links the manifest')
