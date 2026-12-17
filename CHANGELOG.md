@@ -2,6 +2,11 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday) — A real kalimba in the calm songs
+- The coloring, maze and feeding-menu songs now twinkle on a real kalimba (a thumb piano), soft and plinky, in place
+  of the marimba. Like the other real instruments it loads a moment after the music starts, and "Classic sounds" in
+  the Parent corner gives the old sound back.
+
 ## 2026-12-17 (Thursday, night) — One start screen, and taps that always count
 Keith: "I find it redundant that there is a start screen, and then another start screen".
 - **Every game:** opens straight on its title menu (logo, big Play, Levels, Prizes; Mini RC Racers on its own main
