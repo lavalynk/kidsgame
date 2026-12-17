@@ -47,6 +47,9 @@ def hold(pg, sel, ms, half=False):
     else:
         it = cm.find(pg, sel); box = {'x': it['x'], 'y': it['y'], 'width': it['w'], 'height': it['h']}
     pg.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
+    # (Dec 17: a full hold gets a little extra on the slow test computers: the button only notices it's full on
+    # its next frame, and there a frame can take a few hundred ms, so 3.3 s was sometimes let go just too soon)
+    if ms >= 3000 and cm.SLOW > 1: ms += 900
     pg.mouse.down(); pg.wait_for_timeout(ms)
     if half:
         h = pg.evaluate('ArcadeMenus.holding || 0')
