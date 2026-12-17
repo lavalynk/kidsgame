@@ -210,6 +210,7 @@
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.rate = 0.95; u.pitch = 1.15;
+      if (window.ArcadeVoice && ArcadeVoice.dress) ArcadeVoice.dress(u);   // (Dec 17: the how-to's warm voice, arcade/voice.js)
       speechSynthesis.speak(u);
     } catch (e) { /* no voice on this device: that's fine */ }
   }

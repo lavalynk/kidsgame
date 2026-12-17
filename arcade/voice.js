@@ -231,6 +231,16 @@
 
   // ---- talking ----
   const V = { said: [], LINES, LAST, linesFor, tidy, on, set, voice: pickVoice, speaking: false };
+  // dress(u): give someone else's utterance the same warm voice (Hold to hear and the Daily Surprise call this,
+  // Dec 17, ok'd in the main chat). Only the voice and its tone: when and whether to talk stays theirs.
+  V.dress = (u) => {
+    try {
+      const voice = pickVoice();
+      if (voice) { u.voice = voice; u.lang = voice.lang; }
+      u.pitch = 1.08;                   // (the same tone as the how-to; higher starts to sound like a cartoon)
+    } catch (e) { /* fine: the device's own voice */ }
+    return u;
+  };
   let job = 0, card = null, live = null;
   function wiggle(w) { if (live) live.classList.toggle('talk', !!w); }
   function done(id) { if (id !== job) return; V.speaking = false; wiggle(false); duck(false); release(); }
