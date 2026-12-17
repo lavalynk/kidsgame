@@ -4,6 +4,7 @@ Newest first. Written for humans.
 
 ## 2026-12-17 (Thursday, morning) — Bubble School's "Show me" hand never looks stuck
 
+- Two checks that sometimes went red for no real reason are steady now: the long-play check no longer counts Mini RC Racers' party confetti (it cleans itself up a moment later), and the pretend little kid in RC may finish on the podium, not only 1st or 2nd (16 test races: always 1st, never long off the road).
 - The see-through helper hand now floats in from below, taps the right bubble, then lifts off to the side before the next one. Before, when the right answer sat in the same spot twice, the hand just pressed in place and looked frozen.
 
 ## 2026-12-17 (Thursday, morning) — clearer words on the small sideways start screen
