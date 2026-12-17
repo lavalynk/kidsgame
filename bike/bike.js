@@ -124,7 +124,7 @@
   ];
   // what each power does (the rainbow bike has all three kid powers)
   const hasPower = (b, p) => !!b && (b.power === p || (b.power === 'rainbow' && (p === 'hop' || p === 'magnet' || p === 'mud')));
-  const HOP_K = 1.22;          // Bunny Hopper: take-offs (and jelly pads) throw it this much higher
+  const HOP_K = 1.25, HOP_UP = 70;          // Bunny Hopper: take-offs (and jelly pads) throw it this much higher
   const MAGNET_REACH = 230;    // Coin Magnet: coins this far ahead (any lane, any height) fly to the bike
   const ROCKET_K = 1.12;       // Rocket: turbo top speed x this, and it pushes harder
 
@@ -888,8 +888,8 @@
       if (b.loop) { /* (starts going round next step) */ }
       else if (hFly > hNext + 0.6 && b.v > 60) {
         b.air = true; b.h = hFly; b.vy = vyGround - G * dt; b.w = 0; b.airTime = 0;
-        if (hasPower(bikeDef, 'hop') && b.vy > 120) {              // Bunny Hopper: BOING, a bigger jump off every ramp
-          b.vy *= HOP_K; stats.hops = (stats.hops || 0) + 1; g.sfx('spring');
+        if (hasPower(bikeDef, 'hop') && b.vy > 40) {              // Bunny Hopper: BOING, a bigger jump off every ramp
+          b.vy = b.vy * HOP_K + HOP_UP; stats.hops = (stats.hops || 0) + 1; g.sfx('spring');
           g.particles.burst(b.x - camX - 18, laneY(b.laneF) - hNext - 4, { count: 8, colors: ['#ff70a6', '#ffd6e8', '#fff'], speed: 160, size: 8, life: 0.45, shape: 'heart' });
         }
         g.sfx('whoosh');

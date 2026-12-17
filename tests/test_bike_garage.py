@@ -94,8 +94,8 @@ with sync_playwright() as pw:
     # the levels page's bike row has the new bikes too, and can buy one
     fresh(pg, {'wallet': 70})
     cmenu.tap(pg, 'levels'); cmenu.wait_screen(pg, 'levels')
-    ok = pg.evaluate("ArcadeMenus.tap('bike-magnet')"); pg.wait_for_timeout(200)
-    check(ok and 'bike:magnet' in saved(pg)['data'].get('owned', []), 'Coin Magnet bought from the levels page')
+    cmenu.tap_shown(pg, 'bike-magnet')
+    check( 'bike:magnet' in saved(pg)['data'].get('owned', []), 'Coin Magnet bought from the levels page')
 
     # phone sizes: the Garage fits and every bike tile can be reached
     for (w, h, tag) in [(390, 844, 'phone-up'), (844, 390, 'phone-side')]:
