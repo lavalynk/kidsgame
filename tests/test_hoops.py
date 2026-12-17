@@ -128,7 +128,8 @@ with sync_playwright() as pw:
     WATCH = '''new Promise(res => { let s = { on: false, inNet: false, maxAge: 0 }; const t0 = performance.now();
         const look = () => { const r = __hoopsState().replay; if (r) { s.on = true; s.inNet = s.inNet || r.inNet; s.maxAge = Math.max(s.maxAge, r.age); }
           if ((s.on && !r) || __game.state !== 'play' || performance.now() - t0 > 12000) return res(s); requestAnimationFrame(look); }; look(); })'''
-    R0 = { 'id': 'r0', 'diff': 'easy', 'name': 'Ruby Rookie', 'time': 30, 'rival': { 'name': 'Ruby', 'color': '#ef476f', 'rate': 0.4, 'acc': 0.3 }, 'stars': [16, 24] }
+    # (10 s: a round this short has no 3-point bonus, so the hoop doesn't slide back while the last ball flies)
+    R0 = { 'id': 'r0', 'diff': 'easy', 'name': 'Ruby Rookie', 'time': 10, 'rival': { 'name': 'Ruby', 'color': '#ef476f', 'rate': 0.4, 'acc': 0.3 }, 'stars': [16, 24] }
     for case in ('early', 'last'):
         pg.evaluate(f'__game.play({json.dumps(R0)})')
         pg.wait_for_function("__game.state === 'play' && __hoopsState().ready && __hoopsState().countdown <= 0 && !__hoopsState().over && __hoopsState().balls.length === 0", timeout=15000 * cm.SLOW)
