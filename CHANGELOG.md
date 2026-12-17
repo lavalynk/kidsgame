@@ -2,6 +2,12 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, afternoon) — Mini RC Racers: Sandy Bay, a 4th Heart Battle arena
+
+- Heart Battle has a new place to play: **Sandy Bay**, a sandy island with seashells all round the edge.
+- Its four bumpers are giant beach balls that roll slowly round the middle, so the safe spots keep moving.
+- The arena picker now shows all four arenas in one row, on a phone too.
+
 ## 2026-12-17 (Thursday, afternoon) — Turbo Bike: the Garage
 - **A Bikes button on the title screen** opens the Garage: all 9 bikes, painted for real, with your bike on a golden stand.
 - **5 new bikes to buy with the coins you pick up on the tracks**, each with its own power:
@@ -9,6 +15,7 @@ Newest first. Written for humans.
   Mud Monster (80, big knobby tires, never slows down in mud or water), Rocket (100, a stronger turbo with a flame)
   and Rainbow Star (200, jumps, magnet and mud all in one, with a rainbow tank).
 - Two new trophies: New wheels (buy a bike) and Full garage (get all 9).
+
 ## 2026-12-17 (Thursday, afternoon) — Mini RC Racers: tidier menus
 
 - The first screen's three big tiles (Races, Fun, Garage) now sit side by side on a computer too, instead of two on top and one alone underneath.

@@ -423,7 +423,7 @@
   function buildTrack(def) {
     if (built[def.id]) return built[def.id];
     const main = makePath(spline(def.pts, true), true);
-    const T = { def, main, hw: def.hw, L: main.L, theme: THEMES[def.theme], short: null, shw: 66 };
+    const T = { def, main, hw: def.hw, L: main.L, theme: def.road ? Object.assign({}, THEMES[def.theme], { road: def.road }) : THEMES[def.theme], short: null, shw: 66 };
     // shortcut: snap its ends onto the centerline
     if (def.short) {
       const a = nearest(main, def.short.from[0], def.short.from[1]);
@@ -2474,6 +2474,17 @@
   function drawBumper(ctx, b) {
     const sq = b.hit > 0 ? 1 + 0.12 * Math.sin(b.hit * 40) : 1;
     ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(b.x + 6, b.y + 9, b.r, b.r * 0.8, 0, 0, 7); ctx.fill();
+    if (b.ball) {                     // a beach ball: 6 colored slices that turn as it rolls, a white middle
+      const r = b.r * sq, cols = ['#ef476f', '#ffffff', '#ffd166', '#ffffff', '#118ab2', '#ffffff'];
+      for (let i = 0; i < 6; i++) {
+        const a = (b.roll || 0) + i * Math.PI / 3;
+        ctx.fillStyle = cols[i]; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.arc(b.x, b.y, r, a, a + Math.PI / 3); ctx.closePath(); ctx.fill();
+      }
+      D.circle(ctx, b.x, b.y, r, null, 5);
+      D.circle(ctx, b.x, b.y, r * 0.2, '#ffffff', 3);
+      D.circle(ctx, b.x - r * 0.35, b.y - r * 0.4, r * 0.14, 'rgba(255,255,255,0.8)', 0);
+      return;
+    }
     D.circle(ctx, b.x, b.y, b.r * sq, theme.curb, 5);
     D.circle(ctx, b.x, b.y, b.r * 0.66 * sq, '#ffffff', 4);
     D.star(ctx, b.x, b.y, b.r * 0.4 * sq, '#ffd166', 3);
@@ -2498,6 +2509,8 @@
     { id: 'hb-yard',  name: 'Garden Ring',   theme: 'yard',  song: 't1', fence: 'flower' },
     { id: 'hb-snow',  name: 'Snowball Bowl', theme: 'snow',  song: 't3', fence: 'snow' },
     { id: 'hb-candy', name: 'Candy Dome',    theme: 'candy', song: 't6', fence: 'gum' },
+    // (Dec 17) an island in the sea, fenced with shells; its 4 bumpers are beach balls that roll slowly round the middle
+    { id: 'hb-beach', name: 'Sandy Bay',     theme: 'beach', song: 't2', fence: 'shell', spin: 0.22, road: '#d9b77a' },
   ].map(a => Object.assign(a, { arena: true, hw: ARENA_HW, items: [], pts: circlePts(ARENA_R) }));
   // each world's moving obstacle (Nov 19: every world has one now: a beach ball, a pumpkin,
   // a tumbleweed, a moon rock, a frog, a cloud puff)
@@ -2576,7 +2589,7 @@
     }
     ring = { r: ARENA_EDGE + BOUND - 30, r0: ARENA_EDGE + BOUND - 30, warned: false };
     // 4 big bouncy bumpers (they also block bubbles: hide behind one!)
-    bumpers = [0, 1, 2, 3].map(k => { const a = Math.PI / 4 + k * Math.PI / 2; return { x: ARENA_C + Math.cos(a) * 560, y: ARENA_C + Math.sin(a) * 560, r: 58, hit: 0 }; });
+    bumpers = [0, 1, 2, 3].map(k => { const a = Math.PI / 4 + k * Math.PI / 2; return { x: ARENA_C + Math.cos(a) * 560, y: ARENA_C + Math.sin(a) * 560, r: 58, hit: 0, a0: a, ball: T.def.fence === 'shell' }; });
     // gift boxes: a small ring in the middle + a big ring further out
     boxes = [];
     for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5; boxes.push({ x: ARENA_C + Math.cos(a) * 230, y: ARENA_C + Math.sin(a) * 230, t: 0, spin: Math.random() * 6 }); }
@@ -2813,6 +2826,8 @@
     // the ring of flowers closes in slowly
     const k = math.clamp((raceTime - BATTLE.ringStart) / (BATTLE.ringEnd - BATTLE.ringStart), 0, 1);
     ring.r = ring.r0 + (BATTLE.ringMin - ring.r0) * k;
+    // Sandy Bay: the beach-ball bumpers roll slowly round the middle (worked out from the clock, so every phone agrees)
+    if (T.def.spin) for (const b of bumpers) { const a = b.a0 + raceTime * T.def.spin; b.x = ARENA_C + Math.cos(a) * 560; b.y = ARENA_C + Math.sin(a) * 560; b.roll = a * 3; }
     if (k > 0 && !ring.warned) { ring.warned = true; popup('Squeeze!', player.x, player.y - 80, '#f15bb5', 40); g.sfx('unlock'); }
     // honey dries up
     for (const h of hazards) { h.life -= dt; h.ownerT -= dt; }
@@ -2985,6 +3000,14 @@
       const a = i / n * Math.PI * 2, x = ARENA_C + Math.cos(a) * (ring.r + 16), y = ARENA_C + Math.sin(a) * (ring.r + 16);
       if (!vis(x, y, 40)) continue;
       if (kind === 'snow') { D.circle(ctx, x, y, 19, '#ffffff', 4); D.circle(ctx, x - 5, y - 5, 5, '#dbeeff', 0); }
+      else if (kind === 'shell') {    // a scallop shell, its hinge toward the middle
+        const col = ['#ffc8dd', '#ffd6a5', '#ffffff', '#fdffb6'][i % 4];
+        ctx.save(); ctx.translate(x, y); ctx.rotate(a + Math.PI / 2);
+        ctx.beginPath(); ctx.moveTo(0, 12); ctx.lineTo(-18, -4); ctx.arc(0, -4, 18, Math.PI, 0); ctx.closePath();
+        ctx.fillStyle = col; ctx.fill(); ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = '#2b2b2b'; ctx.stroke();
+        ctx.lineWidth = 2.5; ctx.beginPath(); for (const rx of [-10, 0, 10]) { ctx.moveTo(0, 10); ctx.lineTo(rx, -18 + Math.abs(rx) * 0.3); } ctx.stroke();
+        ctx.restore();
+      }
       else if (kind === 'gum') { const col = ['#ef476f', '#06d6a0', '#ffd166', '#9b5de5'][i % 4]; ctx.beginPath(); ctx.arc(x, y + 6, 18, Math.PI, 0); ctx.lineTo(x + 18, y + 10); ctx.lineTo(x - 18, y + 10); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke(); D.circle(ctx, x - 6, y - 2, 3.5, '#ffffff', 0); }
       else {
         const col = ['#ffffff', '#ffd166', '#f15bb5', '#9b5de5'][i % 4];
@@ -6613,9 +6636,9 @@
     `<circle cx="34" cy="32" r="3" fill="#fff"/></svg>`;
   function arenaPic(def) {
     const th = THEMES[def.theme];
-    const fence = Array.from({ length: 16 }, (_, i) => { const a = i / 16 * Math.PI * 2; return `<circle cx="${(60 + Math.cos(a) * 30).toFixed(1)}" cy="${(35 + Math.sin(a) * 30).toFixed(1)}" r="4" fill="${def.fence === 'snow' ? '#fff' : ['#fff', '#ffd166', '#f15bb5', '#9b5de5'][i % 4]}" stroke="#2b2b2b" stroke-width="1.5"/>`; }).join('');
+    const fence = Array.from({ length: 16 }, (_, i) => { const a = i / 16 * Math.PI * 2; return `<circle cx="${(60 + Math.cos(a) * 30).toFixed(1)}" cy="${(35 + Math.sin(a) * 30).toFixed(1)}" r="4" fill="${def.fence === 'snow' ? '#fff' : def.fence === 'shell' ? ['#ffc8dd', '#ffd6a5', '#fff', '#fdffb6'][i % 4] : ['#fff', '#ffd166', '#f15bb5', '#9b5de5'][i % 4]}" stroke="#2b2b2b" stroke-width="1.5"/>`; }).join('');
     return `<svg viewBox="22 -3 76 76"><rect x="22" y="-3" width="76" height="76" rx="12" fill="${th.outer}"/><circle cx="60" cy="35" r="30" fill="${th.band}" stroke="#2b2b2b" stroke-width="3"/>` +
-      `<circle cx="60" cy="35" r="25" fill="${th.road}"/>${fence}` +
+      `<circle cx="60" cy="35" r="25" fill="${def.road || th.road}"/>${fence}` +
       [0, 1, 2, 3].map(k => { const a = Math.PI / 4 + k * Math.PI / 2; return `<circle cx="${(60 + Math.cos(a) * 14).toFixed(1)}" cy="${(35 + Math.sin(a) * 14).toFixed(1)}" r="4" fill="${th.curb}" stroke="#2b2b2b" stroke-width="1.5"/>`; }).join('') +
       `<path d="M60 43 C53 38 52 35 52 32 C52 29 54 28 56 28 C58 28 59.5 29.5 60 31 C60.5 29.5 62 28 64 28 C66 28 68 29 68 32 C68 35 67 38 60 43 Z" fill="#ef476f" stroke="#2b2b2b" stroke-width="2"/></svg>`;
   }
@@ -7197,7 +7220,7 @@
     ArcadeMenus.open({ id: 'rc-battle', title: 'Heart Battle',
       rows: [
         stripRow([HEART_PIC, heartSVG(g.little ? BATTLE.littleHearts : BATTLE.hearts)], 70),
-        { t: 'tiles', w: 200, h: 190, items: ARENAS.map(a => ({ pic: arenaPic(a), name: a.name, attr: 'arena-' + a.id, meta: won[a.id] ? [{ svg: starOn }] : [],
+        { t: 'tiles', w: 170, h: 180, items: ARENAS.map(a => ({ pic: arenaPic(a), name: a.name, attr: 'arena-' + a.id, meta: won[a.id] ? [{ svg: starOn }] : [],
           onTap: () => { Arcade.sfx('click'); g.play({ id: a.id, name: a.name }); } })) },
       ],
       footer: backFooter(() => mainMenu(g)), onKey: (c) => { if (c === 'Escape') mainMenu(g); } });

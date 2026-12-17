@@ -2,7 +2,7 @@
 
 Run:  python3 tests/test_rc_battle.py
 Checks:
-  * the main menu has a Heart Battle tile -> 3 arenas
+  * the main menu has a Heart Battle tile -> 4 arenas
   * a battle starts with 4 cars, 4 hearts each, 4 bumpers, gift boxes; car powers that would make
     a car unbeatable (Ghost Car) are switched off in the arena
   * no boosts in battle (Dec 17); a Bumper Car that bumps another knocks off a heart; a plain bump doesn't; a shield blocks it
@@ -60,7 +60,7 @@ with sync_playwright() as pw:
     check(cm.count(pg, '[data-menu=battle]') == 1, 'main menu: a Heart Battle tile')
     cm.click(pg, '[data-menu=battle]'); pg.wait_for_timeout(300)
     cm.wait_screen(pg, 'rc-battle')
-    check(cm.count(pg, '[data-arena]') == 3, 'Heart Battle: 3 arenas to pick')
+    check(cm.count(pg, '[data-arena]') == 4, 'Heart Battle: 4 arenas to pick')
     pg.screenshot(path=str(OUT / 'rc-battle-menu.png'))
     cm.click(pg, '[data-arena=hb-snow]')
     pg.wait_for_function("typeof __rcStep === 'function' && __rcState().mode === 'battle'")
@@ -165,6 +165,23 @@ with sync_playwright() as pw:
     st = ST(pg)
     check(st['over'] and len(st['battle']['order']) == 4, f'autopilot: a whole battle ends with one winner in {t} s ({st["battle"]["order"][0]})')
 
+    # ---- Sandy Bay (Dec 17): the 4th arena, its beach-ball bumpers roll round the middle
+    battle(pg, 'hb-beach')
+    b0 = pg.evaluate('__rcExtras.bumpers()')
+    pg.evaluate('__rcStep(3)')
+    b1 = pg.evaluate('__rcExtras.bumpers()')
+    moved = [abs(a['x'] - b['x']) + abs(a['y'] - b['y']) for a, b in zip(b0, b1)]
+    check(len(b1) == 4 and all(m > 100 for m in moved), f'Sandy Bay: the 4 beach balls roll round ({[round(m) for m in moved]})')
+    pg.screenshot(path=str(OUT / 'rc-battle-beach.png'))
+    pg.evaluate('__rcAuto(true)')
+    t = 0
+    while t < 170 and not ST(pg)['over']:
+        pg.evaluate('__rcStep(5)'); t += 5
+    check(ST(pg)['over'], f'Sandy Bay: a whole battle on autopilot ends ({t} s)')
+    battle(pg, 'hb-yard')
+    b0 = pg.evaluate('__rcExtras.bumpers()'); pg.evaluate('__rcStep(3)')
+    check(b0 == pg.evaluate('__rcExtras.bumpers()'), 'the other arenas keep their bumpers still')
+
     # ---- little kids
     open_rc(pg, age='little')
     battle(pg)
@@ -179,8 +196,8 @@ with sync_playwright() as pw:
         open_rc(p)
         cm.click(p, '[data-menu=battle]'); p.wait_for_timeout(300)
         cm.wait_screen(p, 'rc-battle')
-        boxes = [cm.find(p, f'arena-{a}') for a in ['hb-yard', 'hb-snow', 'hb-candy']]
-        check(all(bx and bx['x'] >= 0 and bx['x'] + bx['w'] <= vp['width'] + 1 and bx['w'] >= 70 for bx in boxes), f'{name}: the 3 arena tiles fit')
+        boxes = [cm.find(p, f'arena-{a}') for a in ['hb-yard', 'hb-snow', 'hb-candy', 'hb-beach']]
+        check(all(bx and bx['x'] >= 0 and bx['x'] + bx['w'] <= vp['width'] + 1 and bx['w'] >= 70 for bx in boxes), f'{name}: the 4 arena tiles fit')
         p.screenshot(path=str(OUT / f'rc-battle-{name}-menu.png'))
         battle(p)
         p.evaluate('__rcStep(8)'); p.wait_for_timeout(300)
