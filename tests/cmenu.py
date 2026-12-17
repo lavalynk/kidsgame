@@ -189,14 +189,27 @@ def attrs(pg, prefix):
     """The attrs on the open canvas menu that start with prefix (e.g. 'track-')."""
     return [i['attr'] for i in pg.evaluate('ArcadeMenus.list()') if i['attr'].startswith(prefix)]
 
+VIEW = "(() => { const b = ArcadeMenus.scroller.getBounds(), r = window.devicePixelRatio > 1 ? Math.min(2, devicePixelRatio) : 1; return { top: b.top / r, bottom: b.bottom / r, x: b.centerX / r }; })()"
+
 def scroll_to(pg, what, tries=25):
-    """Scroll the open canvas menu (mouse wheel, like a grown-up would) until `what` is in sight; returns it."""
+    """Scroll the open canvas menu (mouse wheel, like a grown-up would) until `what` is in sight; returns it.
+    (Dec 17: a list with more below shows a round 'more' arrow at its bottom middle (9c207ec). A button that has only
+    just come in at the bottom sits under that arrow, and a tap on its middle lands on the arrow. So a button in the
+    bottom quarter of the list is scrolled up a little more, until it's clear or the list can't go further.)"""
     for _ in range(tries):
         it = find(pg, what)
         assert it, f'no {what!r} on the menu'
-        if it.get('shown', True): return it
-        v = pg.evaluate("(() => { const b = ArcadeMenus.scroller.getBounds(), r = window.devicePixelRatio > 1 ? Math.min(2, devicePixelRatio) : 1; return { top: b.top / r, bottom: b.bottom / r, x: b.centerX / r }; })()")
+        v = pg.evaluate(VIEW)
         mid = it['y'] + it['h'] / 2
+        if it.get('shown', True):
+            band = v['bottom'] - (v['bottom'] - v['top']) * 0.25
+            if mid <= band or v['bottom'] - v['top'] < 120: return it
+            pg.mouse.move(v['x'], (v['top'] + v['bottom']) / 2)
+            pg.mouse.wheel(0, min(160, mid - band + 20))
+            pg.wait_for_timeout(150)
+            again = find(pg, what)
+            if again and abs(again['y'] - it['y']) < 2: return again        # (the list is at its bottom: no arrow there)
+            continue
         pg.mouse.move(v['x'], (v['top'] + v['bottom']) / 2)
         pg.mouse.wheel(0, 160 if mid > v['bottom'] else -160)
         pg.wait_for_timeout(120)
