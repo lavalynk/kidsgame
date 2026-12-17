@@ -141,6 +141,14 @@ with sync_playwright() as pw:
         films.append(f)
     check(films[0] and films[0]['on'] and films[0]['name'] == 'Crystal Cave' and films[1] and films[1]['on'] and films[1]['name'] == '',
           f'Jungle: film bars at the start, the name only on a new level {films}')
+    # reaching the balloon: it lifts off (on the real clock, the round is over) with streamers puffing out of the basket
+    pg.evaluate("(() => { const g = __jungleTest.world().goal; __jungleTest.teleport(g.x - 20, g.y - 50); })()")
+    won = None
+    for _ in range(60):
+        pg.wait_for_timeout(50); st = pg.evaluate('__jungleState()')
+        if st['cleared'] is not None and st['cleared'] > 0.8: won = st; break
+    lift = pg.evaluate('__jungleTest.world().goal.lift || 0')
+    check(won and won['finished'] and won['clearPuffs'] >= 3 and lift > 50, f'Jungle: the balloon lifts off with streamers at the end {won and (won["cleared"], won["clearPuffs"])} lift {lift}')
 
     # ---- Mini RC Racers ----
     open_game(pg, 'rc', "{ id: 't1' }"); pg.evaluate('__rcKid(true, 1)')
