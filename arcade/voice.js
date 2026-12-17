@@ -332,20 +332,18 @@
     card = a.card || null;
     if (card) speakerOn(card, lines);
     unwait();
-    if (covered() && typeof MutationObserver === 'function') {
-      const id = ++job, mycard = card;
-      try { real && real.cancel(); } catch (e) { /* fine */ }
-      held = []; holding = true; V.waiting = true;
-      waitObs = new MutationObserver(() => {
-        if (covered()) return;
-        unwait();
-        if (id !== job || (mycard && !mycard.isConnected)) return;
-        say(lines);
-      });
+    // (the game puts the turn picture up a frame or two after the card: look a moment later)
+    const id = ++job, mycard = card;
+    try { real && real.cancel(); } catch (e) { /* fine */ }
+    held = []; holding = true; V.waiting = true;
+    const go = () => { unwait(); if (id !== job) return; if ((mycard && !mycard.isConnected) || !say(lines)) release(); };
+    setTimeout(() => {
+      if (id !== job) return;
+      if (!covered() || typeof MutationObserver !== 'function') return go();
+      waitObs = new MutationObserver(() => { if (!covered()) go(); });
       waitObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-      return true;
-    }
-    return say(lines);
+    }, 150);
+    return true;
   };
   V.known = (game, text) => LINES[game + '|' + text] != null;   // (tests: every card step has words written for it)
   V.say = say;
