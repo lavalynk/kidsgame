@@ -915,7 +915,8 @@
         { icon: withBubble(HOUSE_PIC, nav.coins, '#ffd166'), label: '', attr: 'house', onTap: go('house/index.html') },
         { icon: JUKE_PIC, label: '', attr: 'juke', onTap: go('jukebox/index.html') },
       ] };
-      CM.open({ id: 'hub', tab: hearting ? 'h' : '', rows, footer: bar, season, backdrop: '#3b2a8f',   // (Dec 17: a soft glowing room behind the panel)
+      // (remake: the menu kit makes this screen again whenever it is fitted to a new size, Dec 17. See redo() in canvasmenu.js)
+      CM.open({ id: 'hub', tab: hearting ? 'h' : '', rows, footer: bar, season, backdrop: '#3b2a8f', remake: hubScreen,   // (Dec 17: a soft glowing room behind the panel)
         onKey: (code) => { if (code === 'Escape' && hearting) { hearting = false; hubScreen(); } } });
     }
     // The Daily Surprise screen (the present in the bar): the present (tap = hear it again), today's game + what
@@ -998,14 +999,9 @@
         onKey: (code) => { if (code === 'Escape') closePlayers(); } });
     }
     if (CM) {
-      // (only when the phone is turned: the bar moves. Not on every little resize: Android's browser bar slides in and
-      //  out during a tap, and a redraw then would lose the tap; the menu kit handles plain resizes itself)
-      let againT = 0, wasWide = innerWidth >= innerHeight;
-      addEventListener('resize', () => { clearTimeout(againT); againT = setTimeout(() => {
-        const w = innerWidth >= innerHeight;
-        if (w !== wasWide && CM.screen() === 'hub') hubScreen();
-        wasWide = w;
-      }, 200); });
+      // (a turn: the menu kit fits the canvas and makes the home screen again itself, through its `remake`. It used to
+      //  be done here, 200 ms after a resize and only when wide/upright flipped, which missed late sizes on an iPad and
+      //  a phone's in-between size, so the home screen stayed laid out for the other way round. Dec 17)
       // coming back with the browser's back button: the counts may have changed
       addEventListener('pageshow', (e) => { if (e.persisted && CM.screen() === 'hub') hubScreen(); });
     }

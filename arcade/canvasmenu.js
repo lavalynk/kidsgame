@@ -188,23 +188,42 @@
     fitT = setTimeout(() => {
       if (fingerDown()) return;                           // (the finger's lift below tries again)
       downIds.clear();
-      const size = innerWidth + 'x' + innerHeight;
-      // (also when the canvas's pixels don't match the screen: a phone can report the new size late, Dec 17)
-      const px = Math.round(innerWidth * Math.min(2, window.devicePixelRatio || 1));
-      if (size === laidOut && Math.abs(game.canvas.width - px) <= 2) return;
+      if (fitsNow()) return;
       fit();
-      if (current) build(current);
+      redo();
     }, 120);
     // (one more look a little later: some phones answer the old size for a moment after a turn)
     clearTimeout(againT); againT = setTimeout(() => { if (ready) refitNow(); }, 900);
   }
   function refitNow() {
     if (fingerDown()) return;
-    const px = Math.round(innerWidth * Math.min(2, window.devicePixelRatio || 1));
-    if (innerWidth + 'x' + innerHeight === laidOut && Math.abs(game.canvas.width - px) <= 2) return;
+    if (fitsNow()) return;
     fit();
-    if (current) build(current);
+    redo();
   }
+  // the canvas is laid out for the screen as it is now (its size, and its pixels both ways: a phone can report the
+  // new size late, Dec 17; an iPad turned back and forth kept the pixels of the other way round, Dec 17)
+  function fitsNow() {
+    if (!game || !game.canvas) return true;
+    const d = Math.min(2, window.devicePixelRatio || 1);
+    return innerWidth + 'x' + innerHeight === laidOut && Math.abs(game.canvas.width - Math.round(innerWidth * d)) <= 2 &&
+      Math.abs(game.canvas.height - Math.round(innerHeight * d)) <= 2;
+  }
+  // draw the open screen again for the new size. A screen whose layout depends on the screen's shape (the arcade's
+  // home screen: Bop's row, the bar's size, the tiles) gives `remake`, which makes its description again from scratch;
+  // redrawing the old description kept the home screen laid out for the other way round (Keith, Dec 17: "the home
+  // screen still is not working right when you change to landscape mode and back and forth")
+  function redo() {
+    if (!current) return;
+    if (typeof current.remake === 'function') { try { current.remake(); return; } catch (e) { /* (draw the old one) */ } }
+    build(current);
+  }
+  // (and a quiet look every second while a menu is showing: a turn whose last resize never came, or came while a
+  //  finger was down, is put right within a second instead of staying wrong until the next tap. Dec 17)
+  setInterval(() => {
+    if (!ready || !M.isOpen || document.hidden || fingerDown()) return;
+    if (!fitsNow()) refitNow();
+  }, 1000);
   function watchPageFingers(el) {
     el.addEventListener('pointerdown', (e) => { downIds.add(e.pointerId); lastDown = performance.now(); }, { capture: true, passive: true });
     const lift = (e) => {
@@ -216,7 +235,7 @@
   }
   function watchFingers() {
     scene.input.on('pointerdown', () => { fingers++; });
-    const up = () => { fingers = Math.max(0, fingers - 1); if (!fingers && innerWidth + 'x' + innerHeight !== laidOut) refit(); };
+    const up = () => { fingers = Math.max(0, fingers - 1); if (!fingers && !fitsNow()) refit(); };
     scene.input.on('pointerup', up); scene.input.on('pointerupoutside', up);
     // (a finger that slides off the page is never "up": count again from what Phaser knows)
     scene.input.on('gameout', () => { fingers = scene.input.manager.pointers.filter(p => p.isDown).length; });
