@@ -2,6 +2,14 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Bubble School: soap bubbles; My House: things spring in
+Visual plan, Phase 4 (calm games).
+- **Bubble School:** the answer bubbles look like real soap bubbles: a rainbow shine round the edge that slowly turns,
+  soft light inside, and they breathe a little as they float.
+- **My House:** a thing you put in a room springs in (a little too big, then it settles) with a puff of stars. Trying one on
+  gives just the spring.
+- Calm motion keeps both still.
+
 ## 2026-12-17 (Thursday) — Mini RC Racers: trees that stand up
 Visual plan, Phase 4 (Mini RC Racers).
 - Bushes, cacti, pine trees, lollipops, snowmen and the posts along the soft walls are now drawn in layers.
