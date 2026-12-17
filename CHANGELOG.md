@@ -2,6 +2,16 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Putt-Putt Park: a real windmill
+- **Putt-Putt Park:** the Windmill hole (and the Lighthouse hole at the beach) used to have two plain striped bars
+  turning in the middle. Now they are real windmill sails seen from above: wooden arms with red and cream sails made of
+  little panels, a soft shadow on the grass, and a brown roof with a gold cap in the middle. They are exactly as wide
+  as what the ball bumps into, so the hole plays the same.
+
+## 2026-12-17 (Thursday) — "New sticker!" no longer covers the game
+
+- In every arcade game, news like "New sticker!" or a new trophy now slides in at the left, just under the home button, a little smaller. It used to drop down in the top middle, right where games show a caught fish's name, a score or a banner. Taps also go straight through it now, so it never blocks a button.
+
 ## 2026-12-17 (Thursday, night) — Bowling Buddies: a nicer flat alley for slow tablets
 - **Bowling Buddies:** on tablets too slow for 3D, and on computers with no 3D at all, the game draws a flat alley. It
   used to be plain shapes (a box, a tan lane, white sticks). Now it looks like the same place: a sky that fades, hills
@@ -13,6 +23,7 @@ Newest first. Written for humans.
 
 - When a tablet is busy (say, while the game first loads), the arcade draws with fewer pixels so play stays smooth. Before, it stayed that way for good. Now it turns sharp again once the device keeps up for a few seconds, and stops trying if it slows right back down.
 - A device marked "slow" once is no longer marked slow forever: after a good while of sharp play it is trusted again.
+- On a really slow tablet, games now move at a steady 30 pictures a second instead of stuttering between fast and slow. Steady looks much smoother to the eye. If the tablet gets its breath back, it tries full speed again.
 
 ## 2026-12-17 (Thursday) — A real kalimba in the calm songs
 - The coloring, maze and feeding-menu songs now twinkle on a real kalimba (a thumb piano), soft and plinky, in place
@@ -47,6 +58,8 @@ Keith: "I find it redundant that there is a start screen, and then another start
 - **Menus on phones:** a tap now counts even when the browser bar slides in or out under the finger (the menu holds
   still until the finger lifts), and after the phone turns the menu looks at the size once more a moment later.
 - Tests: about 30 test files no longer wait for the tap-to-start screen or tap the middle of the screen first.
+- `tests/test_phones.py` measures the arcade's main screen once its games and bottom bar have popped in (it used to
+  catch them halfway, which read as tiny buttons).
 
 ## 2026-12-17 (Thursday, night) — Hoop Heroes: a crowd of kids cheers you on
 Visual plan, Phase 2 (living backgrounds).

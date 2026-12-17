@@ -97,8 +97,14 @@ def fresh(pg, page):
     pg.reload(); pg.wait_for_timeout(700)
     # (Dec 17: the main screen's game tiles pop in one after the other; measure them once they have all arrived,
     # not halfway through growing in, when the last ones are still small)
-    try: pg.wait_for_function("!window.ArcadeMenus || !ArcadeMenus.cascadeInfo || ArcadeMenus.cascadeInfo.done >= ArcadeMenus.cascadeInfo.tiles", timeout=8000)
+    # (on the main screen, wait for the pop-in to have started too: right after loading nothing has popped in yet,
+    # and the measuring would catch the tiles and the bottom bar halfway through growing)
+    cond = "ArcadeMenus.cascadeInfo.done >= ArcadeMenus.cascadeInfo.tiles"
+    if page == 'index': cond = "window.ArcadeMenus && ArcadeMenus.cascadeInfo && ArcadeMenus.cascadeInfo.runs > 0 && " + cond
+    else: cond = "!window.ArcadeMenus || !ArcadeMenus.cascadeInfo || " + cond
+    try: pg.wait_for_function(cond, timeout=8000)
     except Exception: pass
+    pg.wait_for_timeout(200)
 
 with sync_playwright() as pw:
     b = pw.chromium.launch()

@@ -42,6 +42,13 @@ with sync_playwright() as pw:
     check({'rc-0', 'rc-1', 'rc-2'} <= set(have), f'RC Free Drive earned the RC stickers ({have})')
     check('New sticker' in pg.locator('.ar-toast').inner_text(), 'a "New sticker!" toast pops up')
     pg.screenshot(path=str(OUT / 'stickers-toast.png'))
+    # Dec 17: in a game the toast slides in at the left, under the home button (never over the game's words in the top
+    # middle) and taps go through it
+    box = pg.evaluate('''(() => { const t = document.querySelector('.ar-toast.show') || document.querySelector('.ar-toast'), r = t.getBoundingClientRect(),
+      h = document.querySelector('.ar-back').getBoundingClientRect();
+      return { x: r.left, r: r.right, y: r.top, homeB: h.bottom, pe: getComputedStyle(t).pointerEvents }; })()''')
+    check(box['x'] >= 0 and box['r'] < 1280 * 0.42 and box['y'] >= box['homeB'] - 2 and box['pe'] == 'none',
+          f'the toast sits at the left under the home button, out of the top middle, and lets taps through ({box})')
 
     # ---- the sticker book (Nov 21: drawn by Phaser + Rex UI, tests/cmenu.py taps it for real) ----
     pg.goto((ROOT / 'stickers' / 'index.html').as_uri())

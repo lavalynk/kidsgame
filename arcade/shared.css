@@ -553,6 +553,14 @@ html.ar-phone .ar-toast { top: calc(8px + var(--ar-sy)); }
 }
 /* "New sticker!" toast: a bigger picture */
 .ar-toast svg.ar-stk { width: 52px; height: 52px; }
+/* In a game (Dec 17): the news slides in from the LEFT, under the home button, smaller, so it never covers a game's own
+   words at the top middle (a caught fish's name, a score, a banner). Taps go through it to whatever is under it. */
+.ar-toast { pointer-events: none; }
+html body.ar-kitgame .ar-toast { left: calc(10px + var(--safe-l, 0px)); top: calc(84px + var(--safe-t, 0px));
+  transform: translateX(calc(-100% - 40px)); max-width: min(46vw, 300px); font-size: 16px; padding: 6px 16px 6px 8px; }
+html body.ar-kitgame .ar-toast.show { transform: translateX(0); }
+html body.ar-kitgame .ar-toast svg.ar-stk { width: 44px; height: 44px; }
+html.ar-phone body.ar-kitgame .ar-toast { left: calc(6px + max(var(--ar-sx), var(--safe-l, 0px))); top: calc(76px + max(var(--ar-sy), var(--safe-t, 0px))); }
 
 /* ---------- phones held upright (Keith's plan, point 2) ---------- */
 /* a big "turn me sideways" picture over the game; the game waits until the phone turns */

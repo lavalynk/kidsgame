@@ -10,7 +10,7 @@ def emit(pg, name):
 REST = '["aim", "in"].includes(__golfState().state) || __golfState().done'
 with sync_playwright() as pw:
     br = pw.chromium.launch()
-    for name, view, holes in (('desk', (960, 540), ('h6', 'b9')), ('phone', (844, 390), ('h6',))):
+    for name, view, holes in (('desk', (960, 540), ('w3', 'w2')), ('phone', (844, 390), ('w3',))):
         pg = br.new_page(viewport={'width': view[0], 'height': view[1]}, device_scale_factor=1.5)
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(URL)
