@@ -5,6 +5,8 @@ Run:  python3 tests/test_hoops_arcade.py
     (it goes through the how-to voice, arcade/voice.js, so ArcadeVoice.said hears it); never for the playtest robot
   * Around the World (challenge court c5): the hoop stands at 5 spots; 2 baskets (Easy: 1) move it to the next
     spot, all the way across = a lap (+10, "Around the world!") and back the other way; the court picker shows it
+  * Rack Attack (challenge court c6): racks of 5 balls, the 5th is a star ball worth 4; all 5 in = FULL RACK, +5;
+    a miss spoils the rack; the scoreboard tab shows the rack (in = green)
   * the Court star trophy + the Disco ball still only need the first four courts
   * no JavaScript errors; screenshots in tests/out/hoops-arcade-*.png
 """
@@ -76,6 +78,7 @@ with sync_playwright() as pw:
     cm.tap(pg, 'levels'); cm.wait_screen(pg, 'levels'); pg.wait_for_timeout(400)
     if cm.find(pg, 'tab-1'): cm.tap(pg, 'tab-1'); pg.wait_for_timeout(500)
     attrs = [i['attr'] for i in cm.items(pg)]
+    check('level-c6' in attrs, f'the Challenges tab has Rack Attack ({[a for a in attrs if a.startswith("level-c")]})')
     check('level-c5' in attrs, f'the Challenges tab has Around the World ({[a for a in attrs if a.startswith("level-c")]})')
     play(pg, 'c5')
     w = pg.evaluate('__hoopsCourt().world')
@@ -106,6 +109,33 @@ with sync_playwright() as pw:
     basket(pg); pg.evaluate('__hoopsStep(1.5)')
     w = pg.evaluate('__hoopsCourt().world')
     check(w['need'] == 1 and w['spot'] == 1, f'little kids: 1 basket moves the hoop ({w})')
+
+    # ---- Rack Attack ----
+    fresh(pg)
+    play(pg, 'c6')
+    rk = pg.evaluate('__hoopsCourt().rack')
+    check(rk and rk['marks'] == [0] * 5 and not rk['starNext'], f'a fresh rack of 5 ({rk})')
+    s0 = pg.evaluate('__hoopsState().score')
+    ok = [basket(pg) for _ in range(4)]
+    rk = pg.evaluate('__hoopsCourt().rack')
+    check(all(ok) and rk['starNext'] and rk['marks'] == [2, 2, 2, 2, 0], f'4 in: the 5th ball is the star ball ({ok}, {rk})')
+    pg.screenshot(path=str(OUT / 'hoops-arcade-rack.png'))
+    basket(pg)
+    rk = pg.evaluate('__hoopsCourt().rack'); st = pg.evaluate('__hoopsState()'); said = pg.evaluate('__hoopsSaid()')
+    check(rk['full'] == 1 and rk['stars'] == 1, f'all 5 in: a full rack ({rk})')
+    check(st['score'] - s0 == 4 * 2 + 4 + 5, f'4 x 2 + the star ball 4 + the full rack 5 = 17 ({s0} -> {st["score"]})')
+    check('Full rack!' in said, f'the announcer: "Full rack!" ({said})')
+    check(rk['n'] == 1 and not rk['starNext'], f'then a new rack ({rk})')
+    # rack 2: one miss spoils it (the star ball still counts 4)
+    pg.evaluate('__hoopsShoot(0.15, 0)')
+    pg.evaluate('__hoopsStep(3)')
+    for _ in range(4): basket(pg)
+    rk = pg.evaluate('__hoopsCourt().rack'); st2 = pg.evaluate('__hoopsState()')
+    check(rk['full'] == 1 and rk['stars'] == 2, f'a miss in the rack: no full rack bonus ({rk})')
+    check(st2['score'] - st['score'] == 3 * 2 + 4, f'3 x 2 + the star ball 4 = 10 ({st["score"]} -> {st2["score"]})')
+    pg.evaluate('__hoopsEnd()')
+    cm.wait_screen(pg, 'results', 15000); pg.wait_for_timeout(500)
+    pg.screenshot(path=str(OUT / 'hoops-arcade-rack-results.png'))
 
     # the first four courts still earn the Disco ball (a new court doesn't take it away)
     fresh(pg)

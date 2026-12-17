@@ -69,7 +69,8 @@
     //   court 'gold'   = every 3rd ball is a GOLDEN ball, worth 5
     //   court 'updown' = the hoop rides up and down (rise = how far, m; speed)
     //   court 'zoom'   = the hoop glides near and far (near / far = its distance, m); far away = 3 points
-    //   (the star marks come from the playtest robot, Nov 24: tools/playtest.py hoops c1 c2 c3 c4; on Easy they're 20% lower)
+    //   (the star marks come from the playtest robot, Nov 24: tools/playtest.py hoops c1 c2 c3 c4; on Easy they're 20% lower;
+    //    Dec 17: c5 + c6 set the same way, 3 stars at about 3/4 of the robot's score, like the first four)
     //   court 'hot'    = the net starts ON FIRE: every basket on fire is worth 3, and 2 in a row lights it again
     { id: 'c1', diff: 'easy', section: 'Challenges', court: 'gold', name: 'Golden Balls', time: 40, stars: [30, 50, 80] },
     { id: 'c2', diff: 'normal', section: 'Challenges', court: 'updown', sky: 'sunset', name: 'Up and Down', time: 40, rise: 0.32, speed: 0.75, stars: [22, 34, 46] },
@@ -77,7 +78,10 @@
     { id: 'c4', diff: 'challenge', section: 'Challenges', court: 'hot', sky: 'night', show: 'disco', name: 'Hot Shots', time: 45, stars: [30, 48, 64] },
     //   court 'world'  = Around the World (Dec 17): the hoop stands at 5 spots, left to right; make 2 (Easy: 1) to move
     //                    it to the next spot; all the way across = a lap, +10, and back the other way
-    { id: 'c5', diff: 'normal', section: 'Challenges', court: 'world', sky: 'sunset', name: 'Around the World', time: 45, stars: [26, 40, 56] },
+    { id: 'c5', diff: 'normal', section: 'Challenges', court: 'world', sky: 'sunset', name: 'Around the World', time: 45, stars: [30, 48, 65] },
+    //   court 'rack'   = Rack Attack (Dec 17): the balls come in racks of 5; the 5th is a star ball, worth 4,
+    //                    and all 5 in = FULL RACK, +5
+    { id: 'c6', diff: 'normal', section: 'Challenges', court: 'rack', sky: 'evening', show: 'disco', name: 'Rack Attack', time: 45, stars: [38, 60, 82] },
   ];
   const isCourt = (l) => !!(l && l.court);
   const solo = () => !!(L && (L.free || L.court));      // no rival: your score earns the stars
@@ -179,6 +183,7 @@
     timeLeft = L.time; started = false; over = false; endWait = 0; clock = 0; buzzerBeater = false;
     world = L.court === 'world' ? { spot: 0, dir: 1, got: 0, need: g.little ? 1 : g.pick(1, 2, 2), laps: 0, x: WORLD[0].x, z: WORLD[0].z, pend: null, moveAt: 0 } : null;
     hoop = { x: world ? world.x : 0, z: world ? world.z : HOOP_Z };
+    rack = L.court === 'rack' ? { hits: {}, marks: {}, full: 0, stars: 0 } : null;
     RIM_H = rimAt(0); hoop.z = hoopZAt(0);           // (the challenge courts' moving hoop starts in the middle)
     rival = L.rival ? { ...L.rival, score: 0, t: 0.8, mult: g.pick(0.7, 1, 1), seed: 7 } : null;
     aim = 0; charge = null; drag = null; nextBall = 0; ready = true; bigText = null; crowd = 0; aww = 0; fansW = -1;
@@ -205,7 +210,7 @@
     window.__hoopsShoot = (power, aimX) => shoot(g, power, aimX);   // test-only
     window.__hoopsGuide = (power, aimX) => { const p = flightPath(power, aimX); return p[p.length - 1]; };   // test-only: where the dots end
     window.__hoopsPerfect = () => perfectPower();                  // test-only
-    window.__hoopsCourt = () => ({ world: world && { spot: world.spot, pend: world.pend, got: world.got, need: world.need, laps: world.laps, x: +world.x.toFixed(3) }, court: L.court || null, rim: RIM_H, z: hoop.z, three: threeNow(), goldNext: goldNow(), goals: goals.slice(), golden: goldMade, fire: onFire });   // test-only
+    window.__hoopsCourt = () => ({ rack: rack && { n: Math.floor(shots / RACK), shown: rackShown(), marks: rackMarks(rackShown()).slice(), full: rack.full, stars: rack.stars, starNext: starNow() }, world: world && { spot: world.spot, pend: world.pend, got: world.got, need: world.need, laps: world.laps, x: +world.x.toFixed(3) }, court: L.court || null, rim: RIM_H, z: hoop.z, three: threeNow(), goldNext: goldNow(), goals: goals.slice(), golden: goldMade, fire: onFire });   // test-only
     window.__hoopsRivals = () => LEVELS.filter(l => l.rival).map(l => ({ name: l.rival.name, rate: l.rival.rate, acc: l.rival.acc, time: l.time, stars: l.stars }));
     // the playtest robot (tools/playtest.py): a pretend child shoots (kidThink), fast-forward with __hoopsStep
     window.__hoopsKid = (on, seed) => { Object.assign(kid, { on: !!on, seed: Math.max(1, (seed | 0) % 2147483646), rseed: Math.max(1, ((seed | 0) * 3 + 11) % 2147483646), feel: null, off: null, lead: 0, wait: 0.6 }); kid.stats = { shots: 0 }; };
@@ -251,6 +256,16 @@
   // Golden Balls: every 3rd ball is golden (the one in your hands when shots is 2, 5, 8...)
   const goldNow = () => !!L && L.court === 'gold' && shots % 3 === 2;
   let goldMade = 0;
+  // Rack Attack (Dec 17): racks of 5 balls; the 5th (shots 4, 9, 14...) is the star ball, worth 4.
+  //   rack = { hits: baskets in each rack (by rack number), marks: the current rack's 5 slots
+  //            (0 = still in the rack, 1 = shot, 2 = in!), full: full racks, stars: star balls in }
+  const RACK = 5;
+  const starNow = () => !!rack && shots % RACK === RACK - 1;
+  const starLook = () => design === 'retro' ? 'rainbow' : 'retro';   // (red, white + blue; if that's your own ball: rainbow)
+  let rack = null;
+  const rackMarks = (n) => rack.marks[n] || (rack.marks[n] = [0, 0, 0, 0, 0]);
+  // the rack on the scoreboard: the one you're shooting; just after its 5th ball, the old one for a moment (did it go in?)
+  const rackShown = () => { const n = Math.floor(shots / RACK); return n > 0 && shots % RACK === 0 && clock - rack.at < 1.3 ? n - 1 : n; };
   // Around the World (Dec 17): the hoop's 5 spots (x = left/right, z = how far, m), and where you are in the lap.
   //   world = { spot, dir (1 = going right), got (baskets at this spot), need, laps, x, z (where the hoop is now),
   //             pend / moveAt (the next spot: the hoop waits a moment so the ball can fall through the net first) }
@@ -332,7 +347,9 @@
     // aim needed to reach the hoop: on a moving hoop, where the hoop WILL be when the ball gets there (Nov 23,
     // playtest: the help used to aim at where it was, so on Wiggle Wes's fast hoop almost every shot missed)
     const v = helped(power, aimX);                    // (the same numbers the aim dots use)
-    balls.push({ x: START.x, h: START.h, z: START.z, ...v, state: 'fly', rim: false, spin: 0, trail: [], fire: onFire, scored: false, bonus: inBonus(), gold: goldNow(), rec: [] });
+    balls.push({ x: START.x, h: START.h, z: START.z, ...v, state: 'fly', rim: false, spin: 0, trail: [], fire: onFire, scored: false, bonus: inBonus(), gold: goldNow(), rec: [],
+      rack: rack ? Math.floor(shots / RACK) : -1, slot: shots % RACK, star: starNow() });
+    if (rack) { rackMarks(Math.floor(shots / RACK))[shots % RACK] = 1; rack.at = clock; }
     shots++; ready = false; nextBall = 0.45;
     g.sfx('whoosh');
     g.juice.squash(balls[balls.length - 1]).hit(-0.3);       // (game feel: the ball stretches as it leaves your hands)
@@ -615,8 +632,19 @@
   function scoreBall(g, b, swish) {
     b.state = 'drop'; b.scored = true;
     // points: a golden ball = 5; the bonus, the far-away Near and Far hoop and a Hot Shots ball on fire = 3
-    const pts = b.gold ? 5 : b.bonus || threeNow() || (L.court === 'hot' && b.fire) ? 3 : 2;
+    const pts = b.gold ? 5 : b.star ? 4 : b.bonus || threeNow() || (L.court === 'hot' && b.fire) ? 3 : 2;
     if (b.gold) { goldMade++; g.achieve('golden'); }
+    let full = false;
+    if (rack && b.rack >= 0) {                         // Rack Attack: all 5 of a rack in = FULL RACK, +5
+      rackMarks(b.rack)[b.slot] = 2;
+      if (b.star) rack.stars++;
+      rack.hits[b.rack] = (rack.hits[b.rack] || 0) + 1;
+      if (rack.hits[b.rack] === RACK) {
+        full = true; rack.full++; score += 5;
+        bigText = { text: 'FULL RACK! +5', t: 1.8, color: '#ffd166' };
+        g.sfx('unlock'); g.juice.flash('#ffd166', 0.2); g.juice.pop('big', 0.5); g.juice.pop('score', 0.5);
+      }
+    }
     score += pts; made++; streak++; bestStreak = Math.max(bestStreak, streak);
     if (pts === 3) { bonusMade++; g.achieve('downtown'); }
     let lap = false;
@@ -634,7 +662,7 @@
     if (timeLeft <= 0) { buzzerBeater = true; g.achieve('buzzer'); bigText = { text: 'BUZZER BEATER!', t: 1.6, color: '#06d6a0' }; g.juice.pop('big', 0.5); g.juice.flash('#ffffff', 0.25); }
     if (swish) { swishes++; swishRow++; g.achieve('swish'); } else swishRow = 0;
     // (Dec 17) the round's best basket, for the replay after the buzzer: golden > swish > 3 points; the later one wins a tie
-    const q = (b.gold ? 4 : 0) + (swish ? 2 : 0) + (pts === 3 ? 1 : 0);
+    const q = (b.gold || b.star ? 4 : 0) + (swish ? 2 : 0) + (pts === 3 ? 1 : 0);
     if (b.rec && b.rec.length > 8 && (!bestShot || q >= bestShot.q)) bestShot = { rec: b.rec, at: b.rec.length - 1, q, swish, fire: b.fire, gold: b.gold };
     net.swish = 1; crowd = 0.6; whipNet(net, swish ? 1.2 : 0.9);
     g.sfx(swish ? 'swish' : 'coin');
@@ -644,7 +672,11 @@
     g.juice.pop('score', pts === 3 ? 0.5 : 0.35); g.juice.squash('rim').hit(-0.12);
     if (swish) { g.juice.stop(0.06); g.juice.flash('#fff3b0', 0.15); setTimeout(() => g.sfx('sparkle'), 90); }
     if (pts === 3) g.juice.shake(4);
-    popups.push({ text: '+' + pts + (swish ? ' Swish!' : ''), x: r.x, y: r.y - 60, t: 0, color: b.gold ? '#fff3b0' : swish ? '#9bf6ff' : '#ffd166' });
+    popups.push({ text: '+' + pts + (swish ? ' Swish!' : ''), x: r.x, y: r.y - 60, t: 0, color: b.gold ? '#fff3b0' : b.star ? '#ffd166' : swish ? '#9bf6ff' : '#ffd166' });
+    if (b.star) {                                     // a star ball in: red, white + blue stars
+      g.juice.sparkle(r.x, r.y + 10, { to: fx, colors: ['#e63946', '#ffffff', '#4f7cff'], count: 18 });
+      g.sfx('sparkle');
+    }
     if (b.gold) {                                     // a golden basket: a shower of gold
       g.juice.sparkle(r.x, r.y + 10, { to: fx, colors: ['#ffc93c', '#fff3b0', '#ffffff'], count: 20 });
       g.juice.flash('#ffd166', 0.2); g.sfx('unlock');
@@ -667,10 +699,12 @@
     // what the announcer says about this basket: the biggest thing wins (big = said even right after another call)
     const call = timeLeft <= 0 ? ['At the buzzer! Wow!', true]
       : lap ? ['Around the world!', true]
+      : full ? ['Full rack!', true]
       : newBest ? ['New best score!', true]
       : onFire && streak === (L.court === 'hot' ? 2 : 3) && L.court !== 'hot' ? ["You're on fire!", true]
       : streak === 10 ? ['Ten in a row! Unstoppable!', true]
       : b.gold ? ['Golden ball!', false]
+      : b.star ? ['Star ball!', false]
       : swishRow === 2 ? ['Nothing but net!', false]
       : streak === 5 ? ['Five in a row!', false]
       : made === 1 ? ['Nice shot!', false]
@@ -709,6 +743,8 @@
       net: `<svg viewBox="0 0 40 40"><path d="M8 12 L13 34 H27 L32 12" fill="#fff" stroke="#2b2b2b" stroke-width="3"/><path d="M12 20 H28 M14 27 H26" stroke="#2b2b2b" stroke-width="2"/><ellipse cx="20" cy="12" rx="13" ry="4" fill="none" stroke="#ff6b35" stroke-width="4"/></svg>`,
       fire: `<svg viewBox="0 0 40 40"><path d="M20 37 C6 33 8 18 16 6 Q18 16 23 14 C29 21 33 32 20 37 Z" fill="#ff8c42" stroke="#2b2b2b" stroke-width="3"/><path d="M20 34 C14 31 15 25 19 20 Q21 26 24 24 C26 29 25 32 20 34 Z" fill="#ffd166"/></svg>`,
       gold: `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#ffc93c" stroke="#2b2b2b" stroke-width="3.5"/><path d="M4 20 H36 M20 4 V36" stroke="#a8740a" stroke-width="2.5"/><circle cx="14" cy="13" r="4" fill="#fff3b0"/></svg>`,
+      star: `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#e63946" stroke="#2b2b2b" stroke-width="3.5"/><path d="M20 9 L23 17 L31 17 L25 22 L27 30 L20 25 L13 30 L15 22 L9 17 L17 17 Z" fill="#fff"/></svg>`,
+      rack: `<svg viewBox="0 0 40 40"><rect x="3" y="27" width="34" height="6" rx="3" fill="#8a5a2b" stroke="#2b2b2b" stroke-width="2.5"/><circle cx="9" cy="21" r="5.5" fill="#ff8c42" stroke="#2b2b2b" stroke-width="2"/><circle cx="20" cy="21" r="5.5" fill="#ff8c42" stroke="#2b2b2b" stroke-width="2"/><circle cx="31" cy="21" r="5.5" fill="#e63946" stroke="#2b2b2b" stroke-width="2"/><path d="M14 11 l1.5 3 3 .5 -2.2 2 .6 3 -2.9-1.5 -2.9 1.5 .6-3 -2.2-2 3-.5z" fill="#ffd166"/></svg>`,
       globe: `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#4cc9f0" stroke="#2b2b2b" stroke-width="3.5"/><path d="M10 13 Q16 10 19 15 Q17 21 12 20 Z M23 22 Q30 20 31 26 Q27 32 23 29 Z" fill="#06d6a0"/></svg>`,
       three: `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#ffd166" stroke="#2b2b2b" stroke-width="3.5"/><text x="20" y="28" font-size="22" font-weight="900" text-anchor="middle" fill="#2b2b2b" font-family="sans-serif">3</text></svg>`,
     };
@@ -719,6 +755,8 @@
       bestStreak >= 3 ? { icon: IC.fire, text: String(bestStreak) } : null,
       bonusMade ? { icon: IC.three, text: String(bonusMade) } : null,
       world && world.laps ? { icon: IC.globe, text: String(world.laps) } : null,
+      rack && rack.stars ? { icon: IC.star, text: String(rack.stars) } : null,
+      rack && rack.full ? { icon: IC.rack, text: String(rack.full) } : null,
     ].filter(Boolean);
     const tie = !solo() && score === rival.score;
     if (L.friends) {
@@ -1442,7 +1480,7 @@
 
   function drawFlyingBall(ctx, b, t) {
     const p = proj(b.x, b.h, b.z), r = BALL_R * p.s;
-    const look = b.gold ? 'gold' : design;            // (Golden Balls: a golden ball looks golden, with gold sparkles)
+    const look = b.gold ? 'gold' : b.star ? starLook() : design;            // (Golden Balls: a golden ball looks golden, with gold sparkles)
     if (b.state === 'fly' && !b.fire) drawTrail(ctx, look, b.trail, r, clock);   // the special ball's trail
     if (b.fire && b.state === 'fly') {                 // a fiery trail
       b.trail.forEach((q, i) => { ctx.globalAlpha = i / b.trail.length * 0.7; D.circle(ctx, q.x, q.y, r * (0.4 + 0.6 * i / b.trail.length), i % 2 ? '#ffd166' : '#ff8c42', 0); });
@@ -1505,9 +1543,18 @@
         D.star(ctx, hx + Math.cos(a) * rr, hy + Math.sin(a) * rr, r * 0.22, k % 2 ? '#fff3b0' : '#ffc93c', 0);
       }
     }
-    drawBall(ctx, hx, hy, r, goldNow() ? 'gold' : design, 0);
+    if (starNow()) {                                  // Rack Attack: the star ball in your hands glows, worth 4
+      const tw = calmNow() ? 0 : clock;
+      glow(ctx, '#ff6b6b', 24); D.circle(ctx, hx, hy, r * 1.08, 'rgba(255,255,255,0.45)', 0); noGlow(ctx);
+      for (let k = 0; k < 3; k++) {
+        const a = -tw * 1.4 + k * Math.PI * 2 / 3, rr = r * 1.45;
+        D.star(ctx, hx + Math.cos(a) * rr, hy + Math.sin(a) * rr, r * 0.24, ['#e63946', '#ffffff', '#4f7cff'][k], 0);
+      }
+    }
+    drawBall(ctx, hx, hy, r, goldNow() ? 'gold' : starNow() ? starLook() : design, 0);
     ctx.restore();
     if (goldNow()) D.text(ctx, '5', hx + r * 1.25, hy - r * 1.1, { size: Math.round(r * 0.9), color: '#ffd166' });
+    if (starNow()) D.text(ctx, '4', hx + r * 1.25, hy - r * 1.1, { size: Math.round(r * 0.9), color: '#ffd166' });
   }
   let gref = null;
   const rgPointer = () => gref && gref.input.pointer;
@@ -1556,6 +1603,21 @@
         else D.circle(ctx, cx, cy, 6, done ? '#06d6a0' : '#3d3466', 2);
       }
       if (world.laps) D.text(ctx, 'x' + world.laps, bx - 22, by + 16, { size: 18, color: '#9bf6ff' });
+    }
+    // Rack Attack: the 5 balls of this rack on a tab left of the flames (in the rack = a ball, the last one the star
+    // ball; shot = an empty dot; in! = a green dot), and the full racks so far
+    if (rack) {
+      const bx = W / 2 - 64 - 150, by = y + h + 2, m = rackMarks(rackShown());
+      D.box(ctx, bx, by, 150, 30, 10, '#0b0820', 3);
+      for (let i = 0; i < RACK; i++) {
+        const cx = bx + 19 + i * 28, cy = by + 15;
+        if (m[i] === 0) {
+          if (i === RACK - 1) { glow(ctx, '#ffd166', 8); drawBall(ctx, cx, cy, 9, starLook(), 0); noGlow(ctx); }
+          else drawBall(ctx, cx, cy, 9, design, 0);
+        } else if (m[i] === 2) D.circle(ctx, cx, cy, 7, '#06d6a0', 2);
+        else D.circle(ctx, cx, cy, 6, '#3d3466', 2);
+      }
+      if (rack.full) D.text(ctx, 'x' + rack.full, bx - 22, by + 16, { size: 18, color: '#ffd166' });
     }
   }
   // The seams as 3D rings on the ball (Dec 17): two great circles + the two curved side seams, tipped a little
@@ -1757,10 +1819,13 @@
       `<circle cx="26" cy="15" r="10" fill="#ffd166" stroke="#2b2b2b" stroke-width="3"/><text x="26" y="20" font-size="14" font-weight="900" text-anchor="middle" font-family="Trebuchet MS, sans-serif" fill="#2b2b2b">3</text>`,
     world: `<circle cx="30" cy="38" r="20" fill="#4cc9f0" stroke="#2b2b2b" stroke-width="3.5"/><path d="M16 30 Q24 24 29 32 Q26 41 18 39 Z M33 40 Q43 37 45 45 Q40 53 34 49 Z" fill="#06d6a0" stroke="#2b2b2b" stroke-width="2"/>` +
       `<path d="M10 14 Q30 2 50 14" fill="none" stroke="#ffd166" stroke-width="4" stroke-linecap="round"/><path d="M44 8 L51 15 L42 17" fill="none" stroke="#ffd166" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`,
+    rack: `<rect x="6" y="48" width="48" height="7" rx="3" fill="#8a5a2b" stroke="#2b2b2b" stroke-width="3"/><path d="M12 55 V64 M48 55 V64" stroke="#2b2b2b" stroke-width="3.5"/>` +
+      `<circle cx="14" cy="40" r="7.5" fill="#ff8c42" stroke="#2b2b2b" stroke-width="2.5"/><circle cx="30" cy="40" r="7.5" fill="#ff8c42" stroke="#2b2b2b" stroke-width="2.5"/><circle cx="46" cy="40" r="7.5" fill="#e63946" stroke="#2b2b2b" stroke-width="2.5"/><path d="M38.5 40 H53.5" stroke="#fff" stroke-width="3"/>` +
+      `<path d="M30 8 l3 7 7 .8 -5.3 4.6 1.6 7 -6.3-3.7 -6.3 3.7 1.6-7 -5.3-4.6 7-.8z" fill="#ffd166" stroke="#2b2b2b" stroke-width="2"/>`,
     hot: `<path d="M30 62 C10 56 12 34 24 14 Q27 28 34 25 C43 36 50 54 30 62 Z" fill="#ff8c42" stroke="#2b2b2b" stroke-width="3.5"/><path d="M30 57 C22 53 23 44 28 37 Q31 45 35 42 C38 49 37 54 30 57 Z" fill="#ffd166"/>`,
   };
   function courtPic(lv) {
-    const bg = { gold: '#5a3d8a', updown: '#7a3f73', zoom: '#2f3480', hot: '#1d1240', world: '#1f5f8b' }[lv.court];
+    const bg = { gold: '#5a3d8a', updown: '#7a3f73', zoom: '#2f3480', hot: '#1d1240', world: '#1f5f8b', rack: '#3d2a6b' }[lv.court];
     return `<svg viewBox="0 0 120 70"><rect width="120" height="70" rx="8" fill="${bg}"/>` +
       `<rect x="62" y="12" width="44" height="30" rx="4" fill="#fff" stroke="#2b2b2b" stroke-width="3"/>` +
       `<path d="M74 40 L78 58 H90 L94 40" fill="${lv.court === 'hot' ? '#ffd166' : '#fff'}" stroke="#2b2b2b" stroke-width="2.5"/><ellipse cx="84" cy="40" rx="11" ry="3.5" fill="none" stroke="#2b2b2b" stroke-width="6"/><ellipse cx="84" cy="40" rx="11" ry="3.5" fill="none" stroke="#ff6b35" stroke-width="3"/>` +
@@ -1889,7 +1954,7 @@
     trophies: [
       { id: 'win', name: 'Nothing but net', how: 'Beat a rival' },
       { id: 'swish', name: 'Swish!', how: 'Score without touching the rim' },
-      { id: 'fire', name: "He's on fire!", how: '3 baskets in a row' },
+      { id: 'fire', name: "You're on fire!", how: '3 baskets in a row' },
       { id: 'downtown', name: 'From downtown', how: 'Score in the 3-point bonus' },
       { id: 'three-stars', name: 'Superstar', how: 'Get 3 stars in a game' },
       { id: 'high60', name: 'Point machine', how: '60 points in High Score' },

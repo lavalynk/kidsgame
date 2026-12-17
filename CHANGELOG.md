@@ -2,6 +2,8 @@
 
 Newest first. Written for humans.
 
+- Hoop Heroes: new challenge court, Rack Attack. The balls come in racks of 5 and the last one is a red, white and blue star ball worth 4; make all 5 and it's a full rack, worth 5 more. A little rack on the scoreboard shows which balls went in.
+- Hoop Heroes: the "on fire" trophy is now called "You're on fire!", so it fits every child. The star marks on Around the World were set from the playtest robot.
 ## 2026-12-17 (Thursday, afternoon) — One more title button for games that want it
 
 - Games can now put one extra round picture button on their title screen, next to Levels. Turbo Bike will use it for its Bikes button. Every other game looks the same as before.
