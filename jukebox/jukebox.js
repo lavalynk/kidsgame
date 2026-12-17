@@ -84,7 +84,7 @@
     A.setMood({ tempo: mix.slow ? 0.78 : mix.fast ? 1.25 : 1, key: mix.high ? 7 : 0, energy: mix.party ? 2 : 1, muffle: mix.water ? 0.85 : 0 });
   }
   // (Dec 17: song after song tapped very fast used to start them all, each with its next half second of notes
-  //  and a fade-out still ringing; now a song tapped within 0.3 s of the last one starts once the tapping settles)
+  //  and a fade-out still ringing; now while songs are tapped less than 0.3 s apart, only the last one starts, once the tapping settles)
   let lastPlay = -1e9, playT = 0;
   function playSong(s) {
     wake();
@@ -92,8 +92,10 @@
     applyMix();
     dancer.jump = 1;
     clearTimeout(playT);
-    const go = () => { if (playing !== s) return; lastPlay = performance.now(); A.play(s.song, { quick: true, fade: 0.4 }); };
-    if (performance.now() - lastPlay < 300) playT = setTimeout(go, 300); else go();
+    const go = () => { if (playing === s) A.play(s.song, { quick: true, fade: 0.4 }); };
+    const now = performance.now(), quick = now - lastPlay < 300;
+    lastPlay = now;
+    if (quick) playT = setTimeout(go, 300); else go();
   }
   function stopSong() { playing = null; A.stop(0.5); }
   // the next 16th note from now (so a pad tapped a little early still lands on the beat)

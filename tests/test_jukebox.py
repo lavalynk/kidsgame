@@ -133,7 +133,7 @@ with sync_playwright() as pw:
             #    and the page still answers right after
             r = pg.evaluate("""async () => { const A = Arcade.audio, v = A.voice; let worst = 0;
                 window.__fast = { n: 0, plays: 0 };
-                A.voice = function () { __fast.n++; return v.apply(this, arguments); };
+                A.voice = function (k, f, t, l, vol, send, dest) { if (dest === A.bus.comp || dest === A.bus.sting) __fast.n++; return v.apply(this, arguments); };
                 const p = A.play; A.play = function () { __fast.plays++; return p.apply(this, arguments); };
                 const kinds = ['boom', 'clap', 'ding', 'tada'];
                 for (let i = 0; i < 80; i++) { const t0 = performance.now(); __jukeboxPad(kinds[i % 4]); worst = Math.max(worst, performance.now() - t0);
@@ -150,7 +150,7 @@ with sync_playwright() as pw:
                 return { lag: performance.now() - t0, plays: __fast.plays, playing: __jukebox().playing, track: __jukebox().track }; }"""))
             r['last'] = last
             print('   fast taps:', r)
-            check(r['padVoices'] < 160, f"80 fast pad taps don't pile up sounds ({r['padVoices']} notes; a Ta-da alone is about 20)")
+            check(r['padVoices'] < 120, f"80 fast pad taps don't pile up sounds ({r['padVoices']} notes; a Ta-da alone is about 20)")
             check(r['worst'] < 30 and r['lag'] < 100, f"the page keeps answering while tapped fast (slowest tap {r['worst']:.0f} ms, then {r['lag']:.0f} ms)")
             check(r['plays'] <= 6, f"12 songs tapped fast start only a few of them ({r['plays']})")
             check(r['track'] and 'song-' + str(r['playing']) == r['last'], f"after the fast taps the last song tapped plays ({r['playing']}, tapped {r['last']})")
