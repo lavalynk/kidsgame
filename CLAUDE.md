@@ -434,6 +434,9 @@ them alone unless Keith asks to bring traced art back.
   `ArcadeSounds.classic[game][name]`, played with `g.sfx(name, { rate, vol })`; the maze calls `sound(name, opts)`; test_sfx checks): `air()` (noise rush), `knock()` (wood), `tine()` (metal / glass), `drops()`, `later(L, sec)`. `ArcadeSounds.lift[set][name]` =
   dB a sound may be louder than its classic one (the classic whoosh / swish were nearly silent); the trim tool adds it, the test
   checks it stays quieter than a coin. A new game: add its set + its name in `tools/sounds.html`, then `--trim`.
+  **Real instruments in sound effects** (Dec 17): `real('glock' | 'marimba' | 'xylo' | 'vibes', ring)` in sounds.js turns layers into
+  `{ band, f, vol, ring, z }`: `audio.bandSfx()` plays that note from arcade/band.js (loudness `BAND_SFX`, test_band checks), the ZzFX `z`
+  until the recordings load and with "Classic sounds". The kit's star, sparkle and unlock use it.
 - **Music**: songs are recipes with hand-written tunes (`tune: { A, B, C }`, `prog: [verse, chorus, bridge]`);
   see the comment above `songs:` in `arcade/shared.js` and the Music section of `arcade/README.md`.
   Games steer it with `g.music.mood({...})` and `g.music.stinger(name)`. Every new song needs a tune.

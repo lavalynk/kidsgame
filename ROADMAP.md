@@ -60,7 +60,8 @@ recorded instruments (Tone.js, like Piano Star's piano) for a few songs.
 
 **Keith, Dec 17: "can we upgrade the music somehow?"** [x] Real recorded instruments in every song (marimba, bells, vibraphone,
 drums, cymbal; free CC0 recordings, `arcade/band.js`, `tests/test_band.py`). [x] The music fades out when you leave a page.
-[ ] Music that reacts more to play (a lift on wins, calmer in calm games). [ ] Sound effects that match the new instruments.
+[x] Music that reacts more to play (Archery was the only game without music cues: bullseye sparkle, last-arrow lift).
+[x] Sound effects that match: the star, sparkle and unlock sounds play the real glockenspiel and marimba.
 
 **Keith, Nov 29 (live):** [x] "Hoop Heroes ... competition is too good, the ball doesn't go the way the help line says, way too
 hard" (slower, weaker rivals, bigger hoop, more aim help; the aim dots are now the ball's real flight with a green/yellow landing

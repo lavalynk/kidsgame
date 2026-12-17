@@ -2,6 +2,10 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday) — Sound effects on real bells
+- The star, sparkle and "unlocked!" sounds now play on the same real glockenspiel and marimba as the music, so they
+  fit together. They're as loud as before. "Classic sounds" in the Parent corner still gives the old ones.
+
 ## 2026-12-17 (Thursday) — Snowy Slopes: a skier who moves
 
 - The skier has real arms now, with blue mittens holding the poles, and they bob along as they ski.
