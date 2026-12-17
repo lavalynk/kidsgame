@@ -2,9 +2,22 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, afternoon) — Mini RC Racers: 3 new cars, 10 new colors, 2 new battle powers
+
+- **Fire Truck**: grabs gift boxes, hearts and coins from far away. Unlock it by winning a race.
+- **Ladybug**: starts every Heart Battle with one extra heart. Unlock it by playing 2 Heart Battles.
+- **Dragon**: every few seconds it gives a big ROAR that pushes nearby cars away (no hearts lost, no boost). Unlock it by winning a Heart Battle.
+- The computer drivers never use the Ladybug or Dragon, so battles stay fair for little ones.
+- Paint now has 21 colors: 8 new free ones (pink, sky, teal, lime, lilac, brown, white, night) plus Neon Yellow (win a Heart Battle) and Neon Purple (beat Boo 3 times).
+- A little "New car!" or "New paint!" note pops up when you unlock one.
+- Two new Heart Battle powers (no boosts): the **Heart Patch** gives you one heart back, and the **Shrink Ray** makes every other car tiny for a few seconds. A tiny car is a bit slower and loses a heart to any bump. Little kids never get shrunk.
+
+## 2026-12-17 (Thursday, afternoon) — Hoop Heroes
+
 - Hoop Heroes: Today's Shootout, first on the Courts tab and always open. Every day it's a different court (some days the hoop slides too), and today's best score is kept apart, so each new day starts fresh.
 - Hoop Heroes: new challenge court, Rack Attack. The balls come in racks of 5 and the last one is a red, white and blue star ball worth 4; make all 5 and it's a full rack, worth 5 more. A little rack on the scoreboard shows which balls went in.
 - Hoop Heroes: the "on fire" trophy is now called "You're on fire!", so it fits every child. The star marks on Around the World were set from the playtest robot.
+
 ## 2026-12-17 (Thursday, afternoon) — One more title button for games that want it
 
 - Games can now put one extra round picture button on their title screen, next to Levels. Turbo Bike will use it for its Bikes button. Every other game looks the same as before.

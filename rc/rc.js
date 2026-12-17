@@ -98,11 +98,16 @@
   const PAINTS = [
     { id: 'red', color: '#ef476f' }, { id: 'green', color: '#06d6a0' }, { id: 'yellow', color: '#ffc93c' },
     { id: 'blue', color: '#118ab2' }, { id: 'purple', color: '#9b5de5' }, { id: 'orange', color: '#ff8c42' },
+    // (Dec 17, Keith: "more colors": 8 more free ones)
+    { id: 'pink', color: '#ff8fab' }, { id: 'sky', color: '#4cc9f0' }, { id: 'teal', color: '#2ec4b6' }, { id: 'lime', color: '#a7c957' },
+    { id: 'lilac', color: '#cdb4db' }, { id: 'brown', color: '#a0673d' }, { id: 'white', color: '#f1f3f5' }, { id: 'night', color: '#3d405b' },
     { id: 'neongreen', color: '#39ff14', fx: 'neon', name: 'Neon Green', need: 'Beat your ghost in Time Trial', ok: g => feat(g).ghostBeat },
     { id: 'neonpink',  color: '#ff2ec4', fx: 'neon', name: 'Neon Pink',  need: 'Grab all 6 coins in a row',     ok: g => feat(g).all6 },
     { id: 'neonblue',  color: '#00e5ff', fx: 'neon', name: 'Neon Blue',  need: 'Win a race in the snow',        ok: g => feat(g).snowWin },
     { id: 'gold',      color: '#f2b705', fx: 'gold', name: 'Gold',       need: 'Win 10 races',                  ok: g => (feat(g).wins || 0) >= 10 },
     { id: 'rainbow',   color: '#ff5fa2', fx: 'rainbow', name: 'Rainbow', need: 'Win on every track',            ok: g => TRACKS.every(t => (feat(g).won || {})[t.id]) },
+    { id: 'neonyellow', color: '#faff00', fx: 'neon', name: 'Neon Yellow', need: 'Win a Heart Battle',       ok: g => (g.save.data.battleWins || 0) >= 1 },
+    { id: 'neonpurple', color: '#c77dff', fx: 'neon', name: 'Neon Purple', need: 'Beat Boo 3 times',         ok: g => (g.save.data.booWins || 0) >= 3 },
   ];
   const paintOk = (g, p) => !p.ok || !!p.ok(g);
 
@@ -122,14 +127,45 @@
     { id: 'rocket',  name: 'Rocket',        perk: 'boost',   does: 'Stronger boosts',           need: 'Hit 25 boost pads',     ok: g => (feat(g).pads || 0) >= 25 },
     { id: 'cupcake', name: 'Cupcake',       perk: 'coins',   does: 'Track coins count double',  need: 'Win on Candy Raceway',  ok: g => !!(feat(g).won || {}).t6 },
     { id: 'ufo',     name: 'UFO',           perk: 'hover',   does: 'No wind, bubbles bounce off', need: 'Win on Moonlight Speedway', ok: g => !!(feat(g).won || {}).t7 },
+    // (Dec 17, Keith: "new cars or unlocks ... more abilities". Their powers work in races AND in Heart Battle, and none is a boost.
+    //  Easy to win, so a 4-year-old gets them soon.)
+    { id: 'firetruck', name: 'Fire Truck',  perk: 'magnet',  does: 'Grabs gifts + hearts from far away', need: 'Win a race',        ok: g => (feat(g).wins || 0) >= 1 },
+    { id: 'ladybug', name: 'Ladybug',       perk: 'heart',   does: 'One more heart in Heart Battle', need: 'Play 2 Heart Battles', mine: true, ok: g => (g.save.data.battles || 0) >= 2 },
+    { id: 'dragon',  name: 'Dragon',        perk: 'roar',    does: 'ROAR! Pushes close cars away', need: 'Win a Heart Battle', mine: true, ok: g => (g.save.data.battleWins || 0) >= 1 },
     // SECRET (Keith, Nov 15): beat Boo in the Ghost Race on 10 different days. It stays hidden
     // until then: no locked tile, no hint. It drives through everything (cars, oil, puddles,
     // honey, bubbles, crabs...) with a maxed engine + tires, but gift boxes go right through it too.
     { id: 'ghostcar', name: 'Ghost Car',    perk: 'phase',   does: 'Drives through everything!', need: null, secret: true, ok: g => (g.save.data.booWins || 0) >= 10 },
   ];
   // the computer racers' random special cars never include the secret one
-  const RIVAL_STYLES = STYLES.filter(st => st.id !== 'classic' && !st.secret);
+  // (mine: true = only ever yours: a rival Ladybug with an extra heart or a roaring rival Dragon would be no fun for little kids)
+  const RIVAL_STYLES = STYLES.filter(st => st.id !== 'classic' && !st.secret && !st.mine);
   const hasPerk = (c, perk) => !!(c && c.perk === perk);
+  // Fire Truck: picks things up (gift boxes, hearts, coins) from 2.6x as far away: a big friendly hose sucks them in
+  const reachOf = (c, r) => hasPerk(c, 'magnet') ? r * 2.6 : r;
+  // Dragon: every ROAR.every seconds, when another car is within ROAR.r, it roars: the other cars are pushed away
+  // (no hearts lost, no spin, just a big shove + a puff of smoke). Never a boost for the dragon itself.
+  const ROAR = { every: 8, first: 4, r: 230, push: 520 };
+  function roarTick(g, dt) {
+    if (mode === 'friends') return;   // (each phone only ever changes its own car)
+    for (const c of cars) {
+      if (!hasPerk(c, 'roar') || c.finished) continue;
+      if (c.roarT == null) c.roarT = ROAR.first;
+      if ((c.roarT -= dt) > 0) continue;
+      const near = cars.filter(o => o !== c && !o.finished && !(o.hearts === 0) && !hasPerk(o, 'phase') && !(o.air > 0) && Math.hypot(o.x - c.x, o.y - c.y) < ROAR.r);
+      if (!near.length) { c.roarT = 0.3; continue; }       // nobody close: try again in a moment
+      c.roarT = ROAR.every;
+      for (const o of near) {
+        const d = Math.hypot(o.x - c.x, o.y - c.y) || 1, k = ROAR.push * (o.shield > 0 || o.star > 0 || o.mega > 0 ? 0.4 : 1) / (o.stats.mass || 1);
+        o.vx += (o.x - c.x) / d * k; o.vy += (o.y - c.y) / d * k; o.bumpCool = Math.max(o.bumpCool || 0, 0.4);
+        squashCar(g, o, 0.3);
+      }
+      fx.burst(c.x + Math.cos(c.a) * 30, c.y + Math.sin(c.a) * 30, { count: 18, angle: c.a, spread: 1.4, speed: 260, gravity: 0, size: 14, life: 0.55, colors: ['#ff8c42', '#ffd166', '#ef476f'] });
+      g.juice.poof(c.x, c.y, { to: fx, count: 8 });
+      if (c.isPlayer || near.includes(player)) { g.sfx('dragon'); popup('ROAR!', c.x, c.y - 60, '#ff8c42', 38); }
+      if (c.isPlayer) c.roars = (c.roars || 0) + 1;
+    }
+  }
   // Stickers for your car. Bought with Grand Prix coins in the garage; once bought they're yours.
   const DECALS = [
     { id: 'none',      name: 'No sticker', price: 0 },
@@ -239,7 +275,7 @@
     snowball: 'Giant Snowball', boomerang: 'Boomerang', blaster: 'Triple Bubble',
     mega: 'Mega Car', freeze: 'Freeze Flake', fireworks: 'Firework Party',
     pogopad: 'Pogo Pad', bubbletrap: 'Bubble Trap', glitter: 'Glitter Trail', grippy: 'Monster Wheels', balloon: 'Water Balloon',
-    trio: 'Turbo Trio', lucky: 'Lucky Dip', bee: 'Busy Bee', whirl: 'Whirlwind', bash: 'Bumper Car',
+    trio: 'Turbo Trio', lucky: 'Lucky Dip', bee: 'Busy Bee', whirl: 'Whirlwind', bash: 'Bumper Car', patch: 'Heart Patch', tiny: 'Shrink Ray',
     dragon: 'Bubble Dragon', swap: 'Swap-O', disco: 'Disco Ball' };
 
   // ---------------------------------------------------------------
@@ -1043,7 +1079,8 @@
     window.__rcCars = () => cars;                                 // test-only: raw car objects
     window.__rcBattle = { hurt: (name, n = 1) => { for (let i = 0; i < n; i++) { const c = cars.find(o => o.name === name); if (c) { c.ghost = 0; c.shield = 0; c.star = 0; c.phaseT = 0; hurt(g, c, null); } } },
       bubbles: () => bubbles.length, setTime: (t) => { raceTime = t; }, use: () => useItem(g, player),
-      heart: () => heartPick && { x: heartPick.x, y: heartPick.y }, mid: [ARENA_C, ARENA_C] };   // test-only
+      useFor: (name, it) => { const c = cars.find(o => o.name === name); if (c) { c.item = it; useItem(g, c); } },
+      heart: () => heartPick && { x: heartPick.x, y: heartPick.y }, boxes: () => boxes, mid: [ARENA_C, ARENA_C] };   // test-only
     window.__rcExtras = { shots: () => shots.map(sh => ({ kind: sh.kind, x: Math.round(sh.x), y: Math.round(sh.y), hit: sh.hit.map(c => c.name) })),
       bumpers: () => bumpers.map(b => ({ x: Math.round(b.x), y: Math.round(b.y), r: b.r, s: Math.round(b.s || 0), lat: Math.round(b.lat || 0) })), use: () => useItem(g, player),
       traps: () => traps.filter(t => t.life > 0).map(t => ({ kind: t.kind, x: Math.round(t.x), y: Math.round(t.y) })) };   // test-only
@@ -1166,6 +1203,7 @@
     if (c.cloud > 0) topMul *= 1.12;          // Cloud Ride: a gentle lift, grass doesn't slow you
     if (c.bubbled > 0) topMul *= 0.35;
     if (c.mega > 0) topMul *= 1.08;                      // Mega Car: a bit faster too
+    if (c.tiny > 0) topMul *= 0.85;                      // Shrink Ray: tiny wheels
     if (c.frozen > 0 && !(c.grippy > 0)) { topMul *= 0.55; grip *= 0.45; }  // Freeze Flake: slow and slippery
     if (c.grippy > 0) {                                  // Monster Wheels: lots of grip, and grass can't slow you
       grip = st.grip * 1.8; drag = 0;
@@ -1788,7 +1826,7 @@
     pogopad: 'common', grippy: 'common', balloon: 'common', lucky: 'common',
     bubbletrap: 'uncommon', bee: 'uncommon', trio: 'uncommon', whirl: 'uncommon', glitter: 'rare',
     dragon: 'special', swap: 'special', disco: 'special',
-    bash: 'common' };   // (Dec 17: Heart Battle only)
+    bash: 'common', patch: 'uncommon', tiny: 'uncommon' };   // (Dec 17: Heart Battle only)
   const RARITY_COLOR = { common: '#fff7d6', uncommon: '#b9fbc0', rare: '#ffd166', special: '#ffafcc' };
 
   // ---- The Item Book + special items (Keith, Nov 19: "see all the different pick ups",
@@ -1808,7 +1846,7 @@
     pogopad: 'Drop a bouncy pad', bubbletrap: 'Drop a bubble trap', glitter: 'Slippy sparkles', grippy: 'Grass? No problem',
     balloon: 'Throw a big splash', trio: 'Three boosts!', lucky: 'A surprise item', bee: 'Buzzes the leader',
     whirl: 'Spins down the road', dragon: 'Bubbles for everyone', swap: 'Swap with the car ahead', disco: 'Everyone dances!',
-    bash: 'Bump a car: one heart off',
+    bash: 'Bump a car: one heart off', patch: 'One heart back', tiny: 'Everyone else goes tiny',
   };
   const seenOf = (g) => (g.save.data.itemsSeen = g.save.data.itemsSeen || {});
   const SPECIALS = [
@@ -2500,10 +2538,11 @@
   // and nothing in the arena makes a car go faster (battleTick keeps c.boost at 0). The Bumper Car
   // (bash) takes Boost's place: a big rubber ring, and any car it bumps loses a heart.
   const BATTLE_ODDS = { bubble: 24, bash: 20, shield: 15, honey: 7, spring: 7, popper: 8, star: 3, phase: 3, snowball: 9, boomerang: 8, blaster: 6,
-    pogopad: 5, bubbletrap: 6, glitter: 2, grippy: 4, balloon: 7, lucky: 5, bee: 4, whirl: 5 };
+    pogopad: 5, bubbletrap: 6, glitter: 2, grippy: 4, balloon: 7, lucky: 5, bee: 4, whirl: 5,
+    patch: 6, tiny: 5 };   // (Dec 17, Keith "more abilities": Heart Patch + Shrink Ray, battle only)
   // car powers that make sense in an arena (others would make a car unbeatable,
   // e.g. the Ghost Car drives through everything): the rest is just the look
-  const BATTLE_PERKS = ['speed', 'tank', 'grass'];   // (Dec 17: no Rocket start / longer boosts: no boosts in battle)
+  const BATTLE_PERKS = ['speed', 'tank', 'grass', 'magnet', 'heart', 'roar'];   // (Dec 17: no Rocket start / longer boosts: no boosts in battle)
   let ring = null, bumpers = [], heartPick = null, heartT = 0, outCars = [], battleOver = false;
 
   // Arena ready: the 4 cars round the middle, facing in; bumpers, gift boxes.
@@ -2531,7 +2570,7 @@
       }
       if (!BATTLE_PERKS.includes(c.perk)) c.perk = null;   // (keep the look, not the power)
       c.x = x; c.y = y; c.a = a + Math.PI;
-      c.hearts = c.maxHearts = c.isPlayer && g.little ? BATTLE.littleHearts : BATTLE.hearts;
+      c.hearts = c.maxHearts = (c.isPlayer && g.little ? BATTLE.littleHearts : BATTLE.hearts) + (hasPerk(c, 'heart') ? 1 : 0);   // Ladybug: one more
       c.ai = Object.assign(c.ai || {}, { t: 0, tx: ARENA_C, ty: ARENA_C, stuckT: 0, backT: 0, holdT: 0 });   // (yours too: for the test autopilot)
       cars.push(c);
     }
@@ -2633,6 +2672,8 @@
       else if (c.item === 'balloon' || c.item === 'whirl') use = prey && pd < 500 && facing < 0.35;
       else if (c.item === 'pogopad' || c.item === 'bubbletrap' || c.item === 'glitter') use = cars.some(o => o !== c && Math.hypot(o.x - c.x, o.y - c.y) < 300 && Math.abs(math.angleDiff(c.a + Math.PI, Math.atan2(o.y - c.y, o.x - c.x))) < 0.8);
       else if (c.item === 'bash') use = prey && pd < 700;
+      else if (c.item === 'patch') use = c.hearts < c.maxHearts;
+      else if (c.item === 'tiny') use = prey && pd < 600;
       else if (c.item === 'grippy' || c.item === 'lucky' || c.item === 'bee') use = ai.holdT > 1.2;
       else if (c.item === 'boost' || c.item === 'star') use = prey && pd < 450 && facing < 0.3;
       else if (c.item === 'popper') use = prey && pd < 230;
@@ -2692,6 +2733,21 @@
       if (c.isPlayer) { g.sfx('power'); popup('Bumper Car!', c.x, c.y - 50, '#ff5d8f'); }
       return true;
     }
+    if (it === 'patch') {              // Heart Patch: one heart back (a full car gets a short shield instead)
+      if (c.hearts < c.maxHearts) c.hearts++; else c.shield = Math.max(c.shield, 3);
+      fx.burst(c.x, c.y - 20, { count: 14, shape: 'heart', colors: ['#ef476f', '#ff8fab'], speed: 160, gravity: -60, size: 14, life: 0.8 });
+      if (c.isPlayer) { g.sfx('heart'); popup('Heart Patch!', c.x, c.y - 50, '#ff8fab'); }
+      return true;
+    }
+    if (it === 'tiny') {               // Shrink Ray: every other car goes tiny for a while (a shield or a star keeps you big).
+      // A tiny car is a bit slower, can't knock hearts off, and any bump from a big car knocks one off IT.
+      fx.burst(c.x, c.y, { count: 26, shape: 'ring', colors: ['#cdb4db', '#9bf6ff', '#ffffff'], speed: 380, gravity: 0, size: 14, life: 0.7 });
+      let shrunk = 0;
+      for (const o of cars) if (o !== c && !(o.shield > 0) && !(o.star > 0) && !(o.mega > 0) && !(o.isPlayer && g.little)) { o.tiny = TINY_T; shrunk++; }   // (little kids never get shrunk)
+      if (c.isPlayer) { g.sfx('warble'); popup(shrunk ? 'Shrink!' : 'Missed!', c.x, c.y - 50, '#cdb4db'); }
+      else if (cars.some(o => o.isPlayer && o.tiny > 0)) g.sfx('warble');
+      return true;
+    }
     if (it === 'star') {               // Super Star in the arena: safe + bumps knock hearts off, but no extra speed
       c.star = 3.2; c.shield = Math.max(c.shield, 3.2);
       if (c.isPlayer) { g.sfx('star'); popup('Super Star!', c.x, c.y - 50, '#ffd166'); }
@@ -2713,10 +2769,12 @@
 
   // A bump between two cars: a Bumper Car (or a Super Star / Mega Car) knocks a
   // heart off the other one. Plain bumps are just bumps. (Dec 17: boosting no longer does: no boosts in battle.)
-  const bashes = (c) => c.bash > 0 || c.star > 0 || c.mega > 0;
+  const TINY_T = 4.5;   // how long a Shrink Ray lasts
+  const tinyNow = (c) => c.tiny > 0;
+  const bashes = (c) => !tinyNow(c) && (c.bash > 0 || c.star > 0 || c.mega > 0);
   function battleBump(g, a, b, speed) {
     if (speed < 60) return;
-    const aHits = bashes(a), bHits = bashes(b);
+    const aHits = bashes(a) || (tinyNow(b) && !tinyNow(a)), bHits = bashes(b) || (tinyNow(a) && !tinyNow(b));
     if (aHits && !bHits) hurt(g, b, a);
     else if (bHits && !aHits) hurt(g, a, b);
   }
@@ -2783,6 +2841,7 @@
       } else { if (c.drift) c.drift.on = false; ctl = battleAI(g, c, dt); }
       // timers (no boosts in Heart Battle, ever: whatever set one, it's gone before the car drives)
       c.boost = 0; c.trioLeft = 0; c.shield = Math.max(0, c.shield - dt); c.bash = Math.max(0, (c.bash || 0) - dt);
+      c.tiny = Math.max(0, (c.tiny || 0) - dt);
       c.bubbled = Math.max(0, c.bubbled - dt); c.ghost = Math.max(0, c.ghost - dt);
       c.star = Math.max(0, (c.star || 0) - dt); c.bumpCool = Math.max(0, c.bumpCool - dt);
       c.mega = Math.max(0, (c.mega || 0) - dt); c.frozen = Math.max(0, (c.frozen || 0) - dt);
@@ -2803,7 +2862,7 @@
       c.inPuddle = inH;
       // gift boxes
       for (const b of boxes) {
-        if (b.t > 0 || (c.item && !c.isPlayer) || Math.hypot(c.x - b.x, c.y - b.y) > 34) continue;
+        if (b.t > 0 || (c.item && !c.isPlayer) || Math.hypot(c.x - b.x, c.y - b.y) > reachOf(c, 34)) continue;
         b.t = 4;
         fx.burst(b.x, b.y, { count: 12, shape: 'star', speed: 180, gravity: 0, size: 12, life: 0.6 });
         if (c.item) { if (upgradeItem(c)) upgradeShow(g, c); continue; }   // (yours goes up a step; rare stays rare)
@@ -2811,7 +2870,7 @@
         if (c.isPlayer) g.sfx('coin');
       }
       // the heart
-      if (heartPick && c.hearts < c.maxHearts && Math.hypot(c.x - heartPick.x, c.y - heartPick.y) < 40) {
+      if (heartPick && c.hearts < c.maxHearts && Math.hypot(c.x - heartPick.x, c.y - heartPick.y) < reachOf(c, 40)) {
         c.hearts++; heartPick = null;
         fx.burst(c.x, c.y - 30, { count: 16, colors: ['#ef476f', '#ff8fab', '#ffffff'], speed: 180, gravity: 0, size: 12, life: 0.7 });
         if (c.isPlayer) { g.sfx('heart'); popup('+1 heart!', c.x, c.y - 60, '#ff8fab', 34); }
@@ -2822,6 +2881,7 @@
       if (Math.abs(c.slip || 0) > 110 && Math.hypot(c.vx, c.vy) > 140 && Math.random() < dt * 20) fx.burst(c.x - ca * 15, c.y - sa * 15, { count: 1, speed: 50, gravity: 0, size: 10, life: 0.4, colors: theme.dust });
     }
     collide(g);
+    roarTick(g, dt);   // (the Dragon's ROAR, races + Heart Battle)
     battleBubbles(g, dt);
     updateShots(g, dt);
     updateTraps(g, dt);
@@ -2858,6 +2918,8 @@
   function battleFinish(g) {
     const order = battleOrder(), place = order.indexOf(player) + 1;
     const d = g.save.data;
+    const hadCars = STYLES.filter(st => st.ok(g)).map(st => st.id);   // (Ladybug + Dragon are won in Heart Battle)
+    const hadPaints = PAINTS.filter(p => paintOk(g, p)).map(p => p.id);
     d.battles = (d.battles || 0) + 1;
     if (place === 1) {
       d.battleWins = (d.battleWins || 0) + 1;
@@ -2867,6 +2929,8 @@
     }
     g.store();
     checkSpecials(g);   // (a Heart Battle win unlocks the Firework Party)
+    STYLES.filter(st => st.ok(g) && !hadCars.includes(st.id)).forEach(st => g.toast('New car: ' + st.name + '!'));
+    PAINTS.filter(p => paintOk(g, p) && !hadPaints.includes(p.id)).forEach(p => g.toast('New paint: ' + p.name + '!'));
     // on each car's step: the hearts it had left (a sparkle = it poofed)
     const left = (c) => `<span class="rc-hb-badge">${c.hearts > 0 ? heartSVG(1) + c.hearts : '✨'}</span>`;
     g.finish({
@@ -3446,7 +3510,7 @@
       }
       // coins on the track (only you collect them)
       if (c.isPlayer && !(c.h > 0.5)) for (const cn of trackCoins) {
-        if (cn.t > 0 || Math.hypot(c.x - cn.x, c.y - cn.y) > 28) continue;
+        if (cn.t > 0 || Math.hypot(c.x - cn.x, c.y - cn.y) > reachOf(c, 28)) continue;
         cn.t = 6;                                      // comes back for the next lap
         bonusCoins += cn.value * (hasPerk(c, 'coins') ? 2 : 1);
         if (hasPerk(c, 'coins')) g.sfx('twinkle');
@@ -3525,7 +3589,7 @@
 
       // ---- gift boxes ----
       for (const b of boxes) {
-        if (b.t > 0 || Math.hypot(c.x - b.x, c.y - b.y) > 32 || c.h > 0.5) continue;
+        if (b.t > 0 || Math.hypot(c.x - b.x, c.y - b.y) > reachOf(c, 32) || c.h > 0.5) continue;
         if (hasPerk(c, 'phase')) continue;               // Ghost Car: it drives right through gift boxes (no items!)
         b.t = 3;
         fx.burst(b.x, b.y, { count: 12, shape: 'star', speed: 180, gravity: 0, size: 12, life: 0.6 });
@@ -3589,6 +3653,7 @@
     }
 
     collide(g);
+    roarTick(g, dt);   // (the Dragon's ROAR, races + Heart Battle)
     if (mode === 'friends') bumpFriends(g);
     updateBubbles(g, dt);
     updateShots(g, dt);
@@ -3761,7 +3826,7 @@
       if (Math.abs((a.h || 0) - (b.h || 0)) > 0.4) continue;                   // one on the bridge, one under it
       const dx = b.x - a.x, dy = b.y - a.y;
       const d = Math.hypot(dx, dy);
-      const reach = CAR_R * ((a.mega > 0 ? 1.6 : 1) + (b.mega > 0 ? 1.6 : 1));   // (a Mega Car is bigger)
+      const reach = CAR_R * ((a.mega > 0 ? 1.6 : a.tiny > 0 ? 0.6 : 1) + (b.mega > 0 ? 1.6 : b.tiny > 0 ? 0.6 : 1));   // (a Mega Car is bigger)
       if (d >= reach || d === 0) continue;
       const nx = dx / d, ny = dy / d;
       const ma = a.stats.mass * (a.shield > 0 ? 4 : 1) * (a.mega > 0 ? 3 : 1), mb = b.stats.mass * (b.shield > 0 ? 4 : 1) * (b.mega > 0 ? 3 : 1);
@@ -4027,6 +4092,7 @@
     const hadGhostCar = STYLES.find(st => st.id === 'ghostcar').ok(g);
     if (won && d.booDay !== day) {
       d.booDay = day; d.booWins = (d.booWins || 0) + 1; coin = true;
+      if (d.booWins === 3) g.toast('New paint: Neon Purple!');
       const st = Arcade.store.load(); st.houseBonus = (st.houseBonus || 0) + 1;
     }
     if (won) d.booBest = Object.assign({}, d.booBest, { [id]: Math.min((d.booBest || {})[id] || 999, player.finishTime) });
@@ -5330,6 +5396,52 @@
       for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + (opts.wag || 0) * 0.08; D.circle(ctx, Math.cos(a) * 19, Math.sin(a) * 19, 3, k % 2 ? '#ffd166' : '#9bf6ff', 1.5); }
       D.circle(ctx, 3, 0, 12, '#d6f1ff', 3);
       eyes(6, 4.6, 3.8);
+    } else if (style === 'firetruck') { // Fire Truck (Dec 17): a long truck with a ladder on top and a flashing light
+      for (const [wx, wy] of [[-20, -15], [-20, 15], [-6, -15], [-6, 15], [19, -15], [19, 15]]) wheel(wx, wy, 12, 8); up();
+      D.box(ctx, -32, -14, 50, 28, 7, color, L);                                        // the back (in your color)
+      D.box(ctx, 12, -13, 20, 26, 8, color, L);                                         // the cab
+      area = [-30, -11, -18, 11];
+      drawDecal(ctx, opts.decal, area, color);
+      ctx.strokeStyle = INK; ctx.lineWidth = 2.5;                                        // the ladder: two rails + rungs
+      D.box(ctx, -26, -6, 36, 12, 2, '#f8f9fa', 2.5);
+      for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.moveTo(-22 + k * 6, -6); ctx.lineTo(-22 + k * 6, 6); ctx.stroke(); }
+      D.circle(ctx, -28, 9, 4, '#ffd166', 2);                                            // the hose reel
+      D.box(ctx, 21, -10, 8, 20, 4, '#d6f1ff', 2.5);                                     // windshield
+      const blink = Math.floor((opts.wag || 0) * 2) % 2;                                 // the light flashes red / blue
+      D.box(ctx, 13, -5, 6, 10, 3, blink ? '#4cc9f0' : '#ff595e', 2);
+      eyes(25, 4.2, 3.4); smile(31, 3.5);
+    } else if (style === 'ladybug') {  // Ladybug (Dec 17): a round shell with spots (your color), a black head + feelers
+      for (const [wx, wy] of [[-13, -15], [-13, 15], [12, -15], [12, 15]]) wheel(wx, wy, 11, 7); up();
+      ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+      for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(26, sg * 4); ctx.quadraticCurveTo(36, sg * 8, 36, sg * 14); ctx.stroke(); D.circle(ctx, 36, sg * 14, 2.6, INK, 0); }
+      D.circle(ctx, 20, 0, 10, '#2b2b2b', 3);                                            // head
+      ctx.beginPath(); ctx.ellipse(-4, 0, 24, 17, 0, 0, 7); ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = L; ctx.strokeStyle = INK; ctx.stroke();   // shell
+      area = [-20, -10, -8, 10];
+      drawDecal(ctx, opts.decal, area, color);
+      ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-28, 0); ctx.lineTo(19, 0); ctx.stroke();   // the line down the middle
+      for (const [sx, sy, r] of [[-16, -9, 4.2], [-16, 9, 4.2], [-2, -10, 4.6], [-2, 10, 4.6], [10, -6, 3.4], [10, 6, 3.4]]) D.circle(ctx, sx, sy, r, '#2b2b2b', 0);
+      ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.ellipse(4, -9, 6, 3, -0.3, 0, 7); ctx.fill();   // shine
+      eyes(22, 4, 3.4);
+    } else if (style === 'dragon') {   // Dragon (Dec 17): a friendly little dragon (your color) with a spiky back, wings and a tail
+      for (const [wx, wy] of [[-12, -14], [-12, 14], [12, -14], [12, 14]]) wheel(wx, wy, 11, 7); up();
+      ctx.beginPath(); ctx.moveTo(-22, -4); ctx.quadraticCurveTo(-34, -2, -40, 6); ctx.lineTo(-34, 2); ctx.quadraticCurveTo(-30, 6, -22, 5); ctx.closePath();   // tail
+      ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke();
+      for (const sg of [-1, 1]) {                                                         // folded wings
+        ctx.beginPath(); ctx.moveTo(-6, sg * 8); ctx.lineTo(-20, sg * 22); ctx.lineTo(-12, sg * 15); ctx.lineTo(-4, sg * 22); ctx.closePath();
+        ctx.fillStyle = shade(color, 0.78); ctx.fill(); ctx.lineWidth = 2.5; ctx.stroke();
+      }
+      ctx.beginPath(); ctx.ellipse(-4, 0, 22, 13, 0, 0, 7); ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = L; ctx.stroke();   // body
+      area = [-20, -8, -8, 8];
+      drawDecal(ctx, opts.decal, area, color);
+      for (let k = 0; k < 4; k++) {                                                        // the spikes down its back
+        const x = -18 + k * 8; ctx.beginPath(); ctx.moveTo(x - 3.5, 0); ctx.lineTo(x, k % 2 ? -5 : 5); ctx.lineTo(x + 3.5, 0); ctx.closePath();
+        ctx.fillStyle = '#ffd166'; ctx.fill(); ctx.lineWidth = 2; ctx.stroke();
+      }
+      for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(14, sg * 7); ctx.lineTo(8, sg * 15); ctx.lineTo(18, sg * 10); ctx.closePath(); ctx.fillStyle = '#fff1c9'; ctx.fill(); ctx.lineWidth = 2; ctx.stroke(); }   // little horns
+      ctx.beginPath(); ctx.ellipse(20, 0, 13, 11, 0, 0, 7); ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = 3; ctx.stroke();   // head
+      ctx.beginPath(); ctx.ellipse(30, 0, 6, 7, 0, 0, 7); ctx.fillStyle = shade(color, 1.12); ctx.fill(); ctx.lineWidth = 2.5; ctx.stroke();   // snout
+      D.circle(ctx, 32, -3, 1.4, INK, 0); D.circle(ctx, 32, 3, 1.4, INK, 0);              // nostrils
+      eyes(20, 4.6, 3.6);
     } else if (style === 'ghostcar') { // Ghost Car (secret): a see-through ghost that floats, no wheels
       ctx.save(); ctx.globalAlpha *= 0.72;
       ctx.beginPath(); ctx.moveTo(-24, -15); ctx.lineTo(6, -15); ctx.arc(6, 0, 15, -Math.PI / 2, Math.PI / 2); ctx.lineTo(-24, 15);
@@ -5354,7 +5466,7 @@
       ctx.beginPath(); ctx.arc(17, -9, 2.6, 0, 7); ctx.arc(17, 9, 2.6, 0, 7); ctx.fill();
       if (!opts.decal || opts.decal === 'none') { ctx.fillStyle = 'rgba(255,255,255,0.55)'; D.rr(ctx, -19, -3, 15, 6, 3); ctx.fill(); }
     }
-    if (!['duck', 'ufo', 'rocket', 'cupcake'].includes(style)) antenna(style === 'bus' || style === 'icecream' ? -22 : style === 'racer' ? -14 : -16);
+    if (!['duck', 'ufo', 'rocket', 'cupcake', 'firetruck', 'ladybug', 'dragon'].includes(style)) antenna(style === 'bus' || style === 'icecream' ? -22 : style === 'racer' ? -14 : -16);
     ctx.restore();
   }
 
@@ -5472,7 +5584,8 @@
     ctx.rotate(c.a + (c.drift ? c.drift.yaw : 0));   // (drifting: the tail swings out a little)
     if (c.isPlayer) ctx.scale(1.08, 1.08);
     if (c.sq && c.sq.a) ctx.scale(c.sq.sy, c.sq.sx);              // (game feel: squash short + wide / stretch long, see squashCar)
-    if (c.mega > 0) { const k = Math.min(1, (5 - c.mega) * 4, c.mega * 3); ctx.scale(1 + 0.6 * k, 1 + 0.6 * k); }   // Mega Car: grows, then shrinks back
+    if (c.mega > 0) { const k = Math.min(1, (5 - c.mega) * 4, c.mega * 3); ctx.scale(1 + 0.6 * k, 1 + 0.6 * k); }
+    if (c.tiny > 0) { const k = Math.min(1, (TINY_T - c.tiny) * 5, c.tiny * 4); ctx.scale(1 - 0.45 * k, 1 - 0.45 * k); }   // Shrink Ray   // Mega Car: grows, then shrinks back
     if (c.h > 0) ctx.scale(1 + 0.16 * c.h, 1 + 0.16 * c.h);     // up on the bridge = closer to the camera
     if (c.wob > 0) ctx.rotate(Math.sin(time * 40) * 0.25 * (c.wob / 0.6));   // wobbling after a bump
     if (hop) ctx.scale(1 + hop * 0.35, 1 + hop * 0.35);
@@ -5575,7 +5688,7 @@
 
   // a boost: two flickering flames out of the back, hot in the middle
   function drawBoostFlame(ctx, time, k, style) {
-    const x0 = style === 'bus' || style === 'icecream' || style === 'hotdog' ? -30 : -25;
+    const x0 = style === 'bus' || style === 'icecream' || style === 'hotdog' || style === 'firetruck' ? -30 : -25;
     for (const sg of [-1, 1]) {
       const n = (20 + Math.sin(time * 47 + sg) * 5 + Math.sin(time * 31) * 4) * k;
       for (const [len, w, col] of [[1, 6.5, '#ff8c42'], [0.7, 4.4, '#ffd166'], [0.4, 2.4, '#ffffff']]) {
@@ -5691,6 +5804,16 @@
       ctx.lineWidth = 6; ctx.strokeStyle = '#ff5d8f'; ctx.stroke();
       D.box(ctx, -8, -5, 16, 10, 3, '#ffd166', 2.5);
       ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(0, 0, 18, 14, 0, Math.PI * 1.1, Math.PI * 1.5); ctx.stroke();
+    } else if (item === 'patch') {    // Heart Patch: a heart with a sticking plaster across it
+      drawHeart(ctx, 0, 0, 19, '#ef476f', 3.5);
+      ctx.save(); ctx.rotate(-0.5); D.box(ctx, -15, -5, 30, 10, 4, '#ffd6a5', 2.5);
+      D.circle(ctx, -3, 0, 1.6, INK, 0); D.circle(ctx, 3, 0, 1.6, INK, 0); ctx.restore();
+    } else if (item === 'tiny') {     // Shrink Ray: a little ray gun with rings coming out
+      D.box(ctx, -16, -6, 20, 12, 5, '#cdb4db', 3);
+      D.box(ctx, -12, 4, 7, 11, 3, '#9d4edd', 2.5);
+      ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.lineCap = 'round';
+      for (const r of [6, 11]) { ctx.beginPath(); ctx.arc(6, 0, r, -0.8, 0.8); ctx.stroke(); }
+      D.circle(ctx, 4, 0, 3.5, '#9bf6ff', 2);
     } else if (item === 'trio') {     // three little boost arrows
       for (const oy of [-11, 0, 11]) { ctx.beginPath(); ctx.moveTo(-10, oy - 6); ctx.lineTo(6, oy); ctx.lineTo(-10, oy + 6); ctx.closePath(); ctx.fillStyle = '#ff8c42'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.lineJoin = 'round'; ctx.stroke(); }
       ctx.font = '900 14px Arial Black, sans-serif'; ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.fillText('3', 14, 6);
@@ -6771,7 +6894,7 @@
             imgTile(carImg(st.id, color(), pickedDecal(g)), label(st.name, `<span style="color:#118ab2">${st.does}</span>` + (ok ? '' : '<br>🔒 ' + st.need))), ok, () => { Arcade.sfx('click'); g.save.data.style = st.id; });
         }
       } else if (carTab === 'paint') {
-        // the 6 free colors, then the special ones you win
+        // the 14 free colors, then the special ones you win
         for (const c of PAINTS) {
           const ok = paintOk(g, c), on = c.id === pickedCar(g).id;
           tile({ 'data-paint': c.id, class: 'ar-tile' + (on ? ' picked' : '') + (ok ? '' : ' locked'), style: c.fx ? 'min-height:0;width:118px;padding:6px 4px' : 'min-height:0;width:96px;padding:4px' },
@@ -7014,7 +7137,7 @@
       }
       h = 190;
     } else if (carTab === 'paint') {
-      // the 6 free colors, then the special ones you win
+      // the 14 free colors, then the special ones you win
       for (const c of PAINTS) {
         const ok = paintOk(g, c);
         items.push({ img: carImg(pickedStyle(g).id, c.color, pickedDecal(g)), name: c.fx ? c.name : '', meta: c.fx && !ok ? [{ text: c.need }] : [],
