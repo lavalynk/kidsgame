@@ -6831,7 +6831,7 @@
     ArcadeMenus.open({ id: 'rc-main', title: 'Mini RC Racers', look: 'title', logo: g.config.logo, bg: g.config.background, rows: [
       { t: 'round', items: [{ icon: icons.play, label: 'Race!', big: true, attr: 'race', say: 'Race!',
         onTap: () => { Arcade.sfx('click'); if (lv) g.play(lv); else trackMenu(g, 'free'); } }] },
-      { t: 'tiles', w: upright ? 150 : 140, h: upright ? 150 : 160, gap: 10, items: groups },
+      { t: 'tiles', w: upright ? 134 : 140, h: upright ? 150 : 160, gap: 10, items: groups },   // (upright: the 3 in one row)
     ] });
   }
   // the 3 group pages (the tiles keep their old names, menu-cup, menu-free..., so the tests still find them)
