@@ -11,7 +11,7 @@ For every page (the hub, the 18 games, stickers, house, parent corner) on 9 scre
   * no JavaScript errors
 Screenshots of anything that fails land in tests/out/phones/.
 """
-import sys, json, pathlib
+import os, sys, json, pathlib
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'tests' / 'out' / 'phones'; OUT.mkdir(parents=True, exist_ok=True)
@@ -30,6 +30,12 @@ PAGES = ['index', 'bike', 'rc', 'hoops', 'golf', 'archery', 'jungle', 'trail', '
          'fishing', 'piano', 'claw', 'feed', 'bowl', 'ski', 'stickers', 'house', 'parent', 'jukebox']
 only = [a for a in sys.argv[1:]]
 if only: PAGES = [p for p in PAGES if p in only]
+# (Dec 17) on GitHub the pages are shared out over a few jobs that run side by side: PART="2/4" = every 4th page from
+# the 2nd (tests/ci_list.py sets it). The whole walk took 25-40 minutes in one job, so every test run waited for it.
+if os.environ.get('PART'):
+    _i, _n = (int(v) for v in os.environ['PART'].split('/'))
+    PAGES = PAGES[_i - 1::_n]
+    print(f'(part {_i} of {_n}: {" ".join(PAGES)})')
 
 # Look at everything you can tap in the open menu.
 # A thing is OK if it's on the screen, or inside a box that scrolls (then you can scroll to it).
