@@ -2,6 +2,12 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday) — Mini RC Racers: trees that stand up
+Visual plan, Phase 4 (Mini RC Racers).
+- Bushes, cacti, pine trees, lollipops, snowmen and the posts along the soft walls are now drawn in layers.
+- As you drive past, their tops lean away from the middle of the screen, so they look like they really stand up off the ground.
+- Tree tops sway a little in the breeze (not with Calm motion on).
+
 ## 2026-12-17 (Thursday, night) — The arcade's main screen looks finished, and turning the phone works again
 - **Turning a phone or tablet:** upright, then sideways, then upright again (as many times as you like), every game and menu now stretches back to fit. Phones were telling the page the old screen size during the turn and the new one a moment later with no notice; the arcade now keeps checking until the size settles. `tests/test_rotate.py` checks the hub and five games on a phone and a tablet.
 - **Main screen:** the Kids Arcade logo is bigger, with soft light rays turning behind its badge, twinkles round it and a shine that sweeps across. Its starburst is no longer cut off at the top, and Bop stands a little further from the name.
@@ -46,6 +52,7 @@ Visual plan, Phase 4 (calm games).
 Visual plan, Phase 4 (Mini RC Racers).
 - Coming into a turn, the view now slides over to show the road round the corner before you get there, like a TV camera following a race.
 - The camera glides instead of jumping when you steer hard or bump into something.
+
 ## 2026-12-17 (Thursday, night) — Putt-Putt Park: grass with depth; Hoop Heroes: a real round ball
 Visual plan, Phase 4 (Putt-Putt Park, Hoop Heroes).
 - **Putt-Putt Park:** the course now looks raised off the ground. It throws a soft shadow on the grass around it, the
@@ -68,6 +75,7 @@ Visual plan, Phase 4 (Turbo Bike).
 - Pressing Turbo on the ground now pops the front wheel up with a puff of dust. Keep holding it and the nose stays a little high.
   Let go and the front wheel drops back down with a small bounce on the springs.
 - Only how it looks: the riding, speed and jumps are the same as before. Calm motion makes the pop smaller.
+
 ## 2026-12-17 (Thursday) — Feed the Animals: the animals come alive
 Visual plan, Phase 4 (Feed the Animals).
 - Every animal breathes, blinks and wags its tail. Their eyes follow the food you drag, and their heads lean toward it.
@@ -189,14 +197,17 @@ Keith: "the controls are over the screen layout and make it hard to play".
   **grows out of the tile you touched** until it fills the screen, and the game's loading picture (Bop and the bouncing balls)
   appears in that same purple room. The home button inside a game goes back to the main screen the same way, and so do My House,
   the Sticker Book, the Jukebox and the coloring book. Calm motion skips the circle.
+
 ## 2026-12-16 (Wednesday, late night) — Bop looks at what you touch
 - On the main screen, **Bop's eyes follow you now.** Touch a game, move the mouse, or move the keyboard ring, and his eyes slide
   over to look at it. When nothing happens for a moment, they drift back to the middle. Touch Bop himself and he looks right at you.
   He still blinks, waves and wears his seasonal clothes. Calm motion keeps his eyes still.
+
 ## 2026-12-16 (Wednesday, late night) — Floating words all look alike now
 - The little words that float up when something good happens ("+5", "Great!", "Loop!", "Smash!", "3 in a row!") used to look
   different in every game: some popped, some just appeared, some faded early. Now all 10 games that have them use the same
   one: it **pops in** a little big, **settles**, drifts up and **fades** away gently. Calm motion keeps the plain fade.
+
 ## 2026-12-16 (Wednesday, late night) — Softer buttons and round lettering in every game
 Keith picked "Softer" from two side-by-side pictures of the buttons.
 - **Buttons are calmer now.** Same shapes, outlines and shadows, but the big white shine band and the dark lower half are gone.
@@ -206,6 +217,7 @@ Keith picked "Softer" from two side-by-side pictures of the buttons.
 - **The games use the same round letters as the menus.** Scores, timers, "Hold, then let go to cast!", "Rocket start!" and the
   other words inside the games were drawn in whatever the device had (often Comic Sans). They now use Fredoka, the round,
   friendly font the menus already use, so everything looks like one arcade. It's already on every page, so nothing extra loads.
+
 ## 2026-12-16 (Wednesday, evening) — Potion Quest is a real side-walking brawler now
 Keith: "a highly optimized visual upgrade on Potion Quest... up down left right controls, also jump, magic, attack buttons".
 - **New buttons.** A four-way pad on the left (it goes diagonally too, and a thumb can slide all the way round), and
@@ -223,6 +235,7 @@ Keith: "a highly optimized visual upgrade on Potion Quest... up down left right 
   the treasure chest throws coins, and a beaten boss goes down in slow motion.
 - **Just as fast as before:** every layer is painted once, at exactly the screen's own sharpness, so all this takes no longer to draw than the
   old flat picture did.
+
 ## 2026-12-16 (Wednesday, night) — Menus that feel finished (Keith: "nicer and better menus that work on all devices")
 - **Screens melt into each other.** Opening Levels, Prizes or the pause menu used to cut from one picture to the next. Now the old
   screen fades away for a fifth of a second while the new one pops in. (Calm motion keeps the plain cut.)
@@ -703,6 +716,7 @@ the maze game, have to hit all the buttons multiple times" / "all of the title s
   **Levels, Prizes, Friends**. Everything else (Unlocks, Looks, Trophies, Help, New game, and a game's own Shop / Book / Tank /
   Ghost...) is in the **Prizes** box, with your stars and trophies counted on top. The Arcade button went: the home button in the
   corner already does that. No new library was needed: Phaser + Rex UI already draw these; it was simply too many buttons.
+
 ## 2026-11-29 (Sunday) — New game: Feed the Animals
 Point 9 of the 20-point plan (Keith, Nov 28: "a new game first").
 
@@ -835,6 +849,7 @@ Keith asked for a new 20-point plan, screen steering in Mini RC Racers, and libr
 - **Libraries:** the plan brings in Matter.js (physics), Tone.js (piano), idb-keyval (bigger storage), three.js (3D) and ZzFX
   (sound effects), each only on the page that needs it. React isn't in it: our games draw on a canvas with Phaser, so React
   would add a big download without much to do (the ROADMAP note explains).
+
 ## 2026-11-27 (Friday, newest run) — 4 new animal pages
 Picked from the open ideas (Animals were next in turn after Things).
 
@@ -1794,6 +1809,7 @@ Keith sent a phone screenshot: the hub opened, then reloaded by itself, and he w
   hearts, a hearted game glows yellow behind its icon.
 - Checked: the hub at phone / sideways / computer sizes, players, hearts, Daily Surprise, scrolling, stickers, the home button,
   offline + a pretend update (no second load), Calm-motion contrast.
+
 ## 2026-11-23 (Monday, latest) — Playability check, part 1: a pretend-child robot, Putt-Putt Park + Potion Quest
 The new plan, point 5 (the playability check), part 1.
 
@@ -1853,6 +1869,7 @@ Keith's glossy-menus note, last part: the few screens that aren't drawn by Phase
 
 **That finishes Keith's glossy menus note.** Next: the race results screen still scrolls a tiny bit on a computer (from
 part 2c), then back to the plan: point 4's last part (check every game held upright + sideways).
+
 ## 2026-11-23 (Monday, latest) — Glossy menus, part 2d: shiny podiums + tables inside the results pictures
 Another run did part 2c (the golden glow, star twinkles and score plaque round the results) at the same time; this run
 polished the pictures themselves.
@@ -1872,6 +1889,7 @@ polished the pictures themselves.
 
 Next: part 3 of the glossy menus (the HTML-only bits: the player editor, the "All done for today" wall, the maze + coloring
 top bars), then back to the plan: point 4's last part (every game held upright + sideways).
+
 ## 2026-11-23 (Monday, latest) — Glossy menus, part 2c: the results
 Keith's glossy-menus note still comes first. (Two runs worked at the same time tonight: the other one did the hero / ship
 pickers and the Parent charts, so this one kept only its own part: the results screens.)
@@ -1928,6 +1946,7 @@ Keith's glossy-menus note still comes first, so this run did the next part of it
 
 Next for this: part 2b, the results pictures (podiums, cup tables), Jungle Jump's hero picker, Space's ship picker and the
 Parent corner's charts.
+
 ## 2026-11-23 (Monday, night) — Better touch buttons, part 3: one thumb in Jungle Jump, Treasure Trail and Potion Quest (new plan, point 4)
 This run started before Keith's live glossy-menus session landed, and did the next part of point 4: the "one thumb" mode from
 this morning now works in the three adventure games too. That's every game with on-screen buttons. (Little kids get it
@@ -2414,6 +2433,7 @@ No new notes from Keith and no open issues, so this run picked an idea from the 
 - Still gentle: no losing, the same bigger pulling cup for little kids, and the cup helps after 8 putts.
 - Tests: `test_golf` now also checks the Beach tab (locked, then open), plays all 9 beach holes with the robot, bounces
   off a crab, rolls over the boardwalk and splashes beside it, and plays the whole beach course. The other tests pass.
+
 ## 2026-11-22 (Sunday, late night) — Calm motion, and a check that every word is easy to read
 No new notes from Keith and no open issues, so this run picked the **Accessibility pass** from the Polish list
 (contrast + reduced motion), the last open item there.
@@ -2451,6 +2471,7 @@ menu has way too much on it. Need to eliminate the last game stuff, and just imp
 - Tests: `test_hub` (no play-again row, 5-button bar that stays put, one row of tabs, music / age / hearts in Who's
   playing?), `test_age`, `test_players`, `test_scroll` updated; `test_phones` (every page), `test_rc_menus`,
   `test_canvas_menus`, `test_daily`, `test_stickers`, `test_jukebox`, `test_offline` and the rest pass.
+
 ## 2026-11-22 (Sunday, night) — 4 new animals to color
 No new notes from Keith and no open issues, so this run drew new coloring pages (the daily task allows "3-5 new
 coloring-page animals", and horse and dinosaur were still on the ideas list).

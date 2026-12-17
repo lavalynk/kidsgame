@@ -999,6 +999,7 @@
     });
     // test-only: the living backgrounds (draw the whole view at a pretend scene time)
     window.__rcScene = { W, H, tracks: TRACKS.map(t => ({ id: t.id, theme: t.theme, time: t.time || null })), time: () => curTime(),
+      lean: (dx, dy, h) => lean(viewX + dx, viewY + dy, h),       // test-only: how far a tall thing's top shifts
       tiles: () => Object.keys(tiles), draw: (ctx, t, noTime) => { sceneClock = t; timeOff = !!noTime; try { drawWorld(g, ctx); } finally { sceneClock = null; timeOff = false; } } };
     window.__rcRush = () => rush && rush.coins;                   // test-only: Coin Rush coins + clocks
     window.__rcFollow = { notes: () => lead && lead.notes, pip: () => lead && pipAt() };   // test-only
@@ -4418,6 +4419,7 @@
     ctx.translate(W / 2, H / 2); ctx.scale(zoom, zoom); ctx.translate(-Math.round(camX + W / 2), -Math.round(camY + H / 2));
     const vw = W / zoom / 2, vh = H / zoom / 2, mx = camX + W / 2, my = camY + H / 2;
     const vis = (x, y, m = 80) => Math.abs(x - mx) < vw + m && Math.abs(y - my) < vh + m;
+    viewX = mx; viewY = my;
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     scNow = scT(g);
     drawGround(ctx, g, mx, my, vw, vh);           // the ground's texture (living backgrounds)
@@ -4442,7 +4444,10 @@
     // soft-wall markers along the outline
     for (const [x, y] of T.edge) {
       if (!vis(x, y)) continue;
+      const [lx, ly] = lean(x, y, 0.012);                     // (Dec 17: a little height: foot, then a lifted top)
       D.circle(ctx, x, y, 11, theme.edge, 3);
+      D.circle(ctx, x, y, 9, 'rgba(0,0,0,0.22)', 0);
+      D.circle(ctx, x + lx, y + ly, 10, theme.edge, 3);
     }
     // the shortcut sign: an arrow pointing the way in
     if (T.sign && vis(T.sign.x, T.sign.y)) drawSign(ctx, T.sign, g.time);
@@ -4934,6 +4939,24 @@
     crowdInfo.drawn = n; crowdInfo.cheering = cheering;
   }
 
+  // Height (Dec 17, visual plan): tall scenery is drawn in two layers, its foot and its top. The top is pushed away
+  // from the middle of the view (more the further it is), so as you drive past, trees and cacti seem to stand up
+  // and shift like real tall things. Trees also sway a little in the breeze (scNow = 0 in Calm motion).
+  let viewX = 0, viewY = 0;
+  const HEIGHT_MAX = 26;
+  function lean(x, y, h) {
+    let lx = (x - viewX) * h, ly = (y - viewY) * h;
+    const l = Math.hypot(lx, ly);
+    if (l > HEIGHT_MAX) { lx *= HEIGHT_MAX / l; ly *= HEIGHT_MAX / l; }
+    return [lx, ly];
+  }
+  const sway = (d, amt) => Math.sin(scNow * 1.1 + d.x * 0.013) * amt * d.r;
+  // the dark "side" of a tall thing: its shape again at the foot, shaded
+  function footShade(ctx, parts, x, y, r, fill) {
+    for (const [ox, oy, rr] of parts) D.circle(ctx, x + ox * r, y + oy * r, rr * r, fill, 4);
+    for (const [ox, oy, rr] of parts) D.circle(ctx, x + ox * r, y + oy * r, rr * r - 2, 'rgba(0,0,0,0.28)', 0);
+  }
+
   function drawDecor(ctx, d) {
     const t = theme.kind, x = d.x, r = d.r;
     let y = d.y;
@@ -4941,9 +4964,11 @@
     if (t === 'yard') {
       if (d.k < 0.7) {           // round bush (top view)
         ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.beginPath(); ctx.arc(x + 6, y + 8, 34 * r, 0, 7); ctx.fill();
-        for (const [ox, oy, rr] of [[-14, 4, 22], [14, 6, 22], [0, -10, 24]]) D.circle(ctx, x + ox * r, y + oy * r, rr * r, theme.bush || '#3f8f3a', 4);
-        D.circle(ctx, x - 6 * r, y - 14 * r, 7 * r, theme.bush2 || '#5cb85c', 0);
-        if (d.k < 0.25) for (let i = 0; i < 3; i++) D.circle(ctx, x + (i - 1) * 12 * r, y + 4 * r, 5, '#ef476f', 2);
+        const BUSH = [[-14, 4, 22], [14, 6, 22], [0, -10, 24]], [lx, ly] = lean(x, y, 0.035 * r), sx = x + lx + sway(d, 2.5), sy = y + ly;
+        footShade(ctx, BUSH, x + lx * 0.4, y + ly * 0.4, r * 0.92, theme.bush || '#3f8f3a');
+        for (const [ox, oy, rr] of BUSH) D.circle(ctx, sx + ox * r, sy + oy * r, rr * r, theme.bush || '#3f8f3a', 4);
+        D.circle(ctx, sx - 6 * r, sy - 14 * r, 7 * r, theme.bush2 || '#5cb85c', 0);
+        if (d.k < 0.25) for (let i = 0; i < 3; i++) D.circle(ctx, sx + (i - 1) * 12 * r, sy + 4 * r, 5, '#ef476f', 2);
       } else if (d.k < 0.85) {   // stepping stone
         ctx.beginPath(); ctx.ellipse(x, y, 26 * r, 19 * r, d.a, 0, 7); ctx.fillStyle = '#c9c3b6'; ctx.fill(); ctx.stroke();
       } else {                   // big flower (nods a little in the breeze)
@@ -4965,11 +4990,14 @@
     } else if (t === 'desert') {
       if (theme.plant && d.k < 0.55) {   // round cactus (from above) with arms
         ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.beginPath(); ctx.arc(x + 6, y + 8, 28 * r, 0, 7); ctx.fill();
-        D.circle(ctx, x - 22 * r, y - 4 * r, 10 * r, theme.plant, 4);
-        D.circle(ctx, x + 20 * r, y + 6 * r, 10 * r, theme.plant, 4);
-        D.circle(ctx, x, y, 20 * r, theme.plant, 4);
-        for (let i = 0; i < 6; i++) D.circle(ctx, x + Math.cos(d.a + i) * 12 * r, y + Math.sin(d.a + i) * 12 * r, 2, '#ffffff', 0);
-        if (d.k < 0.15) D.circle(ctx, x, y, 7 * r, '#f15bb5', 2);
+        const [lx, ly] = lean(x, y, 0.03 * r);
+        footShade(ctx, [[0, 0, 18]], x + lx * 0.35, y + ly * 0.35, r, theme.plant);
+        D.circle(ctx, x - 22 * r + lx * 0.7, y - 4 * r + ly * 0.7, 10 * r, theme.plant, 4);
+        D.circle(ctx, x + 20 * r + lx * 0.7, y + 6 * r + ly * 0.7, 10 * r, theme.plant, 4);
+        const cx = x + lx, cy = y + ly;
+        D.circle(ctx, cx, cy, 20 * r, theme.plant, 4);
+        for (let i = 0; i < 6; i++) D.circle(ctx, cx + Math.cos(d.a + i) * 12 * r, cy + Math.sin(d.a + i) * 12 * r, 2, '#ffffff', 0);
+        if (d.k < 0.15) D.circle(ctx, cx, cy, 7 * r, '#f15bb5', 2);
       } else if (theme.lava && d.k > 0.7) { // bubbling lava pool
         ctx.beginPath(); ctx.ellipse(x, y, 34 * r, 24 * r, d.a, 0, 7); ctx.fillStyle = '#ff7b00'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
         ctx.beginPath(); ctx.ellipse(x, y, 18 * r, 12 * r, d.a, 0, 7); ctx.fillStyle = '#ffd166'; ctx.fill();
@@ -4995,10 +5023,14 @@
         D.circle(ctx, x - 5 * r, y - 7 * r, 4 * r, 'rgba(255,255,255,0.7)', 0);
       }
     } else if (t === 'candy') {
-      if (d.k < 0.45) {          // lollipop (from above: a swirly circle)
-        D.circle(ctx, x, y, 26 * r, ['#ef476f', '#9b5de5', '#06d6a0'][(d.k * 6.6) | 0] || '#ef476f', 4);
+      if (d.k < 0.45) {          // lollipop (from above: a swirly circle on a stick that stands up)
+        const [lx, ly] = lean(x, y, 0.045 * r), cx = x + lx + sway(d, 1.5), cy = y + ly;
+        ctx.fillStyle = 'rgba(0,0,0,0.14)'; ctx.beginPath(); ctx.arc(x + 5, y + 7, 24 * r, 0, 7); ctx.fill();
+        ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 9 * r; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(cx, cy); ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5 * r; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(cx, cy); ctx.stroke();
+        D.circle(ctx, cx, cy, 26 * r, ['#ef476f', '#9b5de5', '#06d6a0'][(d.k * 6.6) | 0] || '#ef476f', 4);
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5 * r;
-        ctx.beginPath(); for (let a = 0; a < 12; a += 0.3) { const rr = a * 1.9 * r; ctx.lineTo(x + Math.cos(a + d.a) * rr, y + Math.sin(a + d.a) * rr); } ctx.stroke();
+        ctx.beginPath(); for (let a = 0; a < 12; a += 0.3) { const rr = a * 1.9 * r; ctx.lineTo(cx + Math.cos(a + d.a) * rr, cy + Math.sin(a + d.a) * rr); } ctx.stroke();
       } else if (d.k < 0.8) {    // gumdrops
         for (const [ox, oy, c] of [[-14, 4, '#ffd166'], [14, 6, '#06d6a0'], [0, -12, '#f15bb5']]) D.circle(ctx, x + ox * r, y + oy * r, 14 * r, c, 4);
       } else {                   // donut
@@ -5009,15 +5041,21 @@
     } else {
       if (d.k < 0.75) {          // pine tree from above
         ctx.fillStyle = 'rgba(0,0,0,0.13)'; ctx.beginPath(); ctx.arc(x + 7, y + 9, 36 * r, 0, 7); ctx.fill();
-        D.starPath(ctx, x, y, 38 * r, 24 * r, 8); ctx.fillStyle = '#2d6a4f'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
-        D.starPath(ctx, x, y, 24 * r, 14 * r, 8); ctx.fillStyle = '#40916c'; ctx.fill(); ctx.lineWidth = 3; ctx.stroke();
-        for (let i = 0; i < 4; i++) D.circle(ctx, x + Math.cos(d.a + i * 1.6) * 18 * r, y + Math.sin(d.a + i * 1.6) * 18 * r, 5 * r, '#ffffff', 0);
-        D.circle(ctx, x, y, 6 * r, '#ffffff', 2);
+        const [lx, ly] = lean(x, y, 0.05 * r), sw = sway(d, 2);
+        // three layers of branches, each a little higher: the tree stands up as you pass
+        D.starPath(ctx, x + lx * 0.3, y + ly * 0.3, 40 * r, 26 * r, 8); ctx.fillStyle = '#1f5640'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+        D.starPath(ctx, x + lx * 0.65 + sw * 0.5, y + ly * 0.65, 34 * r, 21 * r, 8); ctx.fillStyle = '#2d6a4f'; ctx.fill(); ctx.lineWidth = 4; ctx.stroke();
+        const tx = x + lx + sw, ty = y + ly;
+        D.starPath(ctx, tx, ty, 24 * r, 14 * r, 8); ctx.fillStyle = '#40916c'; ctx.fill(); ctx.lineWidth = 3; ctx.stroke();
+        for (let i = 0; i < 4; i++) D.circle(ctx, x + lx * 0.65 + Math.cos(d.a + i * 1.6) * 22 * r, y + ly * 0.65 + Math.sin(d.a + i * 1.6) * 22 * r, 5 * r, '#ffffff', 0);
+        D.circle(ctx, tx, ty, 6 * r, '#ffffff', 2);
       } else {                   // snowman from above (with a hat and carrot nose)
+        const [lx, ly] = lean(x, y, 0.04 * r), hx = x + lx, hy = y + ly;
         D.circle(ctx, x, y + 4, 26 * r, '#ffffff', 4);
-        D.circle(ctx, x, y - 4, 17 * r, '#ffffff', 4);
-        D.circle(ctx, x, y - 6, 9 * r, '#2b2b2b', 3);
-        ctx.beginPath(); ctx.moveTo(x + 12 * r, y - 2); ctx.lineTo(x + 26 * r, y + 2); ctx.lineTo(x + 12 * r, y + 6); ctx.closePath();
+        D.circle(ctx, x, y + 4, 24 * r, 'rgba(120,150,190,0.18)', 0);
+        D.circle(ctx, hx, hy - 4, 17 * r, '#ffffff', 4);
+        D.circle(ctx, hx, hy - 6, 9 * r, '#2b2b2b', 3);
+        ctx.beginPath(); ctx.moveTo(hx + 12 * r, hy - 2); ctx.lineTo(hx + 26 * r, hy + 2); ctx.lineTo(hx + 12 * r, hy + 6); ctx.closePath();
         ctx.fillStyle = '#ff8c42'; ctx.fill(); ctx.lineWidth = 2.5; ctx.stroke();
       }
     }
