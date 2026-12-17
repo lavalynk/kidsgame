@@ -22,6 +22,7 @@ HOOK = {'bike': '__bikeState', 'rc': '__rcState'}
 def watch(pg, game, shots):
     seen, errs = [], []
     intro = {'on': False, 'names': set(), 'offAfter': False}
+    cams = []
     hook = HOOK[game]
     pg.evaluate("__game.play(__game.config.levels(__game)[0])")
     if game == 'bike':
@@ -31,8 +32,9 @@ def watch(pg, game, shots):
         ok = all(abs(xs[l] - xs[l + 1]) >= 30 for l in range(3) if l in xs and l + 1 in xs)
         check(ok and max(xs.values()) == xs[st['me']['lane']], f'bike: a staggered start grid, you at the front ({xs})')
     for i in range(int(5.5 * 10 * cm.SLOW)):
-        st = pg.evaluate(f"(() => {{ try {{ const s = {hook}(); return [s.lastCount || '', s.intro || {{}}]; }} catch (e) {{ return ['', {{}}]; }} }})()")
-        w, it = st
+        st = pg.evaluate(f"(() => {{ try {{ const s = {hook}(); return [s.lastCount || '', s.intro || {{}}, s.camX || 0]; }} catch (e) {{ return ['', {{}}, 0]; }} }})()")
+        w, it, cx = st[0], st[1], st[2]
+        cams.append((w, cx))
         if it.get('on'): intro['on'] = True
         if it.get('on') and it.get('name'): intro['names'].add(it['name'])
         if seen and seen[-1] == 'GO!' and not w: intro['offAfter'] = not it.get('on')
@@ -41,7 +43,7 @@ def watch(pg, game, shots):
             if shots: pg.screenshot(path=str(OUT / f'countdown-{game}-{w.strip("!")}.png'))
         if seen and seen[-1] == 'GO!' and not w: seen.append('-'); break
         pg.wait_for_timeout(100)
-    watch.intro = intro
+    watch.intro = intro; watch.cams = cams
     return seen
 
 with sync_playwright() as pw:
@@ -58,6 +60,9 @@ with sync_playwright() as pw:
             it = watch.intro
             check(it['on'] and it['offAfter'], f'{game} {vw}: film bars show during the countdown and are gone after GO! ({it})')
             check(len(it['names']) == 1, f'{game} {vw}: the track name shows on the first race ({it})')
+            if game == 'bike':
+                c = watch.cams; early = max([x for w, x in c[:6]] or [0]); at1 = [x for w, x in c if w == '1']
+                check(it.get('peek') is not False and early > 500 and at1 and max(at1) < 40, f'bike {vw}: a new track starts with a look down the road, back at you by "1" (early {early}, at 1 {at1[:3]})')
             if vw == 1280:
                 pg.wait_for_timeout(500)
                 seen2 = watch(pg, game, False)

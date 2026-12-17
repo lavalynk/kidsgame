@@ -251,7 +251,15 @@
   // Game state
   // ---------------------------------------------------------------
   let T, theme, bike, bikeDef, ghost, ghostRun, countdown, raceTime, finished, popups, stats, camX, lastCount = '';
-  let cdStart = 3.2, introName = '', introLast = '', introOn = false;   // the race-start film look (bars + the track's name, see render)
+  let cdStart = 3.2, introName = '', introLast = '', introOn = false;
+  // A short look round the place (Dec 17, visual plan "film" style): on a new track the countdown starts with the
+  // camera PEEK px down the road, holds a moment, then glides back to you by about "2". Not in Calm motion or the demo.
+  const PEEK = 900, PEEK_HOLD = 0.35, PEEK_BACK = 1.5;
+  let introPeek = false;
+  function peekAt(t) {
+    const k = Math.min(1, Math.max(0, (t - PEEK_HOLD) / PEEK_BACK));
+    return Math.round(PEEK * (1 - k * k * (3 - 2 * k)));   // (smoothstep: eases out and eases in)
+  }   // the race-start film look (bars + the track's name, see render)
   let coinsGot = 0, shake = 0, wasTurbo = false, rushes = 0, ais = [];   // coins this race, camera shake, wind-line steps (tests), computer riders
 
   // ---- tricks (Keith's bike plan #1): in the air, Up = Superman, Down = No-hands ----
@@ -550,6 +558,7 @@
     // the track's name on a plate only when it's a new track since last time (never twice in a row), not in "Show me"
     const tname = def.name || (def.track && (TRACKS.find(t => t.id === def.track) || {}).name) || '';
     introName = !g.demo && tname && def.id !== introLast ? tname : ''; introLast = def.id;
+    introPeek = !!introName && !Arcade.calm(); if (introPeek) camX = PEEK;
     demoLane = 1.6; demoFlip = false;
     raceTime = 0; clock = 0;
     finished = false; finSlow = false; hype = { at: -99, len: 0, x: 0 };
@@ -574,7 +583,7 @@
     };
     // peek hook for automated tests
     window.__bikeState = () => ({ hints: tapHints, wheelies, rushes, rushing: g.juice.info().rushing, wh: bike.wh || 0, rider: bike.anim ? Object.assign(bike.anim.info(), { shotsSeen: Object.assign({}, riderShots) }) : null, dirt: bike.dirt || 0, mud: { splats: stats.splats || 0, washes: stats.washes || 0, patches: T.feats.filter(f => f.kind === 'mud').map(f => [f.lane, f.x, f.end]), water: T.feats.filter(f => f.kind === 'splash').map(f => [f.x, f.end]) }, trick: bike.trick ? { kind: bike.trick.kind, p: bike.trick.p, done: bike.trick.done } : null, drifts: stats.drifts || 0, level: def.id, pieces: def.pieces, theme: def.theme, ride: { top: bikeDef.top, heat: bikeDef.heat, land: bikeDef.land, mud: bikeDef.mud, color: bikeDef.color, flames: !!bikeDef.flames, sticker: bikeDef.sticker }, wallet: shopData(g).wallet, cup: def.cup ? { key: def.cup, track: def.track, race: def.raceNo, state: (g.save.data.cups || {})[def.cup], best: (g.save.data.cupBest || {})[def.cup] || null } : null, diff: g.difficulty, par: def.par || null, dark: !!theme.dark && countdown <= 0 && bike.x > 1200,
-      lift: !bike.air && T.feats.some(f => f.move && bike.x > f.pts[1][0] && bike.x < f.pts[2][0]), bike, camX, raceTime, finished, stats, crowd: { up: fansUp, on: nowS() < hype.at + hype.len, x: Math.round(hype.x) }, slowmo: !!finSlow, film: g.film.info(), lastCount, intro: { on: introOn, name: introName }, finishX: T.finish, countdown, coins: coinsGot, coinCount: T.coins.length, ais: ais.map(a => ({ x: Math.round(a.x), lane: a.lane, done: a.done })), wisp: wisp ? { t: wisp.t, target: wisp.target, x: Math.round(wispAt(raceTime).x) } : null, friends: Object.keys(riders).map(k => ({ x: Math.round(riders[k].x), fin: riders[k].fin })) });
+      lift: !bike.air && T.feats.some(f => f.move && bike.x > f.pts[1][0] && bike.x < f.pts[2][0]), bike, camX, raceTime, finished, stats, crowd: { up: fansUp, on: nowS() < hype.at + hype.len, x: Math.round(hype.x) }, slowmo: !!finSlow, film: g.film.info(), lastCount, intro: { on: introOn, name: introName, peek: introPeek }, finishX: T.finish, countdown, coins: coinsGot, coinCount: T.coins.length, ais: ais.map(a => ({ x: Math.round(a.x), lane: a.lane, done: a.done })), wisp: wisp ? { t: wisp.t, target: wisp.target, x: Math.round(wispAt(raceTime).x) } : null, friends: Object.keys(riders).map(k => ({ x: Math.round(riders[k].x), fin: riders[k].fin })) });
   }
 
   // ---------------------------------------------------------------
@@ -665,6 +674,7 @@
       if (n !== g.beeped && n >= 1 && n <= 3) { g.beeped = n; g.sfx('beep'); }
       if (countdown <= 0) g.sfx('go');
       camX = 0; g.cam.reset(0, 0);
+      if (introPeek) camX = peekAt(cdStart - countdown);   // (a new track: a quick look down the road first)
       riderTick(g, bike, dt, false);           // (the rider waits with a foot down, looking about)
       return;
     }

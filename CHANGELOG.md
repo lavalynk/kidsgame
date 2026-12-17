@@ -33,6 +33,8 @@ Newest first. Written for humans.
   wheels. Now they line up like a real start grid: you at the front, the others a little behind.
 - **Snowy Slopes and Space Defender** start the same film way: Snowy Slopes shows the bars and the hill's name
   for the first moment of a new hill, and Space Defender shows the bars while "Get ready!" is up.
+- **Turbo Bike's first look:** on a new track the countdown now starts with a quick look down the road (the ramps
+  and coins ahead), then glides back to your rider by "2". Calm motion skips it.
 
 ## 2026-12-17 (Thursday, early morning) — A real ocarina plays the flute tunes
 - The songs that had a home-made flute playing the tune (Jungle Jump, Putt-Putt Park, Potion Quest, Bullseye
