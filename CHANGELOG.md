@@ -2,6 +2,7 @@
 
 Newest first. Written for humans.
 
+- Hoop Heroes: four new balls to win (Globe for a lap Around the World, Star for a full rack, Sunshine for playing Today's Shootout on 3 days, Minty for 10 baskets in a row) and three new trophies to go with them.
 ## 2026-12-17 (Thursday, late morning) — Treasure Trail comes alive
 Treasure Trail was the last game that hadn't had anything from the big looks plan yet. Its whole list is done now:
 - **Your explorer moves like a real kid.** One move melts into the next instead of snapping: he bends his knees when he lands,

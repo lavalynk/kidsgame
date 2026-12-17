@@ -133,6 +133,11 @@
       stripes: ['#ef476f', '#ff8c42', '#ffd166', '#06d6a0', '#118ab2', '#9b5de5'] },
     // (Nov 24) the challenge courts' prize: a shiny disco ball with a star trail
     { id: 'disco',   name: 'Disco',     fill: '#b9c3ff', fill2: '#ffffff', seam: '#5a4fcf', trail: 'stars', need: 'A star on every challenge court', ok: g => courtsStarred(g) },
+    // (Dec 17) prizes for the new courts + coming back each day (3 full rows of 5 in the ball rack now)
+    { id: 'globe',   name: 'Globe',     fill: '#2e86de', fill2: '#9bd4ff', seam: '#06d6a0', trail: 'ice',     need: 'Go around the world', ok: g => g.hasTrophy('lap') },
+    { id: 'comet',   name: 'Star',      fill: '#f4f4ff', fill2: '#ffffff', seam: '#e63946', trail: 'stars',   need: 'Get a full rack',     ok: g => g.hasTrophy('fullrack') },
+    { id: 'sun',     name: 'Sunshine',  fill: '#ffb703', fill2: '#fff1a8', seam: '#e85d04', trail: 'sparkle', need: "Today's Shootout on 3 days", ok: g => g.hasTrophy('daily3') },
+    { id: 'mint',    name: 'Minty',     fill: '#3ddbb2', fill2: '#c9fff0', seam: '#0b5d4b', trail: 'neon',    need: '10 baskets in a row', ok: g => g.hasTrophy('streak10') },
   ];
   const TRAIL_NAME = { ice: 'Ice sparkle trail', neon: 'Neon glow trail', hearts: 'Heart trail', stars: 'Star trail', embers: 'Lava ember trail', sparkle: 'Gold sparkle trail', rainbow: 'Rainbow trail' };
   const ballDef = (id) => BALLS.find(b => b.id === id) || BALLS[0];
@@ -675,7 +680,7 @@
       if (b.star) rack.stars++;
       rack.hits[b.rack] = (rack.hits[b.rack] || 0) + 1;
       if (rack.hits[b.rack] === RACK) {
-        full = true; rack.full++; score += 5;
+        full = true; rack.full++; score += 5; g.achieve('fullrack');
         bigText = { text: 'FULL RACK! +5', t: 1.8, color: '#ffd166' };
         g.sfx('unlock'); g.juice.flash('#ffd166', 0.2); g.juice.pop('big', 0.5); g.juice.pop('score', 0.5);
       }
@@ -687,7 +692,7 @@
       world.got = 0;
       let nx = world.spot + world.dir;
       if (nx < 0 || nx >= WORLD.length) {                // all the way across: a lap! +10, then back the other way
-        lap = true; world.laps++; world.dir = -world.dir; nx = world.spot + world.dir;
+        lap = true; world.laps++; world.dir = -world.dir; nx = world.spot + world.dir; g.achieve('lap');
         score += 10;
         bigText = { text: 'AROUND THE WORLD! +10', t: 1.8, color: '#9bf6ff' };
         g.sfx('unlock'); g.juice.flash('#9bf6ff', 0.2); g.juice.pop('big', 0.5); g.juice.pop('score', 0.5);
@@ -770,6 +775,7 @@
       const d = g.save.data.daily && g.save.data.daily.day === today().key ? g.save.data.daily : { day: today().key, best: 0, days: ((g.save.data.daily || {}).days || 0) + 1 };
       if (score > (d.best || 0)) { d.best = score; todayNew = score > 0; }
       g.save.data.daily = d; g.store();
+      if (d.days >= 3) g.achieve('daily3');
     }
     // a star on every challenge court (this one counts already): the Court star trophy (+ the Disco ball, checkUnlocks)
     if (isCourt(L) && stars >= 1 && COURT_IDS().every(id => id === L.id || ((g.save.levels[id] || {}).stars || 0) >= 1)) g.achieve('courts');
@@ -2019,6 +2025,9 @@
       { id: 'buzzer', name: 'Buzzer beater', how: 'Score after the buzzer goes off', secret: true },
       { id: 'golden', name: 'Golden touch', how: 'Score a golden ball' },
       { id: 'courts', name: 'Court star', how: 'A star on every challenge court' },
+      { id: 'lap', name: 'Around the world', how: 'Make a lap on Around the World' },
+      { id: 'fullrack', name: 'Full rack', how: 'Make all 5 balls of a rack' },
+      { id: 'daily3', name: 'Every day a hoop', how: "Play Today's Shootout on 3 days" },
     ],   // the trophy room (secret ones show '???' until earned)
     logo: Arcade.logo({
       badge: Arcade.badges.hoops,   // the round picture (arcade/badges.js)

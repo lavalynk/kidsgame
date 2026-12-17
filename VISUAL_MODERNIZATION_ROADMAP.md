@@ -294,4 +294,5 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 | Dec 17 | Hoops: 'daily' level Today's Shootout (refreshDaily copies one of c1-c6 by date, every other 6-day turn adds a sliding hoop at 0.85x marks; save.data.daily = { day, best, days }; first on the Courts tab, never locks c1) | `hoops/hoops.js`, `tests/test_hoops_arcade.py` | `test_hoops_arcade` |
 | Dec 17 | Treasure Trail: everyone on the Animator, live vines, temple dust + light, film bars. Draw 17-21 ms before, 17.3 after on the same (slow) machine; 4x slower 49.8 -> 47.8 | `trail/trail.js`, `tools/preview_trail.py` | `test_trail_alive` (new), `test_trail_new`, `test_playtest` + everything that plays trail |
 
+| Dec 17 | Hoops: balls globe/comet/sun/mint (15 = 3 rows of 5), trophies lap/fullrack/daily3 (ball ok: g.hasTrophy) | `hoops/hoops.js`, `tests/test_hoops_arcade.py` | `test_hoops_arcade` |
 Pictures: `docs/visual/2026-12-17-trail.jpg` (Treasure Trail before / after), `docs/visual/potion-quest.jpg`, `docs/visual/baseline-2026-12-16.jpg` (every game before), `docs/visual/2026-12-16.jpg` (before / after), `docs/visual/hero-poses.jpg`.
