@@ -185,7 +185,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 ### Turbo Bike `bike/`  [ ]
 - Has: flips, rider poses, crowd, living backgrounds, dust.
-- [x] `Suspension` on both wheels (Dec 17: the frame tips and sinks, a yellow back shock squeezes, the rider dips). [ ] Rider on the Animator. [x] Wheelies (Dec 17: a fresh Turbo press pops the front wheel up, held Turbo keeps the nose a little high, it drops back with a bounce). [ ] Mud that sticks and flies. [ ] Crowd that jumps when you land a trick. [ ] Finish-line slow motion.
+- [x] `Suspension` on both wheels (Dec 17: the frame tips and sinks, a yellow back shock squeezes, the rider dips). [ ] Rider on the Animator. [x] Wheelies (Dec 17: a fresh Turbo press pops the front wheel up, held Turbo keeps the nose a little high, it drops back with a bounce). [ ] Mud that sticks and flies. [x] Crowd that jumps when you land a trick (Dec 17: fans with shirts + faces jump up, arms in the air, in a wave that starts by the bike; a perfect landing too). [x] Finish-line slow motion (Dec 17: the last few metres slow right down, the camera leans in and every fan jumps).
 
 ### Space Defender `space/`  [ ]
 - Has: 6 ships with flames, bosses, poofs.

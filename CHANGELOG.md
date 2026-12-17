@@ -2,6 +2,13 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday) — Turbo Bike: the crowd goes wild
+Visual plan, Phase 4 (Turbo Bike).
+- The fans in the grandstands are little people now, with colorful shirts and faces.
+- Land a flip or a spin and they jump up with their arms in the air, in a wave that starts right next to your bike. A perfect landing gets a smaller cheer.
+- The last few metres before the finish line go in slow motion: the camera leans in on your bike and the whole crowd jumps, and keeps cheering while your results come up.
+- Calm motion keeps the fans sitting still (arms up, no hopping) and skips the slow motion.
+
 ## 2026-12-17 (Thursday) — Snowy Slopes: a real ski hill
 Visual plan, Phase 4 (Snowy Slopes).
 - A bumpy snowbank runs along both edges of the slope.

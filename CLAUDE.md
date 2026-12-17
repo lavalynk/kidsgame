@@ -685,6 +685,7 @@ them alone unless Keith asks to bring traced art back.
   `drawFloaters()` (`FLOATERS` per theme, worked out from the clock), `drawSmoke()`. A track's `time` ('evening' / 'dawn', `TIMES`)
   changes the sky + tints the strips. Calm motion: the scenery clock stops and floaters hide. Hook `__bikeScene` (draw / info /
   time / canvases); preview `tools/preview_bike_scenery.py`; test `tests/test_bike_scenery.py`.
+  **The crowd + the finish** (Dec 17, visual plan): `hypeCrowd(secs, screenX)` (next to `cheer()`, real seconds) makes the grandstand fans (shirt + head, `FAN_SKIN`) jump with arms up in a wave from that x (`fanJump()`); trick landings 1.6 s (combo 2.4), a perfect landing 1.0 s. Just before `T.finish` (within `b.v * 0.3`, not Friends) `finSlow` = `g.film.slow(0.32, 0.95)` + `g.film.push(...)` + a 9 s cheer; render calls `g.film.hud(ctx)` before the HUD. Hook `__bikeState().crowd` (`up` = fans up last frame, `on`), `.slowmo`, `.film`. Test in `tests/test_bike_tricks.py`.
   **Big tricks** (Dec 9, 20-point plan #12): in the air a tap on the game picture (`tapTrick` = `pointer.justDown`, or F / Enter)
   starts `startTrick(g, 'tap')` = 'flip' / 'spin' in turn (`b.nextSpin`); a tap on / just before a ramp queues it (`b.queued.kind
   'tap'`). `b.trick.p` 0..1 at `BIG_TRICK[kind]` s; Easy / little / one thumb hurry it with `timeToLand(b)` so it always finishes,
