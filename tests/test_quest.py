@@ -343,6 +343,21 @@ with sync_playwright() as pw:
     play(pg, 's2'); pg.evaluate('__questBack(1)'); pg.wait_for_timeout(200); s = ST(pg)
     spot2 = pg.evaluate("JSON.parse(localStorage.getItem('kidsArcade.v1')).games.quest.data.spot")
     check(s['phase'] == 'pick' and s['wave'] == 0 and not spot2, f"Start over: pick a hero, from the start ({s['phase']}, wave {s['wave']}, {spot2})")
+    # (Dec 17, Keith: "Add it") Start fresh, for grown-ups: the number check first; Close keeps everything, passing it wipes Potion Quest
+    saved = lambda: pg.evaluate("JSON.parse(localStorage.getItem('kidsArcade.v1')).games.quest")
+    before = saved(); at = view(pg); fb = pg.evaluate('__questFreshButton()')
+    pg.mouse.click(*at(fb['x'], fb['y'])); pg.wait_for_timeout(500)
+    check(pg.locator('[data-gate]').count() == 1, 'Start fresh (grown-ups): tapping it asks the grown-up number check first')
+    pg.screenshot(path=str(OUT / 'quest-start-fresh.png'))
+    pg.click('[data-gate-cancel]'); pg.wait_for_timeout(500)
+    check(saved()['levels'] == before['levels'] and ST(pg)['phase'] == 'pick', 'Start fresh: closing the number check keeps every place')
+    pg.mouse.click(*at(fb['x'], fb['y'])); pg.wait_for_timeout(500)
+    words = pg.inner_text('[data-gate-words]').replace(' ', '').split(',')
+    for w in words: pg.keyboard.press(str(['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'].index(w)))
+    pg.wait_for_timeout(1500); after = saved()
+    check(len(before['levels']) >= 3 and not after['levels'] and not after['data'] and after['achievements'] == before['achievements'],
+          f"Start fresh: after the check every place, hero and treasure is gone, trophies stay ({len(before['levels'])} places -> {len(after['levels'])})")
+    check(pg.locator('[data-gate]').count() == 0, 'Start fresh: back to the places, with Potion Quest from the start')
 
     # ---- out of hearts: "Nice try!", and Again starts at the same wave ----
     play(pg, 's2'); pg.evaluate('__questPick(0); __questWave(2)')
