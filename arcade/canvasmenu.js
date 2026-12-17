@@ -1973,7 +1973,7 @@
       panel.pin(o);
       return o;
     };
-    edges = { panel, sc, top: mk(v.top + fh / 2, false), bot: mk(v.bottom - fh / 2, true), a: [-1, -1], more: moreBtn(panel, sc, (x0 + x1) / 2, v.bottom - U(34)), ma: -1 };
+    edges = { panel, sc, top: mk(v.top + fh / 2, false), bot: mk(v.bottom - fh / 2, true), a: [-1, -1], more: null, ma: -1 };
     edgeTick();
   }
   // (Dec 17, playtest: the game picker held sideways shows its last row half hidden behind the round buttons at the
