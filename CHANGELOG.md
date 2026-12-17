@@ -2,6 +2,13 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Bowling Buddies: a nicer flat alley for slow tablets
+- **Bowling Buddies:** on tablets too slow for 3D, and on computers with no 3D at all, the game draws a flat alley. It
+  used to be plain shapes (a box, a tan lane, white sticks). Now it looks like the same place: a sky that fades, hills
+  and trees (snow at Penguin Ice, reeds at Duck Pond, speakers, stars, a disco ball and sweeping colored lights at Disco
+  Night), wooden boards and arrows on the lane, a pin machine with blinking lights, the real pin, penguin and duck
+  characters that lean and fall over, and a shiny ball whose finger holes turn as it rolls. It plays the same.
+
 ## 2026-12-17 (Thursday) — Games no longer stay blurry after one slow moment
 
 - When a tablet is busy (say, while the game first loads), the arcade draws with fewer pixels so play stays smooth. Before, it stayed that way for good. Now it turns sharp again once the device keeps up for a few seconds, and stops trying if it slows right back down.

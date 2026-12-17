@@ -279,4 +279,5 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 | Dec 17 | Archery slow-motion replay of the best arrow (sports helper) | `archery/archery.js` | `test_archery` (new replay check) |
 | Dec 17 | Hoop Heroes crowd of kids that cheers (sports helper) | `hoops/hoops.js` | `test_hoops` (new crowd checks) |
 
+| Dec 17 | Bowling Buddies: the flat (no 3D / slow tablet) alley now matches each place: sky, horizon, boards, character pins, rolling ball (sports helper) | `bowl/bowl.js` | `test_bowl` |
 Pictures: `docs/visual/potion-quest.jpg`, `docs/visual/baseline-2026-12-16.jpg` (every game before), `docs/visual/2026-12-16.jpg` (before / after), `docs/visual/hero-poses.jpg`.
