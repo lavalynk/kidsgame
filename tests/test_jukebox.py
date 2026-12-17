@@ -56,7 +56,11 @@ with sync_playwright() as pw:
     # 3) every song plays (tap each tile for real; the song's band starts and the beat moves on)
     bad = []
     for a in tiles:
-        cm.tap_shown(pg, a); pg.wait_for_timeout(120)
+        cm.tap_shown(pg, a)
+        # (Dec 17, 766c73f: a song tapped less than 0.3 s after the last one starts once the tapping settles, 0.3 s
+        # later; so wait for this song's band to start instead of looking after a fixed 120 ms)
+        try: pg.wait_for_function("a => { const s = __jukebox(); return s.playing === a && !!s.track; }", arg=a[5:], timeout=1500 * cm.SLOW)
+        except Exception: pass
         s = J()
         if s['playing'] != a[5:] or not s['track']: bad.append(a)
     check(not bad, f'every song tile plays its song {bad[:5]}')
