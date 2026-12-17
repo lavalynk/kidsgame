@@ -2400,7 +2400,7 @@
     try { upright = sessionStorage.getItem('ar-upright') === '1'; } catch (e) { /* no storage */ }
     const TURN_PIC = `<svg class="ar-turnpic" viewBox="0 0 120 120" aria-hidden="true"><g class="ar-turnphone"><rect x="38" y="14" width="44" height="92" rx="9" fill="#fff" stroke="#2b2b2b" stroke-width="6"/><rect x="46" y="26" width="28" height="64" rx="3" fill="#4cc9f0"/><circle cx="60" cy="98" r="3.5" fill="#2b2b2b"/></g><path d="M18 40 A46 46 0 0 1 40 12" fill="none" stroke="#ffd166" stroke-width="8" stroke-linecap="round"/><path d="M30 6 L44 10 L38 23" fill="none" stroke="#ffd166" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     const UPRIGHT = `<svg viewBox="0 0 48 48"><rect x="14" y="4" width="20" height="40" rx="5" fill="#fff" stroke="#2b2b2b" stroke-width="4"/><path d="M20 17 L30 24 L20 31 Z" fill="#06d6a0" stroke="#2b2b2b" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
-    const turnBox = h('div', { class: 'ar-turn', role: 'dialog', 'aria-label': 'Turn the phone sideways' }, TURN_PIC);
+    const turnBox = h('div', { class: 'ar-turn', role: 'dialog', 'aria-label': 'Turn the screen sideways' }, TURN_PIC);
     const keepUpright = h('button', { type: 'button', class: 'ar-turnok', 'aria-label': 'Play upright' }, UPRIGHT);
     keepUpright.addEventListener('click', () => {
       audio.resume(); audio.sfx('click'); upright = true;
@@ -2729,12 +2729,53 @@
       canvas.height = Math.floor(cssH * dpr);
       ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
       offX = (innerWidth - cssW) / 2; offY = (innerHeight - cssH) / 2;
-      const tall = innerHeight > innerWidth * 1.1 && config.view.w > config.view.h && innerWidth < 900;
+      // (Dec 17, playtest: a tablet held upright played the game in a short strip across the middle, about a third of
+      //  the screen, with only the small "Turn me sideways" tag. Tablets now get the big turn picture too, like phones;
+      //  "play upright" still lets grown-ups play that way.)
+      const tall = innerHeight > innerWidth * 1.1 && config.view.w > config.view.h && (innerWidth < 900 || isTouch);
       document.body.classList.toggle('ar-tall', tall);
       document.body.classList.toggle('ar-padside', g.padSide === 'side');
       document.body.classList.toggle('ar-padbelow', g.padSide === 'below');
-      tallPhone = tall && isPhone();
+      tallPhone = tall && (isPhone() || isTouch);
+      layoutBands();
       drawFrame();
+    }
+
+    // ---- the picture carries on into the empty bands above and below it (Dec 17) ----
+    // Every game draws a wide picture (about 16:9). A screen with another shape, like an iPad (4:3) or a tablet played
+    // upright, had plain empty bands above and below it. The game can't just be stretched, and drawing it taller would
+    // mean changing every game. So the picture's top and bottom edges are carried on into those bands: the sky goes
+    // on up, the grass or the lane goes on down, and the whole screen looks like the game. Two small canvases, each
+    // one line of pixels high, copied from the picture's top and bottom edge about 10 times a second and stretched
+    // by the browser (so it costs next to nothing). They are the last canvases on the page, behind the game.
+    // (var: resize() may run before these lines have run; then it skips the bands until the next resize)
+    var bandTop = h('canvas', { class: 'ar-band', 'aria-hidden': 'true' }), bandBot = h('canvas', { class: 'ar-band', 'aria-hidden': 'true' });
+    document.body.append(bandTop, bandBot);
+    var bands = false, bandAt = 0;
+    function layoutBands() {
+      if (!bandTop) return;
+      const r = canvas.getBoundingClientRect();
+      const above = Math.round(r.top), below = Math.round(innerHeight - r.bottom);
+      bands = r.width > 0 && Math.min(above, below) > 24;
+      document.body.classList.toggle('ar-bands', bands);
+      if (!bands) return;
+      const put = (b, y, hh) => {
+        Object.assign(b.style, { left: r.left + 'px', width: r.width + 'px', top: y + 'px', height: (hh + 1) + 'px' });
+        b.width = Math.max(1, Math.round(canvas.width / 4)); b.height = 1;
+      };
+      put(bandTop, -1, above); put(bandBot, Math.floor(r.bottom), below);
+      bandAt = 0;
+    }
+    function paintBands() {
+      if (!bands) return;
+      const now = performance.now();
+      if (now - bandAt < (lite ? 250 : 100)) return;
+      bandAt = now;
+      const cw = canvas.width, ch = canvas.height, k = Math.max(1, Math.round(ch * 0.004));
+      try {
+        bandTop.getContext('2d').drawImage(canvas, 0, 0, cw, k, 0, 0, bandTop.width, 1);
+        bandBot.getContext('2d').drawImage(canvas, 0, ch - k, cw, k, 0, 0, bandBot.width, 1);
+      } catch (e) { /* (a canvas that isn't ready yet: next time) */ }
     }
     addEventListener('resize', resize);
     addEventListener('orientationchange', () => setTimeout(resize, 200));
@@ -3076,6 +3117,7 @@
       ctx.restore();
       g.juice.drawFlash(ctx);
       if (bestMo) drawBest(ctx);
+      paintBands();
       if (g.state === 'play') {                          // (only the playing picture counts: that's the one that must keep up)
         // (perf.flush, tools only: wait until the pixels are really painted, so the time includes the painting;
         //  otherwise the browser paints later and the time only counts the drawing orders)
