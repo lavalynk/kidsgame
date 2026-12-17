@@ -320,7 +320,8 @@
     const spot = !back && !g.demo && !level.fresh && kept.spot && kept.spot.level === st.id && kept.spot.wave > 0 && kept.spot.wave < st.waves.length ? kept.spot : null;
     S = {
       // ("Show me" skips "Pick your hero")
-      t: 0, shards: [], hits: 0, hitT: 0, flew: 0, jumps: 0, kicks: 0, boings: 0, st, phase: back || on || g.demo ? 'play' : spot ? 'back' : 'pick', spot, level, pick: Math.max(0, HEROES.indexOf(pickedHero(g))),
+      t: 0, shards: [], hits: 0, hitT: 0, flew: 0, jumps: 0, kicks: 0, boings: 0, st, phase: back || on || g.demo ? 'play' : spot ? 'back' : 'pick', spot, level,
+      drops5: DROPS.filter(s => (g.save.levels[s.id] || {}).done).length, dropPop: 0, dropHere: !!(g.save.levels[st.id] || {}).done,        // (Dec 17) the rainbow drops found so far: a row of 5 at the top pick: Math.max(0, HEROES.indexOf(pickedHero(g))),
       cam: 0, wave: back ? back.wave : 0, locked: false, spawns: [], foes: [], bolts: [], puffs: [], rings: [], drops: [], poofs: [], texts: [], balls: [],
       jars: st.jars.map(([x, kind], i) => ({ x, y: Y0 + 18 + (i % 3) * 38, kind, wob: 0 })),
       shots: [], friend: null, boost: null, arrows: 0, charged: 0, friendHits: 0,
@@ -337,7 +338,7 @@
     if (has('bag')) S.potions = Math.max(S.potions, 2);   // the Potion Bag (Dec 17)
     if (g.demo) S.potions = 2;                         // ("Show me": enough potions for a little magic)
     window.__questState = () => ({
-      stage: S.st.id, story: S.storyT < STORY_T ? S.story : '', jars: S.jars.length, endLines: S.endLines || [], happy: !!S.happy, phase: S.phase, hero: S.hero.def.id, hearts: S.hero.hearts, maxHearts: S.hero.max, potions: S.potions, wave: S.wave, waves: S.st.waves.length, locked: S.locked,
+      stage: S.st.id, story: S.storyT < STORY_T ? S.story : '', jars: S.jars.length, endLines: S.endLines || [], happy: !!S.happy, drops5: S.drops5, phase: S.phase, hero: S.hero.def.id, hearts: S.hero.hearts, maxHearts: S.hero.max, potions: S.potions, wave: S.wave, waves: S.st.waves.length, locked: S.locked,
       foes: S.foes.filter(f => f.state !== 'poof').length, poofed: S.poofed, x: Math.round(S.hero.x), y: Math.round(S.hero.y), score: S.score, won: S.won, lost: S.lost, spell: S.maxSpell, bumps: S.bumps,
       boss: (S.foes.find(isBoss) || {}).hp || 0, bossType: (S.foes.find(isBoss) || {}).type || '',
       bossBalls: (S.foes.find(f => f.act === 'snowking') || {}).balls || 0, ballHits: S.ballHits || 0,
@@ -721,7 +722,10 @@
     G.juice.pop('score', 0.35);
     if (isBoss(f)) { G.film.slow(0.35, 1.1); G.film.push(sx(f.x), f.y - 80, 1.1, 1.3); G.juice.buzz(60); G.juice.stop(0.1); G.juice.flash('#fff3b0', 0.35); G.juice.shake(9); }
     say('+' + def.pts, f.x, f.y - f.r * 2 - 20, '#ffd166', 26);
-    if (isBoss(f) && !def.sub) say('A rainbow drop!', f.x, f.y - f.r * 2 - 70, '#ff8fab', 34);      // (the story: each big boss has one)
+    if (isBoss(f) && !def.sub) {
+      say('A rainbow drop!', f.x, f.y - f.r * 2 - 70, '#ff8fab', 34);      // (the story: each big boss has one)
+      if (DROPS.includes(S.st) && !S.dropHere) { S.dropHere = true; S.drops5++; S.dropPop = 1; }      // (Dec 17: it flies into the counter at the top)
+    }      // (the story: each big boss has one)
     if (isBoss(f)) { G.sfx('win'); G.achieve(FOES[f.type].trophy || 'boss'); S.balls = []; for (let i = 0; i < 6; i++) drop('coin', f.x + (i - 2.5) * 46, f.y + (i % 2) * 30); }
     else if (f.act === 'bigblob') { for (const s of [-1, 1]) { const m = spawn('mini', false); m.x = f.x + s * 34; m.y = math.clamp(f.y + s * 14, Y0, Y1); m.state = 'stun'; m.t = 0.1; } }     // pop! two little ones
     else if (Math.random() < (S.potions < 2 ? 0.34 : 0.18)) drop('potion', f.x, f.y);
@@ -1479,6 +1483,24 @@
     for (let i = 0; i < 4; i++) { const a = t * 2 + i * Math.PI / 2; draw.star(ctx, h.x + Math.cos(a) * 70, h.y - 50 - h.z + Math.sin(a) * 70, 8, '#ffd166', 2); }
     ctx.globalAlpha = 1;
   }
+  // (Dec 17) the 5 rainbow drops: a grey drop for each one still to find, a bright one for each found (a new one pops)
+  const RAINBOW = ['#ef476f', '#ff9f1c', '#ffd166', '#06d6a0', '#4cc9f0'];
+  function rainbowDrop(ctx, x, y, s, fill) {
+    ctx.beginPath(); ctx.moveTo(x, y - 13 * s); ctx.quadraticCurveTo(x + 10 * s, y + 1 * s, x + 7 * s, y + 6 * s); ctx.arc(x, y + 5 * s, 7 * s, 0.1, Math.PI - 0.1);
+    ctx.quadraticCurveTo(x - 10 * s, y + 1 * s, x, y - 13 * s); ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = draw.INK; ctx.lineJoin = 'round'; ctx.stroke();
+  }
+  function rainbowRow(ctx, R, t) {
+    if (G.demo) return;
+    if (S.dropPop > 0) S.dropPop = Math.max(0, S.dropPop - 1 / 90);
+    for (let i = 0; i < DROPS.length; i++) {
+      const x = R - (DROPS.length - 1 - i) * 26 - 8, got = i < S.drops5, fresh = got && i === S.drops5 - 1 && S.dropPop > 0;
+      const s = fresh ? 1 + Math.sin(S.dropPop * Math.PI) * 0.8 : 1;
+      if (!got) ctx.globalAlpha = 0.45;
+      rainbowDrop(ctx, x, 124 + (got ? Math.sin(t * 3 + i) * 1.5 : 0), s, got ? RAINBOW[i % RAINBOW.length] : '#d9d9e3');
+      ctx.globalAlpha = 1;
+    }
+  }
   // the story line (Dec 17): a little Grumbo in his droopy hat and one short sentence, for a few seconds
   const STORY_T = 5;
   function storyBanner(ctx) {
@@ -1571,6 +1593,7 @@
     if (S.boost) draw.meter(ctx, L, 116, 150, 14, S.boost.t / S.boost.max, { shield: '#ffd166', haste: '#6cc04a' }[S.boost.kind]);
     if (S.potions > 0) { const lv = Math.min(3, Math.ceil(S.potions / 2)); for (let i = 0; i < lv; i++) draw.star(ctx, L + MAX_POTIONS * 30 + 14 + i * 24, 76, 10 + Math.sin(t * 6 + i) * 1.5, '#ffd166', 2.5); }
     draw.text(ctx, String(S.score), R, 36, { size: 32 * sk, color: '#ffd166', align: 'right' });
+    rainbowRow(ctx, R, t);
     if (S.hitT > 0 && S.hits >= 3 && !S.won) { ctx.globalAlpha = Math.min(1, S.hitT * 2); draw.text(ctx, S.hits + ' hits!', R, 84, { size: (26 + Math.min(14, S.hits)) * G.juice.size('hits'), color: S.hits >= 10 ? '#ff8fab' : '#fff', align: 'right' }); ctx.globalAlpha = 1; }
     const king = S.foes.find(isBoss);
     if (king && king.state !== 'poof') draw.meter(ctx, W / 2 - 170, 96, 340, 22, king.hp / king.max, FOES[king.type].color);
