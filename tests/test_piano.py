@@ -42,7 +42,7 @@ def tap_key(page, name, base=4, n=12):
 
 def tap(page, x, y):
     """click a point of the 960 x 540 game picture"""
-    box = page.locator('canvas:not(.ar-confetti):not(.ar-cmenu canvas)').bounding_box()
+    box = page.locator('canvas:not(.ar-confetti):not(.ar-band):not(.ar-cmenu canvas)').bounding_box()
     page.mouse.click(box['x'] + x * box['width'] / 960, box['y'] + y * box['height'] / 540)
 
 with sync_playwright() as pw:
@@ -135,7 +135,7 @@ with sync_playwright() as pw:
             check(st['firstTry'] == st['total'], f"h-buns: real taps play both hands ({st['firstTry']}/{st['total']})")
         elif sid == 'buns':
             # Listen: the piano plays the song by itself, a tap stops it
-            page.mouse.click(*[v for v in (lambda bx: (bx['x'] + 150 * bx['width'] / 960, bx['y'] + 44 * bx['height'] / 540))(page.locator('canvas:not(.ar-confetti):not(.ar-cmenu canvas)').bounding_box())])
+            page.mouse.click(*[v for v in (lambda bx: (bx['x'] + 150 * bx['width'] / 960, bx['y'] + 44 * bx['height'] / 540))(page.locator('canvas:not(.ar-confetti):not(.ar-band):not(.ar-cmenu canvas)').bounding_box())])
             page.wait_for_timeout(600)
             check(page.evaluate('__pianoState().mode') == 'listen', 'buns: the listen button plays the song')
             page.screenshot(path=str(OUT / 'piano-listen.png'))
