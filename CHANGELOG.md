@@ -2,6 +2,12 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — The arcade's main screen looks finished, and turning the phone works again
+- **Turning a phone or tablet:** upright, then sideways, then upright again (as many times as you like), every game and menu now stretches back to fit. Phones were telling the page the old screen size during the turn and the new one a moment later with no notice; the arcade now keeps checking until the size settles. `tests/test_rotate.py` checks the hub and five games on a phone and a tablet.
+- **Main screen:** the Kids Arcade logo is bigger, with soft light rays turning behind its badge, twinkles round it and a shine that sweeps across. Its starburst is no longer cut off at the top, and Bop stands a little further from the name.
+- The panel now stands in a softly glowing room instead of a flat dark background.
+- When the arcade opens, the logo drops in and the games pop in one after the other. Turning the device doesn't replay it. Calm motion: everything is simply there. `tests/test_hub_title.py` checks it on a phone, a tablet (both ways) and a computer.
+
 ## 2026-12-17 (Thursday) — Mini RC Racers: a road that looks driven on
 Visual plan, Phase 4 (Mini RC Racers).
 - The road has a darker, tire-worn racing line that cuts to the inside of each bend, the way real race tracks wear.
