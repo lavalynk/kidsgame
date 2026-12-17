@@ -4,7 +4,7 @@ tests/test_phones.py checks the menus on many phone shapes; this one checks the 
 for every arcade game on a phone (sideways + upright + a small upright phone) and a tablet (both ways):
   - Play works the way a child does it (taps), the game runs
   - nothing sticks out of the screen (no sideways page scrolling), the game picture fits on the screen
-  - a phone held upright: the wide games show the big "turn me" picture and wait; "play upright"
+  - a phone or tablet held upright: the wide games show the big "turn me" picture and wait; "play upright"
     then plays
   - the touch buttons are on the screen, never under the home / pause corners
   - TURNING the device mid-game (sideways -> upright -> sideways): the picture follows, the buttons
@@ -119,8 +119,8 @@ with sync_playwright() as pw:
             check(pg.evaluate("__game.state") == 'play', f'{tag}: the game is playing')
             wide = pg.evaluate("__game.W > __game.H")
             L = pg.evaluate(LOOK)
-            if phone and h > w and wide:
-                # a wide game on a phone held upright: "turn me" + the game waits
+            if h > w and wide:
+                # a wide game on a phone or tablet held upright: "turn me" + the game waits (tablets too since Dec 17)
                 check(L['turn'], f'{tag}: the big "turn me" picture shows')
                 pg.screenshot(path=str(OUT / f'{game}-{shape}-turnme.png'))
                 tb = pg.evaluate("(() => { const b = document.querySelector('.ar-turnok').getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; })()")
@@ -136,7 +136,7 @@ with sync_playwright() as pw:
             pg.evaluate("sessionStorage.removeItem('ar-upright')")
             pg.set_viewport_size({'width': h, 'height': w}); pg.wait_for_timeout(700)
             T = pg.evaluate(LOOK)
-            if phone and w > h and wide:
+            if w > h and wide:
                 check(T['turn'], f'{tag} -> turned upright: "turn me" shows, the game waits')
                 pg.set_viewport_size({'width': w, 'height': h}); pg.wait_for_timeout(700)
                 check(not pg.evaluate(LOOK)['turn'], f'{tag} -> turned back: playing again')
