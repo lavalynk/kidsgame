@@ -83,7 +83,9 @@ with sync_playwright() as pw:
             check(all(f['bop'] < 0.01 for f in going), f'{name} ({size}): Bop and the balls are gone the moment the cover goes')
             if going:
                 span = going[-1]['t'] - going[0]['t']
-                check(span < 600, f'{name} ({size}): the cover lifts away quickly ({span:.0f} ms, {len(going)} frames)')
+                # (Dec 17, the test helper: GitHub's machines draw only about 5 pictures a second while a page starts, so
+                #  the same few frames of the lift (4 there) took 791 ms. Quick = a few frames, and well under a second here.)
+                check(span < 600 * cmenu.SLOW and len(going) <= 30, f'{name} ({size}): the cover lifts away quickly ({span:.0f} ms, {len(going)} frames)')
             if name == 'maze':
                 check(pg.evaluate('!!(window.__mazeState && __mazeState())'), f'{name} ({size}): the maze is there when the cover goes')
             else:
