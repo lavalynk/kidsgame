@@ -105,9 +105,12 @@
   // the hill-start film look (Dec 17, visual plan, the shared `Arcade.draw.filmIntro`): bars + the hill's name for the
   // first moments of a run; the name only on a new hill since last time (never twice in a row); not in "Show me"
   let filmLast = '', filmOn = false;
+  // (Dec 17) the end of a run (the finish line or Fluff's hug): the film bars close in, on the real clock,
+  // because after g.finish() the game no longer steps (only render runs). -1 = not yet.
+  let endAt = -1, endOn = false;
   const FILM_T = 1.8;
   function setup(g, level) {
-    G = g; g.cam.reset(0, 0);
+    G = g; g.cam.reset(0, 0); endAt = -1;
     const place = placeOf(level), md = mode(g);
     const course = makeCourse(place, md);
     fx = new Arcade.Particles();
@@ -425,14 +428,14 @@
     if (dist < 34 && y.z < 30 && S.state === 'ski') hugged(g);
   }
   function hugged(g) {
-    S.state = 'hug'; S.hug = 0; S.tagged = true;
+    S.state = 'hug'; S.hug = 0; S.tagged = true; endAt = performance.now() / 1000;
     S.you.v = 0; S.you.fall = 0;
     S.banner = { text: 'Big snowy HUG!', t: 0, color: '#ff8fab' };
     g.sfx('pop'); g.music.mood({ energy: 0.6, tempo: 1 });
     if (!g.demo) g.achieve('hug', 'Snowy hug!');
   }
   function crossFinish(g) {
-    S.finished = true; S.state = 'finish'; S.finT = 0;
+    S.finished = true; S.state = 'finish'; S.finT = 0; endAt = performance.now() / 1000;
     S.banner = { text: S.fluff.on ? 'You beat Fluff!' : 'Finish!', t: 0, color: '#ffd166', big: true };
     g.sfx('win'); g.music.stinger('treasure'); g.juice.flash('#ffffff', 0.2);
     if (S.you.anim) { S.you.anim.shot('cheer'); skierShots.cheer++; }          // both arms up
@@ -518,6 +521,8 @@
     drawWind(ctx);
     if (P.night) drawSnowfall(ctx, g);
     filmOn = S.film.on && S.clock < FILM_T + 0.5 && Arcade.draw.filmIntro(ctx, W, H, S.clock, Math.max(0, S.clock - FILM_T), { name: S.film.name, until: FILM_T - 0.4 });
+    endOn = endAt >= 0 && !g.demo && S.state !== 'ski';
+    if (endOn) Arcade.draw.filmIntro(ctx, W, H, Math.min(4, performance.now() / 1000 - endAt), 0);   // the bars close in at the end
     drawHUD(g, ctx);
   }
   // ---- The slope (visual plan): soft drifts + wind streaks painted ONCE into a tile per place, then laid
@@ -1047,7 +1052,7 @@
 
   // ---- test hooks ----
   window.__skiState = () => S && ({
-    place: S.place.id, mode: S.md, state: S.state, clock: S.clock, film: { on: filmOn, name: S.film.name }, len: S.course.len,
+    place: S.place.id, mode: S.md, state: S.state, clock: S.clock, film: { on: filmOn, name: S.film.name }, endFilm: endOn, len: S.course.len,
     you: { x: S.you.x, y: S.you.y, z: S.you.z, h: S.you.h, v: S.you.v, air: S.you.air, fall: S.you.fall, spinT: S.you.spinT },
     flakes: S.flakes, allFlakes: S.course.flakes, gates: S.gates, allGates: S.course.gates.length, spins: S.spins, falls: S.falls, hops: S.hops,
     fluff: { on: S.fluff.on, x: S.fluff.x, y: S.fluff.y, puff: S.fluff.puff, puffs: S.fluff.puffs }, chaseAt: S.chaseAt, tagged: S.tagged, finished: S.finished, done: S.done,

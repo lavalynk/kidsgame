@@ -111,6 +111,7 @@ with sync_playwright() as pw:
     pg.evaluate("__skiTest.goTo(__skiState().len - 300, 0)"); pg.evaluate("__skiTest.step(0.5)"); pg.wait_for_timeout(250)
     sk = K(); pg.screenshot(path=str(OUT / 'ski_cheer.png'))
     check(S(pg)['finished'] and sk['shotsSeen']['cheer'] == 1 and sk['pose']['hy'] < -60, f"over the finish line: both arms up ({sk['shot']}, hy {sk['pose'].get('hy', 0):.0f})")
+    check(S(pg)['endFilm'], 'over the finish line: the film bars close in')
 
     # ---- Easy: the helper steers you round a tree straight ahead ----
     start(pg, 'bunny')
@@ -196,6 +197,7 @@ with sync_playwright() as pw:
     pg.wait_for_function("__skiState().state !== 'ski'", timeout=15000)
     pg.keyboard.up('ArrowLeft')
     check(S(pg)['tagged'] and S(pg)['state'] == 'hug', 'he catches you: a big snowy hug')
+    check(S(pg)['endFilm'], '... and the film bars close in')
     pg.screenshot(path=str(OUT / 'ski_hug.png'))
     cm.wait_screen(pg, 'results', timeout=8000)
     words = ' '.join(t['text'] for t in pg.evaluate('ArcadeMenus.texts()'))

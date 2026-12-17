@@ -4,6 +4,7 @@ Newest first. Written for humans.
 
 - Hoop Heroes: a pull-back always counts now, even when the game was busy on the frame your finger first touched (on slow phones and in tests the first throw was sometimes lost).
 ## 2026-12-17 (Thursday, morning) — Maze: nothing sits on a bridge
+- Snowy Slopes: at the end of a run (the finish line or Fluff's hug) dark film bars slide in, like the end of a movie.
 
 - The locked door, its key and the gems never land on a bridge or in the tunnel under it. Now and then one did, and it was hard to see which way to go.
 
