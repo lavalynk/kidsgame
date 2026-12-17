@@ -2,6 +2,11 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Mini RC Racers shows its logo again
+- **Mini RC Racers:** now that RC opens straight on its main menu (one start screen instead of two), that menu looks
+  like the other games' title screens: RC's logo with the road and the little red car, the big Race! button, and the
+  Races, Fun and My Car tiles under it (in one row on a phone held upright).
+
 ## 2026-12-17 (Thursday, night) — Putt-Putt Park: a pink sunset on the snow
 - **Putt-Putt Park:** the Ice Pond hole in the snow happens at sunset, and the warm sunset light made the white snow
   look a muddy tan. Now the snowy course glows soft pink at sunset, the way real snow does when the sun goes down.
