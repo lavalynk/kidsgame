@@ -174,7 +174,9 @@
     const sc = game && game.scale;
     if (sc && sc.canvas && sc.updateBounds) { try { sc.updateBounds(); } catch (e) { /* (a canvas leaving the page) */ } }
   }
+  M.dbg = []; const D = (m) => { M.dbg.push(Math.round(performance.now()) + ' ' + m + ' ' + innerWidth + 'x' + innerHeight + ' lo=' + laidOut + ' cw=' + (game && game.canvas ? game.canvas.width : '-') + ' fd=' + fingerDown()); if (M.dbg.length > 300) M.dbg.shift(); };
   function refit() {
+    D('refit');
     if (!ready) return;
     // (a finger is down while the screen changes size, like an Android browser bar sliding in: keep the canvas exactly
     // where it was on the screen until the finger lifts, so the finger is still on the same button when it does)
@@ -186,7 +188,7 @@
     }
     clearTimeout(fitT);
     fitT = setTimeout(() => {
-      if (fingerDown()) return;                           // (the finger's lift below tries again)
+      D('fitT'); if (fingerDown()) return;                           // (the finger's lift below tries again)
       downIds.clear();
       const size = innerWidth + 'x' + innerHeight;
       // (also when the canvas's pixels don't match the screen: a phone can report the new size late, Dec 17)
@@ -199,6 +201,7 @@
     clearTimeout(againT); againT = setTimeout(() => { if (ready) refitNow(); }, 900);
   }
   function refitNow() {
+    D('refitNow');
     if (fingerDown()) return;
     const px = Math.round(innerWidth * Math.min(2, window.devicePixelRatio || 1));
     if (innerWidth + 'x' + innerHeight === laidOut && Math.abs(game.canvas.width - px) <= 2) return;
@@ -223,6 +226,7 @@
   }
   // the canvas = the whole window, in real screen pixels; the board (BOARD) fits inside
   function fit() {
+    D('FIT');
     dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
     game.scale.resize(w, h);

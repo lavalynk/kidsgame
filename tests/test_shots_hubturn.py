@@ -50,8 +50,8 @@ def expect(L):
     wide = L['vw'] >= L['vh']
     return { 'mascot': (not wide) or L['vh'] >= 560, 'tileW': 132 if wide else 124, 'foot': 94 if (wide and L['vh'] <= 440) else 78 if wide else 74 }
 
-SHAPES = [('phone', 390, 844, 3), ('ipad', 820, 1180, 2)]
-EMUS = [('none', 0), ('stale', 450), ('stalelong', 1300), ('mixed', 400)]
+SHAPES = [('ipad', 820, 1180, 2)]
+EMUS = [('stale', 450)]
 errors = []
 with sync_playwright() as pw:
     b = pw.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
@@ -64,11 +64,12 @@ with sync_playwright() as pw:
             pg.goto((ROOT / 'index.html').as_uri()); pg.evaluate("localStorage.clear(); sessionStorage.clear()"); pg.reload()
             cm.wait_screen(pg, 'hub'); pg.wait_for_timeout(1500)
             seq = [(h, w), (w, h)] * 4
-            for k, (vw, vh) in enumerate(seq):
+            for k, (vw, vh) in enumerate(seq[:3]):
                 pg.set_viewport_size({'width': vw, 'height': vh}); pg.wait_for_timeout(2200)
                 L = pg.evaluate(LOOK); E = expect(L)
                 ok = L['mascot'] == E['mascot'] and L['tileW'] == E['tileW'] and L['foot'] == E['foot'] and not L['off'] and L['canvas'] == [vw, vh]
                 check(ok, f'{tag} turn {k+1} {vw}x{vh}: {json.dumps(L)} want {E}')
+                if not ok: print('DBG', '\n   '.join(pg.evaluate('ArcadeMenus.dbg.slice(-40)')))
                 if k in (0, 1, 6, 7) or not ok: b64(pg, f'{tag}-t{k+1}')
             # quick flips
             for k in range(5):

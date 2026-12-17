@@ -1003,6 +1003,7 @@
       let againT = 0, wasWide = innerWidth >= innerHeight;
       addEventListener('resize', () => { clearTimeout(againT); againT = setTimeout(() => {
         const w = innerWidth >= innerHeight;
+        CM.dbg && CM.dbg.push(Math.round(performance.now()) + ' hubT ' + innerWidth + 'x' + innerHeight + ' w=' + w + ' was=' + wasWide);
         if (w !== wasWide && CM.screen() === 'hub') hubScreen();
         wasWide = w;
       }, 200); });
