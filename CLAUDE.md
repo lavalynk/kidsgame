@@ -445,6 +445,12 @@ them alone unless Keith asks to bring traced art back.
   Keep a new instrument cheap: no per-note panners or waveshapers (measured ~15% each). `tick()` plans `AHEAD` (0.6 s) of music (Nov 30, Keith: music paused on taps);
   after a longer stall it skips the missed steps quietly (`_skip` makes `voice()` do nothing). Listen: `python3 tools/listen_music.py
   <name> arcade-1 rc-2` (mp3s + numbers in tests/out/music/). Test `tests/test_music_sound.py`.
+  **Real instruments** (Dec 17, Keith: "can we upgrade the music somehow?"): `arcade/band.js` = recordings of a marimba, glockenspiel,
+  xylophone, vibraphone and drums from VCSL (CC0), one mp3 as text, made by `tools/make_band.py <VCSL checkout>` (never edit by hand).
+  `audio.loadBand()` loads it 1.2 s after the first `play()` (not in any page's script list); `voice()` then plays a recording for the
+  kinds in `BAND_KINDS` (`bandNote()`), the home-made sound otherwise (still loading, failed, Parent "Classic sounds"). Loudness next to
+  the old sounds is `BAND_GAIN` (measured by `tests/test_band.py`, which prints a table). Song instruments `glock` / `xylo` / `vibes` (kinds
+  `lead-glock` / `lead-xylo` / `lead-vibes`) fall back to bell / marimba / pluck. Leaving a page with `Arcade.goTo()` fades the music out with the purple room.
 - **Space Defender** is three files: `space/data.js` (sectors, mini/big bosses, songs), `space/art.js`
   (every drawing: your ship `drawShip()` (Nov 22), enemies, bosses, the Chimera, weapon icons; `part()` = fill + shade + shine + outline;
   `tools/preview_space.py` shows ships + enemies; the menus' ship pictures are `shipSVG()` in space.js) and `space/space.js` (rules, the 20 WEAPONS list,

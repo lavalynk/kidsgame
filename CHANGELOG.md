@@ -2,6 +2,15 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday) — The music plays real instruments
+Keith: "can we upgrade the music somehow?"
+- The songs now use recordings of real instruments instead of computer beeps: a wooden marimba, a glockenspiel (the
+  bell tunes), a vibraphone (the twinkly bits), and a real drum kit: snare, hand claps, hi-hats, a shaker, sleigh bells,
+  a tom and a cymbal. They're free recordings anyone may use (the VCSL library, public domain).
+- They load a moment after the music starts, so no page opens slower. Until then, and with "Classic sounds" in the
+  Parent corner, the old sounds play.
+- When you leave a page, the music fades away with the purple screen instead of stopping all at once.
+
 ## 2026-12-17 (Thursday, night) — How to play: once, then a ? button
 
 - Keith: the how-to pictures only need to show once. In all 16 games they now pop up by themselves only the first time a player plays that game (saved per player). After that a big ? button under the pause button brings them back over the frozen game; one tap and the game goes on.

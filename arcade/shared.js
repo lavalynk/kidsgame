@@ -830,6 +830,9 @@
       const osc = (type, f, det = 0) => { const o = c.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = det; return o; };
       // arpeggio sounds use the same instruments as the leads
       if (kind.startsWith('arp-')) kind = 'lead-' + kind.slice(4);
+      // a real recorded instrument for this kind, once arcade/band.js has loaded (see loadBand)
+      if (this.band && this.BAND_KINDS[kind] && this.bandOn() && this.bandNote(kind, freq, t, len, vol, g)) return;
+      kind = { 'lead-glock': 'lead-bell', 'lead-xylo': 'lead-marimba', 'lead-vibes': 'lead-pluck' }[kind] || kind;   // (their home-made stand-ins)
       // struck and plucked instruments fade fast, so they play a bit louder to match the others
       vol *= { 'lead-marimba': 2.2, 'lead-steel': 1.7, 'lead-uke': 1.3 }[kind] || 1;
       let end;
@@ -1035,6 +1038,109 @@
       let peak = 0; for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(d[i]));
       for (let i = 0; i < n; i++) d[i] *= 0.9 / (peak || 1);         // make every string equally loud
       return (this._strings[key] = b);
+    },
+
+    // ---- Real instruments (Dec 17, Keith: "can we upgrade the music somehow?") ----
+    // arcade/band.js (made by tools/make_band.py) holds short recordings of a real marimba, glockenspiel, xylophone,
+    // vibraphone and drums (snare, claps, hi-hats, shaker, sleigh bells, tambourine, a tom, a cymbal), all from the
+    // Versilian Community Sample Library (CC0, public domain). loadBand() loads it a moment after the music first
+    // starts (it never holds up a page), cuts its one mp3 back into notes, and from then on voice() plays those
+    // recordings instead of the home-made beeps for the kinds in BAND_KINDS. Until it has loaded, if it can't load,
+    // or with the Parent corner's "Classic sounds", the home-made sounds play, so the music never waits.
+    band: null, _bandP: null,
+    BAND_KINDS: { 'lead-marimba': 'marimba', 'lead-bell': 'glock', 'lead-glock': 'glock', 'lead-xylo': 'xylo', 'lead-vibes': 'vibes',
+      pluck: 'vibes', 'lead-pluck': 'vibes', snare: 'snare', clap: 'clap', hat: 'hat', open: 'open', shaker: 'shaker',
+      bells: 'bells', tamb: 'tamb', tom: 'tom', crash: 'crash' },
+    // how loud each recording plays next to the old sound at the same vol (measured by tests/test_band.py)
+    BAND_GAIN: { marimba: 3.4, glock: 2.5, xylo: 2.3, vibes: 1.55, snare: 0.6, clap: 0.75, hat: 0.7, open: 0.9, shaker: 0.7,
+      bells: 0.8, tamb: 0.6, tom: 0.95, crash: 4.5 },
+    // how long a tuned note may ring past its written length (seconds); real bars ring on, but not forever
+    BAND_RING: { marimba: 0.45, glock: 0.7, xylo: 0.3, vibes: 0.35, tom: 0.5 },
+    loadBand() {
+      if (this._bandP) return this._bandP;
+      this._bandP = new Promise((done) => {
+        const fail = () => done(null);
+        const cut = () => {
+          try {
+            const B = window.ARCADE_BAND; if (!B) return fail();
+            const bin = atob(B.mp3), u8 = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+            // decode on a little offline context of its own, so it works before (or without) the speakers' context;
+            // the notes it makes can then play anywhere (the speakers, or a test's recording)
+            const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+            const dc = new OAC(1, 2, 44100);
+            const got = (buf) => {
+              try {
+                const d = buf.getChannelData(0), sr = buf.sampleRate, sets = {};
+                for (const [name, at, dur, hz] of B.index) {
+                  // find where the note really starts (decoders may shift the mp3 by a few milliseconds)
+                  let i = Math.max(0, Math.floor((at - 0.06) * sr)); const stop = Math.min(d.length, Math.floor((at + 0.09) * sr));
+                  while (i < stop && Math.abs(d[i]) < 0.01) i++;
+                  i = Math.max(0, i - Math.floor(0.003 * sr));
+                  const n = Math.min(Math.floor(dur * sr), d.length - i); if (n <= 0) continue;
+                  const nb = dc.createBuffer(1, n, sr); nb.getChannelData(0).set(d.subarray(i, i + n));
+                  (sets[name] = sets[name] || []).push({ buf: nb, hz, dur: n / sr });
+                }
+                sets.rr = {};
+                this.band = sets; done(sets);
+              } catch (e) { fail(); }
+            };
+            const p = dc.decodeAudioData(u8.buffer, got, fail);
+            if (p && p.catch) p.catch(fail);
+          } catch (e) { fail(); }
+        };
+        if (window.ARCADE_BAND) return cut();
+        const me = document.querySelector('script[src*="arcade/shared.js"]');
+        if (!me) return fail();
+        const sc = document.createElement('script');
+        sc.src = me.src.replace(/shared\.js/, 'band.js');          // (same folder and ?v= as this file: works offline too)
+        sc.onload = cut; sc.onerror = fail;
+        document.head.appendChild(sc);
+      });
+      return this._bandP;
+    },
+    bandOn() { return !!this.band && !(this.zzStyle && this.zzStyle() === 'classic'); },
+    // Play one note on a recorded instrument into g (voice()'s volume knob). Returns when it ends, or 0 when there
+    // is no recording for this kind (then voice() makes the old sound).
+    bandNote(kind, freq, t, len, vol, g) {
+      const name = this.BAND_KINDS[kind], B = this.band, set = name && B && B[name];
+      if (!set || !set.length) return 0;
+      const c = this.ctx;
+      let s, rate = 1;
+      if (set[0].hz) {
+        let f = freq || set[0].hz;
+        if (name === 'glock' && f < 620) f *= 2;               // a glockenspiel plays an octave up (like a music box)
+        if (name === 'tom') { s = set[0]; rate = Math.pow(f / s.hz, 0.7); }
+        else {
+          s = set[0];
+          for (const x of set) if (Math.abs(Math.log(x.hz / f)) < Math.abs(Math.log(s.hz / f))) s = x;
+          rate = f / s.hz;
+        }
+      } else {
+        // drums: take turns between the recordings (two hands never hit exactly alike) and vary the strength a little
+        const k = B.rr[name] = ((B.rr[name] || 0) + 1) % set.length;
+        s = set[k];
+        vol *= 0.9 + Math.random() * 0.2;
+      }
+      const v = vol * (this.BAND_GAIN[name] || 1);
+      const src = c.createBufferSource(); src.buffer = s.buf; src.playbackRate.value = rate;
+      src.connect(g);
+      const full = s.dur / rate;
+      let end;
+      if (set[0].hz) {
+        const hold = Math.max(0.12, len), rel = this.BAND_RING[name] || 0.4;
+        end = Math.min(full, hold + rel);
+        g.gain.setValueAtTime(v, t);
+        if (end > hold) { g.gain.setValueAtTime(v, t + hold); g.gain.setTargetAtTime(0.0001, t + hold, rel / 4); }
+      } else if (name === 'open') {                            // an open hi-hat: let it hiss a moment, then close it
+        end = Math.min(full, 0.4);
+        g.gain.setValueAtTime(v, t); g.gain.setValueAtTime(v, t + 0.18); g.gain.exponentialRampToValueAtTime(0.0001, t + end);
+      } else {
+        end = full;
+        g.gain.setValueAtTime(v, t);
+      }
+      src.start(t); src.stop(t + end + 0.02);
+      return t + end + 0.05;
     },
 
     // ---- Writing tunes ----
@@ -1259,6 +1365,8 @@
       this.bus.echo.delayTime.value = six * 3;       // echo in time with the beat
       this.track = tr; this.current = song;
       this.startTimer(tr);
+      // the real instruments (see loadBand): loaded a moment after the first song starts, never holding up the page
+      if (!this._bandP && !this._bandT) this._bandT = setTimeout(() => this.loadBand(), 1200);
     },
     startTimer(tr) {
       clearInterval(tr.timer);
@@ -4269,6 +4377,8 @@
       ms = Math.max(wait, 320);
     }
     goTo.last = url;
+    // the music fades away as the purple room grows, instead of stopping dead when the page changes (music helper, Dec 17)
+    try { if (audio.track) audio.stop(Math.max(0.12, ms / 1000)); } catch (e) { /* no sound on this page */ }
     setTimeout(() => { location.href = url; }, ms);
   }
 
