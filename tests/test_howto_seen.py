@@ -3,7 +3,8 @@
 Kids this age can't read, so arcade/voice.js reads the how-to card out loud. In the playtest, on a phone held upright
 the "turn me sideways" screen (div.ar-turn) sat on top of the card while the voice read every line: the child heard
 "hold your finger down..." and saw only the turn picture.
-Checks, in a few games, on a phone held upright and held sideways, the first time a game is played:
+Checks, in a few games, on a phone held upright (then turned sideways, since the card waits for the turn) and held
+sideways, the first time a game is played:
   1. when the how-to card is on the page and lines have been read, the card is the top thing in the middle of the screen
      (nothing, like the turn sign, covers it), or else nothing was read yet;
   2. no JavaScript errors.
@@ -59,7 +60,10 @@ with sync_playwright() as pw:
             cmenu.wait_screen(pg)
             playing = into_play(pg)
             bad, seen_card = [], False
-            for _ in range(10):                          # watch the first 3 seconds of the card
+            # (Dec 17, d8ae719: on a phone held upright the card waits until the phone is turned sideways;
+            # watch it waiting for a moment, then turn the phone, as a child would)
+            for i in range(14 if way == 'upright' else 10):   # watch the first 3 seconds of the card
+                if way == 'upright' and i == 4: pg.set_viewport_size({'width': h, 'height': w})
                 s = pg.evaluate(STATE)
                 if s['card']:
                     seen_card = True
