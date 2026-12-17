@@ -53,6 +53,9 @@ with sync_playwright() as pw:
     pg.wait_for_function("""(() => { const t = document.querySelector('.ar-toast'), now = performance.now();
       if (t.classList.contains('show')) window.__toastSeen = now;
       return now - (window.__toastSeen || 0) > 1500; })()""", timeout=15000, polling=100)
+    # (Dec 17, the test helper: wait for the slide to end. On GitHub's slow machines it was still part way out after 0.6 s)
+    try: pg.wait_for_function("(() => { const t = document.querySelector('.ar-toast'); return t.getBoundingClientRect().right <= 0 && getComputedStyle(t).visibility === 'hidden'; })()", timeout=3000 * cm.SLOW)
+    except Exception: pass
     gone = pg.evaluate("(() => { const t = document.querySelector('.ar-toast'); return { r: t.getBoundingClientRect().right, v: getComputedStyle(t).visibility }; })()")
     check(gone['r'] <= 0 and gone['v'] == 'hidden', f'once it slides away nothing of it peeks in at the left edge ({gone})')
 
