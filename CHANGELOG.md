@@ -13,6 +13,7 @@ Newest first. Written for humans.
 - The little "New sticker!" (and trophy) message now has the same glossy look as the menus: a cream pill with a gold rim, a shine, and the picture popping in.
 - Snowy Slopes: the end-of-run screen no longer hides the skier, Fluff and your snowflake count under the buttons on a sideways phone or a tablet. The picture is a little smaller and the counts sit right beside it. Nothing scrolls any more, and on a sideways phone the "New sticker!" message is a bit smaller so it fits beside the box.
 - Turbo Bike (and every game with a medal, like Piano Star): on a sideways phone or tablet the end-of-race screen used to show only the medal and the stars, with NEW BEST! cut in half and your place and coins hidden below. The medal now stands beside the stars, so everything fits without scrolling.
+- Space Defender (Checkpoint) and Piano Star: when the end screen has four or five buttons, they now stay on one line on a sideways phone, so the score is no longer cut off. Only the big green button keeps its word; the others show just their picture, and holding one still says its name.
 - Space Defender: behind its menus there's now a starry sky drifting by, with soft colored glows and a ringed planet, instead of one flat color.
 
 - Like every other game, the Maze's Home button now asks "Tap again" (it grows with a yellow ring) while a maze is being played, so little kids don't leave by accident. On the map, in the Maze Maker and after a win, one tap still goes home.

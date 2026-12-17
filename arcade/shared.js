@@ -4383,7 +4383,7 @@
       if (result.medal && !result.rowsTop && rows[0] && rows[0].t === 'pics' && rows[1] && rows[1].t === 'stars') {
         const right = [rows[1]];
         if (rows[2] && (rows[2].t === 'plaque' || (rows[2].t === 'text' && rows[2].text === 'NEW BEST!'))) right.push(rows[2]);
-        rows.splice(0, 1 + right.length, { t: 'cols', gap: 16, cols: [{ w: 180, rows: [rows[0]] }, { w: 380, rows: right }] });
+        rows.splice(0, 1 + right.length, { t: 'cols', gap: 16, cols: [{ w: 150, rows: [rows[0]] }, { w: 470, rows: right }] });
       }
       const lastPics = rows.length && rows[rows.length - 1].t === 'pics' ? rows.length - 1 : -1;
       if (result.chipsBeside && !result.rowsTop && lastPics >= 0 && chips.length) {
@@ -4404,6 +4404,13 @@
         if (config.levels) add({ icon: icons.menu, label: config.levelsLabel || (config.logo ? 'Menu' : 'Levels'), cls: 'blue', onClick: showLevels });
       }
       btns.push({ icon: icons.home, label: 'Arcade', color: 'white', attr: 'arcade', onTap: toArcade });
+      // (Dec 17: four or five buttons (Space's Checkpoint + Start over + Sectors + Arcade, Piano's Hear it + Next + Again +
+      //  Songs + Arcade) didn't fit on one line, so the last ones went to a 2nd line and the results scrolled on a sideways
+      //  phone. When the row would be wider than ~760 board units (the usual Next + Again + Menu + Arcade is ~710 and keeps
+      //  its words), only the big green button keeps its word; the others are just their picture (holding one still says
+      //  its name, and its attr stays the same for tests).)
+      const btnW = (b) => Math.max(b.color === 'big' ? 200 : 130, 92 + String(b.label || '').length * (b.color === 'big' ? 16.5 : 13));
+      if (btns.reduce((w, b) => w + btnW(b) + 12, -12) > 760) for (const b of btns) if (b.color !== 'big' && b.label) { b.say = b.label; b.label = ''; b.minW = 100; }
       showScreen({ id: 'results', banner: result.title || (result.win ? 'Hooray!' : 'Nice try!'), bannerColor: result.win ? '#ef476f' : '#8ecae6', rows,
         footer: { t: 'buttons', items: btns }, result: { win: !!result.win, stars: result.stars },
         fit: true });                                            // (Nov 23: a big podium shrinks a little rather than scroll)
