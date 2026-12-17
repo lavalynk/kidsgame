@@ -266,7 +266,11 @@ with sync_playwright() as pw:
     rs = [fish_go('night-timed', s * 7919 + 13) for s in range(4)]
     check(rs[0]['diff'] == 'challenge' and sum(r['stars'] >= 1 for r in rs) >= 3,
           f"fishing Moonlight Bay Frenzy (Challenge): a pretend big kid gets a star in {sum(r['stars'] >= 1 for r in rs)} of 4 rounds {[(r['caught'], r['score']) for r in rs]}")
-    check(sum(r['early'] for r in rs) <= 4, f"fishing (Challenge): fish scared away by an early tap: {sum(r['early'] for r in rs)} in 4 rounds (each fish forgives one)")
+    # (Dec 17, sports helper: Challenge has 1-3 fake nibbles and each fish forgives one early tap, so a big kid who
+    #  taps early on 3 in 10 nibbles loses about one fish a round; over 4 rounds that lands anywhere from 1 to 6.
+    #  That is fine for Challenge (Easy never scares a fish, Normal forgives two). The old problem this guards
+    #  against was 4-12 scared fish in EACH round, so 8 in 4 rounds still catches it without failing 1 run in 4.)
+    check(sum(r['early'] for r in rs) <= 8, f"fishing (Challenge): fish scared away by an early tap: {sum(r['early'] for r in rs)} in 4 rounds (each fish forgives one)")
     # just outside the green: the fish still comes in (half speed)
     pg.evaluate("__game.play({ id: 'ice-relax', loc: 'ice', mode: 'relax' })"); pg.wait_for_function("__game.level.id === 'ice-relax'")
     near = pg.evaluate("__fishingTest.nearGreen()")
