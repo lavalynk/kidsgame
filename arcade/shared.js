@@ -587,7 +587,8 @@
     // instruments): { band: 'glock', f: 1568, vol: 0.5, at, pan, ring, z: [ZzFX numbers] }. It plays the recording from
     // arcade/band.js at that pitch (vol is like ZzFX's volume); until the recordings have loaded, and with "Classic
     // sounds", its z plays instead. The first such sound asks for the recordings (a moment later, never mid-tap).
-    BAND_SFX: 1.15,                       // a recording at vol 0.5 sounds about as loud as a ZzFX sine at 0.5 (tests/test_band.py)
+    // how loud a recording at vol 0.5 plays next to a ZzFX note at 0.5 (measured by tests/test_band.py)
+    BAND_SFX: { glock: 2.6, marimba: 1.8, xylo: 2.2, vibes: 1.6 },
     bandSfx(L, opts, c) {
       if (!this.bandOn()) { if (!this._bandP && !this._bandT) this._bandT = setTimeout(() => this.loadBand(), 400); return false; }
       const set = this.band[L.band]; if (!set || !set.length || !set[0].hz) return false;
@@ -599,7 +600,7 @@
       let out = src;
       const pan = (L.pan || 0) + (opts.pan || 0);
       if (pan) out = this.pan(src, Math.max(-1, Math.min(1, pan)));
-      const g = c.createGain(), v = this.ZZ_GAIN * (opts.vol == null ? 1 : opts.vol) * (L.vol || 0.5) * this.BAND_SFX;
+      const g = c.createGain(), v = this.ZZ_GAIN * (opts.vol == null ? 1 : opts.vol) * (L.vol || 0.5) * (this.BAND_SFX[L.band] || 2);
       const t = c.currentTime + (opts.delay || 0) + (L.at || 0), ring = Math.min(L.ring || 0.6, s.dur / rate);
       g.gain.setValueAtTime(v, t); g.gain.setTargetAtTime(0.0001, t + ring * 0.6, ring * 0.12);
       out.connect(g).connect(this.sfxGain);
