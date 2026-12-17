@@ -2,6 +2,9 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday) — Archery Meadow: the music cheers you on
+- A bullseye now gets a little sparkle of bells on top of the song.
+- For your last arrow the music lifts (all the drums come in) while you aim, then settles again at the results.
 ## 2026-12-17 (Thursday) — Turbo Bike: a rider who moves
 
 - Before the start the rider waits with one foot down on the ground, looking about.

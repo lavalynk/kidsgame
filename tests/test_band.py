@@ -103,6 +103,17 @@ with sync_playwright() as pw:
         check(st['peak'] < -3, f"{g}-{n} with real instruments: never near clipping (peak {st['peak']:.1f} dB)")
         check(-34 < st['rms'] < -20, f"{g}-{n} with real instruments: about as loud as before ({st['rms']:.1f} dB)")
 
+    # ---- the recordings really play in every kind of song (compare with them switched off) ----
+    DIFF = """async ([g, n]) => { const a = Arcade.audio, e = JUKEBOX_SONGS.find(s => s.game === g && s.n === n);
+      let calls = 0; const o = a.bandNote; a.bandNote = function () { const r = o.apply(this, arguments); if (r) calls++; return r; };
+      const x = await a.renderOffline(e.song, 6, null, 1); a.bandNote = o;
+      const keep = a.band; a.band = null; const y = await a.renderOffline(e.song, 6, null, 1); a.band = keep;
+      const X = x.getChannelData(0), Y = y.getChannelData(0); let d = 0; for (let i = 0; i < X.length; i++) d = Math.max(d, Math.abs(X[i] - Y[i]));
+      return { calls, d }; }"""
+    for g, n in [('arcade', 1), ('rc', 2), ('rc', 1), ('space', 3), ('coloring', 1)]:
+        r = pg.evaluate(DIFF, [g, n])
+        check(r['calls'] > 10 and r['d'] > 0.005, f"{g}-{n}: the real instruments play in it ({r['calls']} recorded notes in 6 s)")
+
     # ---- the old sounds come back with "Classic sounds", and if it never loads ----
     classic = pg.evaluate("""() => { const a = Arcade.audio; const P = Arcade.parent, keep = P && P.soundsStyle;
       if (!P) return null; P.soundsStyle = () => 'classic'; const off = a.bandOn(); P.soundsStyle = keep; return { off, on: a.bandOn() }; }""")

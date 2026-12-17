@@ -604,6 +604,8 @@
     } else {
       shots++;
       if (!L.practice) arrowsLeft--;
+      // the last arrow: the music lifts (all the drums come in) while you aim it, then settles again at the results (music helper, Dec 17)
+      if (!L.practice && arrowsLeft === 1) g.music.mood({ energy: 2 });
     }
     // string twang + whoosh
     g.sfx('twang', { rate: 0.75 + aim.power * 0.5 });
@@ -696,6 +698,7 @@
     if (s.points >= 10) {
       if (mine()) { stats.bullseyes++; if (stats.bullseyes >= 5) g.achieve('eagle'); }
       g.sfx('star');
+      g.music.stinger('treasure');          // (music helper, Dec 17: the band plays a little sparkle on top of the song)
       popup('Bullseye!', s.x, s.y - 80, '#ffd166', 46);
       g.particles.burst(s.x, s.y, { count: 30, shape: 'star', speed: 300, size: 16, gravity: 250 });
       if (mine()) g.achieve('bullseye', 'First bullseye!');
