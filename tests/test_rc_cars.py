@@ -94,7 +94,7 @@ with sync_playwright() as pw:
     cm.tap(pg, 'tab-paint'); pg.wait_for_timeout(500)
     paints = [i for i in cm.items(pg) if i['attr'].startswith('paint-') and i['attr'] != 'paint-own']
     free = [i for i in paints if not i['locked']]
-    check(len(paints) == 21 and len(free) == 14, f'Paint: 21 colors, 14 free ({len(paints)}, {len(free)})')
+    check(len(paints) == 22 and len(free) == 14, f'Paint: 22 colors (Dec 17: + Neon Orange from Paint Party), 14 free ({len(paints)}, {len(free)})')
     cm.tap_shown(pg, 'paint-teal'); pg.wait_for_timeout(500)
     check(pg.evaluate('__game.save.data.paint') == 'teal' and cm.find(pg, 'paint-teal')['picked'], 'Paint: teal saved and picked')
     pg.screenshot(path=str(OUT / 'rc-cars-paint.png'))
