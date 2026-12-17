@@ -76,7 +76,8 @@ with sync_playwright() as pw:
     pg.screenshot(path=str(OUT / 'buddy_quest.png'))
     pg.evaluate("__questBot(false, 1)")
     # hearts low: an apple
-    pg.evaluate("(() => { const p = __questTest.pal(); p.appleT = 0; p.item = null; p.act = 'fly'; })()")
+    # (no apple yet while the hero is being bumped down: Dot waits; the apple timer is set to 0 once the hearts are low)
+    pg.evaluate("(() => { const p = __questTest.pal(); p.appleT = 99; p.item = null; p.act = 'fly'; })()")
     hearts = lambda: pg.evaluate('__questState().hearts')
     # (Dec 17: steadier. A bump doesn't count while the hero is up in a jump, a spell is going or the star shield
     #  is on (the pretend kid may have just picked one up): keep bumping, up to 15 s, until the hearts are down to 2)
