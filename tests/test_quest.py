@@ -2,7 +2,7 @@
 
 Run:  python3 tests/test_quest.py
 Checks:
-  * title = a picture; 4 places in the picker (only the Meadow open); "Pick your hero" shows 3 heroes
+  * title = a picture; 15 places in the picker (only the Meadow open); "Pick your hero" shows 3 heroes
   * tapping a hero card picks it; touching the ground walks the hero there; Space bonks; a jar gives a potion
   * the magic button uses every potion for one spell (more potions = a bigger spell) and hits the baddies
   * the game's own bot wins the Meadow with the Knight, the Woods with the Ranger and the Castle (with the
@@ -69,7 +69,7 @@ with sync_playwright() as pw:
     pg.screenshot(path=str(OUT / 'quest-title.png'))
     cm.to_title(pg); cm.tap(pg, 'levels'); cm.wait_screen(pg, 'levels')
     tiles = [i for i in cm.items(pg) if i['attr'].startswith('level-')]
-    check(len(tiles) == 4 and sum(1 for t in tiles if t['locked']) == 3, 'picker: 4 places, only the Meadow open')
+    check(len(tiles) == 15 and sum(1 for t in tiles if t['locked']) == 14, f'picker: 15 places, only the Meadow open ({len(tiles)})')
     pg.screenshot(path=str(OUT / 'quest-menu.png'))
     play(pg, 's1')
     check(ST(pg)['phase'] == 'pick', 'a stage starts with "Pick your hero"')
@@ -208,6 +208,22 @@ with sync_playwright() as pw:
     t = ST(pg)
     check(t['gear'] == ['goldsword', 'heart'] and t['maxHearts'] == base + 1, f"the Crystal Heart: one more heart for the Knight ({t['gear']}, {t['maxHearts']} hearts)")
 
+    # ---- Dec 17: 100 kinds of baddies (10 baddies x 10 looks) ----
+    play(pg, 's1'); pg.evaluate('__questPick(0); __questWave(1); __questTest.noJars()'); pg.wait_for_timeout(300)
+    f0 = ST(pg)['found']; s0 = ST(pg)
+    for base, kind in enumerate(['blob', 'mini', 'bigblob', 'hopper', 'roller', 'shroom', 'flutter', 'shell', 'rocky', 'snowpal']):
+        pg.evaluate(f"__questTest.foe('{kind}', {s0['x'] + 120 + (base % 5) * 120}, {400 + (base // 5) * 70}, {base % 10})")
+    pg.wait_for_timeout(250)
+    k = ST(pg)
+    check(sorted(k['kinds']) == [b * 10 + b for b in range(10)], f"every baddie comes in looks: 10 kinds on the screen ({sorted(k['kinds'])})")
+    check(k['found'] >= f0 + 9, f"meeting a new kind counts it as found ({f0} -> {k['found']} of 100)")
+    pg.screenshot(path=str(OUT / 'quest-kinds.png'))
+    play(pg, 's1'); pg.evaluate('__questPick(0); __questWave(0); __questBot(true, 2)')
+    pg.wait_for_function('__questState().foes >= 3', timeout=20000)
+    looks = {q % 10 for q in ST(pg)['kinds']}
+    check(max(looks) <= 2, f"the first place only shows the first looks ({sorted(looks)})")
+    pg.evaluate('__questBot(false)')
+
     # ---- the bot wins every stage, one hero each ----
     for sid, hero, name in [('s1', 0, 'Knight'), ('s2', 1, 'Ranger'), ('s3', 2, 'Wizard'), ('s4', 0, 'Knight')]:
         st, n = bot_stage(pg, sid, hero)
@@ -248,6 +264,29 @@ with sync_playwright() as pw:
     pg.evaluate('__questTest.hurtBoss(__questState().boss - 6)'); pg.wait_for_timeout(300); k.append(ST(pg)['bossBalls'])
     check(k == [3, 2, 1], f"the Frosty King gets shorter: 3 -> 2 -> 1 snowballs ({k})")
     pg.screenshot(path=str(OUT / 'quest-frosty-king.png'))
+
+    # ---- Dec 17: levels 4 to 15, the story line, sub-bosses and the 3 new bosses ----
+    order = pg.evaluate('__questTest.order()')
+    check(order[:6] == ['s1', 's2', 's3', 's5', 's6', 's4'] and len(order) == 15, f'15 places in order, Frosty Peak 6th ({order})')
+    play(pg, 's5'); pg.evaluate('__questPick(1)'); pg.wait_for_timeout(600)
+    s = ST(pg)
+    check(s['story'].startswith('Brr') and s['jars'] >= 8, f"a new place starts with its story line and has jars ({s['story']!r}, {s['jars']} jars)")
+    pg.screenshot(path=str(OUT / 'quest-story.png'))
+    for sid, boss, big in [('s5', 'bigroller', False), ('s9', 'stomper', True), ('s12', 'cloudking', True), ('s15', 'grumbo', True)]:
+        play(pg, sid); pg.evaluate(f'__questPick(0); __questWave(__questState().waves - 1); __questBot(true, 1)')
+        pg.wait_for_function(f"__questState().bossType == '{boss}'", timeout=30000)
+        pg.wait_for_timeout(1500); pg.screenshot(path=str(OUT / f'quest-{boss}.png'))
+        pg.evaluate('__questTest.hurtBoss(Math.max(0, __questState().boss - 3))')
+        pg.wait_for_function("__questState().won || __questState().lost || __questState().phase == 'treasure'", timeout=90000)
+        s = ST(pg)
+        check(s['won'] or s['phase'] == 'treasure', f"{sid}: the bot beats {boss} ({s['hearts']} hearts left)")
+        check((s['phase'] == 'treasure') == big, f"{sid}: {'a treasure to pick' if big else 'no treasure'} after {boss}")
+        pg.wait_for_timeout(4000)
+        cm.wait_screen(pg, 'results')
+    res = {'lines': ST(pg)['endLines']}
+    ach = pg.evaluate("JSON.parse(localStorage.getItem('kidsArcade.v1')).games.quest.achievements")
+    check(all(a in ach for a in ['sub', 'stomp', 'cloud', 'grumbo']), f'trophies for a Big Boss, Chief Thunderstomp, the Cloud King and Grumbo ({ach})')
+    check('Rainbow Potion' in ' '.join(res.get('lines') or []), f"Grumbo's Tower: the Rainbow Potion is back ({res.get('lines')})")
 
     # ---- out of hearts: "Nice try!", and Again starts at the same wave ----
     play(pg, 's2'); pg.evaluate('__questPick(0); __questWave(2)')
