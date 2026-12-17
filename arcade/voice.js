@@ -96,7 +96,7 @@
     'space|Fly your ship': { say: 'Slide your finger to fly your ship.', keys: 'Press the arrows to fly your ship.' },
     'space|Bubble the silly robots': { say: 'Your ship blows bubbles by itself. Bubble the silly robots!', keys: 'Press space to bubble the silly robots!' },
     'space|Grab presents: new weapons!': 'Grab presents to get new bubble blasters!',
-    'space|Dodge the bubbles. Watch for the !': 'Dodge the bubbles. Look out when you see the warning sign!',
+    'space|Dodge the bubbles. Watch for the warning sign!': 'Dodge the bubbles. Look out when you see the warning sign!',
     // Bubble School
     'abc|Listen and look at the question': 'Listen, and look at the question.',
     'abc|Pop the right bubble!': 'Pop the right bubble!',

@@ -41,6 +41,10 @@ Newest first. Written for humans.
   for the first moment of a new hill, and Space Defender shows the bars while "Get ready!" is up.
 - **Turbo Bike's first look:** on a new track the countdown now starts with a quick look down the road (the ramps
   and coins ahead), then glides back to your rider by "2". Calm motion skips it.
+- **Mini RC Racers** does the same: on a new track the camera starts a little way along the road and glides
+  back to your car during the countdown (not in Heart Battle's round arena).
+- **Space Defender's how-to card:** the last-but-one picture said "Watch for the !" with nothing before the "!".
+  It now shows a yellow warning sign next to the bubble and says "Watch for the warning sign!", like the voice.
 
 ## 2026-12-17 (Thursday, early morning) — A real ocarina plays the flute tunes
 - The songs that had a home-made flute playing the tune (Jungle Jump, Putt-Putt Park, Potion Quest, Bullseye
