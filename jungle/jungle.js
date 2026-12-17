@@ -2025,9 +2025,47 @@
     }
     // a little atmosphere haze over the background (keeps it behind the action)
     ctx.fillStyle = kind === 'cave' ? 'rgba(20,10,50,0.18)' : 'rgba(255,255,255,0.12)'; ctx.fillRect(0, 0, W, H);
+    if (kind === 'forest') drawSunbeams(ctx, time, t, camX);
     // things floating about (leaves, fireflies, glow dots, snowflakes, bubbles); none in Calm motion
     if (!calm) drawFloaters(ctx, floatN);
   }
+
+  // Light through the leaves (Dec 17, visual plan): in the treetop world a few soft slanted sunbeams come down
+  // through the canopy behind the level. One beam picture is painted once (a soft column of light), then each
+  // beam is that picture stretched, slanted and faded in and out slowly. Warmer in the evening; in Calm motion
+  // they just stand still (the scenery clock stops). They slide a little with the camera, like the far trees.
+  const beamPic = {};
+  const BEAMS = [[0.06, 130, 0.9], [0.31, 90, 0.7], [0.52, 170, 1], [0.8, 100, 0.8]];   // [where across, width, strength]
+  function drawSunbeams(ctx, time, t, camX) {
+    if (time === 'twilight') return;
+    const warm = time === 'evening' || time === 'dawn', rgb = warm ? '255,200,120' : '255,250,215';
+    if (!beamPic[rgb]) {
+      const c = beamPic[rgb] = document.createElement('canvas'); c.width = 64; c.height = 256;
+      const b = c.getContext('2d');
+      const down = b.createLinearGradient(0, 0, 0, 256);           // bright at the top, gone at the bottom
+      down.addColorStop(0, `rgba(${rgb},0.9)`); down.addColorStop(0.55, `rgba(${rgb},0.45)`); down.addColorStop(1, `rgba(${rgb},0)`);
+      b.fillStyle = down; b.fillRect(0, 0, 64, 256);
+      b.globalCompositeOperation = 'destination-in';                 // soft sides
+      const side = b.createLinearGradient(0, 0, 64, 0);
+      side.addColorStop(0, 'rgba(0,0,0,0)'); side.addColorStop(0.5, 'rgba(0,0,0,1)'); side.addColorStop(1, 'rgba(0,0,0,0)');
+      b.fillStyle = side; b.fillRect(0, 0, 64, 256);
+    }
+    const span = W + 500, len = H * 0.95;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    BEAMS.forEach(([at, wd, k], i) => {
+      const x = (((at * span - camX * 0.22) % span) + span) % span - 250;
+      const a = (warm ? 0.3 : 0.32) * k * (0.65 + 0.35 * Math.sin(t * 0.35 + i * 1.9));
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.translate(x, -20); ctx.transform(1, 0, 0.42, 1, 0, 0);        // slanted, as if the sun is up to the left
+      ctx.drawImage(beamPic[rgb], 0, 0, wd, len);
+      ctx.restore();
+    });
+    ctx.restore();
+    beamsDrawn++;
+  }
+  let beamsDrawn = 0;
 
   // Foreground: a few big, dark shapes in the bottom corners (in front of
   // everything, like the SNES "close-up" layer). Small enough not to hide anything.
@@ -3817,6 +3855,7 @@
     levels: LEVELS.map(l => ({ id: l.id, world: l.world, time: l.time || '' })),
     draw(ctx, level, camX, t, n) { const was = floatN; floatN = n || 12; drawBackground(ctx, { level, camX, t }); floatN = was; },
     cached: () => Object.keys(layerCache), canvas: (k) => layerCache[k],
+    beams: () => beamsDrawn,                                                         // (sunbeams drawn so far, Dec 17)
   };
   window.__jungleDebug = { T, PW, PH, PLAT_W, PHYS, MAPS, LEVELS, buildWorld, newPlayer, stepPlayer, updatePlats, thornHit, overlap };
 })();

@@ -103,6 +103,10 @@ with sync_playwright() as pw:
       for (let i = 0; i < 120; i++) __jungleScene.draw(x, 'forest2', i * 9, i / 30);
       return (performance.now() - t0) / 120; }''')
     check(ms < 10 * SLOW, f'jungle: drawing the background is quick ({ms:.2f} ms a frame)')
+    # sunbeams through the leaves (Dec 17): in the treetop world only, and they make it a little brighter at the top
+    r = pg.evaluate('''() => { const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const x = c.getContext('2d'), n = () => __jungleScene.beams();
+      const out = {}; for (const id of ['forest', 'forest2', 'cave', 'snow']) { const a = n(); __jungleScene.draw(x, id, 0, 1); out[id] = n() - a; } return out; }''')
+    check(r['forest'] == 1 and r['forest2'] == 1 and r['cave'] == 0 and r['snow'] == 0, f'jungle: sunbeams through the leaves in the treetops only {r}')
 
     # ---------------- Treasure Trail ----------------
     fresh(pg, 'trail')
