@@ -216,9 +216,37 @@ function regions(pageEl = picture) { return Array.from(pageEl.querySelectorAll('
 function getFill(r) { return r.dataset.f || r.style.getPropertyValue('--fill').trim(); }
 function setFill(r, c) {
   const magic = ColorArt.magicCSS(c);
+  for (const old of r.querySelectorAll(':scope > .spread')) old.remove();   // (a spread still going is finished at once)
   if (c) { r.dataset.f = c; r.style.setProperty('--fill', magic || c); }
   else { delete r.dataset.f; r.style.removeProperty('--fill'); }
   if (magic) r.style.setProperty('--fillp', `url(#mg-${c.slice(1)})`); else r.style.removeProperty('--fillp');
+}
+// Dec 17 (visual polish): a tap's paint spreads out from the finger, like paint poured in (about a third of a
+// second). The new color is set at once (so it counts, and undo works as before); a cover in the OLD color sits
+// on top and a growing hole opens in it from the finger. Calm motion, "less motion" and the rare free-drawn
+// parts just fill at once.
+function spreadFill(r, c, e) {
+  const still = (window.Arcade && Arcade.calm && Arcade.calm()) || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const was = r.style.getPropertyValue('--fill') || '#fff';
+  setFill(r, c);
+  if (still || !c || r.classList.contains('p')) return;
+  let x = 50, y = 50;
+  const b = r.getBoundingClientRect();
+  if (e && b.width && b.height) { x = (e.clientX - b.left) / b.width * 100; y = (e.clientY - b.top) / b.height * 100; }
+  const span = document.createElement('span');
+  span.className = 'spread';
+  span.style.background = was;
+  r.appendChild(span);
+  const t0 = performance.now(), DUR = 340;
+  const frame = (now) => {
+    if (!span.isConnected) return;
+    const k = Math.min(1, (now - t0) / DUR), p = (1 - Math.pow(1 - k, 3)) * 101;
+    const m = `radial-gradient(circle at ${x}% ${y}%, transparent ${p}%, #000 ${p + 0.5}%)`;
+    span.style.webkitMaskImage = m; span.style.maskImage = m;
+    if (k < 1) requestAnimationFrame(frame); else span.remove();
+  };
+  frame(t0);
+  setTimeout(() => span.remove(), 800);   // (if the page is hidden and frames stop)
 }
 // the plain color for brush lines and the size dots (a magic crayon's main color)
 function plainColor(c) { return ColorArt.mainOf(c) || c; }
@@ -351,7 +379,7 @@ picture.addEventListener('pointerdown', (e) => {
     const wasDone = allColored();
     const before = getFill(target), after = currentColor;
     if (before === after) return;
-    setFill(target, after);
+    spreadFill(target, after, e);
     did({ undo: () => setFill(target, before), redo: () => setFill(target, after) });
     if (!wasDone && allColored()) celebrate();      // the last part: "Done!"
     else if (ColorArt.magicOf(after)) twinkle();     // magic crayons twinkle
