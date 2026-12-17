@@ -2003,14 +2003,20 @@
     const o = scene.add.image(x, y, moreTex(U(54)));
     panel.pin(o);
     o.lx = x - panel.x; o.ly = y - panel.y;                     // (where it sits in the panel: it bounces down from there)
-    o.setInteractive({ useHandCursor: true });
-    o.on('pointerup', () => {
-      if (!sc.scene || !o.visible) return;
+    // (Dec 17: it lets taps through: a tap on a game or a song under it opens or plays that one, the way it looks to a
+    //  kid; only a tap on the button that lands on nothing else glides the list down)
+    const up = (p) => {
+      if (!sc.scene || !o.scene || !o.visible || o.alpha < 0.5) return;
+      if (Math.hypot(p.x - o.x, p.y - o.y) > o.displayWidth / 2) return;
+      if (p.getDistance && p.getDistance() > U(14)) return;               // (a drag to scroll is not a tap)
+      if (hits.some(h => h.obj.active && h.obj.visible && h.obj.getBounds().contains(p.x, p.y))) return;
       const to = Math.max(sc.bottomChildOY, sc.childOY - sc.childVisibleHeight * 0.75), f = { y: sc.childOY };
       busy(600);
       if (calm()) { sc.childOY = to; return; }
       scene.tweens.add({ targets: f, y: to, duration: 450, ease: 'Cubic.easeOut', onUpdate: () => { if (sc.scene) sc.childOY = f.y; } });
-    });
+    };
+    scene.input.on('pointerup', up);
+    o.once('destroy', () => scene.input.off('pointerup', up));
     M.moreBtn = o;                                              // (tests)
     return o;
   }
