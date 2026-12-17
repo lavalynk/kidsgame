@@ -11,6 +11,7 @@ with sync_playwright() as pw:
     br = pw.chromium.launch()
     pg = br.new_page(viewport={'width': 960, 'height': 540}, device_scale_factor=1.5)
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.clock.install()
     pg.goto((ROOT / 'hoops' / 'index.html').as_uri()); pg.evaluate('localStorage.clear()'); pg.reload(); cm.to_title(pg)
     for _ in range(12):
         if pg.evaluate("__game.state") == 'play' and not pg.evaluate('ArcadeMenus.isOpen'): break
@@ -22,7 +23,7 @@ with sync_playwright() as pw:
         pg.wait_for_function('__hoopsState().ready', timeout=8000); pg.evaluate('__hoopsShoot(__hoopsPerfect(), 0)'); pg.wait_for_timeout(700)
     pg.wait_for_function('__hoopsState().balls.every(b => b.state !== "fly")', timeout=6000)
     print('best', pg.evaluate('__hoopsState().best'), 'lite', pg.evaluate('__game.lite()'))
-    pg.clock.install(); pg.clock.pause_at(pg.evaluate('Date.now()') + 200)
+    pg.clock.pause_at(pg.evaluate('Date.now()') + 200)
     pg.evaluate('__hoopsEnd()')
     for _ in range(80):
         if pg.evaluate('__hoopsState().replay'): break
