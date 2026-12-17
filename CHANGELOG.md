@@ -2,6 +2,10 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — bigger buttons on a small phone held sideways
+
+- On a phone held sideways (a short screen), each game's start screen now draws Play and the round buttons about a third bigger, so small fingers hit them easily. Tablets and computers look the same as before.
+
 ## 2026-12-17 (Thursday, night) — Parent corner: tidier on phones
 - **Parent corner:** on the smallest phones held sideways the tabs at the top came out a little too small to tap
   easily after this morning's change; they're bigger again. On a phone held upright the four little totals (today,
