@@ -154,16 +154,13 @@ with sync_playwright() as pw:
     # too hot right on one of Cloud Castle's moving ramps: the bike putters on up it, it never stops
     pg.evaluate("document.activeElement && document.activeElement.blur(); __game.play(__bikeTrack('t10'))")
     pg.wait_for_function("typeof __bikeKid === 'function' && __bikeState().level === 't10'")
-    pg.evaluate('__bikeKid(true, 13)'); pg.evaluate('__bikeStep(3.3)')
-    for _ in range(1500):        # (it can fly right over a ramp that is low just then: the next one will do)
-        if pg.evaluate('__bikeState().lift'): break
-        pg.evaluate('__bikeStep(0.02)')
-    on_lift = pg.evaluate('__bikeState().lift')
-    pg.evaluate('(() => { const b = __bikeState().bike; b.heat = 1; b.over = 3.4; })()')
-    vs = []
-    for _ in range(25):
-        pg.evaluate('__bikeStep(0.1)'); b_ = pg.evaluate('(() => { const b = __bikeState().bike; return { v: b.v, air: b.air, over: b.over }; })()')
-        if not b_['air'] and b_['over'] > 0: vs.append(b_['v'])
+    # (Dec 17, the test helper: in one go. Asked step by step, the game's own frames ran in between and the bike could
+    #  leave the moving ramp before it was made too hot, or never be seen on one.)
+    on_lift, vs = pg.evaluate('''(() => { __bikeKid(true, 13); __bikeStep(3.3);
+      for (let i = 0; i < 1500 && !__bikeState().lift; i++) __bikeStep(0.02);  // (it can fly right over a ramp that is low just then: the next one will do)
+      const on = !!__bikeState().lift, b = __bikeState().bike; b.heat = 1; b.over = 3.4; const vs = [];
+      for (let i = 0; i < 25; i++) { __bikeStep(0.1); const k = __bikeState().bike; if (!k.air && k.over > 0) vs.push(k.v); }
+      return [on, vs]; })()''')
     pg.evaluate('__bikeKid(false)')
     check(on_lift and vs and min(vs) >= 85, f"Bike: too hot on a moving ramp, the bike putters on (slowest {round(min(vs or [0]))}, on the lift: {on_lift})")
     check(pg.evaluate("__bikeTrack('t7').par") == 11.4, 'Candy Bounce par is 11.4 (big kids could only get silver)')

@@ -70,13 +70,33 @@ repeat = max(1, min(10, repeat))
 if len(names) * repeat > 256:                 # (GitHub's most jobs in one run)
     repeat = max(1, 256 // max(1, len(names)))
 
+# Whose code a test mostly checks (Dec 17, ~11 helpers push at once): a red job's name says who to tell, e.g.
+# "test_golf · sports". From /mnt/project-files/kids-arcade-menus/who-owns-which-game.md; a test not listed says "tests".
+OWNER_PREFIX = [   # (first match wins: the longer names first)
+    ('test_piano_sound', 'music'), ('test_music', 'music'), ('test_sfx', 'music'), ('test_band', 'music'), ('test_tunes', 'music'),
+    ('test_jukebox', 'music'), ('test_page_music', 'music'), ('test_rc_music', 'music'),
+    ('test_space', 'original'), ('test_bike', 'original'), ('test_rc', 'original'), ('test_ski', 'original'),
+    ('test_juice', 'original'), ('test_motion', 'original'), ('test_popup', 'original'), ('test_stickers', 'original'),
+    ('test_golf', 'sports'), ('test_archery', 'sports'), ('test_fishing', 'sports'), ('test_hoops', 'sports'), ('test_bowl', 'sports'),
+    ('test_feed', 'calm'), ('test_abc', 'calm'), ('test_piano', 'calm'), ('test_claw', 'calm'), ('test_house', 'calm'),
+    ('test_pet', 'calm'), ('test_buddy', 'calm'), ('test_coloring', 'calm'), ('test_maze', 'calm'), ('test_gallery', 'calm'),
+    ('test_sticker_alive', 'calm'), ('test_help', 'calm'), ('test_controls', 'calm'), ('test_showme', 'calm'),
+    ('test_quest', 'quest'),
+    ('test_hub', 'title-screen'), ('test_canvas_menus', 'title-screen'), ('test_rotate', 'title-screen'), ('test_boot', 'title-screen'),
+    ('test_leave', 'title-screen'), ('test_phones', 'title-screen'), ('test_orientation', 'title-screen'), ('test_menu_keys', 'title-screen'),
+    ('test_scroll', 'title-screen'), ('test_tapguard', 'title-screen'), ('test_hold_hear', 'title-screen'), ('test_mascot', 'title-screen'),
+    ('test_parent', 'parent corner'), ('test_speed', 'speed'), ('test_offline', 'speed'), ('test_frames', 'speed'),
+    ('test_playtest', 'playtester'),
+]
+def owner(n): return next((o for pre, o in OWNER_PREFIX if n.startswith(pre)), 'tests')
+
 PARTS = {'test_phones': 4}        # (test_phones walks every page on 18 screen shapes: 25-40 minutes in one job)
 jobs = []
 for n in names:
     k = 1 if n in args else PARTS.get(n, 1)
     for r in range(1, repeat + 1):
         for i in range(1, k + 1):
-            name = n + (f' ({" ".join(args[n])})' if n in args else '') + (f' {i}/{k}' if k > 1 else '') + (f' #{r}' if repeat > 1 else '')
+            name = n + f' · {owner(n)}' + (f' ({" ".join(args[n])})' if n in args else '') + (f' {i}/{k}' if k > 1 else '') + (f' #{r}' if repeat > 1 else '')
             jobs.append({'test': n, 'run': r, 'name': name, 'shots': shots(n), 'part': f'{i}/{k}' if k > 1 else '',
                          'args': ' '.join(args.get(n, []))})
 jobs = jobs[:256]

@@ -2,6 +2,28 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Bullseye Adventure fills wide phone screens
+- **Bullseye Adventure:** on wide phones and wide computer windows the meadow, beach, snow and autumn scenery now
+  reaches the edges of the screen instead of leaving plain sky-colored bars at the sides. The targets, balloons and
+  Pip stay in the same spots in the middle, so every level plays exactly as before. Falling snow, leaves, petals,
+  clouds, birds and waves fill the wider view too.
+
+## 2026-12-17 (Thursday, night) — The how-to pictures talk
+- **Every game:** little kids can't read the how-to pictures yet, so now a friendly voice reads them out loud: the
+  first time a game is played, and every time a child presses the **?** button. Each game got its own short, simple
+  words ("Hold the green button to go.", "Pull the ball back, then let go to shoot!"), then "Tap to play!".
+- A **speaker button** on the pictures says it all again (it doesn't start the game). It wiggles while it talks.
+- It uses the phone or tablet's own voice, so it works with no internet. Of the voices the device has, it picks the
+  warmest one (the natural / enhanced voices first, never the silly joke voices). The music goes quieter while it talks.
+- In Bubble School the question now waits until the instructions are finished, so they don't talk over each other.
+- **Parent corner → Device:** "Read how-to out loud" On / Off. Nothing is said while all sound is muted.
+
+## 2026-12-17 (Thursday) — Two small tidy-ups from the playtester
+- On a phone held sideways, a little half circle of the "New sticker!" message used to peek in at the left edge
+  after it slid away. Now it slides fully out and hides.
+- The pause button no longer sits gray in the corner on menus (Mini RC Racers showed it most). It only shows while
+  you play or while the game is paused.
+
 ## 2026-12-17 (Thursday, night) — Fishing Frenzy: a clear first-cast hint
 - **Fishing Frenzy:** the "Hold, then let go to cast!" tip used to blink down to almost nothing, so on a phone it
   was hard to read. It now sits on a soft white card with a little button that fills up while held and pops when it

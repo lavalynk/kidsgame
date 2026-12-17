@@ -183,11 +183,15 @@ with sync_playwright() as pw:
         p = ctx.new_page(); p.on('pageerror', lambda e: errors.append(f'android: {e}'))
         open_rc(p)
         it = cm.find(p, 'menu-free'); x, y = it['x'] + it['w'] / 2, it['y'] + it['h'] / 2
+        # (Dec 17, the test helper: on GitHub's slow machines the resize below can take longer than "hold to hear"
+        #  (0.65 s), so the finger counted as a hold, said "Free Ride" and, as it should, didn't tap. This checks the
+        #  resize, so the hold waits longer here.)
+        p.evaluate('ArcadeMenus.hearMs = 8000')
         cdp = ctx.new_cdp_session(p)
         cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]}); p.wait_for_timeout(60)
         p.set_viewport_size({'width': vp['width'], 'height': vp['height'] - 56}); p.wait_for_timeout(200)   # (the bar slides in)
         cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); p.wait_for_timeout(300)
-        check(cm.screen(p) == 'rc-tracks-free', f"android {vp['width']}x{vp['height']}: a tap still works when the browser bar moves during it ({cm.screen(p)})")
+        check(cm.screen(p) == 'rc-tracks-free', f"android {vp['width']}x{vp['height']}: a tap still works when the browser bar moves during it ({cm.screen(p)}, heard {p.evaluate('ArcadeMenus.heard.slice(-2)')})")
         cm.wait_screen(p, 'rc-tracks-free'); p.wait_for_timeout(300)
         its = cm.items(p)
         off = [i['attr'] for i in its if i['shown'] and (i['y'] + i['h'] > vp['height'] - 56 + 1 or i['x'] + i['w'] > vp['width'] + 1)]

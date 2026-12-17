@@ -190,6 +190,14 @@
   // It saves every game on the device so they open with no internet. (Only works from
   // a web address like GitHub Pages, not when index.html is opened as a file.)
   const ROOT = new URL('..', document.currentScript ? document.currentScript.src : location.href);
+  // Spoken how-to (Dec 17): arcade/voice.js reads the how-to pictures out loud. It loads by itself on every
+  // page (same ?v= as this file), so no page needs its own script tag for it. See arcade/voice.js.
+  try {
+    const v = document.currentScript ? new URL(document.currentScript.src).searchParams.get('v') : '';
+    const vs = document.createElement('script');
+    vs.src = new URL('arcade/voice.js' + (v ? '?v=' + v : ''), ROOT).href; vs.async = true;
+    document.head.appendChild(vs);
+  } catch (e) { /* no voice: the how-to pictures still show */ }
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     // (Dec 17, speed helper: it used to start at "load", while Phaser was still drawing the first menu, and its
     //  download of the whole arcade slowed that first menu down on a slow tablet. Now it starts once the first screen is
@@ -2980,6 +2988,8 @@
       perf.frames++;
       const helpOn = g.state === 'play' && !helpOff && !demo;          // (the ? stands there only while a round plays,
       if (helpBtn.hidden === helpOn) helpBtn.hidden = !helpOn;          //  so the menus never make room for it)
+      const pauseVis = g.state === 'play' || g.state === 'paused' ? '' : 'hidden';   // (Dec 17: no gray, dead pause button over a menu)
+      if (pauseBtn.style.visibility !== pauseVis) pauseBtn.style.visibility = pauseVis;
       if (g.state === 'play') watchSpeed(now - last); else warm = 0;
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
@@ -3568,10 +3578,14 @@
       document.body.appendChild(card);
       controlsCard = card;
       popIn(card.firstChild);
+      // read the pictures out loud (arcade/voice.js; it may still be loading: then it picks this up when it's there)
+      const said = { game: config.id, steps, touch: isTouch, thumb: !!(g.oneThumb && isTouch && config.oneThumb && config.oneThumb.howTo), card, at: performance.now() };
+      if (window.ArcadeVoice) ArcadeVoice.howTo(said); else window.__voiceWait = said;
     }
     function closeControls() {
       if (!controlsCard) return;
       removeEventListener('keydown', controlsCard._go);
+      if (window.ArcadeVoice) ArcadeVoice.stop(); window.__voiceWait = null;   // (the game goes on: the voice stops)
       controlsCard.remove(); controlsCard = null;
       last = performance.now(); acc = 0;
     }

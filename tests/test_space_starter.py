@@ -74,9 +74,10 @@ with sync_playwright() as pw:
     pg = open_page(b)
     for sid, want_same in (('s0', True), ('s1', False)):
         start(pg, sid); pg.evaluate('__spaceTest.step(2.5)')
-        before = pg.evaluate('__spaceState().lives')
-        pg.evaluate('__spaceTest.clear(); const s = __spaceTest.ship(); s.inv = 0; s.shield = 0; __spaceTest.bobber(); __spaceTest.step(0.2)')
-        after = pg.evaluate('__spaceState().lives')
+        # (Dec 17, the test helper: all in one go. Read apart, the game's own frames ran in between and a life it
+        #  picked up then (6 -> 7) looked like the bump.)
+        before, after = pg.evaluate('''(() => { __spaceTest.clear(); const b = __spaceState().lives, s = __spaceTest.ship(); s.inv = 0; s.shield = 0;
+          __spaceTest.bobber(); __spaceTest.step(0.2); return [b, __spaceState().lives]; })()''')
         check((after == before) == want_same, f'{sid}: bumping a robot ' + ('just pops it' if want_same else 'is a bonk') + f' (lives {before} -> {after})')
 
     # ---- a whole run (god mode, a bot lines up with things) ----

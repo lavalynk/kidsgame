@@ -237,6 +237,13 @@ them alone unless Keith asks to bring traced art back.
   The kit's `getReady()` (shared.js, above `titleScreen()`) runs the next menus (title menu + levels, or `config.mainMenu`) dry
   while the tap-to-start screen waits (`ArcadeMenus.prepared` counts); a game may add `config.getReady(g)`. `ArcadeMenus.lastBuild`
   = { id, pics, draw } ms of the last screen. `screen.fit` now shrinks the TALLEST picture row, up to 3 tries.
+- **Spoken how-to** (Dec 17, Keith: kids can't read): `arcade/voice.js` (`window.ArcadeVoice`), loaded by shared.js by itself
+  (right after `ROOT`, same ?v=). `showControls()` calls `ArcadeVoice.howTo({ game, steps, touch, thumb, card })`, `closeControls()` calls
+  `ArcadeVoice.stop()`. Words: the `LINES` table in voice.js, key `'<game id>|<step text>'` (string, or `{ say, keys }` for a computer);
+  a step not in it is read tidied, so **when you change a how-to step's text, add its line** (`tests/test_voice.py` checks every card step
+  has one). Picks the warmest local voice (`pickVoice`), a speaker button `.ar-voice` on the card says it again, other speech waits while
+  it talks (Bubble School's question), music ducks via `Arcade.audio.duck(k)`. Setting: localStorage `kidsArcade.voice` = 'off' (Parent
+  corner Device tab, `voice-on` / `voice-off`). Tests: `ArcadeVoice.said`, `.known(game, text)`.
 - **Hold to hear** (Nov 27, 20-point plan #2): "Hold to hear" in canvasmenu.js, inside `tappable()`: a finger held `M.hearMs`
   (650 ms) without moving makes the thing say `spoken(it)` (= `it.say`, else its `label` / `name`, else the `SAY` table by attr; an
   id like 'bed-red' is read 'red bed'; locked adds "Not yet!"; `say: ''` = silent) with `M.say()` (speechSynthesis, quiet when muted);
