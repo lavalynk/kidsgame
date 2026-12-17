@@ -63,7 +63,7 @@
       }
     });
     KEYS = WHITES.concat(BLACKS);
-    KEYS.forEach(k => { k.midi = midiOf(k.name); k.down = 0; k.glow = 0; k.wiggle = 0; });
+    KEYS.forEach(k => { k.midi = midiOf(k.name); k.down = 0; k.glow = 0; k.wiggle = 0; k.lit = 0; });
   }
   buildKeys(4);
   const keyByName = (n) => KEYS.find(k => k.name === n);
@@ -199,13 +199,15 @@
     inst = INST_IDS.includes(g.save.data.inst) ? g.save.data.inst : 'piano';   // (the picked instrument)   // the 3 recorded tunes: lists of [key, seconds]
     // when does the right key start to glow? (Easy: always; Normal: after 1 miss; Challenge: after 2)
     glowAfter = g.pick(0, 1, 2);
+    Object.assign(pip, { y: 0, v: 0, tip: 0, tipV: 0, spin: 0, hops: 0, look: 0, col: '#ffd166' });
     KEYS.forEach(k => { k.down = 0; k.glow = 0; k.wiggle = 0; });
     window.__pianoState = () => {
       const left = notes[idx] ? partsOf(notes[idx]).filter(p => !p.hit).map(p => p.name) : [];
       return { song: song ? song.id : 'free', idx, total: notes.length, next: left[0] || null, nextAll: left,
         score, streak, firstTry, mode, difficulty: g.difficulty, glowAfter, freeCount: (g.save.data.freeNotes || 0),
         clef, twoHands, keys: [WHITES[0].name, WHITES[WHITES.length - 1].name], keyW: WHITES[0].w,
-        recording: !!rec, recCount: rec ? rec.list.length : 0, playing: !!tune, slot, tunes: g.save.data.tunes.map(t => t.length) };
+        recording: !!rec, recCount: rec ? rec.list.length : 0, playing: !!tune, slot, tunes: g.save.data.tunes.map(t => t.length),
+        pip: { hops: pip.hops, y: pip.y, col: pip.col, tip: pip.tip, spin: pip.spin } };
     };
     // test-only: press a key by name (the same as tapping it)
     window.__pianoPress = (name) => press(g, keyByName(name));
@@ -245,7 +247,8 @@
   function press(g, k) {
     if (!k) return;
     pianoNote(k.midi);
-    k.down = 0.18;
+    k.down = 0.18; k.lit = 0.5;
+    if (mode !== 'listen' || free) pipHop(k);
     // the Star Road (Nov 24): your trail sparkles up out of the key (not while the piano plays Listen by itself)
     if (mode !== 'listen') g.looks.splash(k.x + k.w / 2, KEY_TOP - 6, { count: 5, angle: -Math.PI / 2, spread: 1.1, speed: 170 });
     if (free) {
@@ -294,7 +297,7 @@
     } else {
       // not that one: the key wiggles, the right key starts to glow (after enough tries)
       misses++; streak = 0;
-      k.wiggle = 0.4;
+      k.wiggle = 0.4; pip.tipV += 9;                // (Pip tips his head: "hmm, not that one")
       g.sfx('boop');   // a soft "boop"
     }
   }
@@ -312,6 +315,7 @@
     if (song.id === 'birthday') g.achieve('party', 'Party time!');
     if (twoHands) g.achieve('twohands', 'Two hands!');
     mode = 'done'; doneT = 1.2;                       // a moment for the confetti, then the results
+    pipHop(null, true);                               // Pip does a big happy spin
   }
   function startPlayback(m) {
     mode = m; playT = -0.3; playI = 0;
@@ -400,7 +404,8 @@
   // Update
   // ---------------------------------------------------------------
   function update(g, dt) {
-    for (const k of KEYS) { k.down = Math.max(0, k.down - dt); k.wiggle = Math.max(0, k.wiggle - dt); }
+    for (const k of KEYS) { k.down = Math.max(0, k.down - dt); k.wiggle = Math.max(0, k.wiggle - dt); k.lit = Math.max(0, (k.lit || 0) - dt); }
+    stepPip(g, dt);
     for (const p of popups) p.t += dt;
     popups = popups.filter(p => p.t < 1.1);
 
@@ -439,7 +444,7 @@
         for (const p of partsOf(n)) {
           const k = keyByName(p.name);
           pianoNote(k.midi, p.hand === 'L' ? 0.2 : 0.28);
-          k.down = Math.min(p.beats * beat, 0.4);
+          k.down = Math.min(p.beats * beat, 0.4); k.lit = 0.5; pipHop(k);
         }
         playI++;
       }
@@ -457,7 +462,7 @@
       while (tune.i < tune.list.length && tune.t >= tune.list[tune.i][1]) {
         const k = keyByName(tune.list[tune.i][0]);
         if (k) {
-          pianoNote(k.midi, 0.28); k.down = 0.25;
+          pianoNote(k.midi, 0.28); k.down = 0.25; k.lit = 0.5; pipHop(k);
           freeNotes.push({ name: k.name, t: g.time }); if (freeNotes.length > 40) freeNotes.shift();
           g.particles.burst(k.x + k.w / 2, KEY_TOP - 6, { count: 5, colors: [COLORS[k.letter[0]], '#fff'], speed: 140, size: 6, life: 0.5, shape: 'star', angle: -Math.PI / 2, spread: 1 });
           g.looks.splash(k.x + k.w / 2, KEY_TOP - 6, { count: 3, angle: -Math.PI / 2, spread: 1.1, speed: 150 });   // (your trail too)
@@ -483,13 +488,13 @@
   const LISTEN = { x: 150, y: 44, r: 34 };
   function render(g, ctx) {
     // background: soft music-room purple
-    const bg = ctx.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, '#5b43b0'); bg.addColorStop(1, '#2e2270');
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    // (painted once: the purple music room with two soft spotlights and a few twinkly dots)
+    ctx.drawImage(paintRoom(ctx), 0, 0, W, H);
 
     drawPaper(g, ctx);
     drawKeys(g, ctx);
     drawHud(g, ctx);
+    drawPip(g, ctx);
     for (const p of popups) D.popup(ctx, { text: p.text, x: p.x, y: p.y - p.t * 40, t: p.t, color: p.color }, { life: 1.1, size: p.big ? 40 : 28 });
   }
 
@@ -645,10 +650,24 @@
     ctx.restore();
   }
   // The piano keyboard
+  // Dec 17 (visual polish): keys with depth. Each key has a top you press and a front edge below it; a pressed key
+  // goes down (the front edge nearly hides) and lights up in its color. The black keys are shiny and throw a soft
+  // shadow on the white ones; the case has a strip of red felt.
+  let keyGrad = null, blackGrad = null, caseShade = null;
   function drawKeys(g, ctx) {
-    ctx.fillStyle = INK; ctx.fillRect(0, KEY_TOP - 8, W, 8);
+    if (!keyGrad) {
+      keyGrad = ctx.createLinearGradient(0, KEY_TOP - 8, 0, H); keyGrad.addColorStop(0, '#ffffff'); keyGrad.addColorStop(1, '#efeafb');
+      blackGrad = ctx.createLinearGradient(0, KEY_TOP - 8, 0, KEY_TOP + BLACK_H); blackGrad.addColorStop(0, '#5a5a66'); blackGrad.addColorStop(0.5, '#34343c'); blackGrad.addColorStop(1, '#1e1e24');
+      caseShade = ctx.createLinearGradient(0, KEY_TOP - 8, 0, KEY_TOP + 22); caseShade.addColorStop(0, 'rgba(30,18,80,0.28)'); caseShade.addColorStop(1, 'rgba(30,18,80,0)');
+    }
     for (const k of WHITES) drawKey(g, ctx, k);
+    // the black keys' shadows on the white keys + the shade under the case
+    ctx.fillStyle = 'rgba(30,18,80,0.16)';
+    for (const k of BLACKS) { D.rr(ctx, k.x + 7, KEY_TOP - 6, k.w, BLACK_H + 10, 10); ctx.fill(); }
+    ctx.fillStyle = caseShade; ctx.fillRect(0, KEY_TOP - 8, W, 30);
     for (const k of BLACKS) drawKey(g, ctx, k);
+    ctx.fillStyle = INK; ctx.fillRect(0, KEY_TOP - 10, W, 9);
+    ctx.fillStyle = '#c9184a'; ctx.fillRect(0, KEY_TOP - 4, W, 3);
   }
   function drawKey(g, ctx, k) {
     const press = k.down > 0 ? 6 : 0;
@@ -661,23 +680,106 @@
       ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = 30 + 20 * pulse;
       ctx.fillStyle = col; D.rr(ctx, x - 2, y - 2, w + 4, h + 4, 12); ctx.fill(); ctx.restore();
     }
-    ctx.fillStyle = k.black ? (k.down > 0 ? '#555' : '#2b2b2b') : k.down > 0 ? mix(col, 0.55) : k.glow ? mix(col, 0.7) : '#fff';
+    const lip = press ? 3 : k.black ? 12 : 10;        // the front edge you see below the top of the key
+    // the front edge (darker), then the top on it
+    ctx.fillStyle = k.black ? '#101014' : k.down > 0 ? mix(col, 0.25) : k.glow ? mix(col, 0.5) : '#d8d0ef';
     D.rr(ctx, x, y - 8, w, h + 8, 12); ctx.fill();
+    ctx.fillStyle = k.black ? (k.down > 0 ? '#5c5c66' : blackGrad) : k.down > 0 ? mix(col, 0.55) : k.glow ? mix(col, 0.7) : keyGrad;
+    D.rr(ctx, x, y - 8, w, h + 8 - lip, 12); ctx.fill();
+    if (k.lit > 0 && !k.black) {                      // the key lights up in its color, then fades
+      ctx.save(); ctx.globalAlpha = Math.min(1, k.lit * 2) * 0.45; ctx.fillStyle = col;
+      D.rr(ctx, x + 6, y, w - 12, h - lip - 6, 10); ctx.fill(); ctx.restore();
+    }
+    if (k.black) { ctx.fillStyle = 'rgba(255,255,255,0.22)'; D.rr(ctx, x + 6, y - 4, w - 12, 7, 4); ctx.fill(); }   // shine
+    else { ctx.fillStyle = 'rgba(255,255,255,0.9)'; D.rr(ctx, x + 5, y - 4, 5, h - lip - 12, 3); ctx.fill(); }      // a bright edge
+    D.rr(ctx, x, y - 8, w, h + 8, 12);
     ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke();
     if (!k.black) {
       // the colored tab with the letter at the bottom of each white key
-      D.circle(ctx, x + w / 2, y + h - 40, 25, col, 4);
-      D.text(ctx, k.letter, x + w / 2, y + h - 39, { size: 28, color: k.letter === 'E' ? INK : '#fff', stroke: false });
+      D.circle(ctx, x + w / 2, y + h - 44 + (press ? 3 : 0), 24, col, 4);
+      D.text(ctx, k.letter, x + w / 2, y + h - 43 + (press ? 3 : 0), { size: 27, color: k.letter === 'E' ? INK : '#fff', stroke: false });
     } else {
       // a small colored stripe so black keys also feel friendly
-      ctx.fillStyle = col; D.rr(ctx, x + 10, y + h - 22, w - 20, 10, 5); ctx.fill();
+      ctx.fillStyle = col; D.rr(ctx, x + 10, y + h - 26 + (press ? 6 : 0), w - 20, 9, 5); ctx.fill();
     }
     if (k.glow) {
       // a bouncing gold ring around the letter (or a gold dot on a black key) says "this one!"
       const r = 32 + Math.sin(g.time * 8) * 4;
       ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 7;
-      ctx.beginPath(); ctx.arc(x + w / 2, k.black ? y + h - 50 : y + h - 40, k.black ? 14 : r, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x + w / 2, k.black ? y + h - 50 : y + h - 44, k.black ? 14 : r, 0, Math.PI * 2); ctx.stroke();
     }
+  }
+  // The music room, painted once (a purple room, two soft spotlights, a few twinkly dots)
+  let roomBg = null, roomKey = '';
+  function paintRoom(ctx) {
+    const k = Math.min(2, Math.max(1, Math.round((ctx.getTransform().a || 1) * 2) / 2));
+    if (roomBg && roomKey === String(k)) return roomBg;
+    const cv = document.createElement('canvas'); cv.width = W * k; cv.height = H * k;
+    const c = cv.getContext('2d'); c.scale(k, k);
+    const bg = c.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#6a50c4'); bg.addColorStop(0.55, '#4a37a0'); bg.addColorStop(1, '#2a1f68');
+    c.fillStyle = bg; c.fillRect(0, 0, W, H);
+    for (const [x, y, r, a] of [[180, 30, 300, 0.16], [790, 20, 280, 0.13]]) {
+      const gr = c.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, `rgba(255,236,200,${a})`); gr.addColorStop(1, 'rgba(255,236,200,0)');
+      c.fillStyle = gr; c.fillRect(0, 0, W, H);
+    }
+    for (let i = 0; i < 26; i++) {
+      const x = (i * 211 + 37) % W, y = 8 + (i * 97) % 76, r = 1 + (i % 3) * 0.7;
+      c.fillStyle = `rgba(255,255,255,${0.25 + (i % 4) * 0.1})`; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+    }
+    roomBg = cv; roomKey = String(k);
+    return cv;
+  }
+  // Pip, the little note friend on top of the music paper: he bobs to the beat of the song, hops (and turns the color of
+  // the key) on every note, tips his head at a wrong key and does a big spin when the song is done.
+  const PIP = { x: 868, y: 88 };
+  const pip = { y: 0, v: 0, tip: 0, tipV: 0, spin: 0, hops: 0, look: 0, col: '#ffd166', blink: 0, nextBlink: 2.5 };
+  function pipHop(k, big) {
+    const calmK = Arcade.calm && Arcade.calm() ? 0.45 : 1;
+    if (k) { pip.col = COLORS[k.letter[0]]; pip.look = Math.max(-1, Math.min(1, (k.x + k.w / 2 - PIP.x) / 420)); }
+    if (big) { pip.v = -520 * calmK; pip.spin = calmK < 1 ? 0 : 1; pip.hops++; return; }
+    if (pip.y > -6) { pip.v = -250 * calmK; pip.hops++; }
+  }
+  function stepPip(g, dt) {
+    pip.v += 1500 * dt; pip.y += pip.v * dt;
+    if (pip.y >= 0) { if (pip.v > 120) g.juice.squash('pip').hit(0.22); pip.y = 0; pip.v = 0; }
+    pip.tipV += (-pip.tip * 140 - pip.tipV * 7) * dt; pip.tip += pip.tipV * dt;
+    pip.spin = Math.max(0, pip.spin - dt * 1.2);
+    pip.nextBlink -= dt; if (pip.nextBlink <= 0) { pip.blink = 0.14; pip.nextBlink = 2 + ((pip.hops * 7) % 5) * 0.5; }
+    pip.blink = Math.max(0, pip.blink - dt);
+  }
+  function drawPip(g, ctx) {
+    const calmK = Arcade.calm && Arcade.calm() ? 0.4 : 1;
+    const tempo = song ? song.tempo : 96, ph = g.time * tempo / 60 * Math.PI;
+    const sway = Math.sin(ph) * 0.09 * calmK, bob = Math.abs(Math.sin(ph)) * 3 * calmK;
+    const jq = g.juice.squash('pip'), y = PIP.y + pip.y - bob;
+    ctx.save();
+    // his shadow on the paper's edge
+    ctx.fillStyle = 'rgba(20,10,60,0.25)'; ctx.beginPath(); ctx.ellipse(PIP.x, PIP.y, 20 * (1 + pip.y / 300), 4.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.translate(PIP.x, y);
+    ctx.rotate(sway + pip.tip * 0.06 + (1 - pip.spin) * (pip.spin > 0 ? Math.PI * 2 : 0));
+    ctx.scale(jq.sx, jq.sy);
+    // feet
+    for (const fx of [-9, 9]) { ctx.beginPath(); ctx.ellipse(fx, -3, 8, 5, 0, 0, Math.PI * 2); ctx.fillStyle = mix(pip.col, 0.2); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); }
+    // the note stem + flag on his head
+    ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(14, -36); ctx.lineTo(14, -62); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(14, -62); ctx.quadraticCurveTo(30 + Math.sin(g.time * 6) * 3 * calmK, -54, 24, -40); ctx.lineWidth = 5; ctx.stroke();
+    // body
+    ctx.beginPath(); ctx.arc(0, -24, 22, 0, Math.PI * 2); ctx.fillStyle = pip.col; ctx.fill();
+    ctx.save(); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.ellipse(-7, -34, 12, 8, -0.4, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    ctx.beginPath(); ctx.arc(0, -24, 22, 0, Math.PI * 2); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+    // face
+    const ex = pip.look * 2.5, happy = pip.y < -12 || pip.spin > 0;
+    if (happy) { ctx.lineWidth = 3; for (const sx of [-7, 7]) { ctx.beginPath(); ctx.arc(sx, -25, 4, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); } }
+    else if (pip.blink > 0) { ctx.lineWidth = 3; for (const sx of [-7, 7]) { ctx.beginPath(); ctx.moveTo(sx - 4, -26); ctx.lineTo(sx + 4, -26); ctx.stroke(); } }
+    else for (const sx of [-7, 7]) { D.circle(ctx, sx + ex, -26, 4, INK, 0); D.circle(ctx, sx + ex + 1.3, -27.5, 1.4, '#fff', 0); }
+    D.circle(ctx, -14, -18, 3.5, 'rgba(255,120,150,0.7)', 0); D.circle(ctx, 14, -18, 3.5, 'rgba(255,120,150,0.7)', 0);
+    ctx.lineWidth = 3; ctx.beginPath();
+    if (happy) { ctx.moveTo(-6, -17); ctx.quadraticCurveTo(0, -8, 6, -17); ctx.closePath(); ctx.fillStyle = '#6b2737'; ctx.fill(); ctx.stroke(); }
+    else { ctx.arc(0, -19, 5, 0.3, Math.PI - 0.3); ctx.stroke(); }
+    ctx.restore();
   }
   // mix a color with white (0 = color, 1 = white)
   function mix(hex, f) {
