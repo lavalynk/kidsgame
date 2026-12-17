@@ -471,6 +471,29 @@
       if (f.d > 46) T.decor.push({ x, y, r: 0.8 + rnd() * 0.5, k: rnd(), a: rnd() * 6.28 });
       else if (f.dm < -18 && f.dm > -(BOUND - 28) && f.ds > -SHORT_BOUND + 10 && rnd() < 0.5) T.small.push({ x, y, k: rnd(), a: rnd() * 6.28 });
     }
+    // The crowd at the finish line (Dec 17): two rows of little fans just past the soft wall on each side of the
+    // start line. A spot that would land on another bit of road (or on a shortcut) is skipped, and big scenery that
+    // would sit on top of the fans is moved out of the way. Drawn by drawCrowd(); they cheer in crowdJoy().
+    T.crowd = [];
+    if (!def.arena) {
+      const p0 = pointAt(main, 0), nx = -p0.ty, ny = p0.tx;
+      const crnd = math.seeded(def.id.length * 131 + def.id.charCodeAt(def.id.length - 1));
+      const COATS = ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#9b5de5', '#f15bb5', '#ff8c42', '#00bbf9'];
+      const SKIN = ['#ffd6b0', '#f1b27a', '#c68642', '#8d5524', '#ffe0c2'];
+      for (const side of [-1, 1]) for (let row = 0; row < 2; row++) {
+        const off = T.hw + BOUND + 38 + row * 40;
+        for (let k = -5; k <= 5; k++) {
+          const along = k * 34 + (row ? 17 : 0);
+          const x = p0.x + nx * side * off + p0.tx * along, y = p0.y + ny * side * off + p0.ty * along;
+          if (far(x, y).d < 22) continue;
+          T.crowd.push({ x, y, row, side, k: crnd(), coat: COATS[Math.floor(crnd() * COATS.length)],
+            skin: SKIN[Math.floor(crnd() * SKIN.length)], hat: crnd() < 0.35 ? COATS[Math.floor(crnd() * COATS.length)] : null });
+        }
+      }
+      // big scenery standing on a fan goes
+      T.decor = T.decor.filter(d => !T.crowd.some(f => Math.hypot(f.x - d.x, f.y - d.y) < 48 * d.r + 16));
+      T.crowd.sort((a, b) => a.y - b.y);          // further up the screen first, so nearer fans overlap them
+    }
     // little picture of the track for the menu tile and the minimap
     T.pic = (wpx, hpx, pad) => {
       const sc = Math.min((wpx - pad * 2) / (x1 - x0), (hpx - pad * 2) / (y1 - y0));
@@ -923,12 +946,13 @@
     }   // (end of "not Heart Battle")
 
     for (const c of cars) locate(c, true);
-    camX = player.x - W / 2; camY = player.y - H / 2; camLook = { x: 0, y: 0 };
+    camX = player.x - W / 2; camY = player.y - H / 2; camLook = { x: 0, y: 0 }; crowdUntil = 0; crowdBig = 0;
     rankCars();
 
     // ---- peek hooks for automated tests ----
     window.__rcState = () => ({
       look: { x: camLook.x, y: camLook.y },
+      crowd: { fans: T ? T.crowd.length : 0, drawn: crowdInfo.drawn, cheering: crowdInfo.cheering, hypes: crowdInfo.hypes, joy: T && T.main ? crowdJoy() : 0 },
       cars: cars.map(c => c.live && { pitch: c.live.sus.pitch, roll: c.live.sus.roll, heave: c.live.sus.heave, steer: c.live.steer, spun: c.live.roll }), skids: skids.length,
       track: T.def.id, laps, L: T.L, hw: T.hw, countdown, raceTime, finished: player.finished, over: g.state === 'over',
       player: snap(player),
@@ -1029,6 +1053,7 @@
   function onLap(c) {
     const g = gRef;
     if (c.lap >= 2) c.lapTimes.push(Math.round((raceTime - c.lapStart) * 100) / 100);
+    if (c.lap >= 2) hypeCrowd(c, c.lap > laps ? 4 : c.isPlayer ? 2.2 : 1.2);   // the fans cheer as a car comes over the line
     if (c.isPlayer && c.lap >= 2) addFeat(g, f => { f.laps = (f.laps || 0) + 1; });   // (for the Tractor)
     // Time Trial: was that your best lap ever? Then it becomes the new ghost.
     if (mode === 'trial' && c.isPlayer && c.lap >= 2) {
@@ -4395,6 +4420,8 @@
     for (const d of T.small) { if (vis(d.x, d.y)) drawSmall(ctx, d); }
     // big scenery beyond the wall
     for (const d of T.decor) { if (vis(d.x, d.y, 120)) drawDecor(ctx, d); }
+    // the fans at the finish line
+    if (T.crowd.length && vis(T.crowd[0].x, T.crowd[0].y, 500)) drawCrowd(ctx, g, vis);
 
     // curbs: outline, white, colored stripes
     ctx.strokeStyle = INK; ctx.lineWidth = 2 * T.hw + 30; ctx.stroke(T.mainPath);
@@ -4793,6 +4820,64 @@
     } else {                      // snowball
       D.circle(ctx, d.x, d.y, 7 + d.k * 4, '#ffffff', 2);
     }
+  }
+
+  // ---- The crowd at the finish line (Dec 17) ----
+  // crowdHype = until when the fans cheer hard (a car crossed the line, your finish party); fans also get
+  // excited while any car is close to the line. In Calm motion they don't hop; they only put their arms up.
+  let crowdUntil = 0, crowdBig = 0;
+  function hypeCrowd(c, sec) {
+    if (raceTime + sec > crowdUntil) crowdUntil = raceTime + sec;
+    if (c && c.isPlayer) crowdBig = raceTime + sec;
+    crowdInfo.hypes++;
+  }
+  const crowdInfo = { drawn: 0, hypes: 0, cheering: 0 };
+  function crowdJoy() {
+    if (party || raceTime < crowdUntil) return 1;
+    const p0 = pointAt(T.main, 0);
+    let near = Infinity;
+    for (const c of cars) near = Math.min(near, Math.hypot(c.x - p0.x, c.y - p0.y));
+    return near < 420 ? 0.5 : 0;
+  }
+  function drawCrowd(ctx, g, vis) {
+    const joy = crowdJoy(), calm = Arcade.calm(), t = scNow || g.time, big = party || raceTime < crowdBig;
+    const night = theme.night;
+    let n = 0, cheering = 0;
+    for (const f of T.crowd) {
+      if (!vis(f.x, f.y, 40)) continue;
+      // each fan has their own beat; how high they hop depends on how excited the crowd is
+      const ph = t * (5 + f.k * 3) + f.k * 20;
+      const want = joy >= 1 ? 1 : joy > 0 ? (f.k < 0.55 ? 1 : 0) : (f.k < 0.12 ? 1 : 0);   // a few always wave
+      const hop = calm ? 0 : want ? Math.abs(Math.sin(ph)) * (joy >= 1 ? (big ? 12 : 8) : 5) : Math.sin(ph * 0.3) * 1.2;
+      const x = f.x, y = f.y - hop;
+      // shadow on the ground (stays put while they hop)
+      ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(f.x + 3, f.y + 15, 13, 5, 0, 0, 7); ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = INK;
+      // arms: up and waving when cheering, down at the sides otherwise
+      const wave = calm ? 0 : Math.sin(ph * 1.3) * 0.5;
+      for (const sd of [-1, 1]) {
+        const up = want ? 1 : 0;
+        const a = up ? -Math.PI / 2 + sd * (0.55 + wave * sd) : Math.PI / 2 - sd * 0.5;
+        const sx = x + sd * 9, sy = y + 2, ex = sx + Math.cos(a) * 15, ey = sy + Math.sin(a) * 15;
+        ctx.strokeStyle = INK; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+        ctx.strokeStyle = f.coat; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+        D.circle(ctx, ex, ey, 3.6, f.skin, 2);
+      }
+      // body + head
+      ctx.lineWidth = 3; ctx.strokeStyle = INK;
+      ctx.fillStyle = f.coat; ctx.beginPath(); ctx.ellipse(x, y + 6, 11, 12, 0, 0, 7); ctx.fill(); ctx.stroke();
+      D.circle(ctx, x, y - 10, 9, f.skin, 3);
+      if (f.hat) { ctx.fillStyle = f.hat; ctx.beginPath(); ctx.arc(x, y - 12, 9.5, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      // face: two dots + a smile (a big open "O" while cheering hard)
+      ctx.fillStyle = INK;
+      ctx.beginPath(); ctx.arc(x - 3.2, y - 10, 1.5, 0, 7); ctx.arc(x + 3.2, y - 10, 1.5, 0, 7); ctx.fill();
+      if (want && joy >= 1) { ctx.beginPath(); ctx.ellipse(x, y - 5.5, 2.4, 2.8, 0, 0, 7); ctx.fill(); }
+      else { ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y - 7.5, 3, 0.2, Math.PI - 0.2); ctx.stroke(); }
+      // little flags in some hands at night: glow sticks
+      if (night && want && f.k > 0.7) { ctx.fillStyle = 'rgba(255,240,120,0.85)'; ctx.beginPath(); ctx.arc(x + 9 + 15 * Math.cos(-1.2), y - 13, 4, 0, 7); ctx.fill(); }
+      n++; if (want) cheering++;
+    }
+    crowdInfo.drawn = n; crowdInfo.cheering = cheering;
   }
 
   function drawDecor(ctx, d) {

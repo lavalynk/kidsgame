@@ -7,6 +7,7 @@ Checks:
     computer cars never drift; little kids can drift too
   * the finish-line party: 1st place = fireworks, a donut, the camera comes in close, rivals smile,
     a gold trophy; results = the big podium picture (no stars row under it)
+  * the crowd at the finish line: fans stand by the line and cheer as cars come over it
   * 4th place: no party, a gentle "Nice try!"
 Screenshots land in tests/out/.
 """
@@ -112,6 +113,10 @@ with sync_playwright() as pw:
     # ---- the finish-line party: 1st place ----
     open_rc(pg)
     play(pg, 't1', 'free')
+    c0 = pg.evaluate('__rcState().crowd')
+    check(c0['fans'] >= 12, f"a crowd of fans stands by the finish line ({c0['fans']})")
+    pg.wait_for_timeout(300)
+    check(pg.evaluate('__rcState().crowd.drawn') >= 12, f"and they're drawn at the start ({pg.evaluate('__rcState().crowd')})")
     pg.evaluate("__rcAuto(true); __rcCars().find(c => c.isPlayer).stats.top *= 1.5")
     for _ in range(480):                                       # (small steps: the party only lasts 3.2 s after the line)
         pg.evaluate('__rcStep(0.25)')
@@ -119,6 +124,10 @@ with sync_playwright() as pw:
     pg.evaluate('__rcStep(1.3)')
     st = pg.evaluate('__rcState()')
     check(st['party'] and st['party']['won'], f"1st place: a party ({st['party']})")
+    check(st['crowd']['hypes'] >= 3 and st['crowd']['joy'] == 1, f"the fans cheered each time a car came over the line ({st['crowd']})")
+    pg.wait_for_timeout(300)
+    cr = pg.evaluate('__rcState().crowd')
+    check(cr['cheering'] >= cr['drawn'], f"at your party every fan in sight cheers ({cr})")
     check(st['party']['pops'] >= 3, f"fireworks pop ({st['party']['pops']})")
     check(st['zoom'] > 1.1, f"the camera comes in close ({st['zoom']:.2f})")
     check(pg.evaluate("__rcCars().filter(c => !c.isPlayer).every(c => c.mood && c.mood.kind === 'happy')"), 'the rivals smile at the winner')
