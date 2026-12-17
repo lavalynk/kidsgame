@@ -893,7 +893,7 @@
     }
     const out = [scene.add.image(W / 2, H / 2, key).setDisplaySize(W, H)];
     sparkTex();
-    const rays = scene.add.image(W / 2, H / 2, 'mn-rays').setDisplaySize(Math.max(W, H) * 1.6, Math.max(W, H) * 1.6).setAlpha(0.8);
+    const rays = scene.add.image(W / 2, H / 2, 'mn-rays').setDisplaySize(Math.max(W, H) * 1.6, Math.max(W, H) * 1.6).setAlpha(screen.raysAlpha || 0.8);
     out.push(rays);
     if (!calm()) scene.tweens.add({ targets: rays, angle: 360, duration: 90000, repeat: -1 });
     if (!calm() && !slow()) {
@@ -1020,15 +1020,18 @@
     return out;
   }
   // the logo as ONE still picture (it sits in a list that scrolls, like the hub's small logo), `px` wide
+  const STILL_TOP = 44;
   function logoStill(spec, px) {
-    const key = 'lstill' + hash(spec.badge.slice(0, 400) + spec.l1 + spec.l2) + '_' + Math.round(px);
+    const key = 'lstill2' + hash(spec.badge.slice(0, 400) + spec.l1 + spec.l2) + '_' + Math.round(px);
     if (scene.textures.exists(key)) return key;
-    const f = px / 800, cv = document.createElement('canvas'); cv.width = Math.ceil(px); cv.height = Math.ceil(px * 0.7);
+    // (Dec 17) STILL_TOP units of room above the old 800 x 560 frame: the starburst's top points reach above it and
+    //  were cut off flat)
+    const f = px / 800, top = STILL_TOP * f, cv = document.createElement('canvas'); cv.width = Math.ceil(px); cv.height = Math.ceil(px * 0.7 + top);
     const c = cv.getContext('2d');
     const src = (k2) => scene.textures.exists(k2) ? scene.textures.get(k2).getSourceImage() : null;
-    const b = src(burstTex(spec, f)); if (b) c.drawImage(b, 400 * f - b.width / 2, 168 * f - b.height / 2);
-    const bd = src(keyOf(spec.badge, Math.round(px * 300 / 800) / k)); if (bd) c.drawImage(bd, 250 * f, 18 * f, 300 * f, 300 * f);
-    const t = src(titleTex(spec, f)); if (t) c.drawImage(t, 0, TOP * f);
+    const b = src(burstTex(spec, f)); if (b) c.drawImage(b, 400 * f - b.width / 2, top + 168 * f - b.height / 2);
+    const bd = src(keyOf(spec.badge, Math.round(px * 300 / 800) / k)); if (bd) c.drawImage(bd, 250 * f, top + 18 * f, 300 * f, 300 * f);
+    const t = src(titleTex(spec, f)); if (t) c.drawImage(t, 0, top + TOP * f);
     scene.textures.addCanvas(key, cv);
     return key;
   }
@@ -1463,11 +1466,54 @@
     tappable(box, it, [], null);                                   // (nothing squishes: Bop hops instead)
     // the logo first (if there is one), Bop next to it
     if (!row.logo) return box;
-    const r = scene.rexUI.add.sizer({ orientation: 'x', space: { item: U(6) } });
+    const r = scene.rexUI.add.sizer({ orientation: 'x', space: { item: U(row.hero ? 18 : 6) } });   // (Bop's waving arm clear of the name)
     const sp = logoSpec(row.logo);
-    r.add(sp ? scene.add.image(0, 0, logoStill(sp, U(row.logoSize || size))) : pic(row.logo, row.logoSize || size), { align: 'center' });
+    const lp = sp ? scene.add.image(0, 0, logoStill(sp, U(row.logoSize || size))) : pic(row.logo, row.logoSize || size);
+    const lg = row.hero ? heroLogo(lp, sp) : lp;
+    r.add(lg, { align: 'center' });
     r.add(box, { align: 'center' });
+    if (row.hero && row.hello && !calm()) {
+      // (the first time the arcade opens: the logo drops in big and bouncy, just before Bop hops and waves)
+      const v = { s: 0.3, a: 0 };
+      const put = () => { if (lg.scene && r.scene) { r.setChildLocalScale(lg, v.s); r.setChildLocalAlpha(lg, Math.min(1, v.a)); } };
+      put();
+      scene.tweens.add({ targets: v, s: 1, a: 1, delay: 60, duration: 650, ease: 'Back.easeOut', easeParams: [2.2], onUpdate: put,
+        onComplete: () => { v.s = 1; v.a = 1; put(); M.heroInfo.popped = true; } });
+    }
     return r;
+  }
+  // (Dec 17, Keith: "polish the title screen ... make it look like a professionally developed game") The hub's logo
+  // as the arcade's centerpiece: bigger, with soft light rays turning slowly behind its badge, three twinkles round it
+  // that sparkle in turn, a shine sweeping across it now and then (WebGL only) and a gentle breathing. It sits in a
+  // list that scrolls, so nothing here moves it up or down (scrolling places things by their y): it only turns,
+  // grows and shrinks. Calm motion: the same picture with its rays and twinkles, standing still.
+  M.heroInfo = { drawn: false, rays: false, twinkles: 0, shine: false, popped: false };
+  function heroLogo(lp, sp) {
+    sparkTex();
+    const w = lp.displayWidth, h = lp.displayHeight;
+    const o = scene.rexUI.add.overlapSizer({ width: w, height: h });
+    // (the badge's middle is 168 of the logo's 560-high frame: the rays turn round that; not much wider than the
+    //  logo, so the top of the list doesn't cut them off with a hard edge)
+    const by = sp ? h * ((168 + STILL_TOP) / (560 + STILL_TOP) - 0.5) : 0;
+    const rays = scene.add.image(0, 0, 'mn-rays').setDisplaySize(w * 0.8, w * 0.8).setAlpha(0.75);
+    o.add(rays, { expand: false, align: 'center', offsetY: by });
+    o.add(lp, { expand: false, align: 'center' });
+    const tw = [[-0.4, -0.32, 0.17], [0.42, -0.4, 0.2], [0.44, 0.12, 0.13]].map(([x, y, sz]) => {
+      const t = scene.add.image(0, 0, 'mn-spark').setDisplaySize(w * sz, w * sz);
+      o.add(t, { expand: false, align: 'center', offsetX: w * x, offsetY: h * y });
+      return t;
+    });
+    M.heroInfo = { drawn: true, rays: true, twinkles: tw.length, shine: false, popped: calm() };
+    if (calm()) return o;
+    scene.tweens.add({ targets: rays, angle: 360, duration: 30000, repeat: -1 });
+    tw.forEach((t, i) => {
+      const s0 = t.scale;
+      scene.tweens.add({ targets: t, scale: { from: s0 * 0.25, to: s0 }, angle: 30, duration: 1100, yoyo: true, repeat: -1, repeatDelay: 600, delay: 700 + i * 520, ease: 'Sine.easeInOut' });
+    });
+    const s1 = lp.scale;
+    scene.tweens.add({ targets: lp, scale: s1 * 1.035, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: 900 });
+    if (fxOK() && lp.preFX && lp.preFX.addShine) { lp.preFX.addShine(0.35, 0.2, 5); M.heroInfo.shine = true; }
+    return o;
   }
 
   // a big button: a colored pill with a picture and a word
@@ -1555,13 +1601,17 @@
     const W = game.scale.width, H = game.scale.height;
     const bw = wide ? BOARD[0] : BOARD_UP[0], bh = wide ? BOARD[1] : boardUpH();
     // the dim layer behind the menu (title screens: their own color all over)
-    const dim = screen.look === 'title'
-      ? scene.add.rectangle(W / 2, H / 2, W, H, num(screen.bg || '#4cc9f0'), 1)
+    // (Dec 17) screen.backdrop = a color: a menu that has nothing behind it (the hub) stands in a soft glowing room of
+    // that color (the title screens' moving background, with fainter rays) instead of the dark see-through layer
+    const room = screen.look !== 'title' && screen.backdrop;
+    const dim = screen.look === 'title' || room
+      ? scene.add.rectangle(W / 2, H / 2, W, H, num((room ? screen.backdrop : screen.bg) || '#4cc9f0'), 1)
       : scene.add.rectangle(W / 2, H / 2, W, H, 0x141628, 0.62);
     dim.setInteractive();                                      // (taps on the dim layer don't reach the game)
     if (screen.tapAnywhere) dim.on('pointerdown', (p) => { if (onCanvas(p)) screen.tapAnywhere(p); });   // (title screens: tap anywhere to start)
     root.push(dim);
     if (screen.look === 'title') root.push(...backdrop(screen, W, H));   // (Nov 23: a glowing, moving background)
+    else if (room) root.push(...backdrop({ bg: screen.backdrop, raysAlpha: 0.4 }, W, H));
     // screen.onSwipe(dir): a sideways swipe anywhere turns a page (dir 1 = next, -1 = back; the Sticker Book)
     if (screen.onSwipe) {
       let from = null;
@@ -1783,7 +1833,7 @@
       const gap = row.gap != null ? row.gap : 12;                  // (Dec 8: `gap` = room between tiles; My House's top row uses 6)
       const r = scene.rexUI.add.fixWidthSizer({ width: U(width), space: { item: U(gap), line: U(gap) }, align: 'center' });
       row.items.forEach((it, i) => {
-        if (!it.heading) { r.add(tile(it, tw, th)); return; }
+        if (!it.heading) { const t = tile(it, tw, th); r.add(t); if (row.cascade) cascade.push(t); return; }
         if (i) r.addNewLine();
         r.add(headingSign(it.heading, width));                    // (Nov 23: on a little shiny ribbon)
         r.addNewLine();
@@ -1890,6 +1940,28 @@
       }
     });
   }
+  // (Dec 17, Keith: "make it look like a professionally developed game") row.cascade: the tiles of a new screen
+  // arrive one after the other (the hub's games, the first time the arcade opens): each grows from small and fades in,
+  // a few hundredths of a second after the one before. Done through the tile's own row (its "local" size and
+  // see-through-ness), so the panel's own pop-in, which sizes everything in it, doesn't undo it. The first 18 only
+  // (the rest are below the fold anyway). Calm motion / the same screen drawn again: they're simply there.
+  let cascade = [];
+  M.cascadeInfo = { tiles: 0, done: 0, runs: 0 };   // (tests: the last arrival, and how many there have been)
+  function cascadeIn() {
+    const list = cascade.filter(o => o && o.scene).slice(0, 18); cascade = [];
+    if (calm() || !list.length) return;
+    M.cascadeInfo = { tiles: list.length, done: 0, runs: M.cascadeInfo.runs + 1 };
+    busy(1600);
+    list.forEach((o, i) => {
+      const p = o.rexContainer && o.rexContainer.parent;
+      if (!p || !p.setChildLocalScale || !p.setChildLocalAlpha) { M.cascadeInfo.done++; return; }
+      const v = { s: 0.45, a: 0 };
+      const put = () => { if (o.scene && p.scene) { p.setChildLocalScale(o, v.s); p.setChildLocalAlpha(o, Math.max(0, Math.min(1, v.a))); } };
+      put();
+      scene.tweens.add({ targets: v, s: 1, a: 1, delay: 160 + i * 45, duration: 380, ease: 'Back.easeOut', onUpdate: put,
+        onComplete: () => { v.s = 1; v.a = 1; put(); M.cascadeInfo.done++; } });
+    });
+  }
   function popNow() {
     if (calm()) { popLater = []; return; }       // (calm: everything is already at its size)
     for (const [o, delay, sparks] of popLater) {
@@ -1982,7 +2054,7 @@
     //  background, so they stay behind the tiles and buttons)
     if (scene.children.moveAbove) for (const o of seasonal.slice().reverse()) scene.children.moveAbove(o, topShine);
     M.scroller = scroller;
-    if (same) { popLater = []; return; }
+    if (same) { popLater = []; cascade = []; return; }
     // screen.scrollTo = an attr: open scrolled so that thing is in the middle (the maze map's "you are here" stone, Nov 21)
     if (screen.scrollTo && scroller.isOverflow) {
       const h = hits.find(x => x.it.attr === screen.scrollTo && x.inScroll);
@@ -2002,6 +2074,7 @@
       scene.tweens.add({ targets: panel, scale: 1, alpha: 1, duration: 240, ease: 'Back.easeOut' });
       if (seasonal.length) { for (const o of seasonal) o.setAlpha(0); scene.tweens.add({ targets: seasonal, alpha: 1, duration: 400, delay: 120 }); }
     }
+    cascadeIn();
     M.scroller = scroller;
   }
 
