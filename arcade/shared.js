@@ -2755,8 +2755,11 @@
       const now = performance.now();
       if (now - bandAt < (lite ? 250 : 100)) return;
       bandAt = now;
-      const cw = canvas.width, ch = canvas.height, k = Math.max(1, Math.round(ch * 0.004));
+      // (the top and bottom 2.5% of the picture, squeezed into one row: a bush right at the edge blends into the
+      //  grass around it instead of smearing a dark streak up the band)
+      const cw = canvas.width, ch = canvas.height, k = Math.max(1, Math.round(ch * 0.025));
       try {
+        for (const b of [bandTop, bandBot]) { const c = b.getContext('2d'); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; }
         bandTop.getContext('2d').drawImage(canvas, 0, 0, cw, k, 0, 0, bandTop.width, 1);
         bandBot.getContext('2d').drawImage(canvas, 0, ch - k, cw, k, 0, 0, bandBot.width, 1);
       } catch (e) { /* (a canvas that isn't ready yet: next time) */ }
