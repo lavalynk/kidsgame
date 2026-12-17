@@ -97,6 +97,18 @@ with sync_playwright() as pw:
     r = pg.evaluate(DRIFT, 2.0)
     check(r['on'] and r['maxLv'] >= 2 and r['boost'] > 0.3, f"little kids can drift too (lv {r['maxLv']}, boost {r['boost']:.2f})")
 
+    # ---- the camera looks into the bend, and glides ----
+    open_rc(pg)
+    play(pg, 't1', 'free')
+    r = pg.evaluate('''() => { __rcAuto(true); let side = 0, jump = 0, prev = null;
+      for (let i = 0; i < 300; i++) { __rcStep(1 / 30); const st = __rcState(), L = st.look, p = __rcCars().find(c => c.isPlayer);
+        const v = Math.hypot(p.vx, p.vy), l = Math.hypot(L.x, L.y);
+        if (v > 150 && l > 20) side = Math.max(side, Math.abs(L.x * p.vy - L.y * p.vx) / (v * l));
+        if (prev) jump = Math.max(jump, Math.hypot(L.x - prev.x, L.y - prev.y)); prev = { x: L.x, y: L.y }; }
+      __rcAuto(false); return { side, jump }; }''')
+    check(r['side'] > 0.25, f"in a bend the camera looks round it, not just straight ahead ({r['side']:.2f})")
+    check(r['jump'] < 25, f"and the look glides, never jumps ({r['jump']:.1f} px a step)")
+
     # ---- the finish-line party: 1st place ----
     open_rc(pg)
     play(pg, 't1', 'free')

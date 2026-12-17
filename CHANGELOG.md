@@ -2,6 +2,10 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, early) — Mini RC Racers: the camera looks round the bend
+Visual plan, Phase 4 (Mini RC Racers).
+- Coming into a turn, the view now slides over to show the road round the corner before you get there, like a TV camera following a race.
+- The camera glides instead of jumping when you steer hard or bump into something.
 ## 2026-12-17 (Thursday, night) — Putt-Putt Park: grass with depth; Hoop Heroes: a real round ball
 Visual plan, Phase 4 (Putt-Putt Park, Hoop Heroes).
 - **Putt-Putt Park:** the course now looks raised off the ground. It throws a soft shadow on the grass around it, the

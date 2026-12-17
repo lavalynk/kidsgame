@@ -489,6 +489,7 @@
   let weather = 'sun', wind = null, trackCoins = [], pads = [], coinStreak = 0, coinStreakT = 0;
   let ghost = null, ghostRec = [], bestLapThisRun = 0, trialRecord = false, ghostAtStart = 0;
   let boo = null;   // Daily Ghost Race: Boo's whole race, worked out at the start (see makeBoo)   // Time Trial   // race mode, whose coins/upgrades, coin-bag coins this race
+  let camLook = { x: 0, y: 0 };     // where the camera looks, ahead of you (glides, see follow())
   let countdown, raceTime, laps, camX, camY, endTimer, finishOrder, autopilot, sawShortcut;
   let party = null;          // the finish-line party when you come in 1st-3rd (see partyTick)
   let zoom = 1, slowmo = 0, slowmoDone = false, movers = [], cupKey = 'cup';   // camera zoom, photo-finish slow motion, moving obstacles, which cup
@@ -922,11 +923,12 @@
     }   // (end of "not Heart Battle")
 
     for (const c of cars) locate(c, true);
-    camX = player.x - W / 2; camY = player.y - H / 2;
+    camX = player.x - W / 2; camY = player.y - H / 2; camLook = { x: 0, y: 0 };
     rankCars();
 
     // ---- peek hooks for automated tests ----
     window.__rcState = () => ({
+      look: { x: camLook.x, y: camLook.y },
       cars: cars.map(c => c.live && { pitch: c.live.sus.pitch, roll: c.live.sus.roll, heave: c.live.sus.heave, steer: c.live.steer, spun: c.live.roll }), skids: skids.length,
       track: T.def.id, laps, L: T.L, hw: T.hw, countdown, raceTime, finished: player.finished, over: g.state === 'over',
       player: snap(player),
@@ -3765,7 +3767,21 @@
     if (slowmo > 0) zt = 1.2;
     if (party && party.won) zt = 1.2;                    // (a win: a close look at the party)
     zoom += (zt - zoom) * Math.min(1, dt * (slowmo > 0 ? 6 : 1.6));
-    const tx = player.x + player.vx * 0.35 - W / 2, ty = player.y + player.vy * 0.35 - H / 2;
+    // Look into the bend (visual plan): half the look-ahead goes where you're driving, half to the road a little
+    // further on (so in a turn the view already shows what's round it). The look itself glides (camLook), so a
+    // sudden steer or a bump never jerks the picture. On the shortcut, off the road or in Heart Battle: just your speed.
+    let lx = player.vx * 0.35, ly = player.vy * 0.35;
+    const n = player.near;
+    if (n && mode !== 'battle' && !player.onShort && n.dist < T.hw * 1.5 && T.main && T.main.closed) {
+      const p0 = pointAt(T.main, n.s), fwd = player.vx * p0.tx + player.vy * p0.ty;
+      if (fwd > 40) {                                     // (going the right way round)
+        const ahead = pointAt(T.main, n.s + math.clamp(sp * 0.45, 40, 240));
+        lx = lx * 0.5 + (ahead.x - player.x) * 0.35; ly = ly * 0.5 + (ahead.y - player.y) * 0.35;
+      }
+    }
+    const kL = Math.min(1, dt * 2.6);
+    camLook.x += (lx - camLook.x) * kL; camLook.y += (ly - camLook.y) * kL;
+    const tx = player.x + camLook.x - W / 2, ty = player.y + camLook.y - H / 2;
     camX += (tx - camX) * Math.min(1, dt * 5);
     camY += (ty - camY) * Math.min(1, dt * 5);
     const hw = W / zoom / 2, hh = H / zoom / 2;           // half the visible world
