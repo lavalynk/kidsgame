@@ -2,6 +2,14 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, afternoon) — Turbo Bike: the Garage
+- **A Bikes button on the title screen** opens the Garage: all 9 bikes, painted for real, with your bike on a golden stand.
+- **5 new bikes to buy with the coins you pick up on the tracks**, each with its own power:
+  Bunny Hopper (40 coins, big bouncy jumps off every ramp), Coin Magnet (60, pulls coins in from every lane),
+  Mud Monster (80, big knobby tires, never slows down in mud or water), Rocket (100, a stronger turbo with a flame)
+  and Rainbow Star (200, jumps, magnet and mud all in one, with a rainbow tank).
+- Two new trophies: New wheels (buy a bike) and Full garage (get all 9).
+
 - Hoop Heroes: Today's Shootout, first on the Courts tab and always open. Every day it's a different court (some days the hoop slides too), and today's best score is kept apart, so each new day starts fresh.
 - Hoop Heroes: new challenge court, Rack Attack. The balls come in racks of 5 and the last one is a red, white and blue star ball worth 4; make all 5 and it's a full rack, worth 5 more. A little rack on the scoreboard shows which balls went in.
 - Hoop Heroes: the "on fire" trophy is now called "You're on fire!", so it fits every child. The star marks on Around the World were set from the playtest robot.
