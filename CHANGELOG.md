@@ -2,6 +2,21 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — iPads fill the screen, a "more" arrow, and a steadier Home button
+- **iPad and other tablets:** the games no longer sit in a strip with plain bars above and below. The picture now
+  fills the screen edge to edge, and the sky, grass or floor at its top and bottom carries on softly into the space
+  above and below it. Phones and computers look as before.
+- **Tablet held upright:** while playing, tablets now show the same big "turn me sideways" picture that phones do,
+  instead of a tiny game with a small tag. "Play upright" still works.
+- **Game picker held sideways:** when the last row of games is cut off at the bottom, a round gold arrow bounces
+  there. Tapping it slides the list down, and it goes away at the bottom.
+- **Home button while playing:** the first tap shows a "Tap again" bubble, and a second tap within 3 seconds goes
+  home, so little hands don't leave a game by accident. Menus still go home in one tap.
+- **Fixed:** an error after tapping quickly while a menu was still starting (seen in Archery, Bowling, Turbo Bike,
+  Putt-Putt Park and the Parent corner after going back to the games).
+- **Behind the scenes:** the "turn me sideways" picture also sends an `ar-turn` event when it comes and goes, for
+  anything else that should wait until the phone is turned. Bands show on touch screens only.
+
 ## 2026-12-17 (Thursday, early morning) — Jukebox: very fast tapping stays calm
 - **Jukebox:** a playtester saw the Jukebox stop answering when a tablet was tapped very fast. Now each drum pad
   plays once per beat step however fast it's tapped (the dancer still moves on every tap), a Ta-da waits for the
