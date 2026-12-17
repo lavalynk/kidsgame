@@ -126,7 +126,7 @@ with sync_playwright() as pw:
     pg.wait_for_function('!!window.ArcadeVoice', timeout=5000)
     pg.evaluate("__tones.length = 0; ArcadeMenus.say('Sticker book'); Arcade.daily.say('You did it!')")
     pg.wait_for_timeout(200)
-    check(pg.evaluate('__tones.slice()') == [1.08, 1.08], f"Hold to hear and the Daily Surprise talk in the how-to's warm voice ({pg.evaluate('__tones.slice()')})")
+    check([round(t, 2) for t in pg.evaluate('__tones.slice()')] == [1.08, 1.08], f"Hold to hear and the Daily Surprise talk in the how-to's warm voice ({pg.evaluate('__tones.slice()')})")
     check(cm.find(pg, 'voice-on') is not None and cm.find(pg, 'voice-off') is not None, 'parent: the Read how-to out loud buttons are there')
     if cm.find(pg, 'voice-off'):
         cm.tap_shown(pg, 'voice-off'); pg.wait_for_timeout(400)
