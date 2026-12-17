@@ -356,6 +356,7 @@
       win: () => { S.won = true; S.endT = 0; },
       pal: () => S.pal, noDrops: () => { S.drops.length = 0; }, noJars: () => { S.jars.length = 0; },
       only: (type) => { S.foes = S.foes.filter(f => f.type === type); S.spawns = []; },        // (tests: only that kind of baddie stays)
+      calm: () => { S.hero.hurt = 0; for (const f of S.foes) if (f.state !== 'poof') { f.state = 'dizzy'; f.t = 0; } },      // (tests: every baddie stands still, dizzy, for a moment)
       ouch: () => { S.hero.hurt = 0; hurtHero(S.hero.x - 1); },                                        // (tests: the hero gets bumped)
       order: () => STAGES.map(s => s.id),       // (tests: the play order)
       hurtBoss: (n) => { const f = S.foes.find(isBoss); if (f) hitFoe(f, n, f.x - 1, true); },      // (tests: bonk the boss n times at once)
