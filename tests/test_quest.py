@@ -152,7 +152,7 @@ with sync_playwright() as pw:
     check(ST(pg)['friendHits'] >= 1 or ST(pg)['foes'] == 0, f"the owl friend bonks baddies ({ST(pg)['friendHits']})")
 
     # ---- Dec 17: the Ranger's bow (far) + sword (close), held Attack = a power shot, the spells' after-effects ----
-    play(pg, 's1'); pg.evaluate('__questPick(1); __questWave(1)'); pg.wait_for_timeout(300)
+    play(pg, 's1'); pg.evaluate('__questPick(1); __questWave(1); __questTest.noJars()'); pg.wait_for_timeout(300)
     s0 = ST(pg); pg.evaluate(f"__questTest.foe('rocky', {s0['x'] + 420}, {s0['y']})")
     pg.keyboard.press('Space'); pg.wait_for_timeout(60)
     s1 = ST(pg)
@@ -167,7 +167,7 @@ with sync_playwright() as pw:
     check('0:sword' in sw and ST(pg)['arrows'] == s1['arrows'], f"Ranger, baddie close: Attack swings the sword ({sw})")
     pg.screenshot(path=str(OUT / 'quest-ranger-sword.png'))
     for hero, kind in [(0, 'wave'), (1, 'power'), (2, 'comet')]:
-        play(pg, 's1'); pg.evaluate(f'__questPick({hero}); __questWave(1)'); pg.wait_for_timeout(300)
+        play(pg, 's1'); pg.evaluate(f'__questPick({hero}); __questWave(1); __questTest.noJars()'); pg.wait_for_timeout(300)
         s0 = ST(pg); pg.evaluate(f"__questTest.foe('rocky', {s0['x'] + 330}, {s0['y']})")
         pg.keyboard.down('Space'); pg.wait_for_timeout(1400)
         full = ST(pg)['charge']
@@ -185,6 +185,28 @@ with sync_playwright() as pw:
     check(ST(pg)['frozen'] >= 1, f"the Wizard's magic freezes whoever is left ({ST(pg)['frozen']} frozen)")
     pg.screenshot(path=str(OUT / 'quest-frozen.png'))
     pg.evaluate('clearInterval(window.__zi)')
+
+    # ---- Dec 17: after a boss, pick a treasure (it stays with that hero) ----
+    play(pg, 's3'); pg.evaluate('__questPick(0); __questTest.win()'); pg.wait_for_timeout(3000)
+    t = ST(pg)
+    check(t['phase'] == 'treasure' and t['offer'] == ['goldsword', 'boots', 'heart'], f"after a boss: pick 1 of 3 treasures ({t['phase']}, {t['offer']})")
+    pg.screenshot(path=str(OUT / 'quest-treasure.png'))
+    pg.keyboard.press('Space'); pg.wait_for_timeout(400)
+    t = ST(pg)
+    check('goldsword' in t['gear'] and t['got'] == 'goldsword', f"Space takes the treasure: the Golden Sword of Destruction ({t['gear']})")
+    cm.wait_screen(pg, 'results')
+    play(pg, 's1'); pg.evaluate('__questPick(0); __questWave(1)'); pg.wait_for_timeout(300)
+    s0 = ST(pg); base = s0['maxHearts']; pg.evaluate(f"__questTest.foe('rocky', {s0['x'] + 300}, {s0['y']})")
+    seen = []
+    for _ in range(3): pg.keyboard.press('Space'); pg.wait_for_timeout(260); seen += ST(pg)['shots']
+    check('wave' in seen, f"the Golden Sword: the third swing shoots a star wave ({seen})")
+    play(pg, 's3'); pg.evaluate('__questPick(0); __questTest.win()'); pg.wait_for_timeout(3000)
+    check(ST(pg)['offer'] == ['boots', 'heart', 'bigsword'], f"the next boss offers the next 3 ({ST(pg)['offer']})")
+    pg.keyboard.press('ArrowRight'); pg.keyboard.press('Space'); pg.wait_for_timeout(400)
+    cm.wait_screen(pg, 'results')
+    play(pg, 's1'); pg.evaluate('__questPick(0)'); pg.wait_for_timeout(200)
+    t = ST(pg)
+    check(t['gear'] == ['goldsword', 'heart'] and t['maxHearts'] == base + 1, f"the Crystal Heart: one more heart for the Knight ({t['gear']}, {t['maxHearts']} hearts)")
 
     # ---- the bot wins every stage, one hero each ----
     for sid, hero, name in [('s1', 0, 'Knight'), ('s2', 1, 'Ranger'), ('s3', 2, 'Wizard'), ('s4', 0, 'Knight')]:
@@ -206,7 +228,7 @@ with sync_playwright() as pw:
     # ---- Frosty Peak: snowballs + the Frosty King ----
     play(pg, 's4'); pg.evaluate('__questPick(0); __questWave(0); __questBot(true, 1)')
     pg.wait_for_function('__questState().balls.length > 0', timeout=75000)   # (the bot sometimes poofs the first snowmen before they throw)
-    pg.evaluate('__questBot(false)')
+    pg.evaluate("__questBot(false); __questTest.only('snowpal')")      # (only the snowmen stay, so other bumps don't end the stage first)
     b0 = ST(pg)['balls'][0]
     check(not b0['rolling'], f"a snowman's snowball waits first (its blue lane shows where it will roll)")
     pg.screenshot(path=str(OUT / 'quest-snow.png'))

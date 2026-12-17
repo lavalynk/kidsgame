@@ -296,8 +296,8 @@ window.QuestHeroes = (function () {
   // the thing in the hand: pointing right (+x) from the hand
   function weapon(ctx, kind, t, ext, o = {}) {
     if (kind === 'knight') {
-      ctx.beginPath(); ctx.moveTo(9, -7); ctx.lineTo(58, -7); ctx.quadraticCurveTo(68, -4, 71, 0); ctx.quadraticCurveTo(68, 4, 58, 7); ctx.lineTo(9, 7); ctx.closePath(); blob(ctx, '#f4f8fb', 3.6);
-      ctx.beginPath(); ctx.rect(11, 0.5, 50, 5); paint(ctx, '#b4c4d2'); ctx.beginPath(); ctx.rect(14, -5, 34, 2.4); paint(ctx, '#fff');
+      ctx.beginPath(); ctx.moveTo(9, -7); ctx.lineTo(58, -7); ctx.quadraticCurveTo(68, -4, 71, 0); ctx.quadraticCurveTo(68, 4, 58, 7); ctx.lineTo(9, 7); ctx.closePath(); blob(ctx, o.gold ? '#ffd166' : '#f4f8fb', 3.6);
+      ctx.beginPath(); ctx.rect(11, 0.5, 50, 5); paint(ctx, o.gold ? '#e9a400' : '#b4c4d2'); ctx.beginPath(); ctx.rect(14, -5, 34, 2.4); paint(ctx, '#fff');
       ctx.beginPath(); ctx.roundRect(5, -15, 8, 30, 4); blob(ctx, '#ffd166', 3.4); draw.circle(ctx, 9, 0, 3, '#4cc9f0', 1.6);
       draw.circle(ctx, -12, 0, 4.5, '#ef476f', 2.6); ctx.beginPath(); ctx.rect(-9, -3, 13, 6); blob(ctx, '#8d5524', 2.6);
     } else if (kind === 'ranger' && o.tool === 'bow') {

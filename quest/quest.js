@@ -78,6 +78,31 @@
   };
   const SPELL_DMG = [0, 4, 8, 16];
   const CHARGE = 0.7;                    // hold Attack this long (after a swing) and let go = a power shot (Dec 17)
+  // (Dec 17, Keith: "Each boss defeat should give each character some type of upgrade that the hero can pick")
+  // After a boss, the hero picks 1 of 3 treasures; it stays with that hero for good (save.data.gear[hero] = [ids]).
+  const GEAR = {
+    goldsword: { name: ['Golden Sword', 'of Destruction'], say: 'The big swing shoots a star wave!' },
+    bigsword:  { name: ['Giant', 'Sword'], say: 'Reach baddies far away!' },
+    boots:     { name: ['Thunder', 'Boots'], say: 'Land a jump: BOOM!' },
+    crown:     { name: ['Lion', 'Crown'], say: 'Big magic brings the lion!' },
+    sunbow:    { name: ['Sun', 'Bow'], say: 'Arrows fly through everyone!' },
+    triple:    { name: ['Triple', 'Bow'], say: '3 arrows every time!' },
+    cape:      { name: ['Wind', 'Cape'], say: 'Run super fast!' },
+    feather:   { name: ['Owl', 'Feather'], say: 'Big magic brings the owl!' },
+    comet:     { name: ['Comet', 'Wand'], say: 'Sparks go boom!' },
+    twin:      { name: ['Twin', 'Wands'], say: '2 sparks at once!' },
+    frosthat:  { name: ['Frost', 'Hat'], say: 'Sparks freeze baddies!' },
+    egg:       { name: ['Dragon', 'Egg'], say: 'Big magic brings the dragon!' },
+    heart:     { name: ['Crystal', 'Heart'], say: 'One more heart!' },
+    ring:      { name: ['Power', 'Ring'], say: 'Power shots come fast!' },
+    bag:       { name: ['Potion', 'Bag'], say: 'Start with 2 potions!' },
+  };
+  // the order they are offered in (the first 3 not owned yet)
+  const GEAR_FOR = { knight: ['goldsword', 'boots', 'heart', 'bigsword', 'crown', 'ring', 'bag'], ranger: ['sunbow', 'triple', 'heart', 'cape', 'feather', 'ring', 'bag'],
+                     wizard: ['comet', 'twin', 'heart', 'frosthat', 'egg', 'ring', 'bag'] };
+  const gearOf = (g, id) => ((g.save.data.gear || {})[id] || []);
+  const has = (item) => !!(S && S.hero && G && gearOf(G, S.hero.def.id).includes(item));
+  const chargeNeed = () => (has('ring') ? 0.4 : CHARGE);
   // ---- the stages ----  waves: at = where the screen stops, foes = who comes: [type, seconds later, 'L' = from the left]
   //                        jars: [where, what's inside]
   const STAGES = [
@@ -129,7 +154,7 @@
   let carry = null;         // after a win: { next, hero, potions } = the next stage keeps your hero and your potions (Keith, Nov 13)
 
   const pickedHero = (g) => HEROES.find(h => h.id === g.save.data.hero) || HEROES[0];
-  const maxHearts = (g, h) => (g.little ? 5 : g.pick(4, 3, 3)) + h.hearts;     // (Keith, Nov 13: fewer hearts)
+  const maxHearts = (g, h) => (g.little ? 5 : g.pick(4, 3, 3)) + h.hearts + (gearOf(g, h.id).includes('heart') ? 1 : 0);      // (+1: the Crystal Heart, Dec 17)     // (Keith, Nov 13: fewer hearts)
 
   // ---------------------------------------------------------------
   // Starting a stage
@@ -155,6 +180,7 @@
     }
     S.pal = newPal(g);
     S.potions = back ? Math.max(back.potions, back.wave > 0 ? 2 : 0) : on ? on.potions : 0;
+    if (has('bag')) S.potions = Math.max(S.potions, 2);   // the Potion Bag (Dec 17)
     if (g.demo) S.potions = 2;                         // ("Show me": enough potions for a little magic)
     window.__questState = () => ({
       stage: S.st.id, phase: S.phase, hero: S.hero.def.id, hearts: S.hero.hearts, maxHearts: S.hero.max, potions: S.potions, wave: S.wave, waves: S.st.waves.length, locked: S.locked,
@@ -166,6 +192,7 @@
       waveBumps: S.waveBumps, waveT: S.waveT, difficulty: G.difficulty, little: !!G.little,
       arrows: S.arrows, charged: S.charged, charge: +S.hero.charge.toFixed(2), shots: S.shots.map(b => b.kind), tool: S.hero.def.bow ? heroTool(S.hero) : '',
       friend: S.friend ? S.friend.kind : '', friendHits: S.friendHits, boost: S.boost ? S.boost.kind : '', frozen: S.foes.filter(f => f.frozen > 0 && f.state !== 'poof').length,
+      gear: gearOf(G, S.hero.def.id).slice(), offer: S.offer || [], got: S.got || '',
       king: ((f) => (f ? { state: f.state, land: (f.state === 'windup' || f.state === 'hop') && f.landX != null ? [Math.round(f.landX), Math.round(f.landY)] : null } : null))(S.foes.find(q => q.type === 'king')),
     });
     // test helpers: pick hero number i, let a bot play, play n times faster, jump to wave n, give potions
@@ -178,7 +205,8 @@
       foes: eng.foes ? eng.foes.getChildren().length : 0, drops: eng.drops ? eng.drops.getChildren().length : 0 }),
       foe: (type, x, y) => { const f = spawn(type, false); f.x = x; f.y = y; f.rest = 9; return S.foes.length; },      // (tests: put a baddie somewhere)
       win: () => { S.won = true; S.endT = 0; },
-      pal: () => S.pal, noDrops: () => { S.drops.length = 0; },
+      pal: () => S.pal, noDrops: () => { S.drops.length = 0; }, noJars: () => { S.jars.length = 0; },
+      only: (type) => { S.foes = S.foes.filter(f => f.type === type); S.spawns = []; },        // (tests: only that kind of baddie stays)
       ouch: () => { S.hero.hurt = 0; hurtHero(S.hero.x - 1); },                                        // (tests: the hero gets bumped)
       hurtBoss: (n) => { const f = S.foes.find(isBoss); if (f) hitFoe(f, n, f.x - 1, true); },      // (tests: bonk the boss n times at once)
       spots: () => S.foes.filter(onGround).map(f => ({ x: f.x, y: f.y, type: f.type })) };
@@ -197,6 +225,7 @@
     if (S.phase !== 'pick') return;
     S.pick = i; G.save.data.hero = HEROES[i].id; G.store();
     S.hero = makeHero(HEROES[i]); S.phase = 'play';
+    if (has('bag')) S.potions = Math.max(S.potions, 2);
     G.sfx('power'); say('Go!', S.hero.x + 60, S.hero.y - 150, '#ffd166', 46);
     G.showControls();                    // the controls card pops up now (not over "Pick your hero")
   }
@@ -289,7 +318,7 @@
   const alive = () => S.foes.filter(f => f.state !== 'poof' && f.state !== 'enterwait');
   // can the hero's bonk reach this baddie right now (if the hero turned to face it)?
   function inReach(h, f) {
-    return Math.abs(f.y - h.y) < h.def.deep + f.r * 0.35 && Math.abs(f.x - h.x) < h.def.range + f.r && f.x > S.cam - 20 && f.x < S.cam + W + 20;
+    return Math.abs(f.y - h.y) < h.def.deep + f.r * 0.35 && Math.abs(f.x - h.x) < h.def.range * reachK() + f.r && f.x > S.cam - 20 && f.x < S.cam + W + 20;
   }
   function startBonk(h) {
     // the Ranger: nothing close by = shoot an arrow (Dec 17)
@@ -324,11 +353,16 @@
     return alive().filter(f => f.x > S.cam + 10 && f.x < S.cam + W - 10).sort((a, b) => Math.hypot(a.x - from.x, (a.y - from.y) * 2) - Math.hypot(b.x - from.x, (b.y - from.y) * 2))[0];
   }
   // a normal arrow: it turns towards the nearest baddie and steers a little to its row (so little hands still hit)
+  const reachK = () => (has('bigsword') ? 1.35 : 1);
+  function goldWave(h) {               // the Golden Sword of Destruction: the big swing sends a little star wave
+    S.shots.push({ kind: 'wave', x: h.x + h.face * 60, y: h.y, z: 52, vx: h.face * 620, vy: 0, left: 380, deep: 50, dmg: 2, pierce: true, big: true, met: [], t: 0, small: true });
+    G.sfx('boost', { rate: 1.3 });
+  }
   function shootArrow(h) {
     const aim = nearestOnScreen(h);
     if (aim) h.face = aim.x >= h.x ? 1 : -1;
-    const fan = boosted('haste') ? [-1, 0, 1] : [0];          // quick feet (the Ranger's spell): 3 arrows at a time
-    for (const k of fan) S.shots.push({ kind: 'arrow', x: h.x + h.face * 40, y: math.clamp(h.y + k * 30, Y0, Y1), z: 52, vx: h.face * 820, vy: 0, left: W + 100, dmg: h.def.dmg, target: k === 0 ? aim : null, met: [], deep: 34 });
+    const fan = boosted('haste') || has('triple') ? [-1, 0, 1] : [0];          // quick feet (the Ranger's spell): 3 arrows at a time
+    for (const k of fan) S.shots.push({ kind: 'arrow', x: h.x + h.face * 40, y: math.clamp(h.y + k * 30, Y0, Y1), z: 52, vx: h.face * 820, vy: 0, left: W + 100, dmg: h.def.dmg + (has('sunbow') ? 1 : 0), pierce: has('sunbow'), sun: has('sunbow'), target: k === 0 ? aim : null, met: [], deep: 34 });
     S.arrows++; h.tool = 0.6; h.cool = boosted('haste') ? 0.2 : 0.3; h.chain = 0; h.wantB = 0; h.target = null;
     h.anim.shot('shoot'); G.sfx('shoot', { rate: 1.3 });
   }
@@ -380,7 +414,7 @@
     if (sp.boost === 'freeze') { for (const f of alive()) if (f.hp > 0) f.frozen = isBoss(f) ? secs * 0.6 : secs; }
     else S.boost = { kind: sp.boost, t: secs, max: secs };
     if (level >= 2 && h.hearts < h.max) { h.hearts++; G.juice.pop('hearts', 0.4); say('+1', h.x - 40, h.y - 120, '#ff8fab', 28); }
-    if (level >= 3) {
+    if (level >= 3 || (level >= 2 && has({ lion: 'crown', owl: 'feather', dragon: 'egg' }[sp.friend]))) {
       S.friend = { kind: sp.friend, x: S.cam - 60, y: 440, z: sp.friend === 'lion' ? 0 : 110, face: 1, t: 0, life: G.little ? 10 : 8, cd: 0.5, target: null, puff: 0 };
       say(sp.hello, S.cam + W / 2, 200, '#ffd166', 40); G.sfx('unlock');
     }
@@ -422,6 +456,7 @@
     }
     if (h.z > 0) return;
     h.z = 0; h.vz = 0;
+    if (has('boots')) { G.sfx('thud'); G.juice.shake(4); S.rings.push({ x: h.x, y: h.y, t: 0, max: 120 }); for (const f of alive()) if (!f.z && Math.hypot(f.x - h.x, (f.y - h.y) * 1.6) < 120) hitFoe(f, 1, h.x, false, false); }
     if (h.n === 3 && h.bonk >= 0) { h.bonk = -1; h.cool = 0.06; }
     h.anim.stopShot(); if (h.wantJ <= 0) h.anim.shot('land');
     G.sfx('land'); squash(h).hit(0.22); feetDust(h.x, h.y, { count: 6, size: 15 });
@@ -489,14 +524,15 @@
   }
   function bonkHits(h) {
     const d = h.def, w = SWING[h.n], kick = h.n === 3, big = h.n === 2, met = kick ? (h.kicked || (h.kicked = [])) : [];
-    if (d.bolt && !kick) { S.bolts.push({ x: h.x + h.face * 44, y: h.y, vx: h.face * (big ? 680 : 600), left: d.range, dmg: d.dmg + w.dmg, big }); return; }
-    const range = kick ? 62 : d.range * w.range, deep = kick ? 34 : Math.min(58, d.deep + w.deep);
+    if (d.bolt && !kick) { for (const dy of has('twin') ? [-22, 22] : [0]) S.bolts.push({ x: h.x + h.face * 44, y: math.clamp(h.y + dy, Y0, Y1), vx: h.face * (big ? 680 : 600), left: d.range, dmg: d.dmg + w.dmg, big }); return; }
+    const range = kick ? 62 : d.range * w.range * reachK(), deep = kick ? 34 : Math.min(58, d.deep + w.deep);
     let n = 0;
     for (const f of alive()) {
       const dx = (f.x - h.x) * h.face;
       if (met.includes(f) || (kick && h.z > (f.z || 0) + f.r * 2 + 46)) continue;
       if (Math.abs(f.y - h.y) < deep + f.r * 0.35 && dx > -24 && dx < range + f.r) { hitFoe(f, d.dmg + w.dmg, h.x, false, big || kick); n++; met.push(f); }
     }
+    if (big && has('goldsword')) goldWave(h);
     if (kick && n) { h.vz = Math.max(h.vz, 230); if (h.n === 3) h.x -= h.face * 4; }        // a good kick bounces him back up
     for (const j of S.jars.slice()) { const dx = (j.x - h.x) * h.face; if (Math.abs(j.y - h.y) < 46 && dx > -24 && dx < range + 20) breakJar(j); }
     for (const b of S.balls.slice()) { const dx = (b.x - h.x) * h.face; if (b.wait <= 0 && Math.abs(b.y - h.y) < deep + b.r * 0.5 && dx > -24 && dx < range + b.r) breakBall(b, true); }
@@ -593,8 +629,8 @@
     // holding Attack (after the swing): it fills up, and letting go = a power shot (Dec 17)
     if (c.hold && h.bonk < 0 && h.z <= 0 && h.hurt < 1.2) {
       const was = h.charge; h.charge += dt;
-      if (was < CHARGE && h.charge >= CHARGE) { G.sfx('sparkle'); sparkle(h.x + h.face * 30, h.y - 70, { count: 10, shape: 'star', speed: 160, size: 8, life: 0.5, gravity: 0, colors: ['#fff', h.def.color] }); }
-    } else if (h.charge > 0) { if (h.charge >= CHARGE && !c.hold && h.hurt < 1.2) powerShot(h); h.charge = 0; }
+      if (was < chargeNeed() && h.charge >= chargeNeed()) { G.sfx('sparkle'); sparkle(h.x + h.face * 30, h.y - 70, { count: 10, shape: 'star', speed: 160, size: 8, life: 0.5, gravity: 0, colors: ['#fff', h.def.color] }); }
+    } else if (h.charge > 0) { if (h.charge >= chargeNeed() && !c.hold && h.hurt < 1.2) powerShot(h); h.charge = 0; }
     if (h.bonk >= 0) {
       const w = SWING[h.n];
       h.bonk += dt / w.secs;
@@ -607,7 +643,7 @@
     const slow = (h.bonk >= 0 && h.z <= 0 ? 0.5 : h.charge > 0.15 ? 0.55 : 1) * (boosted('haste') ? 1.45 : 1), m = Math.hypot(c.mx, c.my);
     h.moving = false; h.vx = 0;
     if (m > 0.05 && h.hurt < 1.2) {
-      const k = h.def.speed * slow / Math.max(1, m);
+      const k = h.def.speed * slow * (has('cape') ? 1.25 : 1) / Math.max(1, m);
       h.x += c.mx * k * dt; h.y += c.my * k * 0.75 * dt; h.vx = c.mx * k;
       if (Math.abs(c.mx) > 0.2 && h.bonk < 0 && h.charge <= 0.15) h.face = c.mx > 0 ? 1 : -1;
       h.walk += dt; h.moving = true; h.ph += k * Math.min(1, m) * dt * 0.052;
@@ -1009,6 +1045,7 @@
     for (const q of S.poofs) q.t += dt; S.poofs = S.poofs.filter(q => q.t < 0.5);
     for (const q of S.rings) q.t += dt; S.rings = S.rings.filter(q => q.t < 0.5);
     if (S.phase === 'pick') { pickScreen(g); return; }
+    if (S.phase === 'treasure') { treasureScreen(g, dt); return; }
     animateHero(dt);
     if (S.won || S.lost) { S.endT += dt; if (S.endT > (S.won ? 2.2 : 1.2)) finish(g); if (S.won) return; }
     const st = S.st, h = S.hero;
@@ -1063,7 +1100,7 @@
       const f = alive().find(q => Math.abs(q.x - b.x) < q.r + 10 && Math.abs(q.y - b.y) < S.hero.def.deep + q.r * 0.35);
       const j = S.jars.find(q => Math.abs(q.x - b.x) < 24 && Math.abs(q.y - b.y) < 46);
       const sb = S.balls.find(q => q.wait <= 0 && Math.abs(q.x - b.x) < q.r + 12 && Math.abs(q.y - b.y) < 30);
-      if (f) { hitFoe(f, b.dmg, b.x - b.vx, false, b.big); b.left = 0; } else if (j) { breakJar(j); b.left = 0; } else if (sb) { breakBall(sb, true); b.left = 0; }
+      if (f) { hitFoe(f, b.dmg, b.x - b.vx, false, b.big); b.left = 0; if (has('frosthat') && f.hp > 0) f.frozen = isBoss(f) ? 0.5 : 1.6; if (has('comet')) { boom({ x: b.x, y: b.y, dmg: 1 }); b.left = 0; } } else if (j) { breakJar(j); b.left = 0; } else if (sb) { breakBall(sb, true); b.left = 0; }
     }
     S.bolts = S.bolts.filter(b => b.left > 0);
     updateShots(dt);
@@ -1088,7 +1125,9 @@
     }
   }
   function finish(g) {
-    if (S.done) return; S.done = true;
+    if (S.done || S.phase === 'treasure') return;
+    if (!S.lost && startTreasure(g)) return;
+    S.done = true;
     const h = S.hero;
     if (S.lost) {
       g.finish({ win: false, score: S.score, title: 'Nice try!', lines: [S.poofed + ' poofs', 'You keep your place!'], delay: 200 });
@@ -1104,12 +1143,53 @@
     if (HEROES.every(q => won[q.id])) g.achieve('team');
     if (S.bumps === 0) g.achieve('nobump');
     g.finish({ win: true, stars, score: S.score, title: S.st.win || (S.st.id === 's3' ? 'You saved the castle!' : 'You did it!'),
-      lines: [S.poofed + ' poofs', h.hearts + ' hearts left'], next: STAGES.indexOf(S.st) + 1 < STAGES.length, delay: 300 });
+      lines: S.got ? ['New: ' + GEAR[S.got].name.join(' ') + '!', S.poofed + ' poofs'] : [S.poofed + ' poofs', h.hearts + ' hearts left'], next: STAGES.indexOf(S.st) + 1 < STAGES.length, delay: 300 });
   }
 
   // ---------------------------------------------------------------
   // "Pick your hero": three big cards. Tap one (or left / right + Space).
   // ---------------------------------------------------------------
+  // ---------------------------------------------------------------
+  // "Pick a treasure" (Dec 17): after a boss, three cards; tap one (or left / right + Space)
+  // ---------------------------------------------------------------
+  function startTreasure(g) {
+    if (S.treasureDone || g.demo || !S.st.waves.some(w => w.boss)) return false;
+    const owned = gearOf(g, S.hero.def.id), offer = GEAR_FOR[S.hero.def.id].filter(id => !owned.includes(id)).slice(0, 3);
+    if (!offer.length) return false;
+    S.phase = 'treasure'; S.offer = offer; S.tpick = 0; S.tT = 0;
+    g.sfx('sparkle');
+    return true;
+  }
+  function treasureScreen(g, dt) {
+    S.tT += dt;
+    if (S.tT < 0.6) return;                                  // (a moment to look before a tap counts)
+    const p = g.input.pointer, n = S.offer.length;
+    if (S.bot && S.tT > 1.2) { takeTreasure(g, 0); return; }
+    if (g.input.hit('ArrowRight', 'KeyD')) { S.tpick = (S.tpick + 1) % n; g.sfx('click'); }
+    if (g.input.hit('ArrowLeft', 'KeyA')) { S.tpick = (S.tpick + n - 1) % n; g.sfx('click'); }
+    if (g.input.hit('Space', 'Enter')) { takeTreasure(g, S.tpick); return; }
+    if (p.justUp) CARD.xs.forEach((x, i) => { if (i < n && p.x > x && p.x < x + CARD.w && p.y > CARD.y && p.y < CARD.y + CARD.h) takeTreasure(g, i); });
+  }
+  function takeTreasure(g, i) {
+    const id = S.offer[i], all = g.save.data.gear = g.save.data.gear || {};
+    all[S.hero.def.id] = (all[S.hero.def.id] || []).concat(id); g.store();
+    S.got = id; S.treasureDone = true; S.phase = 'play';
+    g.sfx('unlock'); g.sfx('win');
+    finish(g);
+  }
+  function drawTreasure(g, ctx) {
+    Art.background(ctx, S.st.theme, S.cam, S.t, W, H, TOP);
+    ctx.fillStyle = 'rgba(30,20,70,0.55)'; ctx.fillRect(0, 0, W, H);
+    draw.text(ctx, 'Pick a treasure!', W / 2, 96, { size: 44, color: '#ffd166' });
+    S.offer.forEach((id, i) => {
+      const x = CARD.xs[i], on = i === S.tpick, lift = on ? Math.sin(S.t * 5) * 4 - 6 : 0, it = GEAR[id];
+      draw.box(ctx, x, CARD.y + lift, CARD.w, CARD.h, 28, on ? '#fff8e6' : 'rgba(255,255,255,0.82)', on ? 7 : 4);
+      if (on) { ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 6; draw.rr(ctx, x - 7, CARD.y + lift - 7, CARD.w + 14, CARD.h + 14, 34); ctx.stroke(); }
+      Art.gear(ctx, id, x + CARD.w / 2, CARD.y + lift + 108, on ? 150 + Math.sin(S.t * 6) * 6 : 140, S.t + i);
+      it.name.forEach((ln, k) => draw.text(ctx, ln, x + CARD.w / 2, CARD.y + lift + 222 + k * 32, { size: 28, color: '#ffd166' }));
+      draw.text(ctx, it.say, x + CARD.w / 2, CARD.y + lift + 298, { size: 16, color: '#fff', lineWidth: 3 });
+    });
+  }
   const CARD = { w: 250, h: 330, y: 150, get xs() { const gap = Math.min(35, (W - 750) / 4), x0 = (W - 750 - 2 * gap) / 2; return [0, 1, 2].map(i => x0 + i * (250 + gap)); } };
   function pickScreen(g) {
     const p = g.input.pointer;
@@ -1149,7 +1229,7 @@
   // (Dec 17) the light of a held Attack; the Knight's star shield; a baddie frozen in an ice cube
   function chargeGlow(ctx, h, t) {
     if (h.charge <= 0.15 || h.def.bow) return;
-    const k = Math.min(1, h.charge / CHARGE), x = h.x + h.face * 26, y = h.y - 96 - h.z;
+    const k = Math.min(1, h.charge / chargeNeed()), x = h.x + h.face * 26, y = h.y - 96 - h.z;
     ctx.globalAlpha = 0.35 + k * 0.35; draw.circle(ctx, x, y, 10 + k * 22 + (k >= 1 ? Math.sin(t * 25) * 4 : 0), h.def.color, 0); ctx.globalAlpha = 1;
     if (k >= 1) draw.star(ctx, x, y, 12, '#fff', 2.5);
   }
@@ -1171,6 +1251,7 @@
     if (!S) return;
     W = g.W;
     if (S.phase === 'pick') { drawPick(g, ctx); return; }
+    if (S.phase === 'treasure') { drawTreasure(g, ctx); return; }
     const st = S.st, h = S.hero, t = S.t;
     ctx.save();
     // (shaking is the kit's g.juice.shake now: it jiggles the whole picture and stops in Calm motion)
@@ -1202,7 +1283,7 @@
     things.push({ y: h.y, d: () => {
       const life = h.anim.life;
       if (boosted('haste') && h.moving) for (let i = 0; i < 3; i++) { ctx.strokeStyle = 'rgba(185,251,192,0.8)'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); const yy = h.y - 30 - i * 26 - h.z; ctx.moveTo(h.x - h.face * (34 + i * 6), yy); ctx.lineTo(h.x - h.face * (80 + i * 14 + Math.sin(t * 30 + i) * 8), yy); ctx.stroke(); }
-      squashed(h, h.x, h.y, () => Art.hero(ctx, h.def.id, h.x, h.y, t, { tool: heroTool(h), pull: h.charge > 0.15 ? 0.35 + 0.65 * Math.min(1, h.charge / CHARGE) : 0, face: h.face, pose: h.anim.v, z: h.z, cape: h.cape, hurt: h.hurt > 0, hat: g.looks.hat, blink: life.blink, lookX: life.lookX,
+      squashed(h, h.x, h.y, () => Art.hero(ctx, h.def.id, h.x, h.y, t, { tool: heroTool(h), pull: h.charge > 0.15 ? 0.35 + 0.65 * Math.min(1, h.charge / chargeNeed()) : 0, gold: has('goldsword'), face: h.face, pose: h.anim.v, z: h.z, cape: h.cape, hurt: h.hurt > 0, hat: g.looks.hat, blink: life.blink, lookX: life.lookX,
         mood: S.lost ? 'nap' : S.won ? 'cheer' : h.hurt > 0.9 ? 'oops' : h.bonk >= 0 || S.spell ? 'brave' : 'happy' }));
       if (h.bonk >= 0) Art.swoosh(ctx, h.x, h.y - h.z, h.face, h.n === 3 ? 74 : h.def.bolt ? 62 : h.def.range, h.bonk, h.def.id, h.n);
       chargeGlow(ctx, h, t);
@@ -1321,7 +1402,7 @@
         { pic: Sv(`<path d="M32 12 H48 V28 Q68 38 62 60 Q40 74 18 60 Q12 38 32 28 Z" fill="#4cc9f0" ${LINK}/><circle cx="30" cy="50" r="5" fill="#fff"/>`), text: 'Potions do magic by themselves' },
       ],
     },
-    controlsCard: () => S.phase !== 'pick',
+    controlsCard: () => S.phase === 'play',
     // "Show me" (Nov 24, plan point 6 part 3): the left finger walks on the ground, the right thumb bonks
     // (and casts the magic once); demoThink above. The demo skips "Pick your hero".
     showMe: {

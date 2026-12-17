@@ -2,6 +2,14 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, early morning) — Potion Quest: treasures after every boss
+- After beating a boss, the hero picks **1 of 3 treasures**, and keeps it for good. Each hero has their own:
+  the Knight's **Golden Sword of Destruction** (the big swing shoots a star wave), Thunder Boots (land a jump: boom),
+  Giant Sword, Lion Crown; the Ranger's Sun Bow (arrows fly through everyone), Triple Bow, Wind Cape, Owl Feather;
+  the Wizard's Comet Wand (sparks go boom), Twin Wands, Frost Hat, Dragon Egg; and for everyone a Crystal Heart
+  (one more heart), a Power Ring (power shots come faster) and a Potion Bag (start with 2 potions).
+- The Knight's sword turns gold when he has the Golden Sword.
+
 ## 2026-12-17 (Thursday, night) — Bowling strikes don't blast any more
 - **Bowling Buddies:** a strike used to pile two dozen pin clacks and topples on top of the crash, and its loudest
   moment came out about twice as loud as anything else in the arcade. The crash, the clacks and the topples are a
