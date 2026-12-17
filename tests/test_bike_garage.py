@@ -1,7 +1,7 @@
 """Automated test: Turbo Bike's Garage (Keith, Dec 17: new bikes, unlocks, abilities).
 
 Run:  python3 tests/test_bike_garage.py
-The Garage (Prizes box -> Bikes) shows all 9 bikes painted for real. The 5 new ones are bought with track coins
+The Garage (the round Bikes button on the title) shows all 9 bikes painted for real. The 5 new ones are bought with track coins
 and each has one power: Bunny Hopper jumps higher, Coin Magnet pulls coins in from every lane, Mud Monster keeps its
 speed in mud, Rocket has a stronger turbo, Rainbow Star has hop + magnet + mud. Checks buying, not enough coins,
 the bike staying yours after a reload, each power really working on the track, and no page errors.
@@ -31,7 +31,7 @@ def saved(pg):
     return pg.evaluate("JSON.parse(localStorage.getItem('kidsArcade.v1')).games.bike")
 
 def garage(pg):
-    cmenu.open_box(pg, 'garage'); cmenu.tap(pg, 'garage'); cmenu.wait_screen(pg, 'garage')
+    cmenu.tap(pg, 'garage'); cmenu.wait_screen(pg, 'garage')   # the round Bikes button on the title
 
 def tap(pg, attr):
     assert pg.evaluate('a => ArcadeMenus.tap(a)', attr), f'no {attr} in the garage'

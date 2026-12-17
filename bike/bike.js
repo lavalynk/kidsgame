@@ -3305,8 +3305,8 @@
   Arcade.start({
     id: 'bike',
     friends: (g) => friendsMenu(g),   // race friends on other phones (arcade/net.js)
-    menuExtras: (g) => [{ icon: GARAGE_ICON, label: 'Bikes', attr: 'data-garage', onClick: () => openGarage(g) },   // the Garage (Dec 17)
-      { icon: SHOP_ICON, label: 'Shop', attr: 'data-shop', onClick: () => openShop(g) },   // the Bike Shop
+    titleExtras: (g) => [{ icon: GARAGE_ICON, label: 'Bikes', attr: 'garage', onClick: () => openGarage(g), say: 'Pick your bike' }],   // the Garage, right on the title (Dec 17)
+    menuExtras: (g) => [{ icon: SHOP_ICON, label: 'Shop', attr: 'data-shop', onClick: () => openShop(g) },   // the Bike Shop
       { icon: WISP_PIC, label: 'Ghost', attr: 'data-ghost', onClick: () => playGhost(g) }],                   // today's Ghost Race
     littleSpeed: 0.8,             // little kids: the whole race runs a bit slower
     looks: { kinds: ['hat', 'color', 'trail'] },   // the Star Road (Nov 24): stars unlock hats on the helmet, bike colors + trails

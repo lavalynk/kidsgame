@@ -22,9 +22,9 @@ with sync_playwright() as p:
         pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
         try:
             fresh(pg, {'wallet': 300}); pg.wait_for_timeout(500); info(pg, sz); shot(pg, f'title-{sz}')
-            for scr in ['levels', 'shop']:
-                fresh(pg, {'wallet': 300}); cm.tap(pg, scr); pg.wait_for_timeout(900); info(pg, scr); shot(pg, f'{scr}-{sz}')
-            fresh(pg); cm.tap(pg, 'start'); cm.into_game(pg)
+            for scr in ['garage', 'levels']:
+                fresh(pg, {'wallet': 300, 'owned': ['bike:magnet'], 'bike': 'magnet'}); cm.tap(pg, scr); pg.wait_for_timeout(900); info(pg, scr); shot(pg, f'{scr}-{sz}')
+            fresh(pg, {'bike': 'rainbow', 'owned': ['bike:rainbow']}); cm.tap(pg, 'start'); cm.into_game(pg)
             pg.wait_for_function('__bikeState().countdown <= 0', timeout=8000)
             pg.keyboard.down('ArrowRight'); pg.wait_for_timeout(1800); shot(pg, f'race1-{sz}')
             pg.keyboard.down('Space'); pg.wait_for_timeout(1500); shot(pg, f'race2-{sz}'); pg.keyboard.up('Space')
