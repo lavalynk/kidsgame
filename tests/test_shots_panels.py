@@ -9,9 +9,9 @@ with sync_playwright() as pw:
         for vw, vh in [(390, 844), (844, 390)]:
             ctx = b.new_context(viewport={'width': vw, 'height': vh}, has_touch=True, is_mobile=True, device_scale_factor=1)
             pg = ctx.new_page()
-            pg.goto((ROOT / game / 'index.html').as_uri()); pg.evaluate("localStorage.clear()"); pg.reload()
+            pg.goto(((ROOT / 'index.html') if game == 'index' else (ROOT / game / 'index.html')).as_uri()); pg.evaluate("localStorage.clear()"); pg.reload()
             try:
-                pg.wait_for_function("window.ArcadeMenus && ArcadeMenus.isOpen && ArcadeMenus.list().length > 0", timeout=20000); pg.wait_for_timeout(3500)
+                pg.wait_for_function("window.ArcadeMenus && ArcadeMenus.isOpen && ArcadeMenus.list().length > 0", timeout=20000); pg.wait_for_timeout(6000 if game == 'index' else 3500)
                 if tap:
                     print('tap', tap, pg.evaluate(f"ArcadeMenus.tap('{tap}')")); pg.wait_for_timeout(2500)
                 print(game, tap, vw, pg.evaluate("ArcadeMenus.screen()"), json.dumps([[i['attr'] or i['label'], round(i['w']), round(i['h'])] for i in pg.evaluate("ArcadeMenus.list()")][:30]))
