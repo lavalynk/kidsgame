@@ -636,7 +636,7 @@ function pickScreen() {
   const top = { t: 'round', items: tabs.map(g => ({ icon: ICONS[g], label: '', attr: 'tab-' + g, picked: g === currentGroup,
     onTap: () => { removing = false; sureId = null; if (g !== currentGroup) beep(660); showGrid(g); } })) };
   // (the home button sits at the bottom: on a phone held upright 5 round buttons don't fit in one row)
-  const home = { icon: ICONS.home, label: '', attr: 'home', color: 'big', minW: 110, onTap: () => { location.href = '../index.html'; } };
+  const home = { icon: ICONS.home, label: '', attr: 'home', color: 'big', minW: 110, onTap: () => { Arcade.goTo('../index.html', { wait: 0 }); } };
   // the music button (Nov 22): the same switch as the note button on the coloring screen
   const tune = music ? [{ icon: music.icon(), label: '', attr: 'music', color: music.isOn() ? 'yellow' : 'white', minW: 96,
     onTap: () => { music.toggle(); pickScreen(); } }] : [];

@@ -187,6 +187,9 @@
       bonus: inBonus(), hoop: { ...hoop }, flying: balls.filter(b => b.state === 'fly').length, ready,
       hand: { y: proj(START.x, START.h, START.z).y, r: BALL_R * proj(START.x, START.h, START.z).s, pull: PULL },
       balls: balls.map(b => ({ state: b.state, x: +b.x.toFixed(3), h: +b.h.toFixed(3), z: +b.z.toFixed(3) })),
+      // the spring net + the backboard shake (visual plan): how far the knots are from home, how they move, the shake
+      netCloth: (() => { const kn = netCloth(net); let far = 0, sp = 0; for (const q of kn) { far = Math.max(far, Math.hypot(q.x, q.y)); sp = Math.max(sp, Math.hypot(q.vx, q.vy)); } return { knots: kn.length, far: +far.toFixed(4), speed: +sp.toFixed(4) }; })(),
+      boardKick: +(net.kick || 0).toFixed(3),
     });
     window.__hoopsShoot = (power, aimX) => shoot(g, power, aimX);   // test-only
     window.__hoopsGuide = (power, aimX) => { const p = flightPath(power, aimX); return p[p.length - 1]; };   // test-only: where the dots end
@@ -327,6 +330,7 @@
     popups = popups.filter(q => q.t < 1.1).slice(-2);
     if (bigText) { bigText.t -= dt; if (bigText.t <= 0) bigText = null; }
     net.swish = Math.max(0, net.swish - dt * 3);
+    stepNet(net, dt, balls);
     crowd = Math.max(0, crowd - dt);
 
     // Friends: 3, 2, 1, GO! — the clock starts at GO for everyone (not at your first shot)
@@ -416,12 +420,13 @@
   }
   function updateNeighbor(nb, dt) {
     nb.net.swish = Math.max(0, nb.net.swish - dt * 3);
+    stepNet(nb.net, dt, nb.balls);
     for (const b of nb.balls) {
       b.spin += dt * 8;
       if (b.state !== 'fly') { afterShot(b, dt, 0, null); continue; }   // (through the net / down to the ramp, like yours)
       const prevH = b.h;
       b.vh -= GRAV * dt; b.x += b.vx * dt; b.h += b.vh * dt; b.z += b.vz * dt;
-      if (b.made && prevH > RIM_H && b.h <= RIM_H && b.vh < 0) { b.state = 'drop'; b.x = 0; b.z = hoop.z; nb.net.swish = 1; }
+      if (b.made && prevH > RIM_H && b.h <= RIM_H && b.vh < 0) { b.state = 'drop'; b.x = 0; b.z = hoop.z; nb.net.swish = 1; whipNet(nb.net, 0.8); }
       cage(b);
       if (b.h < rampH(b.z) + BALL_R) b.state = 'bounce';
     }
@@ -443,6 +448,7 @@
       if (b.z + BALL_R > bz && b.h > RIM_H - 0.15 && b.h < RIM_H + 0.95 && Math.abs(b.x - r.x) < 0.75) {
         b.z = bz - BALL_R; b.vz = -Math.abs(b.vz) * 0.45; b.vx *= 0.8; b.rim = true;
         g.sfx('thud');                                // (game feel: a thump, the ball squashes, the board wobbles)
+        net.kick = Calm() ? 0 : Math.min(1, (net.kick || 0) + 0.8 * Math.min(1, Math.abs(b.vz) / 4 + 0.4)); shiverNet(net, 0.5);
         g.juice.squash(b).hit(0.3);
         const bp = proj(b.x, b.h, bz); g.juice.dust(bp.x, bp.y, { to: fx, colors: ['#ffffff', '#e0dcff'], count: 4, size: 12 });
       }
@@ -458,6 +464,7 @@
           b.h = RIM_H + 0.01; b.rim = true;
           g.sfx('clang');                             // (game feel: clang! sparks, the rim wobbles, a tiny pause)
           g.juice.squash(b).hit(0.28); g.juice.squash('rim').hit(0.18); g.juice.stop(0.035);
+          shiverNet(net, 1); net.kick = Calm() ? 0 : Math.max(net.kick || 0, 0.35);
           const cp = proj(b.x, RIM_H, b.z);
           fx.burst(cp.x, cp.y, { count: 6, shape: 'star', colors: ['#ffd166', '#ff8c42', '#ffffff'], speed: 160, size: 7, gravity: 200, life: 0.35 });
         }
@@ -529,7 +536,7 @@
     if (pts === 3) { bonusMade++; g.achieve('downtown'); }
     if (timeLeft <= 0) { buzzerBeater = true; g.achieve('buzzer'); bigText = { text: 'BUZZER BEATER!', t: 1.6, color: '#06d6a0' }; g.juice.pop('big', 0.5); g.juice.flash('#ffffff', 0.25); }
     if (swish) { swishes++; g.achieve('swish'); }
-    net.swish = 1; crowd = 0.6;
+    net.swish = 1; crowd = 0.6; whipNet(net, swish ? 1.2 : 0.9);
     g.sfx(swish ? 'swish' : 'coin');
     const r = proj(hoop.x, RIM_H, hoop.z);
     // game feel: sparkles at the net, the score number boings, a swish gets a tiny pause + a golden flash
@@ -957,8 +964,11 @@
     // the ramp + the wire mesh sides + the frame never move: painted once (cageFor), then copied (Nov 24, point 9 part 2)
     const cage = cageFor(ctx, zf, cz, topH);
     ctx.drawImage(cage.cv, cage.x, cage.y, cage.w, cage.h);
-    // ---- the backboard ----
+    // ---- the backboard (it shakes for a moment when a ball thumps it: net.kick) ----
+    const kick = net.kick || 0;
+    if (kick > 0.01) { ctx.save(); ctx.translate(Math.sin(clock * 62) * kick * 5, Math.cos(clock * 47) * kick * 2); }
     drawBoard(ctx, t, zb);
+    if (kick > 0.01) ctx.restore();
   }
   // the cage of a machine (everything in it that stands still), painted into a hidden canvas the size of the cage
   const cages = new Map();
@@ -1094,32 +1104,88 @@
     ctx.fillStyle = INK; ctx.fillRect(0, top - 9, W, 3); ctx.fillRect(0, top + 2, W, 2);
   }
 
+  // ---- The net as a little cloth of springs (visual plan) ----
+  // NET_K knots around the rim, NET_ROWS rows down. Each knot has an offset (x, y, in rim widths) and a speed;
+  // a spring pulls it home, damping calms it, and it follows its neighbours a little so a wave runs round.
+  // A ball sliding through ('drop') pushes the knots at its height outwards: the net bulges round the ball.
+  const NET_K = 16, NET_ROWS = 3;
+  function netCloth(n) {
+    if (!n.k) n.k = Array.from({ length: NET_K * (NET_ROWS + 1) }, () => ({ x: 0, y: 0, vx: 0, vy: 0 }));
+    return n.k;
+  }
+  function stepNet(n, dt, list) {
+    const kn = netCloth(n);
+    n.kick = Math.max(0, (n.kick || 0) - dt * 4);
+    const inNet = (list || []).filter(b => b.state === 'drop');
+    const h = Math.min(dt, 1 / 30) / 2;
+    for (let step = 0; step < 2; step++) {
+      for (let k = 0; k < NET_K; k++) {
+        const a = (k / NET_K) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+        for (let j = 1; j <= NET_ROWS; j++) {
+          const q = kn[k * (NET_ROWS + 1) + j], f = j / NET_ROWS;
+          const L = kn[((k + NET_K - 1) % NET_K) * (NET_ROWS + 1) + j], R = kn[((k + 1) % NET_K) * (NET_ROWS + 1) + j];
+          const up = kn[k * (NET_ROWS + 1) + j - 1];
+          let tx = 0, ty = 0;
+          for (const b of inNet) {                        // the ball bulges the net where it is
+            const u = math.clamp((RIM_H - b.h) / 0.42, 0, 1), near = 1 - Math.abs(u - f) / 0.45;
+            if (near <= 0) continue;
+            const push = (0.1 + Math.max(0, (BALL_R / rimR) * 1.15 - (1 - 0.42 * f))) * near;   // a gentle bulge round the ball
+            tx += ca * push; ty += sa * push * 0.3 + push * 0.25;
+          }
+          const stiff = 140 - f * 60;                     // the bottom row is the loosest
+          const ax = stiff * (tx - q.x) + 30 * ((L.x + R.x) / 2 - q.x) + 40 * (up.x - q.x) - 7 * q.vx;
+          const ay = stiff * (ty - q.y) + 30 * ((L.y + R.y) / 2 - q.y) + 40 * (up.y - q.y) - 7 * q.vy;
+          q.vx += ax * h; q.vy += ay * h;
+        }
+      }
+      for (const q of kn) { q.x += q.vx * h; q.y += q.vy * h; }
+    }
+  }
+  // a basket: the bottom of the net whips down, then springs back (more for a swish)
+  function whipNet(n, a) {
+    for (const [i, q] of netCloth(n).entries()) { const j = i % (NET_ROWS + 1); if (j) q.vy += a * 2.4 * j / NET_ROWS; }
+  }
+  // the rim or the board is hit: the knots shiver sideways
+  function shiverNet(n, a) {
+    for (const [i, q] of netCloth(n).entries()) { const j = i % (NET_ROWS + 1); if (j) { q.vx += (Math.random() - 0.5) * a * 1.6 * j / NET_ROWS; q.vy += Math.random() * a * 0.4; } }
+  }
+  const Calm = () => !!(Arcade.calm && Arcade.calm());
+
   function drawRim(ctx, r, t, part) {
     const wob = gref ? gref.juice.squash('rim') : { sx: 1, sy: 1 };     // (game feel: the rim wobbles when hit)
     const s = r.s, rw = rimR * (onFire ? 1.15 : 1) * s * wob.sx, rh = rw * 0.28 * wob.sy / wob.sx;
-    if (part === 'back') {
-      // the net (behind the ball)
-      const sw = net.swish;
-      ctx.strokeStyle = onFire ? '#ffb703' : '#ffffff'; ctx.lineWidth = 2.5;
-      const len = rw * 1.1 * (1 + sw * 0.25);
-      for (let k = 0; k <= 8; k++) {
-        const a = Math.PI + (k / 8) * Math.PI;
-        const x0 = r.x + Math.cos(a) * rw, y0 = r.y + Math.sin(a) * rh;
-        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(r.x + Math.cos(a) * rw * 0.55, r.y + len); ctx.stroke();
+    // the net: a little cloth of springs (netCloth / stepNet below): knots that stretch when the ball goes
+    // through, whip down on a basket and shiver when the rim or the board is hit. The back half is drawn
+    // behind the ball, the front half in front of it.
+    const len = rw * 1.1 * (1 + net.swish * 0.12), kn = netCloth(net);
+    const at = (k, j) => {                              // knot k (around), row j (0 = on the rim, NET_ROWS = bottom)
+      const a = (k / NET_K) * Math.PI * 2, q = kn[k * (NET_ROWS + 1) + j], f = j / NET_ROWS;
+      const rr = 1 - 0.42 * f;
+      return [r.x + Math.cos(a) * rw * rr + q.x * rw, r.y + Math.sin(a) * rh * (1 - 0.35 * f) + len * f + q.y * rw];
+    };
+    const back = part === 'back';
+    const mine = (k) => (Math.sin((k / NET_K) * Math.PI * 2) < 0.02) === back;   // which knots are on this side
+    ctx.strokeStyle = onFire ? (back ? '#ffb703' : '#ffd166') : back ? '#dfe7ff' : '#ffffff';
+    ctx.lineWidth = back ? 2 : 2.5; ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let k = 0; k < NET_K; k++) {
+      if (!mine(k)) continue;
+      for (let j = 0; j < NET_ROWS; j++) {            // a diamond mesh: each knot joins the two below it
+        const p = at(k, j), a = at((k + 1) % NET_K, j + 1), b = at((k + NET_K - 1) % NET_K, j + 1);
+        ctx.moveTo(p[0], p[1]); ctx.lineTo(a[0], a[1]); ctx.moveTo(p[0], p[1]); ctx.lineTo(b[0], b[1]);
       }
+    }
+    ctx.stroke();
+    if (!back) {                                        // the bottom ring of the net
+      ctx.beginPath();
+      for (let k = 0; k <= NET_K / 2; k++) { const p = at(k % NET_K, NET_ROWS); if (k) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }
+      ctx.stroke();
+    }
+    if (back) {
       ctx.beginPath(); ctx.ellipse(r.x, r.y, rw, rh, 0, Math.PI, 0); ctx.lineWidth = 7; ctx.strokeStyle = INK; ctx.stroke();
       ctx.lineWidth = 4; ctx.strokeStyle = '#ff6b35'; ctx.stroke();
       return;
     }
-    // front net + rim
-    const sw = net.swish, len = rw * 1.1 * (1 + sw * 0.25);
-    ctx.strokeStyle = onFire ? '#ffd166' : '#ffffff'; ctx.lineWidth = 2.5;
-    for (let k = 0; k <= 8; k++) {
-      const a = (k / 8) * Math.PI;
-      const x0 = r.x + Math.cos(a) * rw, y0 = r.y + Math.sin(a) * rh;
-      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(r.x + Math.cos(a) * rw * 0.55, r.y + len); ctx.stroke();
-    }
-    for (let k = 1; k <= 2; k++) { ctx.beginPath(); ctx.ellipse(r.x, r.y + len * k / 3, rw * (1 - 0.15 * k), rh * 0.8, 0, 0, Math.PI); ctx.stroke(); }
     ctx.beginPath(); ctx.ellipse(r.x, r.y, rw, rh, 0, 0, Math.PI); ctx.lineWidth = 7; ctx.strokeStyle = INK; ctx.stroke();
     ctx.lineWidth = 4; ctx.strokeStyle = '#ff6b35'; ctx.stroke();
     // ON FIRE: flames dancing around the rim and net

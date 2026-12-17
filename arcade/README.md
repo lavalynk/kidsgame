@@ -135,6 +135,8 @@ of all poses: `python3 tools/preview_hero_poses.py`. A big head needs arms that 
 - `new Arcade.motion.Suspension()`: `.step(dt, forward, side, bump)` -> `.pitch .roll .heave` (-1..1). Reference: `carLife()` in `rc/rc.js`.
 - `new Arcade.motion.Recorder(secs, rate)`: `.add(t, [numbers])`, `.at(t)` for a replay. Reference: "the strike replay" in `bowl/bowl.js`.
 - `g.film.slow(0.4, 0.8)` = slow motion, `g.film.push(x, y, 1.06, 0.5)` = the camera leans in. Rarely! Both off in Calm motion.
+  Call `g.film.hud(ctx)` in your draw just before the score / hearts, so they don't lean with the world (the kit steps back in
+  for the particles; `g.film.world(ctx)` if you draw more world after the score). Reference: `render()` in archery.js.
 - `g.juice.rush(0..1, angle)` = wind lines while really fast (call it every step); `g.juice.buzz(ms)` = the phone buzzes (`stop()` and
   `shake()` already do it).
 - **Diagnostics:** add `?debug` to a game's address: live speed, drawing orders, switches. A game can add lines with

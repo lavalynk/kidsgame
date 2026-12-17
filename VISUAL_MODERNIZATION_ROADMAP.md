@@ -146,7 +146,7 @@ Checked on Dec 16, 2026 (versions and sizes from npm; licenses from the projects
 | **Characters:** poses that blend, one-time moves (wave, cheer, land), blinking, looking about, breathing, idle moves, springy ears and tails | `arcade/motion.js` `Animator` | [x] Jungle Jump |
 | **Suspension:** lean, dip, jitter, landings | `arcade/motion.js` `Suspension` | [x] RC. [ ] bike |
 | **Replays** (records positions, plays them back in slow motion) | `arcade/motion.js` `Recorder` | [x] Bowling. [ ] hoops, golf, archery |
-| **Slow motion + camera push-in** | `g.film.slow()`, `g.film.push()` | [x] built, tested. [ ] used in games (Phase 5) |
+| **Slow motion + camera push-in** | `g.film.slow()`, `g.film.push()`, `g.film.hud()` | [x] built, tested. [~] used: fishing's leap, Quest's boss, the archery bullseye (Dec 16) |
 | **Particles:** reused instead of thrown away, at most 360 (180 on slow devices) | `Particles` in `arcade/shared.js` | [x] all games |
 | **Wind lines** when really fast | `g.juice.rush()` | [x] RC. [ ] bike (replace its own), ski |
 | **Phone vibration** on big hits (Android; iPhones don't allow it). Switch in the Parent corner | `g.juice.buzz()` | [x] every game, automatic with hit-stop and shake |
@@ -198,19 +198,19 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 ### Hoop Heroes `hoops/`  [ ]
 - Has: net, on-fire glow, hall with lights.
-- [ ] Net as a little cloth of springs. [ ] Backboard shakes. [ ] Ball spin with seams. [ ] Crowd. [ ] Replay of the last basket.
+- [x] Net as a little cloth of springs. [x] Backboard shakes (Dec 17: `netCloth`/`stepNet` in hoops.js, `tests/test_hoops.py`). [ ] Ball spin with seams. [ ] Crowd. [ ] Replay of the last basket.
 
 ### Fishing Frenzy `fishing/`  [ ]
 - Has: bobbing boat, ripples, light rays.
-- [ ] Rod that bends with the pull, line with slack. [ ] Fish tails that swim faster when hooked. [ ] Waves on the surface with reflections. [ ] "Caught it!" close-up.
+- [x] Rod that bends with the pull, line with slack (Dec 16: `flex` spring in fishing.js: cast whip, nibble twitch, bends + bounces toward the hooked fish; loose line sways, tight line hums). [x] Fish tails that swim faster when hooked (Dec 16: each fish's own tail clock `f.tp` at `f.beat`; hooked = faster + `thrash` body swing). [x] Waves on the surface with reflections (Dec 16: `drawReflection()` = the sky picture's bottom mirrored in thin swaying bands that fade with depth; still in Calm, none on the ice sheet). [x] "Caught it!" close-up (Dec 16: `drawLeap()`: the fish leaps out in an arc toward the middle and grows, `g.film.slow` + `push`, then the card; not in Calm / Show me / Friends).
 
 ### Bullseye Adventure `archery/`  [ ]
 - Has: living backgrounds, archer pulling the bow.
-- [ ] Bow bends, string snaps back, arrow wobbles in flight and quivers in the target. [ ] Slow-motion bullseye (`g.film`).
+- [x] Bow bends, string snaps back, arrow wobbles in flight and quivers in the target (Dec 16: `twang` + `twangVib()`, `quiverOf(a)` / `a.hitAt`, follow-through hand `handB` in `drawArcher()`; `__archeryState().twang / .quiver`). [x] Slow-motion bullseye (Dec 16: `bullLookAhead()` flies a pretend copy 0.24 s ahead; a stop worth 10 = `g.film.slow(0.28, 1.05)` + `push`; not in Friends; `__archeryState().bullSlows / .film`; the score steps out of the lean with `g.film.hud(ctx)`).
 
 ### Putt-Putt Park `golf/`  [ ]
 - Has: sand, ice, water, living scenery.
-- [ ] Ball that visibly rolls, contact shadow. [ ] Hole-in-one close-up. [ ] Water shimmer, flags in the wind, grass with depth.
+- [x] Ball that visibly rolls, contact shadow (Dec 16: `rollBall()` turns `S.spin` by distance / radius, `drawBall()` draws the dimples that face up, round shading and a soft shadow; `__golfState().rolled / .spin`). [x] Hole-in-one close-up (Dec 17: `aceLook()` above `update()` plays the first putt ahead; when it will drop in about half a second, slow motion + the camera leans in on the cup; `__golfState().aceSlows`). [x] Water shimmer, flags in the wind (Dec 17: `drawWaterShine()` = a deep middle, a darker band inside the edge, twinkling glints; `drawFlagCloth()` = a wave running down the cloth, light + dark folds, the pole's shadow; both still in Calm motion). [ ] Grass with depth.
 
 ### Treasure Trail `trail/`  [ ]
 - Has: living backgrounds, rafts, mushrooms.
@@ -232,7 +232,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 ### Hub, My House, Sticker Book, Jukebox  [ ]
 - Has: Bop, seasons, tile previews, the pet, dancing stickers.
-- [ ] Bop and the pet on the Animator. [x] Bop looks at the tile you touch (Dec 16: his eyes are their own picture and slide toward a touch, the mouse or the keyboard ring). [ ] Smooth change from tile to game.
+- [ ] Bop and the pet on the Animator. [x] Bop looks at the tile you touch (Dec 16: his eyes are their own picture and slide toward a touch, the mouse or the keyboard ring). [x] Smooth change from tile to game (Dec 16: `Arcade.goTo(url)` in shared.js grows the loading cover's purple room out of the touched spot, `#ar-leave` in css/style.css; `tests/test_leave.py`).
 
 ---
 

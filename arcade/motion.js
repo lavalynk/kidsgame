@@ -22,7 +22,7 @@
 //       .add(t, [numbers...]) while it happens, .at(t) = the numbers then (in between = smooth slow motion)
 //
 //   Arcade.motion.makeFilm(g)  -> g.film (the kit makes it): .slow(0.4, 0.8) slow motion, .push(x, y, 1.06, 0.5) the camera
-//       leans in for a moment. Both do nothing in Calm motion.
+//       leans in for a moment. Both do nothing in Calm motion. A game calls g.film.hud(ctx) right before its score, so that stays put.
 //   Arcade.motion.ease         inOut, out, back (goes a bit too far, then settles), hill (0 -> 1 -> 0)
 //
 // Calm motion (Arcade.calm()): no idle shots, springs hardly wobble, no slow motion or camera moves; blinking and poses stay.
@@ -147,13 +147,17 @@
 
   // ---- slow motion + camera push-ins (the kit asks rate() every frame and moves the picture with apply()) ----
   function makeFilm(g) {
-    let slowT = 0, slowK = 1, rate = 1, pushT = 0, pushLen = 1, px = 0, py = 0, pk = 1, counts = { slow: 0, push: 0 };
+    let slowT = 0, slowK = 1, rate = 1, pushT = 0, pushLen = 1, px = 0, py = 0, pk = 1, counts = { slow: 0, push: 0 }, before = null, after = null;
     return {
       slow(k, secs) { counts.slow++; if (calm() || g.demo) return; slowK = clamp(k, 0.15, 1); slowT = Math.min(2.5, secs); },
       push(x, y, k, secs) { counts.push++; if (calm()) return; px = x; py = y; pk = clamp(k, 1, 1.25); pushLen = pushT = secs; },
       // (real seconds, not game seconds: slow motion must not slow itself down)
       tick(dt) { slowT = Math.max(0, slowT - dt); pushT = Math.max(0, pushT - dt); rate += ((slowT > 0 ? slowK : 1) - rate) * Math.min(1, dt * 14); if (slowT <= 0 && rate > 0.98) rate = 1; return rate; },
-      apply(ctx) { if (!pushT) return; const k = 1 + (pk - 1) * ease.hill(Math.pow(1 - pushT / pushLen, 0.6)); ctx.translate(px, py); ctx.scale(k, k); ctx.translate(-px, -py); },
+      apply(ctx) { before = after = null; if (!pushT) return; before = ctx.getTransform(); const k = 1 + (pk - 1) * ease.hill(Math.pow(1 - pushT / pushLen, 0.6)); ctx.translate(px, py); ctx.scale(k, k); ctx.translate(-px, -py); after = ctx.getTransform(); },
+      // a game calls hud(ctx) just before it draws its score / buttons, so they stay put while the camera leans in;
+      // the kit calls world(ctx) after the game's picture (the particles belong to the world again)
+      hud(ctx) { if (before) ctx.setTransform(before); },
+      world(ctx) { if (after) ctx.setTransform(after); },
       reset() { slowT = pushT = 0; rate = 1; },
       info() { return Object.assign({ rate, pushing: pushT > 0 }, counts); },
     };

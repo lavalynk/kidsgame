@@ -284,9 +284,9 @@
       phase, mode, loc: locId, frozen, holes: frozen ? ICE_HOLES.slice() : null, rod: rod.id, difficulty: g.difficulty, friends: friendsGame, countdown, ended,
       friendBest: JSON.parse(JSON.stringify(friendBest)), best: stats.best && { species: stats.best.sp.id, cm: stats.best.cm },
       bobber: bobber && { x: bobber.x, y: bobber.y, lureY: bobber.lureY, lureTarget: bobber.lureTarget, dip: bobber.dip },
-      fish: fish.map(f => ({ id: f.id, species: f.sp.id, rarity: f.sp.rarity, x: f.x, y: f.y, state: f.state })),
+      fish: fish.map(f => ({ id: f.id, species: f.sp.id, rarity: f.sp.rarity, x: f.x, y: f.y, state: f.state, beat: f.beat || 1 })),
       hooked: hooked && hooked.sp.id,
-      tension, catchProgress, greenZone: greenZone(g), redTime,
+      tension, catchProgress, greenZone: greenZone(g), redTime, flex: { x: flex.x, v: flex.v, want: flex.want, kicks: flex.kicks }, reflectBands, leaps, leaping: !!(card && card.t < 0),
       bursting: burst > 0, biteT, nibblesLeft: nib ? nib.left : 0,
       caught: caughtCount, score, timeLeft, bonusT, stats,
       book: JSON.parse(JSON.stringify(book(g))),
@@ -347,14 +347,27 @@
   // (local = inside the bobbing boat's drawing, so without the bob)
   function rodTip(local) {
     let x = HANDS.x + Math.cos(rodA) * ROD_LEN, y = HANDS.y + Math.sin(rodA) * ROD_LEN + (local ? 0 : boatBob());
-    // the rod bends toward the fish while reeling
-    if (phase === 'reeling' && hooked) {
-      const k = 10 + tension * 26;
-      const dx = hooked.x - x, dy = hooked.y - y, d = Math.hypot(dx, dy) || 1;
-      x += dx / d * k; y += dy / d * k;
-    }
+    // the rod's tip is pulled toward the line by the springy bend (flex, below)
+    x += flex.dx * flex.x; y += flex.dy * flex.x;
     return { x, y };
   }
+  // ---- A springy rod (Dec 16, visual plan) ----
+  // The rod's bend is a spring: it bends toward the fish while reeling (more when the line is tight), twitches
+  // on a nibble, kicks on a cast, and wobbles when a fish tugs, instead of jumping from one shape to the next.
+  const flex = { x: 0, v: 0, dx: 0, dy: 1, want: 0, kicks: 0 };
+  function flexStep(g, dt) {
+    const calm = Arcade.calm && Arcade.calm();
+    const tipX = HANDS.x + Math.cos(rodA) * ROD_LEN, tipY = HANDS.y + Math.sin(rodA) * ROD_LEN;
+    let want = 0, to = null;
+    if (phase === 'reeling' && hooked) { want = 10 + tension * 26 + (burst > 0 && !calm ? 6 : 0); to = hooked; }
+    else if (bobber && phase !== 'flying') { want = 3 + Math.max(0, bobber.dip) * 0.12; to = { x: bobber.x, y: WATER }; }
+    if (to) { const dx = to.x - tipX, dy = to.y - tipY, d = Math.hypot(dx, dy) || 1; flex.dx += (dx / d - flex.dx) * Math.min(1, dt * 8); flex.dy += (dy / d - flex.dy) * Math.min(1, dt * 8); }
+    flex.want = want;
+    if (calm) { flex.x += (want - flex.x) * Math.min(1, dt * 10); flex.v = 0; return; }
+    flex.v += ((want - flex.x) * 160 - flex.v * 11) * dt;        // a spring with a little bounce
+    flex.x += flex.v * dt;
+  }
+  function flexKick(v) { if (!(Arcade.calm && Arcade.calm())) { flex.v += v; flex.kicks++; } }
 
   // Where the bobber will land for a given power (shown while charging).
   function castTarget(p) {
@@ -423,6 +436,7 @@
   let musicPhase = null;
   function update(g, dt) {
     nowT = g.time;
+    flexStep(g, dt);
     // the Star Road (Nov 24): the trail you wear follows the lure (through the air on a cast, then under the water)
     if (bobber) g.looks.trail(bobber.x, bobber.lureY, { scale: 0.8 });
     if (phase !== musicPhase) { musicPhase = phase; g.music.mood({ energy: PHASE_ENERGY[phase] != null ? PHASE_ENERGY[phase] : 1 }); }
@@ -604,11 +618,14 @@
         reel(g, dt, holding);
         break;
 
-      case 'caught':
+      case 'caught': {
+        const was = card.t;
         card.t += dt;
+        if (was < 0 && card.t >= 0) cardPops(g);   // the leap is over: the card pops up
         // tap to let the fish go (or it goes by itself after a while)
         if ((card.t > 0.8 && pressed) || card.t > (mode === 'timed' ? 2.4 : 12)) releaseFish(g);
         break;
+      }
     }
 
     // released fish fly back into the water
@@ -645,6 +662,7 @@
     };
     phase = 'flying';
     charge = null;
+    flex.dx = Math.cos(rodA + Math.PI / 2); flex.dy = Math.sin(rodA + Math.PI / 2); flexKick(-260 - p * 220);   // the rod whips forward
     g.sfx('whoosh');
   }
 
@@ -722,6 +740,12 @@
 
     for (const f of fish) {
       f.t += dt;
+      // the tail's own clock (Dec 16): it beats faster when the fish is excited, and fastest on the hook,
+      // fighting harder while the line is tight or the fish makes a dash
+      const beat = f.state === 'hooked' ? 2.2 + tension * 1.6 + (burst > 0 ? 1.6 : 0)
+        : f.state === 'flee' ? 2.4 : f.state === 'approach' || f.state === 'nibble' || f.state === 'bite' ? 1.5 : 1;
+      f.beat = (f.beat || 1) + (beat - (f.beat || 1)) * Math.min(1, dt * 6);   // speeds up and calms down smoothly
+      f.tp = (f.tp || 0) + dt * f.beat;
       if (f.shy > 0) f.shy -= dt;
       f.face += (f.dir - f.face) * Math.min(1, dt * 7);   // smooth turning
       const R = RARITY[f.sp.rarity];
@@ -821,6 +845,7 @@
       nib.wait = math.rand(0.6, 1.2);
       f.peck = 1;
       bobber.dipV += 55;                     // a small bob
+      flexKick(70);                          // (the rod tip twitches)
       ripple(bobber.x, 0.4);
       g.sfx('nibble');
       return;
@@ -831,6 +856,7 @@
     nib = null;
     biteT = g.pick(2.0, 1.3, 0.85) * (rod.rainbow ? 1.15 : 1) + (isBonus() ? 0.3 : 0);
     bobber.dipV += 220;
+    flexKick(180);
     ripple(bobber.x, 1.2);
     g.sfx('pop');
     g.sfx('bite');
@@ -900,6 +926,35 @@
     if (catchProgress >= 1) landFish(g, f);
   }
 
+  const LEAP = 0.75;   // seconds the "Caught it!" leap takes (card.t runs from -LEAP to 0)
+  let leaps = 0;
+  function cardPops(g) {   // the moment the card itself appears: stars + the catch sound
+    g.sfx('star');
+    g.particles.burst(W / 2, 180, { count: 30, shape: 'star', speed: 320, size: 14, gravity: 300 });
+  }
+  // The leaping fish, drawn while card.t < 0: out of the water, up in an arc, growing toward the middle, where the card
+  // will appear. Drops fly off it. p = 0 at the splash, 1 at the card.
+  function drawLeap(g, ctx) {
+    const L = card.leap, p = 1 + card.t / LEAP, e = 1 - Math.pow(1 - p, 2);
+    const tx = W / 2, ty = H / 2 - 10;                   // where the card's fish window will be
+    const cx = (L.x + tx) / 2, cy = WATER - 330;          // pulls the arc well up above the water (it peaks near the top)
+    const u = e, w = 1 - u;
+    const x = w * w * L.x + 2 * w * u * cx + u * u * tx, y = w * w * L.y + 2 * w * u * cy + u * u * ty;
+    const dx = 2 * w * (cx - L.x) + 2 * u * (tx - cx), dy = 2 * w * (cy - L.y) + 2 * u * (ty - cy);
+    // nose points the way it flies, levelling out as it arrives
+    const ang = Math.atan2(dy, Math.abs(dx) + 1) * (1 - p) * 0.9;
+    const dir = dx >= 0 ? 1 : -1;
+    const fit = Math.min(2.6, 330 / (card.sp.len * 1.3));
+    const sc = L.scale + (Math.min(L.scale * 2.2, fit) - L.scale) * e;
+    ctx.fillStyle = `rgba(20,40,70,${0.25 * p})`; ctx.fillRect(0, 0, W, H);
+    // a soft glow behind it as it comes close
+    const gl = ctx.createRadialGradient(x, y, 10, x, y, 120 + 120 * p);
+    gl.addColorStop(0, `rgba(255,244,190,${0.55 * p})`); gl.addColorStop(1, 'rgba(255,244,190,0)');
+    ctx.fillStyle = gl; ctx.fillRect(x - 260, y - 260, 520, 520);
+    drawFish(ctx, card.sp, x, y, dir, sc, L.ft + g.time, { rot: ang, tail: L.tp + g.time * 3, wiggle: 2, thrash: 1, happy: p > 0.6 });
+    if (Math.random() < 0.6) g.particles.burst(x - dir * 20, y, { count: 1, colors: ['#ffffff', '#bde0fe'], speed: 90, gravity: 500, size: 7, life: 0.6 });
+  }
+
   // Caught! Show the card, write it in the book, add points.
   function landFish(g, f) {
     phase = 'caught';
@@ -939,10 +994,19 @@
     g.store();
     card = { sp: f.sp, cm: f.cm, scale: f.scale, isNew, bestSize: bestSize && !isNew, pts, shells: sh + (goalDone ? goalDone.reward : 0), goal: goalDone, t: 0, bonus: isBonus() };
     lastCatch = f.sp.id;
-    g.sfx('star');
-    if (isNew) setTimeout(() => g.sfx('coin'), 250);
-    g.particles.burst(W / 2, 180, { count: 30, shape: 'star', speed: 320, size: 14, gravity: 300 });
-    g.particles.burst(REEL_TO.x, WATER, { count: 18, angle: -Math.PI / 2, spread: 1.4, speed: 260, size: 10, gravity: 700, colors: ['#ffffff', '#bde0fe', '#8ecae6'] });
+    // "Caught it!" (Dec 16, visual plan): first the fish LEAPS out of the water in a big slow-motion arc toward you
+    // (the card's clock starts below 0 for that), then the card pops up around it. Calm motion: straight to the card.
+    const leapOK = !(Arcade.calm && Arcade.calm()) && !g.demo && !friendsGame;   // (Friends: the clock keeps running)
+    if (leapOK) {
+      card.t = -LEAP; card.leap = { x: f.x, y: f.y, face: f.face, scale: f.scale, ft: f.t, tp: f.tp || 0 };
+      g.sfx('splash');
+      ripples.push({ x: f.x, t: 0, r: 10, big: 1 });
+      g.particles.burst(f.x, WATER, { count: 22, angle: -Math.PI / 2, spread: 1.2, speed: 300, size: 10, gravity: 800, colors: ['#ffffff', '#bde0fe', '#8ecae6'] });
+      g.film.slow(0.5, LEAP * 0.9);
+      g.film.push(W / 2, WATER - 60, 1.07, LEAP * 1.6);
+      leaps++;
+    } else cardPops(g);
+    if (isNew) setTimeout(() => g.sfx('coin'), leapOK ? 250 + LEAP * 1500 : 250);
     if (f.sp.rarity === 'golden') {
       startBonus(g);
       if (isNew) g.achieve('golden', 'Golden fish!');
@@ -1073,6 +1137,8 @@
     ctx.translate(x, y);
     ctx.scale(Math.abs(face) < 0.15 ? 0.15 * Math.sign(face || 1) : face, 1);
     if (o.rot) ctx.rotate(o.rot);
+    // a hooked fish's whole body swings against its tail as it fights (o.thrash = how hard, 0..1)
+    if (o.thrash) ctx.rotate(-Math.sin((o.tail == null ? t : o.tail) * 9) * 0.07 * o.thrash);
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     ctx.strokeStyle = INK; ctx.lineWidth = lw;
 
@@ -1100,7 +1166,7 @@
     // --- tail (wags) ---
     ctx.save();
     ctx.translate(-ra * 0.88, 0);
-    ctx.rotate(Math.sin(t * 9) * 0.22 * wig);
+    ctx.rotate(Math.sin((o.tail == null ? t : o.tail) * 9) * 0.22 * wig);
     const tl = (round ? a * 0.5 : a * 0.55), th = (round ? b * 0.55 : b * 0.85);
     ctx.beginPath();
     if (sp.tail === 'fork') {
@@ -1641,6 +1707,7 @@
     for (let x = 0; x <= W; x += 16) ctx.lineTo(x, waveY(x, t));
     ctx.lineTo(W, H); ctx.closePath(); ctx.clip();
     ctx.drawImage(layers().under, 0, 0);
+    drawReflection(g, ctx, t);
 
     // sunbeams swaying under the water
     ctx.globalAlpha = loc.night ? 0.06 : 0.12;
@@ -1698,6 +1765,30 @@
       ctx.beginPath(); ctx.arc(bx, b.y, b.r, 0, Math.PI * 2); ctx.stroke();
       ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.arc(bx - b.r * 0.35, b.y - b.r * 0.35, b.r * 0.28, 0, Math.PI * 2); ctx.fill();
     }
+  }
+
+  // The shore upside down in the water (Dec 16, visual plan): the bottom of the painted sky picture (hills, trees,
+  // the barn, the pier's far end...) mirrored just under the surface, cut into thin bands that each sway sideways
+  // with the waves and fade with depth. Calm motion keeps the bands still. Counted in reflectBands (tests).
+  const REFLECT = { depth: 72, band: 6, alpha: 0.34 };
+  let reflectBands = 0;
+  function drawReflection(g, ctx, t) {
+    if (frozen) return;   // under the ice sheet you'd never see it
+    const sky = layers().sky, calm = Arcade.calm && Arcade.calm();
+    const n = Math.ceil(REFLECT.depth / REFLECT.band);
+    for (let i = 0; i < n; i++) {
+      const d = i * REFLECT.band;                         // how far under the surface this band is
+      const k = 1 - d / REFLECT.depth;                    // fades out with depth
+      const dx = calm ? 0 : Math.sin(t * 1.7 + i * 0.85) * (1.5 + i * 0.45) + Math.sin(t * 0.6 + i * 0.3) * 2;
+      ctx.globalAlpha = REFLECT.alpha * k * (loc.night ? 0.8 : 1);
+      // the row d pixels ABOVE the water line lands d pixels BELOW it (a mirror), squashed a little (reflections look shorter)
+      const srcY = WATER - (d + REFLECT.band) * 1.15;
+      ctx.save(); ctx.translate(dx, WATER + d + REFLECT.band + 0.5); ctx.scale(1, -1);   // flipped: the top of the band goes down
+      ctx.drawImage(sky, 0, Math.max(0, srcY), W, REFLECT.band * 1.15, 0, 0, W, REFLECT.band + 0.5);
+      ctx.restore();
+      reflectBands++;
+    }
+    ctx.globalAlpha = 1;
   }
 
   // Things ON the water surface (drawn after the fish so the surface line sits on top)
@@ -2046,8 +2137,21 @@
     // sagging line from the rod tip to the bobber
     const sag = phase === 'flying' ? 10 : phase === 'reeling' ? 60 * (1 - tension) + 4 : 46;
     ctx.strokeStyle = loc.night ? '#dfe7ff' : '#2b2b2b'; ctx.lineWidth = 2;
+    // Dec 16: a loose line drifts a little in the breeze; a very tight one hums (a fast small shiver)
+    const calm = Arcade.calm && Arcade.calm();
+    const sway = calm || phase === 'flying' ? 0 : Math.sin(g.time * 1.3) * 7 * (phase === 'reeling' ? 1 - tension : 1);
+    const hum = !calm && phase === 'reeling' && tension > 0.7 ? (tension - 0.7) * 10 : 0;
+    const qx = (tip.x + b.x) / 2 + sway, qy = Math.max(tip.y, by) + sag - Math.abs(b.x - tip.x) * 0.05;
     ctx.beginPath(); ctx.moveTo(tip.x, tip.y);
-    ctx.quadraticCurveTo((tip.x + b.x) / 2, Math.max(tip.y, by) + sag - Math.abs(b.x - tip.x) * 0.05, b.x, by);
+    if (hum > 0) {
+      // the same curve, walked in small steps, each pushed sideways by a wave that runs along the line
+      const nX = -(by - tip.y), nY = b.x - tip.x, nl = Math.hypot(nX, nY) || 1;
+      for (let i = 1; i <= 24; i++) {
+        const u = i / 24, w = 1 - u, px = w * w * tip.x + 2 * w * u * qx + u * u * b.x, py = w * w * tip.y + 2 * w * u * qy + u * u * by;
+        const off = Math.sin(u * Math.PI) * Math.sin(g.time * 70 + u * 9) * hum;
+        ctx.lineTo(px + nX / nl * off, py + nY / nl * off);
+      }
+    } else ctx.quadraticCurveTo(qx, qy, b.x, by);
     ctx.stroke();
     if (phase === 'flying') { drawBobber(ctx, b.x, by, 0); return; }
     // the line under the water down to the lure
@@ -2243,9 +2347,10 @@
   // biggest of its kind), its stars, points and shells, and NEW! / BIG! / GOAL!.
   function drawCard(g, ctx) {
     if (!card) return;
+    if (card.t < 0 && card.leap) { drawLeap(g, ctx); return; }
     const k = Math.min(1, card.t * 4);
     const pop = 0.6 + 0.4 * k + Math.sin(Math.min(1, card.t * 3) * Math.PI) * 0.06;
-    ctx.fillStyle = `rgba(20,40,70,${0.4 * k})`; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = `rgba(20,40,70,${card.leap ? 0.25 + 0.15 * k : 0.4 * k})`; ctx.fillRect(0, 0, W, H);
     ctx.save();
     ctx.translate(W / 2, H / 2 + 8);
     ctx.scale(pop, pop);
@@ -2339,7 +2444,8 @@
     // fish (behind the surface line)
     for (const f of fish) {
       const shake = f.state === 'bite' ? Math.sin(g.time * 40) * 2 : 0;
-      drawFish(ctx, f.sp, f.x + shake, f.y, f.face, f.scale, f.t + (f.state === 'hooked' && burst > 0 ? g.time * 2 : 0), { wiggle: f.state === 'hooked' ? 2 : f.sp.swim === 'drift' ? 0.6 : 1 });
+      const fight = f.state === 'hooked' && !(Arcade.calm && Arcade.calm()) ? Math.min(1, 0.4 + tension * 0.6 + (burst > 0 ? 0.4 : 0)) : 0;
+      drawFish(ctx, f.sp, f.x + shake, f.y, f.face, f.scale, f.t, { tail: f.tp, thrash: fight, wiggle: f.state === 'hooked' ? 1.6 + fight * 0.6 : f.sp.swim === 'drift' ? 0.6 : 1 });
       // a little "?" when a fish gets curious, "!" on a bite
       if (f.state === 'approach') D.text(ctx, '?', f.x, f.y - fishLen(f) * f.sp.hgt * 0.5 - 20, { size: 24, color: '#ffd166' });
     }
@@ -2376,7 +2482,9 @@
       D.text(ctx, 'Hold, then let go to cast!', 600, 150, { size: 26 });
       ctx.globalAlpha = 1;
     }
+    if (g.state === 'play') g.film.hud(ctx);           // (the score stays put while the camera leans in)
     drawHUD(g, ctx);
+    if (g.state === 'play') g.film.world(ctx);
     drawCard(g, ctx);
     // Friends: big 3, 2, 1, GO! in the middle
     if (countdown > 0) {

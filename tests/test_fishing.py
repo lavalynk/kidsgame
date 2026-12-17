@@ -4,9 +4,10 @@ Run:  python3 tests/test_fishing.py
 Checks:
   * the title menu has picture buttons for the Fish Book, the Aquarium (Tank) and the Shop,
     and on a phone held sideways every button fits on the screen (two rows)
-  * the game's own bot (__fishingBot) really fishes: casts, waits for the bite, reels in 3 fish
+  * the game's own bot (__fishingBot) really fishes: casts, waits for the bite, reels in 3 fish;
+    the rod bends (a spring) toward the fish while reeling and kicks forward on a cast; a hooked fish's tail beats faster
   * every catch gives shells; the first goal ("catch 3 fish") finishes and gives its shells,
-    the catch card shows GOAL!, then the next goals (a Bluegill, 3 kinds, a Perch, a BIG Carp...)
+    a catch first leaps out of the water ("Caught it!"), then the catch card shows GOAL!, then the next goals (a Bluegill, 3 kinds, a Perch, a BIG Carp...)
   * the Shell Shop: too few shells = nothing bought; buying a plant / the Shrimp bait takes shells,
     the bait is picked and the game uses it
   * the Aquarium: one fish per kind found swims in it, tapping a fish shows its name, tapping the water drops food
@@ -74,15 +75,20 @@ with sync_playwright() as pw:
     play(pg, {'id': 'pond-relax', 'loc': 'pond', 'mode': 'relax'})
     s = ST(pg)
     check(s['goal']['i'] == 0 and s['goal']['def'] == {'n': 3} and s['shells'] == 0, f"pond: goal 1 = catch 3 fish, 0 shells ({s['goal']})")
+    check(s['reflectBands'] > 0, f"the shore is reflected in the water ({s['reflectBands']} bands drawn)")
     pg.screenshot(path=str(OUT / 'fishing-pond.png'))
     pg.evaluate('__fishingBot(true)')
-    seen = set()
+    seen = set(); bend = 0; beat = 0
     for k in range(400):
-        ph = ST(pg)['phase']; seen.add(ph)
-        if ST(pg)['caught'] >= 1: break
+        st = ST(pg); ph = st['phase']; seen.add(ph)
+        if ph == 'reeling':
+            bend = max(bend, st['flex']['x']); beat = max([beat] + [f['beat'] for f in st['fish'] if f['state'] == 'hooked'])
+        if st['caught'] >= 1: break
         if ph == 'reeling' and 'shot' not in seen: seen.add('shot'); pg.screenshot(path=str(OUT / 'fishing-reel.png'))
         pg.wait_for_timeout(100)
     check(ST(pg)['caught'] >= 1 and {'charging', 'flying', 'waiting', 'reeling'} <= seen, f'bot: cast, waited, reeled in a fish ({sorted(seen)})')
+    check(beat > 2.2, f"a hooked fish's tail beats faster (x{beat:.1f})")
+    check(bend > 12 and ST(pg)['flex']['kicks'] >= 1, f"the rod bends toward the fish while reeling and kicks on the cast (bend {bend:.1f}, kicks {ST(pg)['flex']['kicks']})")
     pg.wait_for_timeout(500); pg.screenshot(path=str(OUT / 'fishing-card.png'))
     check(ST(pg)['shells'] >= 1, f"a catch gives shells ({ST(pg)['shells']})")
     pg.wait_for_function('__fishingState().caught >= 3', timeout=120000)
@@ -93,7 +99,12 @@ with sync_playwright() as pw:
     pg.evaluate('__fishingBot(false)'); pg.wait_for_timeout(2600)
 
     # ---- the next goals, one by one ----
-    pg.evaluate("__fishingTest.catchNow('bluegill')"); pg.wait_for_timeout(700)
+    pg.evaluate("__fishingTest.catchNow('bluegill')")
+    check(ST(pg)['leaping'], 'a catch starts with the fish leaping out of the water')
+    pg.wait_for_timeout(700)
+    s = ST(pg)
+    pg.wait_for_function('!__fishingState().leaping', timeout=5000)
+    check(ST(pg)['leaps'] >= 1, f"then the card pops up ({ST(pg)['leaps']} leaps)")
     s = ST(pg)
     check(s['goal']['i'] == 2 and s['card']['goal'], f"a Bluegill -> goal 2 done, the card says GOAL! ({s['goal']['i']})")
     pg.screenshot(path=str(OUT / 'fishing-goal.png'))

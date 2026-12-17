@@ -311,7 +311,7 @@
     S.idx = idx; S.hole = h;
     S.ball = { x: h.tee[0], y: h.tee[1], vx: 0, vy: 0 };
     S.last = { x: h.tee[0], y: h.tee[1] };
-    S.strokes = 0; S.moving = false; S.state = 'aim'; S.stateT = 0;
+    S.strokes = 0; S.moving = false; S.state = 'aim'; S.stateT = 0; S.aceLooked = false;
     S.aim = null; S.keyAim = Math.atan2(h.cup[1] - h.tee[1], h.cup[0] - h.tee[0]); S.keyPower = 0; S.keys = false;
     S.walls = 0; S.bumps = 0; S.trail = []; S.squish = {}; S.msg = null; S.intro = 1.4;
     S.scene = sceneInfo(h, idx, S.crs);
@@ -334,6 +334,8 @@
     window.__golfState = () => ({
       hole: S.hole.id, idx: S.idx, strokes: S.strokes, par: S.hole.par, state: S.state, moving: S.moving, done: S.done, course: S.course, card: S.card.slice(),
       ball: { x: Math.round(S.ball.x), y: Math.round(S.ball.y) }, cup: S.hole.cup, cupR: cupOptions().cupR, magnetR: cupOptions().magnetR, holes: S.list.length, beach: S.beach, snow: S.snow, bumps: S.bumps || 0, crabs: S.crabs || 0,
+      aceSlows: S.aceSlows || 0, film: G.film && G.film.info(),
+      rolled: S.rolled || 0, spin: S.spin ? S.spin.slice() : null,   // how far the ball has turned (radians) + its turn
     });
     // test helpers: putt (angle in radians, power 0..1); let the test bot pick a good putt
     window.__golfShoot = (angle, power) => (S.state === 'aim' ? (shoot(angle, power), true) : false);
@@ -420,6 +422,35 @@
   // ---------------------------------------------------------------
   // Every 1/120 s
   // ---------------------------------------------------------------
+  // Hole-in-one close-up (Dec 16, visual plan): on the FIRST putt, once the ball is near the cup, a pretend copy rolls on
+  // ahead with the same steps; if it drops in, the world slows down and the camera leans in on the cup, so the child sees
+  // the ball wobble round the rim and fall. Only once per hole; nothing in "Show me" (g.film skips it) or Calm motion.
+  function aceLook(g, h, o) {
+    const b = S.ball;
+    if (S.aceLooked || S.strokes !== 1) return;
+    if (Math.hypot(b.x - h.cup[0], b.y - h.cup[1]) > 170) return;
+    const c = { x: b.x, y: b.y, vx: b.vx, vy: b.vy };
+    let t = S.t;
+    for (let n = 0; n < 150; n++) {                      // (up to 1.25 s ahead)
+      for (let i = 0; i < SUB; i++) {
+        const ev = step(c, h, t, DT / SUB, o);
+        if (ev === 'cup') {
+          if (n > 60) return;                            // (it gets there, but not yet: look again when it's half a second away)
+          S.aceLooked = true;
+          S.aceSlows = (S.aceSlows || 0) + 1;
+          g.film.slow(0.3, 0.45 + n * DT / 0.3);         // (slow until just after it drops)
+          const k = zoomK(S.box, g.W);                    // (the cup on the screen: the hole is zoomed to fit, see zoomTo)
+          g.film.push(g.W / 2 - k * S.box.cx + k * h.cup[0], 86 + (H - 92) / 2 - k * S.box.cy + k * h.cup[1], 1.18, 0.9 + n * DT / 0.3);
+          g.sfx('whoosh', { rate: 0.5 });
+          return;
+        }
+        if (ev) { S.aceLooked = true; return; }          // water, a pipe: no
+      }
+      t += DT;
+      if (Math.hypot(c.vx, c.vy) < 8 && !c.pushed) { S.aceLooked = true; return; }
+    }
+  }
+
   function update(g, dt) {
     S.t += dt; S.stateT += dt;
     if (S.intro > 0) S.intro -= dt;
@@ -431,6 +462,7 @@
     g.looks.trail(b.x, b.y, { on: S.state === 'roll' });
     if (S.state === 'aim') aiming(g, dt);
     else if (S.state === 'roll') {
+      aceLook(g, h, o);
       for (let i = 0; i < SUB; i++) {
         b.bounced = 0; b.bumped = -1; b.crabbed = -1;
         const wasSand = b.sand, wasIce = b.ice;
@@ -867,7 +899,12 @@
       for (let i = 0; i < 26; i++) { const a = rnd() * 7, r = Math.sqrt(rnd()) * 0.85; ctx.beginPath(); ctx.arc(s[0] + Math.cos(a) * r * s[2], s[1] + Math.sin(a) * r * s[3], 2.5, 0, 7); ctx.fill(); }
     }
     for (const s of h.water) {
-      oval(ctx, s); ctx.fillStyle = '#4cc9f0'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+      // the pond: deeper blue in the middle, a darker band just inside the edge, glints that twinkle (drawWaterShine)
+      const wg = ctx.createRadialGradient(s[0] - s[2] * 0.25, s[1] - s[3] * 0.3, 4, s[0], s[1], Math.max(s[2], s[3]));
+      wg.addColorStop(0, '#8be3fa'); wg.addColorStop(0.65, '#4cc9f0'); wg.addColorStop(1, '#2fa8da');
+      oval(ctx, s); ctx.fillStyle = wg; ctx.fill();
+      drawWaterShine(ctx, s, st);
+      oval(ctx, s); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
       ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
       for (let i = 0; i < 4; i++) { const x = s[0] - s[2] * 0.5 + i * s[2] * 0.33 + Math.sin(st * 1.3 + i) * 6, y = s[1] - s[3] * 0.4 + (i % 2) * s[3] * 0.6 + (i > 1 ? 14 : 0); ctx.beginPath(); ctx.moveTo(x - 16, y); ctx.quadraticCurveTo(x - 8, y - 7, x, y); ctx.quadraticCurveTo(x + 8, y + 7, x + 16, y); ctx.stroke(); }
       if (S.beach) drawFish(ctx, s[0] + Math.sin(st * 0.7) * s[2] * 0.35, s[1] + Math.cos(st * 0.7) * s[3] * 0.3, Math.cos(st * 0.7) > 0 ? 1 : -1, st);
@@ -933,7 +970,8 @@
         // squash and stretch (game feel): along the way it's moving (S.sqA); stretched when hit, flat against walls
         const q = g.juice.squash('ball'), a = S.sqA || 0;
         ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(q.sy, q.sx); ctx.rotate(-a); ctx.translate(-x, -y);
-        drawBall(ctx, x, y, r, pickedBall(g).color, t);
+        rollBall(x, y, r);
+        drawBall(ctx, x, y, r, pickedBall(g).color, t, S.spin);
         ctx.restore();
       }
     }
@@ -942,15 +980,14 @@
     S.flagUp = math.lerp(S.flagUp || 0, near ? 1 : 0, 0.08);
     ctx.save(); ctx.translate(h.cup[0], h.cup[1] - S.flagUp * 26); ctx.globalAlpha = 1 - S.flagUp * 0.45;
     ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -58); ctx.stroke();
-    const wv = Math.sin(st * 5) * 4;
-    ctx.beginPath(); ctx.moveTo(0, -58); ctx.quadraticCurveTo(18, -56 + wv, 38, -46); ctx.quadraticCurveTo(18, -40 - wv, 0, -34); ctx.closePath();
-    ctx.fillStyle = L.flag; ctx.fill(); ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.stroke();
+    drawFlagCloth(ctx, L.flag, st);
     ctx.restore();
     ctx.restore();
     // cloud shadows, butterflies / gulls / fireflies and the time of day go over everything but the score
     drawAir(ctx, g.W, st, S.scene);
 
     // ---- the score, top middle: which hole, how many putts, par ----
+    if (g.state === 'play') g.film.hud(ctx);           // (the score stays put while the camera leans in on a hole in one)
     const cx = g.W / 2;
     draw.box(ctx, cx - 170, 12, 340, 54, 27, 'rgba(255,255,255,0.92)', 4);
     // (flag + hole number)
@@ -975,10 +1012,104 @@
     }
   }
 
-  function drawBall(ctx, x, y, r, color, t) {
-    draw.circle(ctx, x + 2, y + 4, r, 'rgba(0,0,0,0.22)', 0);
+  // ---- A ball that really rolls (Dec 16, visual plan) ----
+  // The ball keeps a little "turn" (a 3 x 3 rotation, S.spin). Each picture, the distance it moved
+  // turns it about the line across its path, the way a real ball rolls on the grass. The dots on it
+  // (the dimples) are points on the ball, so you can see it roll and slow down.
+  const DIMPLES = (() => {
+    const out = [], q = 1 / Math.sqrt(3);
+    [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].forEach(p => out.push(p));
+    for (const a of [-q, q]) for (const b of [-q, q]) for (const c of [-q, q]) out.push([a, b, c]);
+    return out;
+  })();
+  function rollBall(x, y, r) {
+    const last = S.rollAt;
+    S.rollAt = { x, y };
+    if (!S.spin) S.spin = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+    if (!last || r <= 0) return;
+    const dx = x - last.x, dy = y - last.y, d = Math.hypot(dx, dy);
+    if (d < 0.01 || d > 60) return;                 // still, or put back on the tee (no rolling then)
+    // turn about the axis (-dy, dx, 0) by the distance / radius: the top of the ball moves the way it goes
+    const ax = -dy / d, ay = dx / d, th = d / r, c = Math.cos(th), sn = Math.sin(th), k = 1 - c;
+    const R = [c + ax * ax * k, ax * ay * k, ay * sn,
+               ax * ay * k, c + ay * ay * k, -ax * sn,
+               -ay * sn, ax * sn, c];
+    const M = S.spin, out = new Array(9);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) out[i * 3 + j] = R[i * 3] * M[j] + R[i * 3 + 1] * M[3 + j] + R[i * 3 + 2] * M[6 + j];
+    S.spin = out;
+    S.rolled = (S.rolled || 0) + th;
+  }
+  // ---- Water + the flag, alive (visual plan) ----
+  // Glints on a pond: little four-point stars that twinkle at fixed spots, and a darker band just inside the edge
+  // (so the pond looks deep). `st` is the scenery clock: 0 in Calm motion, so the glints just sit still there.
+  function drawWaterShine(ctx, s, st) {
+    ctx.save(); oval(ctx, s); ctx.clip();
+    ctx.strokeStyle = 'rgba(10,70,130,0.18)'; ctx.lineWidth = 14; oval(ctx, s); ctx.stroke();
+    const rnd = math.seeded(s[0] * 7 + s[1]);
+    for (let i = 0; i < 6; i++) {
+      const a = rnd() * 6.28, r = 0.15 + rnd() * 0.6, x = s[0] + Math.cos(a) * r * s[2], y = s[1] + Math.sin(a) * r * s[3];
+      const k = Math.max(0, Math.sin(st * 2.2 + i * 1.9));      // 0..1: each glint shines, then fades
+      if (k < 0.05) continue;
+      const z = 3 + k * 5;
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.35 + k * 0.6).toFixed(2) + ')';
+      ctx.beginPath(); ctx.moveTo(x, y - z); ctx.quadraticCurveTo(x, y, x + z, y); ctx.quadraticCurveTo(x, y, x, y + z);
+      ctx.quadraticCurveTo(x, y, x - z, y); ctx.quadraticCurveTo(x, y, x, y - z); ctx.fill();
+    }
+    ctx.restore();
+  }
+  // The flag: a cloth with a wave running from the pole to its tip (the tip flaps most), a lighter fold
+  // and a soft shadow of the pole on the grass. Drawn at (0, 0) = the bottom of the pole.
+  function drawFlagCloth(ctx, color, st) {
+    ctx.strokeStyle = 'rgba(0,0,0,0.13)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(2, 2); ctx.lineTo(30, 12); ctx.stroke();               // the pole's shadow
+    ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -58); ctx.stroke();
+    const N = 6, W = 40, wave = (u) => Math.sin(st * 6 - u * 3.2) * (1.5 + u * 5);  // u 0..1 along the cloth
+    const top = [], bot = [];
+    for (let i = 0; i <= N; i++) {
+      const u = i / N, x = u * W * (0.94 + 0.06 * Math.cos(st * 6 - u * 3.2)), d = wave(u);
+      top.push([x, -58 + u * 10 + d]); bot.push([x, -34 - u * 10 + d]);
+    }
+    const path = () => {
+      ctx.beginPath(); ctx.moveTo(top[0][0], top[0][1]);
+      for (let i = 1; i <= N; i++) ctx.lineTo(top[i][0], top[i][1]);
+      for (let i = N; i >= 0; i--) ctx.lineTo(bot[i][0], bot[i][1]);
+      ctx.closePath();
+    };
+    path(); ctx.fillStyle = color; ctx.fill();
+    ctx.save(); path(); ctx.clip();                                  // a lighter fold that moves with the wave
+    for (let i = 0; i < N; i++) {
+      const sh = Math.sin(st * 6 - (i + 0.5) / N * 3.2);
+      if (sh > 0.2) { ctx.fillStyle = 'rgba(255,255,255,' + (sh * 0.28).toFixed(2) + ')'; ctx.fillRect(top[i][0], -70, W / N + 1, 50); }
+      else if (sh < -0.2) { ctx.fillStyle = 'rgba(0,0,0,' + (-sh * 0.12).toFixed(2) + ')'; ctx.fillRect(top[i][0], -70, W / N + 1, 50); }
+    }
+    ctx.restore();
+    path(); ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.stroke();
+  }
+
+  function drawBall(ctx, x, y, r, color, t, spin) {
+    // a soft shadow where the ball touches the grass (darkest right under it)
+    const sh = ctx.createRadialGradient(x + 2, y + r * 0.55, 0, x + 2, y + r * 0.55, r * 1.35);
+    sh.addColorStop(0, 'rgba(0,0,0,0.34)'); sh.addColorStop(0.55, 'rgba(0,0,0,0.16)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sh; ctx.beginPath(); ctx.ellipse(x + 2, y + r * 0.55, r * 1.35, r * 0.95, 0, 0, Math.PI * 2); ctx.fill();
     if (color === 'rainbow') { const gr = ctx.createLinearGradient(x - r, y - r, x + r, y + r); ['#ef476f', '#ffd166', '#06d6a0', '#4cc9f0', '#c77dff'].forEach((c, i) => gr.addColorStop(i / 4, c)); color = gr; }
-    draw.circle(ctx, x, y, r, color, 3);
+    draw.circle(ctx, x, y, r, color, 0);
+    // the dimples on the side that faces up (they slide round as it rolls)
+    if (spin) {
+      ctx.fillStyle = 'rgba(40,30,60,0.2)';
+      for (const p of DIMPLES) {
+        const px = spin[0] * p[0] + spin[1] * p[1] + spin[2] * p[2];
+        const py = spin[3] * p[0] + spin[4] * p[1] + spin[5] * p[2];
+        const pz = spin[6] * p[0] + spin[7] * p[1] + spin[8] * p[2];
+        if (pz < 0.15) continue;
+        const a = Math.atan2(py, px), rr = r * 0.2;
+        ctx.beginPath(); ctx.ellipse(x + px * r * 0.82, y + py * r * 0.82, rr * Math.max(0.35, pz), rr, a, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    // round shading: light from the top left, a little darker at the bottom right
+    const sd = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.2, x, y, r * 1.05);
+    sd.addColorStop(0, 'rgba(255,255,255,0.25)'); sd.addColorStop(0.6, 'rgba(255,255,255,0)'); sd.addColorStop(1, 'rgba(40,30,80,0.28)');
+    ctx.fillStyle = sd; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    draw.circle(ctx, x, y, r, null, 3);
     draw.circle(ctx, x - r * 0.3, y - r * 0.35, r * 0.28, 'rgba(255,255,255,0.9)', 0);
   }
   function drawDuck(ctx, x, y, dir) {

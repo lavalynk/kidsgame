@@ -51,6 +51,10 @@ with sync_playwright() as pw:
     pg.evaluate('__game.film.slow(0.3, 1.2)'); pg.wait_for_timeout(250); a = pg.evaluate('[__game.time, performance.now()]'); pg.wait_for_timeout(600); c = pg.evaluate('[__game.time, performance.now()]')
     k = (c[0] - a[0]) / ((c[1] - a[1]) / 1000); check(0.2 < k < 0.5, f'film.slow: the game clock runs at {k:.2f}')
     pg.wait_for_timeout(1300); check(pg.evaluate('__game.film.info().rate') == 1, '... and goes back to normal')
+    hud = pg.evaluate('''() => { const f = Arcade.motion.makeFilm({}); const c = document.createElement('canvas').getContext('2d');
+      c.scale(2, 2); f.push(100, 100, 1.2, 1); f.tick(0.3); f.apply(c); const lean = c.getTransform().a;
+      f.hud(c); const hud = c.getTransform().a; f.world(c); return [lean, hud, c.getTransform().a]; }''')
+    check(hud[0] > 2.05 and hud[1] == 2 and hud[2] == hud[0], f'film.hud: the score steps out of the camera lean, world() steps back in ({hud})')
     # sparkles
     r = pg.evaluate("""() => { const P = new Arcade.Particles(), M = Arcade.Particles.MAX; for (let i = 0; i < 60; i++) P.burst(0, 0, { count: 20, life: 0.1 }); const n = P.list.length; P.update(1); const bin = Arcade.Particles.bin.length, first = Arcade.Particles.bin[bin - 1]; P.burst(1, 2, { count: 1 }); return { n, M, left: P.list.length, bin, again: P.list[0] === first, x: P.list[0].x }; }""")
     check(r['n'] <= r['M'] and r['left'] == 1 and r['bin'] > 100 and r['again'] and r['x'] == 1, f'sparkles: never more than {r["M"]}, old ones are used again {r}')

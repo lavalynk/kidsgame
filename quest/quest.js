@@ -1073,6 +1073,7 @@
     ctx.restore();
 
     // ---- on top: hearts, potions, score, the boss's bar, GO! ----
+    if (g.state === 'play') g.film.hud(ctx);           // (these stay put while the camera leans in)
     const hk = G.juice.size('hearts'), pk = G.juice.size('potions'), sk = G.juice.size('score');   // (numbers that boing: g.juice.pop)
     const L = g.padSide === 'side' ? 34 : 118, R = g.padSide === 'side' ? W - 24 : W - 110;        // (the corner buttons lie beside the picture then)
     for (let i = 0; i < h.max; i++) Art.heart(ctx, L + i * 34, 32, hk, i < h.hearts);

@@ -171,6 +171,22 @@ with sync_playwright() as pw:
     pg.evaluate('__golfShoot(0, 0.55)'); pg.wait_for_function(REST, timeout=15000)
     s = ST(pg)
     check(s['state'] == 'in' or s['ball']['x'] > 560, f"Boardwalk: straight along the bridge, over the water, no splash ({s['ball']})")
+    # the ball rolls (Dec 16): it turned about as far as it went (distance / radius), and its turn is still a clean turn
+    m = s['spin'] or [0] * 9
+    det = (m[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (m[3] * m[8] - m[5] * m[6]) + m[2] * (m[3] * m[7] - m[4] * m[6]))
+    check(s['rolled'] > 20 and abs(det - 1) < 0.01, f"the ball rolls as it goes: turned {round(s['rolled'])} radians, turn still clean (det {round(det, 3)})")
+    # hole-in-one close-up (Dec 16): find a first putt that drops in, then watch the game slow down + the camera lean in
+    play(pg, {'id': 'h1'})
+    ace = pg.evaluate('''() => { for (let p = 0.2; p <= 1.001; p += 0.02) for (let d = -0.4; d <= 0.4; d += 0.01) {
+        const s = __golfState(), a = Math.atan2(s.cup[1] - s.ball.y, s.cup[0] - s.ball.x) + d;
+        if (__golfSim(a, p).end === 'cup') return [a, p]; } return null; }''')
+    if ace:
+        pg.evaluate(f'__golfShoot({ace[0]}, {ace[1]})')
+        sm = pg.evaluate('''() => new Promise(done => { let rate = 1, push = false; const t0 = performance.now();
+          (function look() { const s = __golfState(), f = s.film || {}; rate = Math.min(rate, f.rate == null ? 1 : f.rate); push = push || !!f.pushing;
+            if (s.state === 'in' || performance.now() - t0 > 9000) done({ rate, push, aces: s.aceSlows, state: s.state }); else requestAnimationFrame(look); })(); })''')
+        check(sm['state'] == 'in' and sm['aces'] == 1 and sm['rate'] < 0.6 and sm['push'], f'a hole in one goes in slow motion, the camera leans in on the cup ({sm})')
+    else: check(False, 'found a hole-in-one putt on hole 1')
     play(pg, {'id': 'b3'})
     pg.evaluate('__golfShoot(-0.32, 0.5)')
     pg.wait_for_function('__golfState().state === "splash"', timeout=8000)

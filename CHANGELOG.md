@@ -10,6 +10,37 @@ now keep their buttons off the picture too.
 - On most phones the bikes, cars and heroes stay the same size; you see a bit less to the left and right. Treasure Trail is a little smaller, because each
   of its rooms has to fit on one screen. On small phones held sideways the picture is smaller.
 
+## 2026-12-17 (Thursday, early morning) — Hoop Heroes: a net that swishes, a backboard that shakes
+Visual plan, Phase 4 (Hoop Heroes).
+- The net is now a real little net made of knots and strings. When the ball drops through it stretches round the ball, the
+  bottom whips down on a basket (more on a swish) and then it settles back. A ball that clangs the rim makes it shiver.
+- A ball that thumps the backboard makes the board shake for a moment.
+- The machines next door get the springy net too. With Calm motion on, the board stays still.
+- `tests/test_hoops.py` checks the net moves on a basket, settles again, and the board shakes and stops.
+
+## 2026-12-17 (Thursday, after midnight) — Putt-Putt Park: ponds that sparkle, flags that wave
+Visual plan, Phase 4 (Putt-Putt Park).
+- The ponds look deeper now: lighter in the middle, darker near the edge, with little glints that twinkle on and off.
+- The flag on every hole waves properly in the wind: the ripple runs from the pole out to the tip, with light and dark folds,
+  and the pole throws a little shadow on the grass.
+- With Calm motion on, the glints and the flag hold still.
+
+## 2026-12-17 (Thursday, just after midnight) — Putt-Putt Park: the hole-in-one close-up
+Visual plan, Phase 4 (Putt-Putt Park).
+- When your very first putt on a hole is about to drop in, the game slows right down and the camera leans in on the cup, so the
+  hole-in-one feels like a big moment. The score at the top stays still. Every other putt stays normal speed.
+- Not with Calm motion on. `tests/test_golf.py` finds a real hole-in-one shot and checks it goes slow and leans in.
+
+## 2026-12-16 (Wednesday, late night) — Archery: the slow-motion bullseye
+Visual plan, Phase 4 (Bullseye Adventure).
+- When an arrow is about to land in the very middle of a target, the whole world slows right down and the camera leans in on the
+  target, so you see the arrow go in. Then "Bullseye!", the stars, and everything speeds back up. Balloons and other hits stay
+  normal speed, so the slow motion is something special.
+- The score, stars and arrows left at the top now stay still when the camera leans in (in Archery, Fishing's big catch and
+  Potion Quest's boss moments too); before, they slid off the top for a moment.
+- Not in Friends games (every phone has to keep the same clock), not during "Show me", and not with Calm motion on.
+- `tests/test_archery.py` checks a bullseye goes slow and leans in, a balloon doesn't, and Calm motion stays normal.
+
 ## 2026-12-16 (Wednesday, night) — The loading screen ends with a clean break
 Keith: "After done loading, it should be a clean break to the new page ... the images shouldnt overlap."
 - The purple loading screen used to **fade** away, so for a moment you saw Bop and the game's menu through each other. Now there is
@@ -25,6 +56,33 @@ Keith: "the controls are over the screen layout and make it hard to play".
 - The heroes stay the same size on most phones: you see a little less of the meadow left and right instead. (On small phones the picture is smaller.)
 - The hearts, potions and score move into the corners when the home and pause buttons are beside the picture.
 
+## 2026-12-16 (Wednesday, late night) — Fishing Frenzy: a springy rod, fighting fish, reflections, the big catch
+- The fishing rod now **bends like a real one**. It whips forward when you cast, gives a little twitch when a fish nibbles,
+  and when a fish is on the hook it **bends toward the fish** and bounces when the fish tugs. A loose line sways gently in
+  the breeze, and a very tight line **shivers** so you can see it's about to snap. Calm motion keeps it steady.
+- Fish **swim harder when they're excited**: their tails beat a bit faster when they come to look at the bait, and a
+  hooked fish beats its tail fast and swings its whole body as it fights, hardest when the line is tight or it makes a dash.
+- The water now **reflects the shore**: the trees, hills, barn, lighthouse and pine trees show upside down just under the
+  surface, softly swaying with the little waves and fading deeper down. (Not under the ice sheet, where you couldn't see it.)
+- **"Caught it!" is a big moment now.** The fish leaps out of the water with a splash, flies up in an arc and grows bigger as
+  it comes toward you, everything slows down for a blink, and then the card with its name pops up with stars. (Calm motion,
+  Show me and the Friends game keep the old quick card.)
+
+## 2026-12-16 (Wednesday, late night) — Bullseye Adventure: a springy bow
+- Pip's bow now **bends further the harder you pull**, and when you let go the string **snaps forward and wobbles**
+  while Pip's hand stays back for a moment, like a real archer. The arrow wiggles a little as it leaves the bow, and an
+  arrow that lands in a target **quivers** for a moment. Calm motion keeps everything still.
+
+## 2026-12-16 (Wednesday, late night) — Putt-Putt Park: a ball that really rolls
+- The golf ball now has little dimples that turn as it rolls, so you can see it spin fast after a big putt and slow down
+  before it stops. It also has a soft round shading and a soft shadow where it touches the grass, so it sits on the green
+  instead of looking like a sticker on top of it.
+
+## 2026-12-16 (Wednesday, late night) — From the game tile straight into the game
+- Tapping a game on the main screen used to cut to a blank moment before the game's loading picture. Now the arcade's purple room
+  **grows out of the tile you touched** until it fills the screen, and the game's loading picture (Bop and the bouncing balls)
+  appears in that same purple room. The home button inside a game goes back to the main screen the same way, and so do My House,
+  the Sticker Book, the Jukebox and the coloring book. Calm motion skips the circle.
 ## 2026-12-16 (Wednesday, late night) — Bop looks at what you touch
 - On the main screen, **Bop's eyes follow you now.** Touch a game, move the mouse, or move the keyboard ring, and his eyes slide
   over to look at it. When nothing happens for a moment, they drift back to the middle. Touch Bop himself and he looks right at you.

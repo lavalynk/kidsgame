@@ -187,6 +187,7 @@ them alone unless Keith asks to bring traced art back.
   shown then; 6 s / 9 s at the most. Headless tests skip it unless localStorage `kidsArcade.testBoot` (`tests/test_boot.py`).
   Going away = `html.ar-booted` (Dec 16, later, Keith: "a clean break ... the images shouldnt overlap"): NO fade. Bop + balls are hidden at
   once, the purple room (never see-through) slides up off the screen in 0.26 s; Calm / less motion = a plain cut. test_boot checks every frame.
+- **Leaving a page** (Dec 16): use `Arcade.goTo(url, { wait })` (shared.js, near the end) instead of `location.href = ...`: the purple room (`#ar-leave`, css/style.css, the loading cover's colors) grows from the last touch (or the middle), then the page changes after max(wait, 320) ms; `wait` defaults to 160 (time for the sound); Calm = no circle; Back (bfcache) removes it. `tests/test_leave.py`.
 - **Bop's eyes** (Dec 16): `Arcade.mascot` also has `face` (body without eyes) and `eyes` (the eyes alone, same 200x220 box); the hub's `mascot()` row draws those two when both are there, so `ArcadeMenus.lookAt(x, y)` can slide the eyes (touch, mouse, keyboard ring via setFocus). `__hubState().mascot` has `looks`, `eyes`, `drawn`. Calm = still. Checks in `tests/test_mascot.py`.
 - **Floating words** (Dec 16): every game's "+5" / "Great!" words are drawn by `Arcade.draw.popup(ctx, p, { life, size })` (shared.js, next to `draw.text`): pop in, settle, fade over the last third; Calm = fade only. A game keeps its own `popups` list (moves y, counts t) and calls it; a new game does the same. `tests/test_popup.py`.
 - **Menu polish + keys** (Dec 16, Keith live: "polished menus on all devices"): in `arcade/canvasmenu.js` the old screen fades out
@@ -723,6 +724,13 @@ them alone unless Keith asks to bring traced art back.
   carries you; the "fence" clamps you onto it while an end isn't touching a bank; one thumb waits for `dock === -1` and ignores taps
   there) and `bounce` (`R.shrooms`, caps at `SHROOM_TOP`, `shroomAt()`, landing = `BOUNCE_V` up, `m.boing`; `jumpGood()` counts a cap
   as a landing). Trophies `raft`, `bounce`, `rainbow`. Hooks `__trailTest.raftAt/onRaft/boings`. Test `tests/test_trail_new.py`.
+- **Archery's springy bow** (Dec 16, visual plan): `shoot()` sets `twang = { t, p, n }`; `drawArcher()` bends the bow with the pull, the string overshoots (`twangVib()`) while the pulling hand (`handB`) follows through; flying arrows wobble (`a.age`), a stuck arrow quivers round its tip (`quiverOf(a)`, `a.hitAt`). None of it in Calm. Hooks `__archeryState().twang / .quiver`; checked in `tests/test_archery.py`.
+- **Archery slow-motion bullseye** (Dec 16, visual plan): `bullLookAhead()` (above `settle()`) flies a pretend copy of your arrow 0.24 s
+- **Golf hole-in-one close-up** (Dec 17, visual plan): `aceLook(g, h, o)` (above `update()`, called at the start of the `roll` branch) runs `step()` on a copy of the ball on stroke 1 near the cup; a 'cup' within 60 steps (0.5 s) = `g.film.slow` + `g.film.push` at the cup's screen spot (`zoomK(S.box, g.W)`); `S.aceLooked`, `__golfState().aceSlows`. Render calls `g.film.hud(ctx)` before the score.
+- **Golf ponds + flags** (Dec 17, visual plan): `drawWaterShine(ctx, s, st)` (glints + the deep band, clipped to the pond) and `drawFlagCloth(ctx, color, st)` (drawn at the pole's foot) sit above `drawBall()` in golf.js; `st` = the scenery clock (still in Calm).
+- **Hoops spring net + board shake** (Dec 17, visual plan): above `drawRim()` in hoops.js: `netCloth(n)` (NET_K 16 x NET_ROWS 3 knots on `net.k`), `stepNet(n, dt, balls)` (springs + neighbours; a 'drop' ball bulges it; also the neighbours' `nb.net`), `whipNet()` (basket), `shiverNet()` (rim / board hit); `net.kick` = the backboard shake (drawMachine, 0 in Calm). Hook `__hoopsState().netCloth / .boardKick`.
+  ahead; a stop worth 10 = `g.film.slow` + `g.film.push` (not in Friends; `__archeryState().bullSlows / .film`). Games call `g.film.hud(ctx)`
+  before their score so it doesn't lean with the camera (archery, fishing, quest). Test `tests/test_archery.py` + `tests/test_motion.py`.
 - **Archery living backgrounds** (Nov 22, plan point 2): "Living backgrounds" section in archery.js: `paintScene()` paints
   `sky` / `far` / `land` once per place + time + hills + sharpness (`sceneFor()`, `scenes`); live bits between them (`drawSails`,
   `drawBoat`, `drawWaves`, `drawBirds`, `drawSmoke`, swaying `tree` / `palm`, nodding `flower`) and `drawAir()` floaters are worked
@@ -836,7 +844,7 @@ them alone unless Keith asks to bring traced art back.
   `crabs` (moving bumpers, `crabPos()`), `bridges` (rects where water doesn't count: `wet()`), `castles` (blocks drawn as sandcastles));
   `COURSES` (section + `look` colors + course tile id `course` / `course2`), `courseOf(id)`; the picker has `levelTabs` Park / Beach;
   the beach opens after park hole 3 (`beachOpen`). All ball movement is one function, `step()`; the aiming dots and the
-  test bot run the same function on a pretend ball (`sim()`). Test hooks: `__golfState()`, `__golfShoot(angle, power)`, `__golfBot()`.
+  test bot run the same function on a pretend ball (`sim()`). Test hooks: `__golfState()`, `__golfShoot(angle, power)`, `__golfBot()`. The ball rolls (Dec 16): `rollBall()` keeps a 3 x 3 turn `S.spin` (turned by distance / radius each picture), `drawBall(..., spin)` draws the `DIMPLES` that face up + shading + a soft shadow; `__golfState().rolled`.
   A new daily challenge list must keep "never the same game two days in a row" (`tests/test_daily.py`; the list is walked 7 at a time).
 - **Potion Quest, the brawler** (Dec 16, Keith): `quest/heroes.js` (`QuestHeroes`: a skeleton hero; `CLIPS` / `SHOTS` = poses as numbers, feet
   by `knee()`, `COMBO` = each hero's 3 swings, `swoosh()`), `quest/scenery.js` (`QuestScenery`: `PAINT` = 6 layers per theme painted ONCE at
@@ -866,6 +874,7 @@ them alone unless Keith asks to bring traced art back.
   Out of hearts restarts at the same wave (`resume`); Next keeps the hero + potions (`carry`). Backgrounds are painted once
   into hidden canvases (`layers()` in art.js) because drawing them every frame was laggy: keep new scenery in those strips. Test hooks: `__questState()`, `__questPick(i)`, `__questBot(on, speed)`,
   `__questWave(n)`, `__questGive(n)`. Original characters only: never copy Golden Axe's names or looks.
+- **Fishing's springy rod** (Dec 16, visual plan): `flex` in fishing.js (`flexStep()` from `update()`, `flexKick(v)` on cast / nibble / bite; `rodTip()` adds `flex.dx/dy * flex.x`); `drawLine()` sways a loose line and hums a tight one (> 0.7). Calm = no spring, no sway. `__fishingState().flex` = { x, v, want, kicks }; test_fishing checks the bend. Tails: `f.tp` (tail clock) runs at `f.beat` (1 calm, 1.5 curious, 2.2+ hooked); drawFish opts `tail` (the phase) + `thrash` (body swing); `fish[].beat` in the state hook. Reflections: `drawReflection()` (inside drawWater's clip, `REFLECT` depth / band / alpha), `__fishingState().reflectBands` counts bands drawn. The catch leap: `landFish()` starts `card.t` at -`LEAP` (0.75 s) with `card.leap`, `drawLeap()` (from drawCard) flies the fish up to the card's spot, `cardPops()` = the stars when the card appears; state hook `leaps` / `leaping`.
 - **Fishing Frenzy** (`fishing/`): `fishing.js` = rules + drawings (the still parts of each place are painted once into hidden
   canvases, `layers()`; the pond angler sits in a bobbing rowboat, `boatBob()`). `aquarium.js` (loaded first, `window.FishExtras`)
   = the "more to do" from Nov 13: shells per catch, the Shell Shop (`BAITS`, `DECOR`), My Aquarium (an animated canvas: tap a

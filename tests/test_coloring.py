@@ -273,7 +273,9 @@ with sync_playwright() as pw:
         pp.screenshot(path=str(OUT / f'coloring_remove_{size}.png'))
         tap(pp, arts[0], touch); pp.wait_for_timeout(300)
         check(pp.evaluate("__coloringMenus().gallery") == 0, f'{size}: the second tap takes it off the wall')
-        tap(pp, 'home', touch); pp.wait_for_timeout(500)
+        tap(pp, 'home', touch)
+        try: pp.wait_for_function("!location.href.includes('/coloring/')", timeout=4000)   # (the purple room grows first, Dec 16)
+        except Exception: pass
         check(pp.url.endswith('/index.html') and '/coloring/' not in pp.url, f'{size}: the home button goes to the arcade')
         ctx.close()
     b.close()

@@ -318,7 +318,7 @@
         onTap: tap(() => { if (playing === s) return; playSong(s); screen(); }) })) },
     ];
     let footer = { t: 'buttons', items: [
-      { icon: Arcade.icons.home, label: '', attr: 'home', color: 'white', minW: 100, onTap: tap(() => { Arcade.sfx('click'); stopSong(); setTimeout(() => { location.href = '../index.html'; }, 150); }) },
+      { icon: Arcade.icons.home, label: '', attr: 'home', color: 'white', minW: 100, onTap: tap(() => { Arcade.sfx('click'); stopSong(); setTimeout(() => { Arcade.goTo('../index.html', { wait: 0 }); }, 150); }) },
       { icon: PIC.stop, label: '', attr: 'stop', color: playing ? 'pink' : 'white', minW: 100, onTap: tap(() => { stopSong(); Arcade.sfx('click'); screen(); }) },
       { icon: PIC.dice, label: '', attr: 'dice', color: 'yellow', minW: 100, onTap: tap(() => {
         const others = SONGS.filter(s => s !== playing);
@@ -333,7 +333,7 @@
     }
     CM.open({ id: 'jukebox', tab: playing ? playing.game + playing.n : '-', top, rows, footer,
       onKey: (code) => {
-        if (code === 'Escape') location.href = '../index.html';
+        if (code === 'Escape') Arcade.goTo('../index.html', { wait: 0 });
         else if (code === 'Space') pad('boom');
       } });
   }
@@ -343,7 +343,7 @@
     const box = document.getElementById('fallback');
     const home = document.createElement('button');
     home.innerHTML = Arcade.icons.home; home.setAttribute('aria-label', 'Home'); home.style.background = '#fff';
-    home.onclick = () => { location.href = '../index.html'; };
+    home.onclick = () => { Arcade.goTo('../index.html', { wait: 0 }); };
     box.appendChild(home);
     for (const s of SONGS) {
       const b = document.createElement('button');
