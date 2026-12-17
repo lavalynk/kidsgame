@@ -111,6 +111,7 @@
       },
     });
     addEventListener('resize', refit);
+    watchPageFingers(holder);
     // measure where the canvas is again at every touch, before Phaser reads the finger (Nov 22: on a phone's first
     // load the page can still move a little after Phaser measured it, and then fingers land in the wrong spot)
     const measure = () => { if (game && game.scale && game.scale.updateBounds) game.scale.updateBounds(); };
@@ -159,17 +160,44 @@
   // was redrawn in the middle of the tap, so the button under the finger was a new one when the finger lifted, and the
   // tap was lost. Now: no redraw while a finger is down (it waits for the finger to lift), and none when the size
   // hardly changed.)
+  // (Dec 17: Phaser only counts a finger on its next picture, which on a busy phone can come after the browser bar
+  // has already moved, so the menu was rebuilt under the finger and the tap lost. The page's own touch events now count
+  // the finger the moment it lands. A finger whose lift we somehow missed stops counting after 4 seconds.)
+  const downIds = new Set();
+  let lastDown = 0, againT = 0;
+  const fingerDown = () => (fingers > 0 || downIds.size > 0) && performance.now() - lastDown < 4000;
   let fitT = 0, fingers = 0, laidOut = '';
   function refit() {
     if (!ready) return;
     clearTimeout(fitT);
     fitT = setTimeout(() => {
-      if (fingers > 0) return;                            // (the pointerup below tries again)
+      if (fingerDown()) return;                           // (the finger's lift below tries again)
+      downIds.clear();
       const size = innerWidth + 'x' + innerHeight;
-      if (size === laidOut) return;
+      // (also when the canvas's pixels don't match the screen: a phone can report the new size late, Dec 17)
+      const px = Math.round(innerWidth * Math.min(2, window.devicePixelRatio || 1));
+      if (size === laidOut && Math.abs(game.canvas.width - px) <= 2) return;
       fit();
       if (current) build(current);
     }, 120);
+    // (one more look a little later: some phones answer the old size for a moment after a turn)
+    clearTimeout(againT); againT = setTimeout(() => { if (ready) refitNow(); }, 900);
+  }
+  function refitNow() {
+    if (fingerDown()) return;
+    const px = Math.round(innerWidth * Math.min(2, window.devicePixelRatio || 1));
+    if (innerWidth + 'x' + innerHeight === laidOut && Math.abs(game.canvas.width - px) <= 2) return;
+    fit();
+    if (current) build(current);
+  }
+  function watchPageFingers(el) {
+    el.addEventListener('pointerdown', (e) => { downIds.add(e.pointerId); lastDown = performance.now(); }, { capture: true, passive: true });
+    const lift = (e) => {
+      if (!downIds.delete(e.pointerId) || downIds.size) return;
+      // (Phaser's own pointerup normally refits once it has handled the tap; this is the spare, for a lift it never saw)
+      setTimeout(() => { if (ready && !fingerDown()) refitNow(); }, 600);
+    };
+    addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
   }
   function watchFingers() {
     scene.input.on('pointerdown', () => { fingers++; });
@@ -1964,7 +1992,7 @@
       const p = o.rexContainer && o.rexContainer.parent;
       if (!p || !p.setChildLocalScale || !p.setChildLocalAlpha) { M.cascadeInfo.done++; return; }
       const v = { s: from, a: 0 };
-      const put = () => { if (o.scene && p.scene) { p.setChildLocalScale(o, v.s); p.setChildLocalAlpha(o, Math.max(0, Math.min(1, v.a))); } };
+      const put = () => { if (o.scene && p.scene) { p.setChildLocalScale(o, v.s); p.setChildLocalAlpha(o, Math.max(0.02, Math.min(1, v.a))); } };   // (never quite 0: Phaser ignores taps on what it doesn't draw)
       put();
       let landed = false;
       const land = () => { if (landed) return; landed = true; v.s = 1; v.a = 1; put(); M.cascadeInfo.done++; };
@@ -1976,7 +2004,15 @@
     const finish = [];
     list.forEach((o, i) => arrive(o, 160 + i * 45, 0.45, 'Back.easeOut'));
     bar.forEach((o, i) => arrive(o, 420 + i * 80, 0.2, 'Back.easeOut'));
-    setTimeout(() => { finish.forEach(f => { try { f(); } catch (e) { } }); busy(200); }, 3000);
+    // (a kid who taps before everything has arrived: it all lands at once, before the tap is read, so the tap counts)
+    let ended = false;
+    const end = () => {
+      if (ended) return; ended = true;
+      removeEventListener('pointerdown', end, true); removeEventListener('keydown', end, true);
+      finish.forEach(f => { try { f(); } catch (e) { } }); busy(200);
+    };
+    addEventListener('pointerdown', end, true); addEventListener('keydown', end, true);
+    setTimeout(end, 3000);
   }
   function popNow() {
     if (calm()) { popLater = []; return; }       // (calm: everything is already at its size)
