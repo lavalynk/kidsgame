@@ -7,6 +7,8 @@ Run:  python3 tests/test_hoops_arcade.py
     spot, all the way across = a lap (+10, "Around the world!") and back the other way; the court picker shows it
   * Rack Attack (challenge court c6): racks of 5 balls, the 5th is a star ball worth 4; all 5 in = FULL RACK, +5;
     a miss spoils the rack; the scoreboard tab shows the rack (in = green)
+  * Today's Shootout: one of the six courts each day (some days the hoop slides too), always open, first on the
+    Courts tab; today's best is saved apart and starts again at 0 the next day
   * the Court star trophy + the Disco ball still only need the first four courts
   * no JavaScript errors; screenshots in tests/out/hoops-arcade-*.png
 """
@@ -136,6 +138,42 @@ with sync_playwright() as pw:
     pg.evaluate('__hoopsEnd()')
     cm.wait_screen(pg, 'results', 15000); pg.wait_for_timeout(500)
     pg.screenshot(path=str(OUT / 'hoops-arcade-rack-results.png'))
+
+    # ---- Today's Shootout ----
+    fresh(pg)
+    days = [pg.evaluate(f'__hoopsDaily({i})') for i in range(12)]
+    bases = {d['base'] for d in days}
+    check(bases == {'c1', 'c2', 'c3', 'c4', 'c5', 'c6'}, f'12 days in a row use all six courts ({sorted(bases)})')
+    check(any(d['slide'] for d in days) and not any(d['slide'] and d['court'] == 'world' for d in days), f"some days the hoop slides too (never on Around the World) ({[(d['base'], d['slide']) for d in days]})")
+    check(len({d['day'] for d in days}) == 12, 'every day is a new day')
+    d0 = pg.evaluate('__hoopsDaily(0)')
+    check(d0 == pg.evaluate('__hoopsDaily(0)'), 'the same court all day')
+    cm.to_title(pg)
+    cm.tap(pg, 'levels'); cm.wait_screen(pg, 'levels'); pg.wait_for_timeout(400)
+    if cm.find(pg, 'tab-1'): cm.tap(pg, 'tab-1'); pg.wait_for_timeout(500)
+    its = cm.items(pg); attrs = [i['attr'] for i in its]
+    court_attrs = [a for a in attrs if a.startswith('level-')]
+    dl = next((i for i in its if i['attr'] == 'level-daily'), None)
+    check(court_attrs[:1] == ['level-daily'] and dl and not dl.get('locked'), f"Today's Shootout comes first on the Courts tab and is open ({court_attrs})")
+    c1 = next((i for i in its if i['attr'] == 'level-c1'), None)
+    check(c1 and not c1.get('locked'), 'Golden Balls is still open on a fresh save')
+    play(pg, 'daily')
+    st = pg.evaluate('__hoopsCourt()')
+    check(st['court'] == d0['court'], f"today's court is really played ({st['court']} vs {d0['court']})")
+    for _ in range(3): basket(pg)
+    sc = pg.evaluate('__hoopsState().score')
+    pg.evaluate('__hoopsEnd()')
+    cm.wait_screen(pg, 'results', 15000); pg.wait_for_timeout(400)
+    pg.screenshot(path=str(OUT / 'hoops-arcade-daily-results.png'))
+    dd = pg.evaluate('__hoopsDaily()')
+    check(sc > 0 and dd['best'] == sc and dd['saved']['days'] == 1, f"today's best is saved ({sc}, {dd})")
+    d1 = pg.evaluate('__hoopsDaily(1)')
+    check(d1['best'] == 0 and d1['day'] != dd['day'], f'the next day starts again at 0 ({d1})')
+    play(pg, 'daily'); basket(pg)
+    pg.evaluate('__hoopsEnd()'); cm.wait_screen(pg, 'results', 15000)
+    d1 = pg.evaluate('__hoopsDaily()')
+    check(d1['saved']['days'] == 2 and d1['best'] > 0, f'a second day played ({d1})')
+    pg.evaluate('__hoopsDaily(0)')
 
     # the first four courts still earn the Disco ball (a new court doesn't take it away)
     fresh(pg)

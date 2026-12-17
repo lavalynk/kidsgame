@@ -72,6 +72,9 @@
     //   (the star marks come from the playtest robot, Nov 24: tools/playtest.py hoops c1 c2 c3 c4; on Easy they're 20% lower;
     //    Dec 17: c5 + c6 set the same way, 3 stars at about 3/4 of the robot's score, like the first four)
     //   court 'hot'    = the net starts ON FIRE: every basket on fire is worth 3, and 2 in a row lights it again
+    //   'daily' = Today's Shootout (Dec 17): a new court every day, made from the courts below (some days the hoop
+    //             slides too); always open, with today's best kept apart from the all-time best (see refreshDaily)
+    { id: 'daily', diff: 'normal', section: 'Challenges', daily: true, court: 'gold', name: "Today's Shootout", time: 40, stars: [30, 50, 80] },
     { id: 'c1', diff: 'easy', section: 'Challenges', court: 'gold', name: 'Golden Balls', time: 40, stars: [30, 50, 80] },
     { id: 'c2', diff: 'normal', section: 'Challenges', court: 'updown', sky: 'sunset', name: 'Up and Down', time: 40, rise: 0.32, speed: 0.75, stars: [22, 34, 46] },
     { id: 'c3', diff: 'normal', section: 'Challenges', court: 'zoom', sky: 'evening', name: 'Near and Far', time: 40, near: 2.55, far: 3.95, speed: 0.6, stars: [24, 38, 52] },
@@ -84,6 +87,30 @@
     { id: 'c6', diff: 'normal', section: 'Challenges', court: 'rack', sky: 'evening', show: 'disco', name: 'Rack Attack', time: 45, stars: [38, 60, 82] },
   ];
   const isCourt = (l) => !!(l && l.court);
+  // ---- Today's Shootout (Dec 17) ----
+  // The day picks one of the six courts (same all day, a new one at midnight), and every other turn of the six it
+  // adds a sliding hoop; that day's court is copied into the 'daily' level. Today's best is saved apart:
+  //   g.save.data.daily = { day: '2026-12-17', best, days: how many days played }
+  const DAILY_FROM = ['c1', 'c6', 'c2', 'c5', 'c3', 'c4'];
+  const DAILY_KEYS = ['court', 'time', 'stars', 'rise', 'speed', 'near', 'far', 'sky', 'show', 'move'];
+  let dayShift = 0;                                   // (test-only: pretend it's another day)
+  function today() {
+    const d = new Date(Date.now() + dayShift * 864e5);
+    const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    return { key, n: Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) };
+  }
+  function refreshDaily() {
+    const lv = LEVELS.find(l => l.daily), { key, n } = today();
+    if (lv.day === key) return lv;
+    const base = LEVELS.find(l => l.id === DAILY_FROM[n % DAILY_FROM.length]);
+    for (const k of DAILY_KEYS) delete lv[k];
+    for (const k of DAILY_KEYS) if (base[k] !== undefined) lv[k] = Array.isArray(base[k]) ? base[k].slice() : base[k];
+    const slide = Math.floor(n / DAILY_FROM.length) % 2 === 1 && base.court !== 'world';
+    if (slide) { lv.move = { x: 0.3, speed: 0.6 }; lv.stars = lv.stars.map(v => Math.round(v * 0.85)); }   // (a sliding hoop: a bit lower marks)
+    lv.day = key; lv.base = base.id; lv.slide = slide;
+    return lv;
+  }
+  function dailyBest(g) { const d = g.save.data.daily; return d && d.day === today().key ? d.best || 0 : 0; }
   const solo = () => !!(L && (L.free || L.court));      // no rival: your score earns the stars
 
   // ---------------------------------------------------------------
@@ -166,6 +193,7 @@
 
   function setup(g, level) {
     L = level || LEVELS[0];
+    if (L.daily) refreshDaily();
     if (L.friends) { friendScores = {}; sentScore = -1; sendT = 0; }
     countdown = L.friends ? 3.2 : 0;
     // (Nov 23, playtest: pretend big kids never beat Wes or the Champ on Challenge (0 of 12, ~16-30% in);
@@ -193,7 +221,7 @@
     neighbors = [{ ox: -2.5, balls: [], net: { swish: 0 }, t: 1 }, { ox: 2.5, balls: [], net: { swish: 0 }, t: 0, rival: true }];
     design = pickedBall(g);
     gref = g; L._done = false;
-    L._best = (g.save.levels[L.id] || {}).score || 0;
+    L._best = L.daily ? dailyBest(g) : (g.save.levels[L.id] || {}).score || 0;   // (Today's Shootout: today's best)
 
     // ---- test hooks ----
     window.__hoopsState = () => ({
@@ -229,6 +257,13 @@
     window.__hoopsEnd = () => { started = true; timeLeft = Math.min(timeLeft, 0.05); };   // test-only: ring the buzzer
   }
 
+  // test hook: Today's Shootout (shift = pretend it's that many days from now)
+  window.__hoopsDaily = (shift) => {
+    const g = window.__game;
+    if (shift != null) dayShift = shift;
+    const lv = refreshDaily();
+    return { day: lv.day, base: lv.base, court: lv.court, slide: lv.slide, move: lv.move || null, stars: lv.stars.slice(), best: g ? dailyBest(g) : 0, saved: g ? g.save.data.daily || null : null };
+  };
   // test + preview hook: draw just the hall (windows, town, spotlights) of a level at a time t, w wide
   window.__hoopsScene = {
     W: 960, H,
@@ -730,6 +765,12 @@
       : !win ? 0 : score >= L.stars[1] ? 3 : score >= L.stars[0] ? 2 : 1;
     // trophies
     if (!solo() && win) g.achieve('win');
+    let todayNew = false;
+    if (L.daily) {                                     // Today's Shootout: today's best (a new day starts at 0)
+      const d = g.save.data.daily && g.save.data.daily.day === today().key ? g.save.data.daily : { day: today().key, best: 0, days: ((g.save.data.daily || {}).days || 0) + 1 };
+      if (score > (d.best || 0)) { d.best = score; todayNew = score > 0; }
+      g.save.data.daily = d; g.store();
+    }
     // a star on every challenge court (this one counts already): the Court star trophy (+ the Disco ball, checkUnlocks)
     if (isCourt(L) && stars >= 1 && COURT_IDS().every(id => id === L.id || ((g.save.levels[id] || {}).stars || 0) >= 1)) g.achieve('courts');
     if (L.id === 'r8' && win) g.achieve('champ');
@@ -745,6 +786,7 @@
       gold: `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#ffc93c" stroke="#2b2b2b" stroke-width="3.5"/><path d="M4 20 H36 M20 4 V36" stroke="#a8740a" stroke-width="2.5"/><circle cx="14" cy="13" r="4" fill="#fff3b0"/></svg>`,
       star: `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#e63946" stroke="#2b2b2b" stroke-width="3.5"/><path d="M20 9 L23 17 L31 17 L25 22 L27 30 L20 25 L13 30 L15 22 L9 17 L17 17 Z" fill="#fff"/></svg>`,
       rack: `<svg viewBox="0 0 40 40"><rect x="3" y="27" width="34" height="6" rx="3" fill="#8a5a2b" stroke="#2b2b2b" stroke-width="2.5"/><circle cx="9" cy="21" r="5.5" fill="#ff8c42" stroke="#2b2b2b" stroke-width="2"/><circle cx="20" cy="21" r="5.5" fill="#ff8c42" stroke="#2b2b2b" stroke-width="2"/><circle cx="31" cy="21" r="5.5" fill="#e63946" stroke="#2b2b2b" stroke-width="2"/><path d="M14 11 l1.5 3 3 .5 -2.2 2 .6 3 -2.9-1.5 -2.9 1.5 .6-3 -2.2-2 3-.5z" fill="#ffd166"/></svg>`,
+      today: `<svg viewBox="0 0 40 40"><rect x="5" y="8" width="30" height="27" rx="4" fill="#fff" stroke="#2b2b2b" stroke-width="3.5"/><rect x="5" y="8" width="30" height="9" rx="3" fill="#ef476f" stroke="#2b2b2b" stroke-width="3.5"/><path d="M13 4 V12 M27 4 V12" stroke="#2b2b2b" stroke-width="3.5" stroke-linecap="round"/><path d="M20 20 l2.2 4.4 4.8.7 -3.5 3.4 .8 4.8 -4.3-2.3 -4.3 2.3 .8-4.8 -3.5-3.4 4.8-.7z" fill="#ffd166" stroke="#2b2b2b" stroke-width="1.6"/></svg>`,
       globe: `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#4cc9f0" stroke="#2b2b2b" stroke-width="3.5"/><path d="M10 13 Q16 10 19 15 Q17 21 12 20 Z M23 22 Q30 20 31 26 Q27 32 23 29 Z" fill="#06d6a0"/></svg>`,
       three: `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#ffd166" stroke="#2b2b2b" stroke-width="3.5"/><text x="20" y="28" font-size="22" font-weight="900" text-anchor="middle" fill="#2b2b2b" font-family="sans-serif">3</text></svg>`,
     };
@@ -755,6 +797,7 @@
       bestStreak >= 3 ? { icon: IC.fire, text: String(bestStreak) } : null,
       bonusMade ? { icon: IC.three, text: String(bonusMade) } : null,
       world && world.laps ? { icon: IC.globe, text: String(world.laps) } : null,
+      L.daily ? { icon: IC.today, text: String(dailyBest(g)) + (todayNew ? ' NEW!' : '') } : null,
       rack && rack.stars ? { icon: IC.star, text: String(rack.stars) } : null,
       rack && rack.full ? { icon: IC.rack, text: String(rack.full) } : null,
     ].filter(Boolean);
@@ -778,7 +821,7 @@
     g.finish({
       win, score, stars,
       title: solo() ? (stars ? 'Great shooting!' : 'Nice try!') : win ? (L.id === 'r8' ? 'CHAMPION!' : 'You beat ' + rival.name + '!') : tie ? 'A tie! So close!' : 'Nice try!',
-      lines, next: win && !L.free && LEVELS.indexOf(L) < LEVELS.length - 1, delay: 600,
+      lines, next: win && !L.free && !L.daily && LEVELS.indexOf(L) < LEVELS.length - 1, delay: 600,
     });
     setTimeout(() => checkUnlocks(g), 900);
   }
@@ -1824,6 +1867,13 @@
       `<path d="M30 8 l3 7 7 .8 -5.3 4.6 1.6 7 -6.3-3.7 -6.3 3.7 1.6-7 -5.3-4.6 7-.8z" fill="#ffd166" stroke="#2b2b2b" stroke-width="2"/>`,
     hot: `<path d="M30 62 C10 56 12 34 24 14 Q27 28 34 25 C43 36 50 54 30 62 Z" fill="#ff8c42" stroke="#2b2b2b" stroke-width="3.5"/><path d="M30 57 C22 53 23 44 28 37 Q31 45 35 42 C38 49 37 54 30 57 Z" fill="#ffd166"/>`,
   };
+  // Today's Shootout on the picker: today's court with a little calendar page (and arrows when the hoop slides)
+  function dailyPic(lv) {
+    return courtPic(lv).replace('</svg>',
+      `<g transform="translate(92 44)"><rect x="-12" y="-11" width="26" height="24" rx="4" fill="#fff" stroke="#2b2b2b" stroke-width="3"/><rect x="-12" y="-11" width="26" height="8" rx="3" fill="#ef476f" stroke="#2b2b2b" stroke-width="3"/>` +
+      `<path d="M1 0 l2 4 4.4.6 -3.2 3 .8 4.4 -4-2.1 -4 2.1 .8-4.4 -3.2-3 4.4-.6z" fill="#ffd166" stroke="#2b2b2b" stroke-width="1.4"/></g>` +
+      (lv.slide ? `<path d="M60 64 H108 M66 59 L60 64 L66 69 M102 59 L108 64 L102 69" fill="none" stroke="#ef476f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>` : '') + '</svg>');
+  }
   function courtPic(lv) {
     const bg = { gold: '#5a3d8a', updown: '#7a3f73', zoom: '#2f3480', hot: '#1d1240', world: '#1f5f8b', rack: '#3d2a6b' }[lv.court];
     return `<svg viewBox="0 0 120 70"><rect width="120" height="70" rx="8" fill="${bg}"/>` +
@@ -1851,10 +1901,15 @@
 
   function levels(g) {
     const done = id => !!(g.save.levels[id] || {}).done;
+    refreshDaily();
     return LEVELS.map((lv, i) => {
+      if (lv.daily) {
+        const best = dailyBest(g);
+        return { ...lv, pic: dailyPic(lv), locked: false, meta: best ? '<b>' + best + '</b>' : '' };
+      }
       // each rival opens once you beat the one before; High Score is always open
       // a challenge court opens once the court before it has a star (the first one is always open)
-      const prevCourt = lv.court && LEVELS[i - 1].court ? LEVELS[i - 1].id : null;
+      const prevCourt = lv.court && LEVELS[i - 1].court && !LEVELS[i - 1].daily ? LEVELS[i - 1].id : null;
       const locked = lv.court ? !!prevCourt && !done(prevCourt) : !!lv.rival && i > 0 && !done(LEVELS[i - 1].id);
       const rec = g.save.levels[lv.id] || {};
       return { ...lv, section: lv.section || 'Rivals', pic: levelPic(lv), locked,
