@@ -2192,7 +2192,7 @@
     //  with its tiles cut off and an empty band below. A kept size only counts on a canvas of the same size.)
     let fitH = ph;
     const at = W + 'x' + H;
-    if (same && panelFit.id === screen.id && panelFit.at === at) fitH = Math.min(ph, panelFit.h);
+    if (same && panelFit.id === screen.id) fitH = Math.min(ph, panelFit.h);
     else if (!scroller.isOverflow && !screen.fullPanel) {
       const spare = scroller.childVisibleHeight - scroller.childHeight;
       if (spare > U(30)) fitH = Math.max(ph - spare + U(14), Math.min(ph, U(wide ? 260 : 320)));
