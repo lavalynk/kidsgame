@@ -10,6 +10,12 @@ Newest first. Written for humans.
 - Hoop Heroes: new challenge court, Around the World. The hoop stands at 5 spots; make 2 (little kids: 1) to move it on, and all the way across is a lap worth 10 more.
 - Bowling Buddies: the results screen fits on sideways phones and tablets with no scrolling (a smaller pins row with your counts beside it).
 - Hoop Heroes: a pull-back always counts now, even when the game was busy on the frame your finger first touched (on slow phones and in tests the first throw was sometimes lost).
+## 2026-12-17 (Thursday, afternoon) — Potion Quest saves your place
+
+- **Saves:** Potion Quest keeps the wave you got to and the next place on this device, so closing the browser or an update doesn't lose them.
+- **Welcome back!:** coming back to a place you left halfway shows two big cards: Keep going (same hero, same wave) or Start over.
+- After a win, the next place still starts with your hero and your potions, even the next day.
+
 ## 2026-12-17 (Thursday, morning) — a shelf of trophies
 - **Trophies (every game):** a little shelf of cups along the top, one for each trophy, gold for each one won, so a
   child who can't read "3/12" still sees how many they have. The ones won come first, on gold tiles with a pink star.
