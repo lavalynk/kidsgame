@@ -2,6 +2,16 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Mini RC Racers: a horn
+
+- **Tap anywhere on the race picture (or press H) and your car honks.** Each car has its own horn: the duck quacks,
+  the ice cream truck jingles, the fire truck warbles like a siren, the dragon roars, the ghost car goes "wooo", the
+  classic cars go "beep beep".
+- **The car just ahead hears it**: a little "!" pops up over it and it moves over to the other side of the road to let
+  your child by. In Heart Battle the cars close by swerve away for a moment.
+- It is not a boost: nobody goes any faster. One honk every second and a half, so it can't be spammed.
+- The How to play pictures show it ("Tap to honk!").
+
 ## 2026-12-17 (Thursday, evening) — Mini RC Racers: wheel colors
 
 - **A new Wheels tab on the My Car page**: pick the color of your car's tires. 10 colors are free from the start

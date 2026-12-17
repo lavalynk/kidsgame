@@ -888,7 +888,7 @@
     }
     T = buildTrack(def);
     if (def.custom) T.def = def;     // (a home-made track's shape is cached, but its things / laps / weather may have changed)
-    bonusCoins = 0; coinStreak = 0; coinStreakT = 0; upgrades = 0;
+    bonusCoins = 0; coinStreak = 0; coinStreakT = 0; upgrades = 0; honks = 0;
     // weather: set per race in the Grand Prix, your pick in free play / time trial
     weather = mode === 'cup' ? CUP_WEATHER[TRACKS.indexOf(def)] || 'sun' : mode === 'daily' || mode === 'battle' || mode === 'rush' || mode === 'follow' ? 'sun' : (def.custom && def.weather) || (g.save.data.weather || 'sun');
     wind = weather === 'wind' ? { a: Math.random() * Math.PI * 2, t: Math.random() * 10 } : null;
@@ -1102,6 +1102,8 @@
     window.__rcGive = (item) => { player.item = item; };   // test-only
     // test-only: open N gift boxes for you (or a rival) for real, count what comes out
     window.__rcItems = { rarity: (it) => RARITY[it], item: (it) => { if (it !== undefined) player.item = it; return player.item; }, toBox: () => { const b = boxes.find(o => o.t <= 0); if (!b) return false; player.x = b.x; player.y = b.y; player.h = 0; return true; }, upgrade: (item) => { player.item = item; const ok = upgradeItem(player); const got = player.item; player.item = null; return { ok, item: got, rarity: RARITY[got] }; }, upgrades: () => upgrades, roll: (n, rival) => { const c = rival ? cars.find(o => !o.isPlayer) : player, out = {}; for (let i = 0; i < n; i++) { c.item = null; giveItem(c); out[c.item] = (out[c.item] || 0) + 1; } c.item = null; return out; } };
+    window.__rcHorn = { honk: () => honk(gRef, player), honks: () => honks, tick: (dt) => hornTick(gRef, player, dt || 0), wait: () => player.hornT || 0,
+      ai: () => cars.filter(o => o.ai && !o.isPlayer).map(o => ({ name: o.name, s: o.s, x: o.x, y: o.y, lane: o.ai.lane, makeWay: o.ai.makeWay || 0, wayLane: o.ai.wayLane, flee: o.ai.flee || 0, heard: o.heardHorn || 0, boost: o.boost })) };   // test-only
     window.__rcEngine = engine;                              // test-only
     // test-only: screen steering on one pretend car: what a press turns into (state = the car's ss* memory)
     window.__rcSteer = (a, steer, st) => { const c = Object.assign({ a }, st || {}); const out = screenSteer({ save: { data: { screenSteer: true } } }, c, steer); return { out, ssDown: !!c.ssDown, ssWant: c.ssWant, ssStart: c.ssStart }; };
@@ -1595,6 +1597,55 @@
       off: Math.round(s.off * 10) / 10, slow: Math.round(s.slow * 10) / 10, lifts: player.lifts || 0, bumps: player.wallBumps || 0, backups: s.backups, mixups: s.mixups };
   }
 
+  // ---------- The horn (Dec 17) ----------
+  // Tap anywhere on the race picture (not a button) or press H: your car honks its own sound.
+  // It is NOT a boost (no speed at all): computer cars just ahead move over to the other side
+  // of the road to let you by, and in Heart Battle the cars close by swerve away for a moment.
+  // One honk every HORN.wait seconds.
+  const HORN = { wait: 1.6, reach: 360, side: 1.3, away: 1.4, battle: 320, scare: 0.9 };
+  // which sound each car honks with ([sound, how high, twice?])
+  const HORN_SOUND = { duck: ['quack', 1], icecream: ['jingle', 1], tractor: ['chug', 1.1], rocket: ['zip', 1], cupcake: ['twinkle', 1],
+    ufo: ['warp', 1], firetruck: ['warble', 1.1], dragon: ['dragon', 1.25], bunny: ['spring', 1.1], ghostcar: ['ghosty', 1.1],
+    bus: ['bong', 1], ladybug: ['ding', 1.2], turtle: ['bong', 0.8], monster: ['beep', 0.7, true], racer: ['beep', 1.3, true],
+    hotdog: ['beep', 1, true], buggy: ['beep', 1.15, true], classic: ['beep', 1, true] };
+  // the horn's picture (How to play): a squeezy bulb horn + sound waves
+  const HORN_PIC = `<path d="M30 30 L56 18 V62 L30 50 Z" fill="#ffd166" stroke="#2b2b2b" stroke-width="5" stroke-linejoin="round"/>` +
+    `<circle cx="20" cy="40" r="13" fill="#ef476f" stroke="#2b2b2b" stroke-width="5"/><path d="M64 28 Q72 40 64 52 M70 20 Q82 40 70 60" fill="none" stroke="#2b2b2b" stroke-width="5" stroke-linecap="round"/>`;
+  let honks = 0;     // (tests: how many honks this race)
+  function hornTick(g, c, dt) {
+    c.hornT = Math.max(0, (c.hornT || 0) - dt);
+    const inp = g.input, tap = inp.pointer && inp.pointer.justDown && !g.demo;
+    if ((tap || inp.hit('KeyH')) && !c.hornT && !c.finished) honk(g, c);
+  }
+  function honk(g, c) {
+    c.hornT = HORN.wait; honks++;
+    const [snd, rate, twice] = HORN_SOUND[c.style] || HORN_SOUND.classic;
+    g.sfx(snd, { rate, vol: 0.9 });
+    if (twice) setTimeout(() => g.sfx(snd, { rate: rate * 1.06, vol: 0.8 }), 150);
+    // a sound wave: two rings spreading out from the car's nose
+    const nx = c.x + Math.cos(c.a) * 26, ny = c.y + Math.sin(c.a) * 26;
+    if (fx) { fx.burst(nx, ny, { count: 1, shape: 'ring', colors: ['#ffffff'], speed: 0, size: 70, gravity: 0, life: 0.45 });
+      fx.burst(nx, ny, { count: 1, shape: 'ring', colors: ['#ffd166'], speed: 0, size: 110, gravity: 0, life: 0.6 }); }
+    let moved = 0;
+    if (mode === 'battle') {
+      for (const o of cars) if (o !== c && o.ai && Math.hypot(o.x - c.x, o.y - c.y) < HORN.battle) {
+        o.ai.flee = HORN.scare; o.ai.fleeX = c.x; o.ai.fleeY = c.y; o.heardHorn = 0.8; moved++;
+      }
+      return moved;
+    }
+    // races: which side of the road am I on? (+ = the side the computer cars' lane number points to)
+    const p = pointAt(T.main, c.s), myLat = (c.x - p.x) * -p.ty + (c.y - p.y) * p.tx;
+    for (const o of cars) {
+      if (o === c || !o.ai || o.finished || o.isPlayer) continue;
+      let ahead = o.s - c.s; if (ahead < -T.L / 2) ahead += T.L; if (ahead > T.L / 2) ahead -= T.L;
+      if (ahead <= 0 || ahead > HORN.reach) continue;
+      const q = pointAt(T.main, o.s), lat = (o.x - q.x) * -q.ty + (o.y - q.y) * q.tx;
+      if (Math.abs(lat - myLat) > T.hw * HORN.side) continue;       // already well out of the way
+      o.ai.makeWay = HORN.away; o.ai.wayLane = myLat > 0 ? -0.6 : 0.6; o.heardHorn = 0.8; moved++;
+    }
+    return moved;
+  }
+
   function aiControl(g, c, dt, pilot) {
     const ai = c.ai;
     const vF = c.vF || 0;
@@ -1603,6 +1654,7 @@
     ai.laneT -= dt;
     if (ai.laneT <= 0) { ai.laneT = 2 + Math.random() * 3; ai.laneTarget = (Math.random() - 0.5) * 0.7; }
     let want = ai.laneTarget;
+    if (ai.makeWay > 0) { ai.makeWay -= dt; want = ai.wayLane; }    // you honked: move over and let you by (the hazards below still win)
     for (const h of hazards.concat(bumpers)) {      // (bumpers too: same dodge)
       if (h.onShort) continue;
       let ahead = h.s - c.s; if (ahead < -T.L / 2) ahead += T.L;
@@ -2696,6 +2748,8 @@
       ai.tx = tx; ai.ty = ty;
     }
     let tx = ai.tx, ty = ai.ty;
+    // you honked close by: swerve away from the horn for a moment (the flowers + bumpers below still win)
+    if (ai.flee > 0) { ai.flee -= dt; const d = Math.hypot(c.x - ai.fleeX, c.y - ai.fleeY) || 1; tx = c.x + (c.x - ai.fleeX) / d * 300; ty = c.y + (c.y - ai.fleeY) / d * 300; }
     // stay inside the flowers: near the edge, head back toward the middle
     if (fromMid(c.x, c.y) > ring.r - 150) { tx = ARENA_C; ty = ARENA_C; }
     // a bumper right in front? steer round it
@@ -2893,11 +2947,13 @@
         ctl = { gas, brake, steer: c.steerIn };
         driftTick(g, c, ctl, dt);
         if (inp.hit('Space', 'Enter', 'KeyX') || thumbItem(g, c, dt)) useItem(g, c);
+        hornTick(g, c, dt);
       } else { if (c.drift) c.drift.on = false; ctl = battleAI(g, c, dt); }
       // timers (no boosts in Heart Battle, ever: whatever set one, it's gone before the car drives)
       c.boost = 0; c.trioLeft = 0; c.shield = Math.max(0, c.shield - dt); c.bash = Math.max(0, (c.bash || 0) - dt);
       c.tiny = Math.max(0, (c.tiny || 0) - dt);
       c.bubbled = Math.max(0, c.bubbled - dt); c.ghost = Math.max(0, c.ghost - dt);
+      c.heardHorn = Math.max(0, (c.heardHorn || 0) - dt);
       c.star = Math.max(0, (c.star || 0) - dt); c.bumpCool = Math.max(0, c.bumpCool - dt);
       c.mega = Math.max(0, (c.mega || 0) - dt); c.frozen = Math.max(0, (c.frozen || 0) - dt);
       if (c.phaseT > 0) c.phaseT -= dt;
@@ -3491,6 +3547,7 @@
         ctl = { gas, brake, steer: c.steerIn };
         driftTick(g, c, ctl, dt);
         if (inp.hit('Space', 'Enter', 'KeyX') || thumbItem(g, c, dt)) useItem(g, c);
+        hornTick(g, c, dt);
       } else {
         if (c.drift) c.drift.on = false;
         if (c.isPlayer && !c.ai) c.ai = { lane: 0, laneTarget: 0, laneT: 0, mode: 'main', decided: -1, stuck: 0, reverse: 0, stuckCount: 0, offRoad: 0, wobble: 0, wobbleT: 0, holdT: 0, skill: { top: 1, corner: 0.88 + 0.02 * upLevel(wallet, 'tires'), oops: 0, shortcut: 0.6 } };  // (test autopilot: better tires = faster corners)
@@ -3505,6 +3562,7 @@
       c.boost = Math.max(0, c.boost - dt);
       c.shield = Math.max(0, c.shield - dt);
       c.bubbled = Math.max(0, c.bubbled - dt);
+      c.heardHorn = Math.max(0, (c.heardHorn || 0) - dt);
       c.ghost = Math.max(0, c.ghost - dt);
       if (c.phaseT > 0) c.phaseT -= dt;
       // Magnet: pulled toward the closest car ahead in the race
@@ -5744,6 +5802,14 @@
     }
     ctx.restore();
     if (c.bubbled > 0) drawBubble(ctx, 0, 0, 34, time);
+    if (c.heardHorn > 0) {     // heard your horn: a little "!" pops up over the car (see honk)
+      const k = Math.min(1, (0.8 - c.heardHorn) * 8), y = -48 - (0.8 - c.heardHorn) * 14;
+      ctx.save(); ctx.translate(0, y); ctx.scale(k, k);
+      D.circle(ctx, 0, 0, 15, '#ffffff', 3);
+      ctx.fillStyle = '#ef476f'; ctx.font = '900 22px Arial Black, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('!', 0, 1);
+      ctx.restore();
+    }
     if (c.star > 0) {        // Super Star: a rainbow ring of little stars
       for (let i = 0; i < 6; i++) {
         const a = time * 5 + i * Math.PI / 3;
@@ -7732,6 +7798,7 @@
       { pic: S(`<g transform="translate(6 10) scale(1.5)"><circle cx="20" cy="20" r="16" fill="#ffc93c" stroke="#2b2b2b" stroke-width="4"/><circle cx="20" cy="20" r="9" fill="none" stroke="#e09f3e" stroke-width="3"/></g>`), text: 'Win coins, upgrade in the garage' },
       { pic: S(`<g transform="translate(-14 0)">${carSmall('#118ab2')}</g><g transform="translate(20 0)">${carSmall('#ef476f')}</g><path d="M4 22 H20 M2 58 H18 M8 40 H16" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M4 22 H20 M2 58 H18" stroke="#2b2b2b" stroke-width="1"/>`), text: 'Stay right behind a car, then zoom past!' },
       { pic: S(`<rect x="22" y="10" width="6" height="60" fill="#2b2b2b"/>` + [0, 1, 2].map(r => [0, 1, 2, 3].map(k => `<rect x="${28 + k * 9}" y="${10 + r * 9}" width="9" height="9" fill="${(r + k) % 2 ? '#fff' : '#2b2b2b'}"/>`).join('')).join('') + `<rect x="28" y="10" width="36" height="27" fill="none" stroke="#2b2b2b" stroke-width="3"/>`), text: 'Race the laps. Be 1st!' },
+      { pic: S(HORN_PIC), text: 'Tap to honk!', keys: 'Tap / H' },
     ],
     buttons: {
       left: [{ id: 'ArrowLeft', icon: icons.left, label: 'Steer left' }, { id: 'ArrowRight', icon: icons.right, label: 'Steer right' }],
@@ -7746,6 +7813,7 @@
         { pic: S(`<path d="M10 40 H56" stroke="#2b2b2b" stroke-width="8" stroke-linecap="round"/><path d="M44 24 L62 40 L44 56" fill="none" stroke="#06d6a0" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`), text: 'It goes by itself!' },
         { pic: S(`<path d="M18 26 L6 40 L18 54 M62 26 L74 40 L62 54" fill="none" stroke="#2b2b2b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>` + carSmall('#ef476f')), text: 'Steer' },
         { pic: S(`<g transform="translate(16 16)">${giftIcon.replace(/<\/?svg[^>]*>/g, '')}</g>`), text: 'Gifts go off by themselves' },
+        { pic: S(HORN_PIC), text: 'Tap to honk!' },
       ],
     },
     // "Show me" (Nov 24, plan point 6 part 3): two thumbs, like on a tablet (demoThink above)

@@ -11,6 +11,8 @@ Checks:
   * Bouncy Bunny (Coin Rush) keeps its speed off the edge; Turtle (Follow the Leader) spins out half as long
   * Paint: 14 free colors + 7 to win; a new color is saved
   * Wheels: 10 free tire colors + 3 to win (Gold = a race win, Rainbow = 3 Heart Battles, Glow = 10 laps); the race car wears them
+  * The horn: a tap on the race (or H) honks; a computer car just ahead moves over (no speed for anyone),
+    one honk every 1.6 s; in Heart Battle a close car swerves away
   * no JavaScript errors
 Screenshots land in tests/out/ (rc-cars-*.png).
 """
@@ -232,6 +234,42 @@ with sync_playwright() as pw:
     check(pg.evaluate('__rcCars().find(c => c.isPlayer).wheels') == 'rainbow', 'Wheels: your race car wears Rainbow Wheels')
     check(pg.evaluate("__rcCars().filter(c => !c.isPlayer).every(c => !c.wheels || c.wheels === 'black')"), 'Wheels: the other racers keep black tires')
     pg.screenshot(path=str(OUT / 'rc-cars-wheels-race.png'))
+
+    # ---- the horn (Dec 17): tap the race to honk, the car ahead moves over
+    AHEAD = """() => { const cs = __rcCars(), me = cs.find(c => c.isPlayer), o = cs.find(c => !c.isPlayer);
+      o.x = me.x + Math.cos(me.a) * 160; o.y = me.y + Math.sin(me.a) * 160; o.vx = me.vx; o.vy = me.vy; o.a = me.a;
+      cs.forEach(c => { if (!c.isPlayer && c !== o) { c.x = me.x - Math.cos(me.a) * 900; c.y = me.y - Math.sin(me.a) * 900; } }); return o.name; }"""
+    open_rc(pg)
+    pg.evaluate("__game.play({ id: 't1' })")
+    pg.wait_for_function("typeof __rcStep === 'function' && __rcState().track === 't1'", timeout=8000 * cm.SLOW)
+    pg.evaluate('__rcStep(5)')
+    name = pg.evaluate(AHEAD); pg.evaluate('__rcStep(0.02)')
+    moved = pg.evaluate('__rcHorn.honk()')
+    o = [a for a in pg.evaluate('__rcHorn.ai()') if a['name'] == name][0]
+    check(moved >= 1 and o['makeWay'] > 0 and o['heard'] > 0, f'Horn: the car just ahead hears it and moves over ({moved})')
+    check(pg.evaluate('__rcCars().find(c => c.isPlayer).boost || 0') == 0, 'Horn: no speed boost for you')
+    lane0 = o['lane']
+    pg.evaluate('__rcStep(1)')
+    o2 = [a for a in pg.evaluate('__rcHorn.ai()') if a['name'] == name][0]
+    check(abs(o2['lane'] - o['wayLane']) < abs(lane0 - o['wayLane']), f"Horn: it steers to the other side ({lane0:.2f} -> {o2['lane']:.2f}, wants {o['wayLane']})")
+    pg.screenshot(path=str(OUT / 'rc-cars-horn.png'))
+    # a real tap on the race picture honks; a 2nd tap right away does not (one honk every 1.6 s)
+    pg.evaluate('__rcStep(2)'); n0 = pg.evaluate('__rcHorn.honks()')
+    box = pg.evaluate("(() => { const r = document.querySelector('.ar-stage canvas').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.4]; })()")
+    pg.mouse.click(box[0], box[1]); pg.wait_for_timeout(250)
+    pg.mouse.click(box[0], box[1]); pg.wait_for_timeout(250)
+    n1 = pg.evaluate('__rcHorn.honks()')
+    check(n1 == n0 + 1, f'Horn: a tap honks, a 2nd tap right after waits ({n0} -> {n1})')
+    # Heart Battle: a close car swerves away (and nobody gets a boost)
+    open_rc(pg)
+    battle(pg)
+    pg.evaluate(CLEAR)
+    pg.evaluate("() => { const cs = __rcCars(), me = cs.find(c => c.isPlayer), o = cs.find(c => !c.isPlayer); o.x = me.x + 150; o.y = me.y; }")
+    pg.evaluate('__rcHorn.honk()')
+    hb = pg.evaluate('__rcHorn.ai()')
+    check(sum(1 for a in hb if a['flee'] > 0) == 1, 'Horn: in Heart Battle the close car swerves away, the far ones do not')
+    pg.evaluate('__rcStep(0.5)')
+    check(pg.evaluate('__rcCars().every(c => !c.boost)'), 'Horn: still no boosts in Heart Battle')
 
     check(not errors, 'no JavaScript errors' + (': ' + errors[0] if errors else ''))
     b.close()
