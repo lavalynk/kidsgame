@@ -1078,7 +1078,7 @@
       pluck: 'vibes', 'lead-pluck': 'vibes', snare: 'snare', clap: 'clap', hat: 'hat', open: 'open', shaker: 'shaker',
       bells: 'bells', tamb: 'tamb', tom: 'tom', crash: 'crash' },
     // how loud each recording plays next to the old sound at the same vol (measured by tests/test_band.py)
-    BAND_GAIN: { marimba: 3.4, kalimba: 2.4, glock: 2.5, xylo: 2.3, vibes: 1.55, snare: 0.6, clap: 0.75, hat: 0.7, open: 0.9, shaker: 0.7,
+    BAND_GAIN: { marimba: 3.4, kalimba: 1.5, glock: 2.5, xylo: 2.3, vibes: 1.55, snare: 0.6, clap: 0.75, hat: 0.7, open: 0.9, shaker: 0.7,
       bells: 0.8, tamb: 0.6, tom: 0.95, crash: 4.5 },
     // how long a tuned note may ring past its written length (seconds); real bars ring on, but not forever
     BAND_RING: { marimba: 0.45, kalimba: 0.5, glock: 0.7, xylo: 0.3, vibes: 0.35, tom: 0.5 },

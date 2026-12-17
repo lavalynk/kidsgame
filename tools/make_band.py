@@ -90,6 +90,13 @@ def f0_of(x, want):
     d = 0.5 * (y0 - y2) / (y0 - 2 * y1 + y2)
     return (j + d) * SR / n
 
+def below(y, hz):
+    """Take out everything well under the note (a kalimba's other tines ring along, lower and out of tune, and would
+    clash with the song once the note is moved to another pitch). A gentle slope from 0.7x to 0.9x the note."""
+    n = len(y); S = np.fft.rfft(y); f = np.fft.rfftfreq(n, 1 / SR)
+    S *= np.clip((f - 0.7 * hz) / (0.2 * hz), 0, 1) ** 2
+    return np.fft.irfft(S, n)
+
 def main(vcsl):
     out, table, t = [], [], 0.0
     for name, rel, keep, pitched, *want in SAMPLES:
@@ -107,6 +114,9 @@ def main(vcsl):
             y *= 0.9 / np.max(np.abs(y))
         if np.max(np.abs(y)) > 0.95: y *= 0.95 / np.max(np.abs(y))
         hz = round(f0_of(y, want[0] if want else named_midi(rel) if name != 'tom' else 45), 2) if pitched else 0
+        if name == 'kalimba':
+            y = below(y, hz); y *= 0.25 / np.sqrt(np.mean(y[:int(0.15 * SR)] ** 2))
+            if np.max(np.abs(y)) > 0.95: y *= 0.95 / np.max(np.abs(y))
         table.append([name, round(t + GAP, 4), round(len(y) / SR, 4), hz])
         out.append(np.zeros(int(GAP * SR))); out.append(y); t += GAP + len(y) / SR
         print(f'{name:8s} {os.path.basename(rel):44s} {len(y)/SR:5.2f}s  {hz:8.2f} Hz  ' +
