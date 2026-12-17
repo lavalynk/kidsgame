@@ -2,6 +2,19 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Bubble School, Piano Star, Claw Catch, Maze, My House pet come alive
+Visual plan, Phase 4 (calm games).
+- **Bubble School:** Ollie the octopus breathes, blinks, follows your finger with his eyes, waves hello, cheers with both
+  arms up for a right answer and taps his chin when it's not quite right. The sea has far rocks and coral, shells and a
+  starfish, light dancing on the sand, leafy seaweed and bubbles rising. The sea is painted once, so it stays fast.
+- **Piano Star:** the keys have depth (a top you press and a front edge, shiny black keys with soft shadows) and light up
+  in their color. Pip, a little note friend, bobs to the beat, hops and changes color on every note, and spins when a song ends.
+- **Claw Catch:** running lights down the cabinet that flash when you win, a glass shine that slides as the claw moves,
+  toys that turn toward the claw, and the prize flies out of the door into a spotlight with stars going round.
+- **Maze:** your friend waddles from square to square and turns to face the way it goes, instead of sliding.
+- **My House:** the pet is drawn in parts now: its tail wags (slow when it sits, fast when it's happy) and its head nods and tips.
+- Calm motion keeps all of these still and simple. Nothing about how the games play has changed.
+
 ## 2026-12-17 (Thursday, early) — Mini RC Racers: the camera looks round the bend
 Visual plan, Phase 4 (Mini RC Racers).
 - Coming into a turn, the view now slides over to show the road round the corner before you get there, like a TV camera following a race.

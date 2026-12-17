@@ -218,21 +218,21 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 ### Claw Catch `claw/`  [ ]
 - Has: Matter.js, toys that squish, spring grab.
-- [ ] Glass reflections, running lights. [ ] Toys look at the claw. [ ] Prize pops out of the door with a spotlight.
+- [x] Glass reflections, running lights. [x] Toys look at the claw. [x] Prize pops out of the door with a spotlight (Dec 17).
 
 ### Feed the Animals `feed/`  [ ]
 - Has: 5 faces, dancing, gulping.
 - [x] Animals on the Animator (Dec 17: tails wag, breathing, heads lean to the food, eyes follow it, chewing bob, a head-shake no; `feed/art.js` draws each animal in layers). [x] Swaying grass, clouds, a picnic with more to see (Dec 17: puffy clouds painted once, grass + flowers sway in front, two butterflies that land on calm animals).
 
 ### Bubble School `abc/`, Piano Star `piano/`  [ ]
-- [ ] Ollie the octopus on the Animator; he reacts to each answer. [ ] Seaweed and light that move. [ ] Piano: keys with depth, a dancing mascot on the beat.
+- [x] Ollie the octopus on the Animator; he reacts to each answer (Dec 17: breathes, blinks, eyes follow the finger, waves, cheers, taps his chin). [x] Seaweed and light that move (Dec 17: sea painted once, light on the sand, rising bubbles). [x] Piano: keys with depth, a dancing mascot on the beat (Dec 17: Pip the note friend).
 
 ### Maze Explorer `maze/`, Coloring Book `coloring/`  [ ]
-- [ ] Maze friends walk instead of sliding. [ ] Coloring: paint that spreads out from the finger. Both stay calm and simple on purpose.
+- [x] Maze friends walk instead of sliding (Dec 17: a waddle each step, turns to face the way it goes). [ ] Coloring: paint that spreads out from the finger. Both stay calm and simple on purpose.
 
 ### Hub, My House, Sticker Book, Jukebox  [ ]
 - Has: Bop, seasons, tile previews, the pet, dancing stickers.
-- [ ] Bop and the pet on the Animator. [x] Bop looks at the tile you touch (Dec 16: his eyes are their own picture and slide toward a touch, the mouse or the keyboard ring). [x] Smooth change from tile to game (Dec 16: `Arcade.goTo(url)` in shared.js grows the loading cover's purple room out of the touched spot, `#ar-leave` in css/style.css; `tests/test_leave.py`).
+- [ ] Bop and [x] the pet on the Animator (Dec 17: `house/pet.js` draws the pet in layers, tail wag + head on a spring). [x] Bop looks at the tile you touch (Dec 16: his eyes are their own picture and slide toward a touch, the mouse or the keyboard ring). [x] Smooth change from tile to game (Dec 16: `Arcade.goTo(url)` in shared.js grows the loading cover's purple room out of the touched spot, `#ar-leave` in css/style.css; `tests/test_leave.py`).
 
 ---
 
