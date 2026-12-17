@@ -622,6 +622,9 @@ them alone unless Keith asks to bring traced art back.
   `weather`, `hw` (`WIDTHS` 76/96/124; `check(pts, hw)`). `defFrom(t, slot)`; Friends: the host's slots are lobby tiles
   `fr-my<slot>`, the track goes in the start message as `mt` (`pack()` / `unpack()`, ids `mf-...`, `sharedTrack` in rc.js).
   Test hook `__rcBuild.state()`. Test: `tests/test_rc_build.py`.
+  **Bouncy Bunny + Turtle** (Dec 17, later): STYLES `bunny` (perk `bounce`: walls() reflects 1.6 with no 0.85 slowdown, arenaWalls() 1.8,
+  `c.boings`; won by any `rushBest`) and `turtle` (perk `shell`: the spin countdown runs x2; won by any `followBest`); both `mine: true` and in
+  `BATTLE_PERKS`. Hook `__rcWall(perk, vn)` = the speed after a wall bounce. Test `tests/test_rc_cars.py`.
   **Sandy Bay** (Dec 17): a 4th entry in `ARENAS` (`hb-beach`, fence `shell`, `road` = its own floor color (a def's `road` overrides the theme's), `spin` = the bumpers roll round the middle at that many rad/s in `battleTick()` (each bumper keeps its start angle `a0`); `ball: true` bumpers are drawn as beach balls). test_rc_battle checks they move and the others don't. Arena stickers: `DECALS` entries with `arena` (no `price`) are owned once `battleWon[arena]` (`ownsDecal()`), the Grand Prix garage sells only `SHOP_DECALS`; hook `__rcDecals()` (during a race).
   **Heart Battle** (Nov 19, Keith: a battle royale with hearts, NOT Mario Kart balloons) = `mode === 'battle'`, levels `hb-<arena>`
   (`ARENAS`: yard / snow / candy). The arena is a "track" whose centerline is a small circle with a huge `hw`, so the road is

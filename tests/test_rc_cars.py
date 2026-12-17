@@ -7,6 +7,7 @@ Checks:
   * Ladybug: one more heart in Heart Battle (little kids too)
   * Fire Truck: picks up a gift box from further away
   * Dragon: ROAR pushes a close car away (no heart lost, no boost for the dragon); rivals are never Ladybugs / Dragons
+  * Bouncy Bunny (Coin Rush) keeps its speed off the edge; Turtle (Follow the Leader) spins out half as long
   * Paint: 14 free colors + 7 to win; a new color is saved
   * no JavaScript errors
 Screenshots land in tests/out/ (rc-cars-*.png).
@@ -118,6 +119,25 @@ with sync_playwright() as pw:
     pg.evaluate('__rcStep(1)')
     check(pg.evaluate("__rcCars().find(c => c.isPlayer).roars") == 1, 'Dragon: waits before the next ROAR')
 
+    # ---- Bouncy Bunny + Turtle (won in Coin Rush / Follow the Leader)
+    open_rc(pg)
+    car_tab(pg, 'style')
+    tiles = {i['attr']: i for i in cm.items(pg) if i['attr'].startswith('style-')}
+    check(all(('style-' + k) in tiles and tiles['style-' + k]['locked'] for k in ['bunny', 'turtle']), 'My Car: Bouncy Bunny and Turtle are there, locked')
+    open_rc(pg, data={'rushBest': {'t1': 5}, 'followBest': {'t1': 0.4}, 'style': 'bunny'})
+    car_tab(pg, 'style')
+    tiles = {i['attr']: i for i in cm.items(pg) if i['attr'].startswith('style-')}
+    check(not tiles['style-bunny']['locked'] and not tiles['style-turtle']['locked'], 'a Coin Rush + a Follow the Leader unlock the Bunny and the Turtle')
+    pg.screenshot(path=str(OUT / 'rc-cars-bunny.png'))
+    pg.evaluate("__game.play({ id: 't1' })")
+    pg.wait_for_function("typeof __rcStep === 'function' && __rcState().track === 't1'", timeout=8000 * cm.SLOW)
+    plain, bun = pg.evaluate("[__rcWall('launch', 400), __rcWall('bounce', 400)]")
+    check(bun > plain * 1.3, f'Bouncy Bunny: keeps its speed off the edge ({plain} vs {bun})')
+    pg.evaluate('__rcStep(3.4)')   # (past the countdown: cars only turn once the race is on)
+    sp = pg.evaluate("""() => { const out = {}; for (const perk of ['launch', 'shell']) { const me = __rcCars().find(c => c.isPlayer);
+      me.perk = perk; me.spin = 1.0; __rcStep(0.55); out[perk] = me.spin; } return out; }""")
+    check(sp['shell'] <= 0 < sp['launch'], f'Turtle: back out of a spin-out twice as fast ({sp})')
+
     # ---- Heart Patch + Shrink Ray (battle-only abilities, no boosts)
     open_rc(pg, data={})
     battle(pg)
@@ -149,8 +169,8 @@ with sync_playwright() as pw:
     check(pg.evaluate("__rcCars().find(c => c.isPlayer).tiny || 0") == 0, 'Shrink Ray: little kids never get shrunk')
 
     # ---- the new cars in a race
-    for st in ['firetruck', 'ladybug', 'dragon']:
-        open_rc(pg, data={'feats': {'wins': 1}, 'battles': 2, 'battleWins': 1, 'style': st})
+    for st in ['firetruck', 'ladybug', 'dragon', 'bunny', 'turtle']:
+        open_rc(pg, data={'feats': {'wins': 1}, 'battles': 2, 'battleWins': 1, 'rushBest': {'t1': 5}, 'followBest': {'t1': 0.4}, 'style': st})
         pg.evaluate("__game.play({ id: 't1' })")
         pg.wait_for_function("typeof __rcStep === 'function' && __rcState().track === 't1'", timeout=8000 * cm.SLOW)
         pg.evaluate('__rcStep(6)'); pg.wait_for_timeout(300)

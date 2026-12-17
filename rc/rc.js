@@ -132,6 +132,9 @@
     { id: 'firetruck', name: 'Fire Truck',  perk: 'magnet',  does: 'Grabs gifts + hearts from far away', need: 'Win a race',        ok: g => (feat(g).wins || 0) >= 1 },
     { id: 'ladybug', name: 'Ladybug',       perk: 'heart',   does: 'One more heart in Heart Battle', need: 'Play 2 Heart Battles', mine: true, ok: g => (g.save.data.battles || 0) >= 2 },
     { id: 'dragon',  name: 'Dragon',        perk: 'roar',    does: 'ROAR! Pushes close cars away', need: 'Win a Heart Battle', mine: true, ok: g => (g.save.data.battleWins || 0) >= 1 },
+    // (Dec 17, later: two more, won in Coin Rush and Follow the Leader. Neither is a boost.)
+    { id: 'bunny',   name: 'Bouncy Bunny',  perk: 'bounce',  does: 'Boing! Bounces off the edge', need: 'Play Coin Rush', mine: true, ok: g => Object.keys(g.save.data.rushBest || {}).length >= 1 },
+    { id: 'turtle',  name: 'Turtle',        perk: 'shell',   does: 'Spin-outs are over twice as fast', need: 'Play Follow the Leader', mine: true, ok: g => Object.keys(g.save.data.followBest || {}).length >= 1 },
     // SECRET (Keith, Nov 15): beat Boo in the Ghost Race on 10 different days. It stays hidden
     // until then: no locked tile, no hint. It drives through everything (cars, oil, puddles,
     // honey, bubbles, crabs...) with a maxed engine + tires, but gift boxes go right through it too.
@@ -1089,6 +1092,9 @@
     window.__rcKid = (on, seed, idle) => { Object.assign(kid, { on: !!on, idle: !!idle, seed: Math.max(1, (seed | 0) % 2147483646), t: 0, hold: 0, lat: 0, back: 0, stuck: 0, stats: { off: 0, slow: 0, backups: 0, away: 0, mixups: 0 } }); kid.keys.clear(); kid.taps.clear(); };
     window.__rcKidReport = kidReport;
     window.__rcCars = () => cars;                                 // test-only: raw car objects
+    // test-only: a car of this perk hits the soft wall at speed vn; returns its speed after the bounce
+    window.__rcWall = (perk, vn) => { const d = T.hw + BOUND + 4; const c = { x: 0, y: d, vx: 0, vy: vn, perk, h: 0, bumpCool: 1, near: { x: 0, y: 0, dist: d }, nearShort: null };
+      walls(g, c); return Math.round(Math.hypot(c.vx, c.vy)); };
     window.__rcBattle = { hurt: (name, n = 1) => { for (let i = 0; i < n; i++) { const c = cars.find(o => o.name === name); if (c) { c.ghost = 0; c.shield = 0; c.star = 0; c.phaseT = 0; hurt(g, c, null); } } },
       bubbles: () => bubbles.length, setTime: (t) => { raceTime = t; }, use: () => useItem(g, player),
       useFor: (name, it) => { const c = cars.find(o => o.name === name); if (c) { c.item = it; useItem(g, c); } },
@@ -1239,7 +1245,7 @@
     if (c.spin > 0) {
       // Whee! Spin round... and for the last moment, swing back so you always
       // end up facing the right way down the road.
-      c.spin -= dt;
+      c.spin -= dt * (hasPerk(c, 'shell') ? 2 : 1);   // (the Turtle pops back out of its shell twice as fast)
       const P = c.onShort && c.nearShort ? T.short : T.main, i = c.onShort && c.nearShort ? c.nearShort.i : c.near.i;
       const roadA = Math.atan2(P.ty[i], P.tx[i]);
       if (c.spin > 0.3) c.a += 12 * dt;
@@ -1407,11 +1413,12 @@
     c.x -= nx * over; c.y -= ny * over;
     const vn = c.vx * nx + c.vy * ny;
     if (vn > 0) {
-      c.vx -= nx * vn * 1.35; c.vy -= ny * vn * 1.35;
-      c.vx *= 0.85; c.vy *= 0.85;
+      const bunny = hasPerk(c, 'bounce');   // Bouncy Bunny: springs off the edge and keeps all its speed
+      c.vx -= nx * vn * (bunny ? 1.6 : 1.35); c.vy -= ny * vn * (bunny ? 1.6 : 1.35);
+      if (!bunny) { c.vx *= 0.85; c.vy *= 0.85; } else c.boings = (c.boings || 0) + 1;
       if (vn > 110 && c.bumpCool <= 0) {
         c.bumpCool = 0.3;
-        if (c.isPlayer) { g.sfx('bonk'); c.wallBumps = (c.wallBumps || 0) + 1; }    // (counted for the playtest robot)
+        if (c.isPlayer) { g.sfx(bunny ? 'spring' : 'bonk'); c.wallBumps = (c.wallBumps || 0) + 1; }    // (counted for the playtest robot)
         fx.burst(c.x + nx * 18, c.y + ny * 18, { count: 6, colors: [theme.edge, '#ffffff', '#ffd166'], speed: 120, gravity: 0, size: 8, life: 0.4 });
         if (c.isPlayer) { squashCar(g, c, Math.min(0.35, vn / 900)); g.juice.dust(c.x + nx * 18, c.y + ny * 18, { to: fx, count: 4, colors: theme.dust }); if (vn > 300) g.juice.stop(0.03); }
       }
@@ -2568,7 +2575,7 @@
     patch: 6, tiny: 5 };   // (Dec 17, Keith "more abilities": Heart Patch + Shrink Ray, battle only)
   // car powers that make sense in an arena (others would make a car unbeatable,
   // e.g. the Ghost Car drives through everything): the rest is just the look
-  const BATTLE_PERKS = ['speed', 'tank', 'grass', 'magnet', 'heart', 'roar'];   // (Dec 17: no Rocket start / longer boosts: no boosts in battle)
+  const BATTLE_PERKS = ['speed', 'tank', 'grass', 'magnet', 'heart', 'roar', 'bounce', 'shell'];   // (Dec 17: no Rocket start / longer boosts: no boosts in battle)
   let ring = null, bumpers = [], heartPick = null, heartT = 0, outCars = [], battleOver = false;
 
   // Arena ready: the 4 cars round the middle, facing in; bumpers, gift boxes.
@@ -2813,10 +2820,12 @@
       c.x -= nx * (d - lim); c.y -= ny * (d - lim);
       const vn = c.vx * nx + c.vy * ny;
       if (vn > 0) {
-        c.vx -= nx * vn * 1.5; c.vy -= ny * vn * 1.5;
+        const bunny = hasPerk(c, 'bounce');   // (the Bouncy Bunny springs off the flowers even harder)
+        c.vx -= nx * vn * (bunny ? 1.8 : 1.5); c.vy -= ny * vn * (bunny ? 1.8 : 1.5);
+        if (bunny) c.boings = (c.boings || 0) + 1;
         if (vn > 110 && c.bumpCool <= 0) {
           c.bumpCool = 0.3;
-          if (c.isPlayer) g.sfx('bonk');
+          if (c.isPlayer) g.sfx(bunny ? 'spring' : 'bonk');
           fx.burst(c.x + nx * 22, c.y + ny * 22, { count: 6, colors: ['#ffffff', '#ffd166', '#f15bb5'], speed: 120, gravity: 0, size: 9, life: 0.4 });
         }
       }
@@ -5480,6 +5489,35 @@
       ctx.beginPath(); ctx.ellipse(30, 0, 6, 7, 0, 0, 7); ctx.fillStyle = shade(color, 1.12); ctx.fill(); ctx.lineWidth = 2.5; ctx.stroke();   // snout
       D.circle(ctx, 32, -3, 1.4, INK, 0); D.circle(ctx, 32, 3, 1.4, INK, 0);              // nostrils
       eyes(20, 4.6, 3.6);
+    } else if (style === 'bunny') {    // Bouncy Bunny (Dec 17): a round bunny (your color) with long ears and a puffy tail
+      for (const [wx, wy] of [[-12, -14], [-12, 14], [12, -14], [12, 14]]) wheel(wx, wy, 11, 7); up();
+      D.circle(ctx, -27, 0, 8, '#ffffff', 3);                                              // puffy tail
+      ctx.beginPath(); ctx.ellipse(-6, 0, 21, 15, 0, 0, 7); ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = L; ctx.strokeStyle = INK; ctx.stroke();   // body
+      area = [-22, -8, -12, 8];
+      drawDecal(ctx, opts.decal, area, color);
+      const flop = Math.sin((opts.wag || 0) * 3) * 0.08;                                  // long ears lying back along its back
+      for (const sg of [-1, 1]) {
+        ctx.beginPath(); ctx.ellipse(2, sg * 7, 15, 5, -sg * (0.22 + flop), 0, 7); ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(1, sg * 7, 10, 2.4, -sg * (0.22 + flop), 0, 7); ctx.fillStyle = '#ffb3c7'; ctx.fill();
+      }
+      ctx.beginPath(); ctx.ellipse(18, 0, 12, 12, 0, 0, 7); ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = 3; ctx.stroke();   // head
+      D.circle(ctx, 29, 0, 2.6, '#ff8fab', 2);                                             // pink nose
+      ctx.fillStyle = 'rgba(255,120,150,0.75)'; ctx.beginPath(); ctx.arc(24, -8, 2.4, 0, 7); ctx.arc(24, 8, 2.4, 0, 7); ctx.fill();   // cheeks
+      eyes(20, 4.4, 3.4);
+    } else if (style === 'turtle') {   // Turtle (Dec 17): a domed shell (your color) with a green head, feet and a tail
+      for (const [wx, wy] of [[-13, -16], [-13, 16], [12, -16], [12, 16]]) wheel(wx, wy, 11, 7); up();
+      const SKIN = '#8fd16a';
+      for (const [fx2, fy2] of [[-13, -15], [-13, 15], [11, -15], [11, 15]]) D.circle(ctx, fx2, fy2, 5, SKIN, 2.5);   // little feet
+      ctx.beginPath(); ctx.moveTo(-24, -3); ctx.lineTo(-32, 0); ctx.lineTo(-24, 3); ctx.closePath(); ctx.fillStyle = SKIN; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke();   // tail
+      ctx.beginPath(); ctx.ellipse(23, 0, 10, 9, 0, 0, 7); ctx.fillStyle = SKIN; ctx.fill(); ctx.lineWidth = 3; ctx.stroke();   // head
+      ctx.beginPath(); ctx.ellipse(-3, 0, 23, 18, 0, 0, 7); ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = L; ctx.stroke();   // shell
+      area = [-14, -8, 2, 8];
+      drawDecal(ctx, opts.decal, area, color);
+      ctx.lineWidth = 2.5; ctx.strokeStyle = shade(color, 0.6);                             // the shell's plates
+      ctx.beginPath(); ctx.ellipse(-3, 0, 12, 9, 0, 0, 7); ctx.stroke();
+      for (const [ax, ay, bx, by] of [[-15, 0, -26, 0], [9, 0, 20, 0], [-3, -9, -3, -18], [-3, 9, -3, 18]]) { ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); }
+      ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.ellipse(2, -10, 7, 3, -0.3, 0, 7); ctx.fill();   // shine
+      eyes(25, 3.8, 3);
     } else if (style === 'ghostcar') { // Ghost Car (secret): a see-through ghost that floats, no wheels
       ctx.save(); ctx.globalAlpha *= 0.72;
       ctx.beginPath(); ctx.moveTo(-24, -15); ctx.lineTo(6, -15); ctx.arc(6, 0, 15, -Math.PI / 2, Math.PI / 2); ctx.lineTo(-24, 15);
@@ -5504,7 +5542,7 @@
       ctx.beginPath(); ctx.arc(17, -9, 2.6, 0, 7); ctx.arc(17, 9, 2.6, 0, 7); ctx.fill();
       if (!opts.decal || opts.decal === 'none') { ctx.fillStyle = 'rgba(255,255,255,0.55)'; D.rr(ctx, -19, -3, 15, 6, 3); ctx.fill(); }
     }
-    if (!['duck', 'ufo', 'rocket', 'cupcake', 'firetruck', 'ladybug', 'dragon'].includes(style)) antenna(style === 'bus' || style === 'icecream' ? -22 : style === 'racer' ? -14 : -16);
+    if (!['duck', 'ufo', 'rocket', 'cupcake', 'firetruck', 'ladybug', 'dragon', 'bunny', 'turtle'].includes(style)) antenna(style === 'bus' || style === 'icecream' ? -22 : style === 'racer' ? -14 : -16);
     ctx.restore();
   }
 

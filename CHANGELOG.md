@@ -2,6 +2,13 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, afternoon) — Mini RC Racers: two more cars to win
+- **Bouncy Bunny** (win it by playing Coin Rush once): a pink-eared bunny car that bounces off the edge of the road
+  with a "boing" and keeps all its speed, so bumping the edge never slows a little driver down.
+- **Turtle** (win it by playing Follow the Leader once): a turtle car with a shell in your color. When something spins
+  it out, it pops back out of its shell twice as fast.
+- Both work in races and in Heart Battle, and neither is a boost. Only you can drive them (the computer racers never do).
+
 ## 2026-12-17 (Thursday, afternoon) — Turbo Bike: bikes say their power
 - When the race starts, a Garage bike shows its power over the bike ("Big jumps!", "Coin magnet!", "Mud power!",
   "Rocket turbo!", "Rainbow power!"), so a child knows what's special about the bike they picked.
