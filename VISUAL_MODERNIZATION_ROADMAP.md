@@ -144,7 +144,7 @@ Checked on Dec 16, 2026 (versions and sizes from npm; licenses from the projects
 | System | File | Status |
 |---|---|---|
 | **Characters:** poses that blend, one-time moves (wave, cheer, land), blinking, looking about, breathing, idle moves, springy ears and tails | `arcade/motion.js` `Animator` | [x] Jungle Jump |
-| **Suspension:** lean, dip, jitter, landings | `arcade/motion.js` `Suspension` | [x] RC. [ ] bike |
+| **Suspension:** lean, dip, jitter, landings | `arcade/motion.js` `Suspension` | [x] RC. [x] bike (Dec 17) |
 | **Replays** (records positions, plays them back in slow motion) | `arcade/motion.js` `Recorder` | [x] Bowling. [ ] hoops, golf, archery |
 | **Slow motion + camera push-in** | `g.film.slow()`, `g.film.push()`, `g.film.hud()` | [x] built, tested. [~] used: fishing's leap, Quest's boss, the archery bullseye (Dec 16) |
 | **Particles:** reused instead of thrown away, at most 360 (180 on slow devices) | `Particles` in `arcade/shared.js` | [x] all games |
@@ -185,7 +185,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 ### Turbo Bike `bike/`  [ ]
 - Has: flips, rider poses, crowd, living backgrounds, dust.
-- [ ] `Suspension` on both wheels, rider on the Animator. [ ] Wheelies. [ ] Mud that sticks and flies. [ ] Crowd that jumps when you land a trick. [ ] Finish-line slow motion.
+- [x] `Suspension` on both wheels (Dec 17: the frame tips and sinks, a yellow back shock squeezes, the rider dips). [ ] Rider on the Animator. [ ] Wheelies. [ ] Mud that sticks and flies. [ ] Crowd that jumps when you land a trick. [ ] Finish-line slow motion.
 
 ### Space Defender `space/`  [ ]
 - Has: 6 ships with flames, bosses, poofs.

@@ -6,6 +6,7 @@ Run:  python3 tests/test_motion.py   (~2 min)
   * Suspension settles, Recorder gives smooth in-between values, film slows the game clock and comes back
   * sparkles are reused and never more than the cap; the phone buzz goes off on big hits, not when switched off
   * Jungle Jump: run / jump / land / wave through the real game; the hero turns round smoothly
+  * Turbo Bike: the body sinks on its springs when it lands and tips when it speeds up
   * Mini RC Racers: bodies lean, tires roll, skid marks, wind lines on a boost; the driving itself is untouched by it
   * Bowling Buddies: a strike gives a replay (once a game), a tap skips it, none in Calm motion; changing place frees memory
   * ?debug shows the diagnostics screen with real numbers + working switches; without ?debug it isn't even loaded
@@ -92,6 +93,19 @@ with sync_playwright() as pw:
     check(lean > 0.15 and roll > 300, f'RC: the bodies lean in bends ({lean:.2f}) and the tires roll ({roll:.0f})')
     check(skids > 0 and rush > 0.3, f'RC: skid marks ({skids}) and wind lines when really fast ({rush:.2f})')
     pg.wait_for_timeout(200); pg.screenshot(path=str(OUT / 'motion_rc.png'))
+
+    # ---- Turbo Bike (Dec 17): the body on springs over the wheels ----
+    open_game(pg, 'bike', "__bikeTrack('t1')"); pg.evaluate('__bikeKid(true, 3)')
+    hv = pit = 0; shot = False
+    for _ in range(160):
+        pg.evaluate('__bikeStep(0.05)'); su = pg.evaluate('(__bikeState().bike.sus || {})')
+        if not su: continue
+        hv = max(hv, su.get('heave', 0)); pit = max(pit, abs(su.get('pitch', 0)))
+        if not shot and su.get('heave', 0) > 0.15: pg.wait_for_timeout(50); pg.screenshot(path=str(OUT / 'motion_bike_land.png')); shot = True
+        if pg.evaluate('__bikeState().finished'): break
+    check(hv > 0.15, f'Turbo Bike: a landing sinks the springs ({hv:.2f})')
+    check(pit > 0.08, f'Turbo Bike: speeding up / slowing down tips the body ({pit:.2f})')
+    pg.evaluate('__bikeKid(false)')
 
     # ---- Bowling Buddies ----
     def strike(pg, want):
