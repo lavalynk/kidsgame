@@ -2,6 +2,18 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, late night) — Mini RC Racers: Paint Party
+
+- **A new way to play in the arenas: Paint Party** (on the Fun page). Your car leaves a trail of paint in its color.
+  After one minute, whoever covered the most floor wins. Drive over someone's paint and it turns your color.
+- **No hearts, no items, no boosts.** The gift boxes are paint bombs: drive through one and it splats a big puddle of your
+  color all around it.
+- A bar at the top shows how much each car has painted, with a star on your color, and a little map shows the whole floor.
+  The clock shows the last ten seconds clearly.
+- Everyone gets at least one star. Little kids get a wider brush.
+- **Win one** and you get the new **Neon Orange** paint, plus a house coin the first time you win in each arena.
+- All four arenas: Garden Ring, Snowball Bowl, Candy Dome and Sandy Bay. The computer cars look for empty floor and
+  for paint bombs, so they're real opponents.
 ## 2026-12-17 (Thursday, night) — The home screen after turning, and the basketball replay
 
 - **The home screen now lays itself out again after every turn**, upright or sideways, however many times the phone

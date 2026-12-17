@@ -108,6 +108,7 @@
     { id: 'rainbow',   color: '#ff5fa2', fx: 'rainbow', name: 'Rainbow', need: 'Win on every track',            ok: g => TRACKS.every(t => (feat(g).won || {})[t.id]) },
     { id: 'neonyellow', color: '#faff00', fx: 'neon', name: 'Neon Yellow', need: 'Win a Heart Battle',       ok: g => (g.save.data.battleWins || 0) >= 1 },
     { id: 'neonpurple', color: '#c77dff', fx: 'neon', name: 'Neon Purple', need: 'Beat Boo 3 times',         ok: g => (g.save.data.booWins || 0) >= 3 },
+    { id: 'neonorange', color: '#ff7b00', fx: 'neon', name: 'Neon Orange', need: 'Win a Paint Party',        ok: g => (g.save.data.paintWins || 0) >= 1 },   // (Dec 17)
   ];
   const paintOk = (g, p) => !p.ok || !!p.ok(g);
   // Wheel colors (Dec 17, Keith: "more colors"): a 4th tab in My Car. Just looks. 10 free ones, 3 you win.
@@ -864,11 +865,13 @@
       mode = level.id.startsWith('myd') ? 'drive' : 'free';
       wallet = { coins: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, MAX_LVL])) };
       def = builder().def(g, +level.id.slice(-1));
-    } else if (level && level.id.startsWith('hb-')) {
+    } else if (level && /^(hb|pp)-/.test(level.id)) {
       // Heart Battle: 4 cars in a round arena, last one with hearts left wins
+      // (Paint Party, 'pp-<arena>': the same arenas, but you paint the floor; see "Paint Party")
       mode = 'battle';
+      painting = level.id.startsWith('pp-');
       wallet = { coins: 0, up: {} };
-      def = ARENAS.find(a => a.id === level.id) || ARENAS[0];
+      def = ARENAS.find(a => a.id === 'hb-' + level.id.slice(3)) || ARENAS[0];
     } else if (level && /^(cr|fl)-/.test(level.id)) {
       // Coin Rush (grab coins before the clock runs out) / Follow the Leader (stay close to Pip):
       // just you in a maxed car, sunny, no gift boxes (see "Coin Rush + Follow the Leader" above update())
@@ -886,6 +889,7 @@
       wallet = { coins: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, MAX_LVL])) };
       def = TRACKS.find(t => t.id === (level && level.id)) || TRACKS[0];
     }
+    if (mode !== 'battle') painting = false;
     T = buildTrack(def);
     if (def.custom) T.def = def;     // (a home-made track's shape is cached, but its things / laps / weather may have changed)
     bonusCoins = 0; coinStreak = 0; coinStreakT = 0; upgrades = 0; honks = 0;
@@ -907,7 +911,7 @@
     introPeek = !!introName && mode !== 'battle' && !Arcade.calm();
     slowmo = 0; slowmoDone = false; zoom = 1; party = null;
     popups = []; bubbles = []; skids = []; finishOrder = []; bumpers = []; shots = []; traps = [];
-    rush = null; lead = null;                    // (Coin Rush / Follow the Leader: set up below)
+    rush = null; lead = null; paint = null;      // (Coin Rush / Follow the Leader / Paint Party: set up below)
     fx = new Arcade.Particles();
     autopilot = false; sawShortcut = -1;
     g.beeped = 4;
@@ -1084,6 +1088,8 @@
       battle: mode === 'battle' ? { ring: Math.round(ring.r), over: battleOver, left: cars.map(c => c.name), out: outCars.map(c => c.name),
         hearts: Object.fromEntries(cars.concat(outCars).map(c => [c.name, c.hearts])), heart: !!heartPick, bumpers: bumpers.length, boxes: boxes.length,
         order: battleOrder().map(c => c.name), perk: player.perk } : null,
+      paint: paint ? { left: Math.round(paintLeft() * 10) / 10, total: paint.total, splats: paint.splats, over: battleOver,
+        share: Object.fromEntries(cars.map(c => [c.name, Math.round(paintShare(c) * 1000) / 10])), colors: cars.map(c => c.color), order: paintOrder().map(c => c.name) } : null,
       rush: rush ? { left: Math.round(rush.left * 10) / 10, got: rush.got, coins: rush.coins.length, clocks: rush.clocks, goal: rushGoal(g, T.def.id) } : null,
       drift: player.drift ? { on: player.drift.on, lv: player.drift.lv, t: Math.round(player.drift.t * 100) / 100, boosts: player.driftBoosts || 0 } : null,
       party: party ? { won: party.won, t: Math.round(party.t * 10) / 10, pops: party.pops } : null,
@@ -2647,6 +2653,7 @@
   // e.g. the Ghost Car drives through everything): the rest is just the look
   const BATTLE_PERKS = ['speed', 'tank', 'grass', 'magnet', 'heart', 'roar', 'bounce', 'shell'];   // (Dec 17: no Rocket start / longer boosts: no boosts in battle)
   let ring = null, bumpers = [], heartPick = null, heartT = 0, outCars = [], battleOver = false;
+  let painting = false, paint = null;   // (Paint Party: see below)
 
   // Arena ready: the 4 cars round the middle, facing in; bumpers, gift boxes.
   function battleStart(g) {
@@ -2687,6 +2694,7 @@
     heartPick = null; heartT = BATTLE.heartEvery;
     hazards = []; pads = []; movers = []; trackCoins = []; driveStars = []; starsGot = 0;
     ghost = null; ghostRec = []; boo = null; laps = 1;
+    if (painting) paintStart(g);   // (Paint Party: no hearts, a floor to paint)
   }
 
   // How far from the middle of the arena
@@ -2737,7 +2745,9 @@
     // pick something to go for (every half second)
     let prey = null, pd = Infinity;
     for (const o of cars) if (o !== c) { const d = Math.hypot(o.x - c.x, o.y - c.y); if (d < pd) { pd = d; prey = o; } }
-    if (ai.t <= 0) {
+    if (painting && Math.hypot(ai.tx - c.x, ai.ty - c.y) < 120) ai.t = 0;   // (Paint Party: there already: somewhere new)
+    if (ai.t <= 0 && painting) { ai.t = 1 + Math.random() * 0.6; [ai.tx, ai.ty] = paintPick(c); }
+    else if (ai.t <= 0) {
       ai.t = 0.5;
       let tx = ARENA_C, ty = ARENA_C;
       const near = (list) => { let b = null, bd = Infinity; for (const o of list) { const d = Math.hypot(o.x - c.x, o.y - c.y); if (d < bd) { bd = d; b = o; } } return b; };
@@ -2918,7 +2928,7 @@
   function battleTick(g, dt) {
     const inp = g.input;
     // the ring of flowers closes in slowly
-    const k = math.clamp((raceTime - BATTLE.ringStart) / (BATTLE.ringEnd - BATTLE.ringStart), 0, 1);
+    const k = painting ? 0 : math.clamp((raceTime - BATTLE.ringStart) / (BATTLE.ringEnd - BATTLE.ringStart), 0, 1);   // (Paint Party: the ring stays put)
     ring.r = ring.r0 + (BATTLE.ringMin - ring.r0) * k;
     // Sandy Bay: the beach-ball bumpers roll slowly round the middle (worked out from the clock, so every phone agrees)
     if (T.def.spin) for (const b of bumpers) { const a = b.a0 + raceTime * T.def.spin; b.x = ARENA_C + Math.cos(a) * 560; b.y = ARENA_C + Math.sin(a) * 560; b.roll = a * 3; }
@@ -2963,6 +2973,8 @@
       carLife(g, c, ctl, dt);
       if (c.air > 0 && (c.air -= dt) <= 0) { c.air = 0; fx.burst(c.x, c.y, { count: 12, colors: theme.dust, speed: 160, gravity: 0, size: 12, life: 0.5 }); squashCar(g, c, 0.38); }
       arenaWalls(g, c);
+      // Paint Party: every car paints the floor where it drives (not in the air, not after the clock)
+      if (painting) { if (c.air > 0 || battleOver) c.lastPaint = null; else paintAt(c, c.x, c.y, PAINT.brush * (c.isPlayer && g.little ? PAINT.littleBrush : 1)); }
       // honey puddles: sticky!
       let inH = false;
       for (const h of hazards) {
@@ -2976,6 +2988,7 @@
         if (b.t > 0 || (c.item && !c.isPlayer) || Math.hypot(c.x - b.x, c.y - b.y) > reachOf(c, 34)) continue;
         b.t = 4;
         fx.burst(b.x, b.y, { count: 12, shape: 'star', speed: 180, gravity: 0, size: 12, life: 0.6 });
+        if (painting) { b.t = 6; paintSplat(g, c, b.x, b.y); continue; }   // (Paint Party: a paint bomb, never an item)
         if (c.item) { if (upgradeItem(c)) upgradeShow(g, c); continue; }   // (yours goes up a step; rare stays rare)
         giveItem(c);
         if (c.isPlayer) g.sfx('coin');
@@ -2998,8 +3011,9 @@
     updateTraps(g, dt);
     for (const b of boxes) { b.t = fromMid(b.x, b.y) > ring.r - 60 ? Math.max(b.t, 0.5) : Math.max(0, b.t - dt); b.spin += dt; }   // (boxes outside the flowers wait)
     for (const b of bumpers) b.hit -= dt;
-    // time's up: the car with the most hearts wins (a tie goes to you)
-    if (raceTime > BATTLE.timeUp && !battleOver && cars.length > 1) {
+    // time's up: the car with the most hearts wins (a tie goes to you) (Paint Party: the most paint)
+    if (painting) paintClock(g);
+    else if (raceTime > BATTLE.timeUp && !battleOver && cars.length > 1) {
       battleOver = true;
       const top = Math.max(...cars.map(c => c.hearts));
       if (player.hearts === top && cars.includes(player)) { g.sfx('win'); cheer(); say('You win!'); Arcade.confetti(90); }
@@ -3015,9 +3029,9 @@
       if (!engine.n) engine.start();
       const gas = g.input.down('ArrowUp', 'KeyW') || autopilot || g.little || g.oneThumb;
       engine.set(Math.hypot(player.vx, player.vy), gas, 0, player.boost > 0);
-      g.music.mood({ energy: player.boost > 0 || player.star > 0 || ring.r < 700 ? 2 : 1 });
+      g.music.mood({ energy: player.boost > 0 || player.star > 0 || ring.r < 700 || (painting && paintLeft() < 10) ? 2 : 1 });
     }
-    if (endTimer > 0 && (endTimer -= dt) <= 0) { engine.stop(); battleFinish(g); }
+    if (endTimer > 0 && (endTimer -= dt) <= 0) { engine.stop(); if (painting) paintFinish(g); else battleFinish(g); }
   }
 
   // The order at the end: cars still driving (most hearts first; a tie goes to you),
@@ -3087,6 +3101,7 @@
     ctx.setLineDash([]);
     ctx.globalAlpha = 0.25; drawHeart(ctx, ARENA_C, ARENA_C + 10, 120, theme.curb, 0); ctx.globalAlpha = 1;
     ctx.restore();
+    if (paint) drawPaintFloor(ctx);   // (Paint Party)
     // outside the ring: a soft shade (you can't drive there any more)
     ctx.save();
     ctx.beginPath(); ctx.rect(ARENA_C - 3000, ARENA_C - 3000, 6000, 6000); ctx.arc(ARENA_C, ARENA_C, ring.r, 0, Math.PI * 2, true);
@@ -3126,6 +3141,7 @@
   // The battle HUD: your hearts (top left), the item slot (top middle),
   // a little round map with every car (top right), and arrows to cars off the screen.
   function drawBattleHUD(g, ctx) {
+    if (painting && paint) { drawPaintHUD(g, ctx); return; }
     const me = cars.includes(player);
     for (let i = 0; i < player.maxHearts; i++) drawHeart(ctx, 122 + i * 40, 40, 16 * g.juice.size('hearts'), i < player.hearts ? '#ef476f' : 'rgba(255,255,255,0.6)', 4);
     drawItemSlot(g, ctx);
@@ -3152,6 +3168,184 @@
     }
     // the ring is moving in: little arrows pointing inward round the screen edge
     if (ring.r > BATTLE.ringMin && raceTime > BATTLE.ringStart && raceTime < BATTLE.ringStart + 3 && Math.floor(g.time * 4) % 2) D.text(ctx, '→ ←', W / 2, 110, { size: 40, color: '#f15bb5' });
+  }
+
+  // ---------------------------------------------------------------
+  // Paint Party (Dec 17, Keith: "figure out how to make the game better ... more colors")
+  // A new way to play in the Heart Battle arenas (levels 'pp-<arena>', mode 'battle' + painting):
+  // every car leaves a wide stripe of its own color on the floor. When the clock runs out,
+  // the car that painted the most floor wins. No hearts, no items, no boosts, nobody gets hurt:
+  // the gift boxes turn into paint bombs (a big splat), and driving over someone's color paints over it.
+  // The floor is a grid of cells (who painted each one: 0 = nobody) for counting, plus a picture
+  // (paint.cv, half size) for drawing.
+  // ---------------------------------------------------------------
+  const PAINT = { time: 60, brush: 64, cell: 40, splat: 170, scale: 0.5, littleBrush: 1.3 };
+  // colors the other cars use when theirs looks too much like yours (or each other's)
+  const PAINT_SPARE = ['#06d6a0', '#ffd166', '#118ab2', '#ef476f', '#9b5de5', '#ff8c42', '#4cc9f0', '#8ac926', '#3d405b'];
+  const rgbOf = (hex) => { const n = parseInt(String(hex).replace('#', '').slice(0, 6), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+  const colorsClose = (a, b) => { const p = rgbOf(a), q = rgbOf(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 110; };
+  function paintStart(g) {
+    // every car a color that's easy to tell apart from the others
+    const used = [player.color];
+    for (const c of cars) if (!c.isPlayer) {
+      if (used.some(u => colorsClose(u, c.color))) c.color = PAINT_SPARE.find(s => !used.some(u => colorsClose(u, s))) || c.color;
+      used.push(c.color);
+    }
+    const R = ring.r0, n = Math.ceil(2 * R / PAINT.cell);
+    const grid = new Uint8Array(n * n);
+    let total = 0;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const x = ARENA_C - R + (i + 0.5) * PAINT.cell, y = ARENA_C - R + (j + 0.5) * PAINT.cell;
+      if (fromMid(x, y) > ARENA_EDGE - 20) grid[j * n + i] = 255; else total++;   // (255 = off the floor: doesn't count)
+    }
+    const cv = document.createElement('canvas'); cv.width = cv.height = Math.ceil(2 * R * PAINT.scale);
+    paint = { R, n, grid, total, count: [0, 0, 0, 0, 0], cv, ctx: cv.getContext('2d'), splats: 0, last10: false, led: false };
+    cars.forEach((c, k) => { c.pid = k + 1; c.hearts = c.maxHearts = 0; c.lastPaint = null; });
+  }
+  // Paint a round blob (and the stripe from where this car last painted) in the car's color
+  function paintAt(c, x, y, r) {
+    const P = paint, L = c.lastPaint, sc = PAINT.scale;
+    const cx = (x - ARENA_C + P.R) * sc, cy = (y - ARENA_C + P.R) * sc;
+    const pc = P.ctx;
+    pc.fillStyle = pc.strokeStyle = c.color;
+    if (L && Math.hypot(L[0] - x, L[1] - y) < r * 2) {
+      pc.lineCap = 'round'; pc.lineWidth = r * 2 * sc;
+      pc.beginPath(); pc.moveTo((L[0] - ARENA_C + P.R) * sc, (L[1] - ARENA_C + P.R) * sc); pc.lineTo(cx, cy); pc.stroke();
+    } else { pc.beginPath(); pc.arc(cx, cy, r * sc, 0, Math.PI * 2); pc.fill(); }
+    c.lastPaint = [x, y];
+    // the cells under the blob become this car's
+    const cell = PAINT.cell, i0 = Math.max(0, Math.floor((x - r - ARENA_C + P.R) / cell)), i1 = Math.min(P.n - 1, Math.floor((x + r - ARENA_C + P.R) / cell));
+    const j0 = Math.max(0, Math.floor((y - r - ARENA_C + P.R) / cell)), j1 = Math.min(P.n - 1, Math.floor((y + r - ARENA_C + P.R) / cell));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const k = j * P.n + i, was = P.grid[k];
+      if (was === 255 || was === c.pid) continue;
+      const qx = ARENA_C - P.R + (i + 0.5) * cell, qy = ARENA_C - P.R + (j + 0.5) * cell;
+      if (Math.hypot(qx - x, qy - y) > r) continue;
+      if (was) P.count[was]--;
+      P.grid[k] = c.pid; P.count[c.pid]++;
+    }
+  }
+  // A paint bomb (a gift box): one big splat + drops all round
+  function paintSplat(g, c, x, y) {
+    c.lastPaint = null;
+    paintAt(c, x, y, PAINT.splat);
+    for (let k = 0; k < 7; k++) {
+      const a = k / 7 * Math.PI * 2 + Math.random() * 0.5, d = PAINT.splat + 30 + Math.random() * 60;
+      c.lastPaint = null; paintAt(c, x + Math.cos(a) * d, y + Math.sin(a) * d, 30 + Math.random() * 20);
+    }
+    c.lastPaint = null;
+    paint.splats++;
+    fx.burst(x, y, { count: 22, colors: [c.color, '#ffffff', c.color], speed: 320, gravity: 0, size: 16, life: 0.7 });
+    if (c.isPlayer) { g.sfx('splash'); popup('Splat!', x, y - 60, c.color, 40); g.juice.shake(8); squashCar(g, c, 0.3); }
+  }
+  // how much of the floor each car has painted (0..1)
+  const paintShare = (c) => paint && c.pid ? paint.count[c.pid] / paint.total : 0;
+  const paintLeft = () => Math.max(0, PAINT.time - raceTime);
+  // The clock: a "10 seconds!" warning, then time's up
+  function paintClock(g) {
+    if (battleOver) return;
+    if (!paint.last10 && paintLeft() <= 10) { paint.last10 = true; say('Ten seconds!'); popup('10!', player.x, player.y - 80, '#ffd166', 44); g.sfx('unlock'); }
+    // the first time you're in front: a cheer
+    const lead = paintOrder()[0];
+    if (lead === player && raceTime > 4 && !paint.led) { paint.led = true; popup('In front!', player.x, player.y - 70, player.color, 34); g.sfx('star'); }
+    if (paintLeft() > 0) return;
+    battleOver = true;
+    if (paintOrder()[0] === player) { g.sfx('win'); cheer(); say('You win!'); Arcade.confetti(90); popup('You win!', player.x, player.y - 80, '#ffd166', 50); }
+    else { g.sfx('star'); say('What a mess!'); }
+    engine.stop();
+    endTimer = 2.2;
+  }
+  // most paint first (a tie goes to you)
+  const paintOrder = () => cars.slice().sort((a, b) => (paintShare(b) - paintShare(a)) || (b.isPlayer - a.isPlayer));
+  // The computer drivers: drive to a spot that isn't their color yet (close is better), sometimes a paint bomb
+  function paintPick(c) {
+    const P = paint;
+    const notMine = (x, y) => {
+      let n = 0;
+      for (const [ox, oy] of [[0, 0], [90, 0], [-90, 0], [0, 90], [0, -90]]) {
+        const i = Math.floor((x + ox - ARENA_C + P.R) / PAINT.cell), j = Math.floor((y + oy - ARENA_C + P.R) / PAINT.cell);
+        if (i < 0 || j < 0 || i >= P.n || j >= P.n) continue;
+        const v = P.grid[j * P.n + i]; if (v !== 255 && v !== c.pid) n++;
+      }
+      return n;
+    };
+    let best = [ARENA_C, ARENA_C], bs = -Infinity;
+    for (let k = 0; k < 10; k++) {
+      const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * (ARENA_EDGE - 160);
+      const x = ARENA_C + Math.cos(a) * r, y = ARENA_C + Math.sin(a) * r;
+      const s = notMine(x, y) - Math.hypot(x - c.x, y - c.y) / 380;
+      if (s > bs) { bs = s; best = [x, y]; }
+    }
+    const box = boxes.filter(b => b.t <= 0).sort((p, q) => Math.hypot(p.x - c.x, p.y - c.y) - Math.hypot(q.x - c.x, q.y - c.y))[0];
+    if (box && Math.hypot(box.x - c.x, box.y - c.y) < 500 && Math.random() < 0.6) best = [box.x, box.y];
+    return best;
+  }
+  // The floor's paint, under the cars (only inside the arena)
+  function drawPaintFloor(ctx) {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(ARENA_C, ARENA_C, ARENA_EDGE, 0, Math.PI * 2); ctx.clip();
+    ctx.globalAlpha = 0.9;
+    ctx.drawImage(paint.cv, ARENA_C - paint.R, ARENA_C - paint.R, paint.R * 2, paint.R * 2);
+    ctx.restore();
+  }
+  // The Paint Party HUD: the clock (top left), a bar with everyone's share (top middle, yours with a star),
+  // and the round map with the paint on it (top right)
+  function drawPaintHUD(g, ctx) {
+    const left = Math.ceil(paintLeft()), hurry = left <= 10 && !battleOver;
+    const cx = 130, cy = 48, pulse = hurry ? 1 + Math.max(0, Math.sin(g.time * 8)) * 0.12 : 1;
+    D.circle(ctx, cx, cy, 34 * pulse, hurry ? '#ffd166' : '#ffffff', 4);
+    ctx.save(); ctx.strokeStyle = '#ef476f'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(cx, cy, 27 * pulse, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (paintLeft() / PAINT.time)); ctx.stroke(); ctx.restore();
+    D.text(ctx, String(left), cx, cy + 2, { size: 28 });
+    // the share bar
+    const bw = Math.min(460, W - 400), bx = W / 2 - bw / 2, by = 26, bh = 34;
+    D.box(ctx, bx - 4, by - 4, bw + 8, bh + 8, 16, 'rgba(255,255,255,0.85)', 0);
+    ctx.save(); D.rr(ctx, bx, by, bw, bh, 12); ctx.clip();
+    let x = bx;
+    const list = [player].concat(cars.filter(c => !c.isPlayer));
+    for (const c of list) {
+      const w = bw * paintShare(c);
+      if (w > 0.5) { ctx.fillStyle = c.color; ctx.fillRect(x, by, w, bh); }
+      if (c.isPlayer && w > 24) D.star(ctx, x + w / 2, by + bh / 2, 11, '#ffffff', 2);
+      x += w;
+    }
+    ctx.restore();
+    D.rr(ctx, bx - 4, by - 4, bw + 8, bh + 8, 16); ctx.lineWidth = 4; ctx.strokeStyle = '#2b2b2b'; ctx.stroke();
+    // the map
+    const mx = W - 92, my = 160, mr = 76, sc = mr / (ring.r0 + 40);
+    D.circle(ctx, mx, my, mr + 6, 'rgba(255,255,255,0.75)', 4);
+    D.circle(ctx, mx, my, ARENA_EDGE * sc, theme.road, 3);
+    ctx.save(); ctx.beginPath(); ctx.arc(mx, my, ARENA_EDGE * sc, 0, Math.PI * 2); ctx.clip();
+    ctx.drawImage(paint.cv, mx - paint.R * sc, my - paint.R * sc, paint.R * 2 * sc, paint.R * 2 * sc);
+    ctx.restore();
+    for (const b of boxes) if (b.t <= 0) D.circle(ctx, mx + (b.x - ARENA_C) * sc, my + (b.y - ARENA_C) * sc, 3, '#ffffff', 1.5);
+    for (const c of cars.slice().sort((a, b) => a.isPlayer - b.isPlayer)) D.circle(ctx, mx + (c.x - ARENA_C) * sc, my + (c.y - ARENA_C) * sc, c.isPlayer ? 8 : 6, c.color, c.isPlayer ? 3 : 2);
+  }
+  // Time's up: the results (everyone gets a star, painting is never "losing")
+  function paintFinish(g) {
+    const order = paintOrder(), place = order.indexOf(player) + 1, arena = T.def.id.slice(3);
+    order.forEach(c => { c.pct = Math.round(paintShare(c) * 100); });
+    const d = g.save.data;
+    const hadPaints = PAINTS.filter(p => paintOk(g, p)).map(p => p.id);
+    d.paintParties = (d.paintParties || 0) + 1;
+    d.paintBest = Object.assign({}, d.paintBest, { [arena]: Math.max((d.paintBest || {})[arena] || 0, player.pct) });
+    if (place === 1) {
+      d.paintWins = (d.paintWins || 0) + 1;
+      d.paintWon = Object.assign({}, d.paintWon, { [arena]: true });
+      // the first win in each arena: a house coin
+      if (!(d.paintCoin || {})[arena]) { d.paintCoin = Object.assign({}, d.paintCoin, { [arena]: true }); const st = Arcade.store.load(); st.houseBonus = (st.houseBonus || 0) + 1; }
+    }
+    g.store();
+    PAINTS.filter(p => paintOk(g, p) && !hadPaints.includes(p.id)).forEach(p => g.toast('New paint: ' + p.name + '!'));
+    const left = (c) => `<span class="rc-hb-badge"><b style="color:${c.color}">●</b>${c.pct}%</span>`;
+    g.finish({
+      win: place === 1, medal: ['gold', 'silver', 'bronze'][place - 1] || null, stars: [3, 2, 1][place - 1] || 1,
+      title: ['You won!', 'Super painting!', 'Well done!'][place - 1] || 'Nice colors!', ...(CANVAS ? { rowsTop: true, starsRow: false, rows: raceRows(g, order, 0, 0, 0, paintBadge) } : { lines: [raceHTML(g, order, 0, 0, 0, left)] }), delay: 300,
+      buttons: [
+        { icon: icons.again, label: 'Again', cls: 'big', onClick: () => g.play({ id: 'pp-' + arena, name: T.def.name }) },
+        { icon: icons.menu, label: 'Menu', cls: 'blue', onClick: () => paintMenu(g) },
+      ],
+    });
   }
 
   // ---------------------------------------------------------------
@@ -3471,7 +3665,7 @@
       if (n !== g.beeped && n >= 1 && n <= 3) { g.beeped = n; g.sfx('beep'); say(['one', 'two', 'three'][n - 1]); }
       if (countdown <= 0) {
         g.sfx('go'); say('Go!');
-        if (g.demo && !player.item) player.item = mode === 'battle' ? 'bubble' : 'boost';   // ("Show me": a gift to show off)
+        if (g.demo && !player.item) player.item = painting ? null : mode === 'battle' ? 'bubble' : 'boost';   // ("Show me": a gift to show off)
         g.music.mood({ energy: 1 });        // the whole band comes in at "Go!"
         for (const o of cars) if (!o.isPlayer && hasPerk(o, 'launch')) o.boost = 0.9;      // rival Zoomers rocket-start too
         if (hasPerk(player, 'launch')) { player.boost = 0.9; popup('Rocket start!', player.x, player.y - 60, '#ff8c42', 32); g.sfx('vroom'); }
@@ -6782,6 +6976,7 @@
       'Ghost Race', beat ? 'beaten today!' : 'today: ' + dailyTrack(g).name, () => playBoo(g), { 'data-menu': 'ghost' }));
     grid.appendChild(bigTile(builder().PICS.build, 'Build', 'make your own track', () => builder().menu(g), { 'data-menu': 'build' }));
     grid.appendChild(bigTile(HEART_PIC, 'Heart Battle', 'last car wins!', () => battleMenu(g), { 'data-menu': 'battle' }));
+    grid.appendChild(bigTile(PAINT_PIC, 'Paint Party', 'paint the floor', () => paintMenu(g), { 'data-menu': 'paint' }));
     grid.appendChild(bigTile(RUSH_PIC, 'Coin Rush', 'beat the clock', () => playMenu(g, 'rush'), { 'data-menu': 'rush' }));
     grid.appendChild(bigTile(FOLLOW_PIC, 'Follow', 'stay close to Pip', () => playMenu(g, 'follow'), { 'data-menu': 'follow' }));
     grid.appendChild(bigTile(trophySVG('cup', 'gold'), 'Trophies', shelfCount(g).got + ' / ' + shelfCount(g).all, () => shelfMenu(g), { 'data-menu': 'shelf' }));
@@ -6823,6 +7018,47 @@
     }
     p.appendChild(grid);
     g.panel(p);
+  }
+
+  // ---- Paint Party (Dec 17): pick an arena ----
+  // an arena with big splats of paint in three colors
+  const PAINT_PIC = `<svg viewBox="0 0 80 80"><circle cx="40" cy="42" r="34" fill="#9bd770" stroke="#2b2b2b" stroke-width="4"/><circle cx="40" cy="42" r="26" fill="#727a8c"/>` +
+    `<g fill="#f15bb5"><circle cx="30" cy="36" r="10"/><circle cx="23" cy="45" r="6"/><circle cx="36" cy="46" r="7"/><circle cx="22" cy="31" r="3"/></g>` +
+    `<g fill="#4cc9f0"><circle cx="52" cy="52" r="9"/><circle cx="45" cy="58" r="5"/><circle cx="58" cy="43" r="5"/><circle cx="60" cy="58" r="3"/></g>` +
+    `<g fill="#ffd166"><circle cx="50" cy="30" r="6"/><circle cx="56" cy="25" r="3"/><circle cx="44" cy="26" r="3"/></g>` +
+    `<circle cx="27" cy="33" r="2.5" fill="#fff"/><circle cx="49" cy="49" r="2.5" fill="#fff"/></svg>`;
+  // a gift box bursting into a splat (= a paint bomb)
+  const SPLAT_PIC = `<svg viewBox="0 0 60 60"><g fill="#f15bb5" stroke="#2b2b2b" stroke-width="3">` +
+    Array.from({ length: 8 }, (_, i) => { const a = i / 8 * Math.PI * 2; return `<circle cx="${(30 + Math.cos(a) * 20).toFixed(1)}" cy="${(30 + Math.sin(a) * 20).toFixed(1)}" r="${i % 2 ? 4 : 6}"/>`; }).join('') +
+    `<circle cx="30" cy="30" r="16"/></g><circle cx="25" cy="25" r="4" fill="#fff"/></svg>`;
+  // the results: a blob of the car's color + how much of the floor it painted
+  const paintBadge = (c, x, y) => `<circle cx="${x - 16}" cy="${y - 2}" r="11" fill="${c.color}" stroke="#2b2b2b" stroke-width="2.5"/>` + svgText(x + 16, y + 6, (c.pct || 0) + '%', 18);
+  function paintMenu(g) {
+    if (CANVAS) { paintScreen(g); return; }
+    const p = screen('Paint Party', () => mainMenu(g));
+    p.appendChild(Arcade.h('div', { class: 'rc-hb-how' }, `<span>${PAINT_PIC}</span><span>${SPLAT_PIC}</span>`));
+    const grid = Arcade.h('div', { class: 'ar-grid rc-modes rc-modes3' });
+    const won = g.save.data.paintWon || {};
+    for (const a of ARENAS) {
+      const id = 'pp-' + a.id.slice(3);
+      grid.appendChild(bigTile(arenaPic(a), a.name, won[a.id.slice(3)] ? '★ won!' : '', () => g.play({ id, name: a.name }), { 'data-party': id }));
+    }
+    p.appendChild(grid);
+    g.panel(p);
+  }
+  function paintScreen(g) {
+    const d = g.save.data, won = d.paintWon || {}, best = d.paintBest || {};
+    ArcadeMenus.open({ id: 'rc-paint', title: 'Paint Party',
+      rows: [
+        stripRow([PAINT_PIC, '+', SPLAT_PIC, '=', starOn, starOn, starOn], 64),
+        { t: 'tiles', w: 170, h: 180, items: ARENAS.map(a => {
+          const k = a.id.slice(3), id = 'pp-' + k;
+          const meta = (won[k] ? [{ svg: starOn }] : []).concat(best[k] ? [{ text: best[k] + '%' }] : []);
+          return { pic: arenaPic(a), name: a.name, attr: 'party-' + k, meta, say: a.name,
+            onTap: () => { Arcade.sfx('click'); g.play({ id, name: a.name }); } };
+        }) },
+      ],
+      footer: backFooter(() => mainMenu(g)), onKey: (c) => { if (c === 'Escape') mainMenu(g); } });
   }
 
   // ---- The Item Book (Nov 19) ----
@@ -7255,6 +7491,7 @@
       title = 'Fun';
       tiles = [
         t(HEART_PIC, 'Heart Battle', 'battle', () => battleMenu(g)),
+        t(PAINT_PIC, 'Paint Party', 'paint', () => paintMenu(g), (g.save.data.paintWins ? [{ svg: starOn }] : [])),   // (Dec 17)
         t(RUSH_PIC, 'Coin Rush', 'rush', () => playMenu(g, 'rush')),
         t(FOLLOW_PIC, 'Follow', 'follow', () => playMenu(g, 'follow')),
         t(builder().PICS.build, 'Build', 'build', () => builder().menu(g)),
@@ -7282,7 +7519,8 @@
         { icon: icons.help, label: 'Help', color: 'blue', attr: 'help', onTap: () => { Arcade.sfx('click'); g.help(); } },
       ] };
     }
-    const rows = [{ t: 'tiles', w: 170, h: 180, items: tiles }];
+    // (Dec 17: the Fun page has 5 now, a little narrower so they fit in one row on a computer)
+    const rows = [{ t: 'tiles', w: tiles.length > 4 ? 124 : 170, h: tiles.length > 4 ? 150 : 180, gap: tiles.length > 4 ? 10 : null, items: tiles }];
     if (extra) rows.push(extra);
     ArcadeMenus.open({ id: key === 'car' ? 'rc-mine' : 'rc-' + key, title, rows,
       footer: { t: 'buttons', items: [{ icon: icons.left, label: 'Back', color: 'white', attr: 'back', onTap: back }] },

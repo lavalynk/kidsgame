@@ -37,7 +37,7 @@ BOX = {'unlocks', 'looks', 'trophies', 'help', 'new', 'shop', 'ghost', 'book', '
 # Mini RC Racers' main menu (Nov 30, Keith: "rc menu seems very busy"): Race! + 3 group pages. A test asking for an
 # old main-menu tile on rc-main first opens its group page (and backs out of a group page that doesn't have it).
 RC_GROUP = {'menu-cup': 'grp-races', 'menu-free': 'grp-races', 'menu-trial': 'grp-races', 'menu-ghost': 'grp-races',
-            'menu-battle': 'grp-fun', 'menu-rush': 'grp-fun', 'menu-follow': 'grp-fun', 'menu-build': 'grp-fun',
+            'menu-battle': 'grp-fun', 'menu-paint': 'grp-fun', 'menu-rush': 'grp-fun', 'menu-follow': 'grp-fun', 'menu-build': 'grp-fun',
             'menu-car': 'grp-car', 'looks': 'grp-car', 'items': 'grp-car', 'menu-shelf': 'grp-car', 'steer': 'grp-car', 'help': 'grp-car'}
 RC_PAGES = {'rc-races', 'rc-fun', 'rc-mine'}
 def _press(pg, it):

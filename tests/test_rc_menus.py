@@ -39,7 +39,7 @@ def race_out(pg):
     cm.wait_screen(pg, 'results'); pg.wait_for_timeout(600)
 
 SUBS = [('menu-cup', 'rc-cups'), ('menu-free', 'rc-tracks-free'), ('menu-trial', 'rc-tracks-trial'), ('menu-car', 'rc-car'),
-        ('menu-battle', 'rc-battle'), ('menu-rush', 'rc-play-rush'), ('menu-follow', 'rc-play-follow'), ('menu-shelf', 'rc-shelf'), ('items', 'rc-items'),
+        ('menu-battle', 'rc-battle'), ('menu-rush', 'rc-play-rush'), ('menu-follow', 'rc-play-follow'), ('menu-paint', 'rc-paint'), ('menu-shelf', 'rc-shelf'), ('items', 'rc-items'),
         ('menu-build', 'rc-mytracks')]
 
 with sync_playwright() as pw:
@@ -55,7 +55,7 @@ with sync_playwright() as pw:
     check(all(i['shown'] for i in its), 'main menu: everything on the screen at once (no scrolling on a computer)')
     pg.screenshot(path=str(OUT / 'rc-menu-main.png'))
     for grp, sid, want in [('grp-races', 'rc-races', {'menu-cup', 'menu-free', 'menu-trial', 'menu-ghost'}),
-                           ('grp-fun', 'rc-fun', {'menu-battle', 'menu-rush', 'menu-follow', 'menu-build'}),
+                           ('grp-fun', 'rc-fun', {'menu-battle', 'menu-rush', 'menu-follow', 'menu-build', 'menu-paint'}),
                            ('grp-car', 'rc-mine', {'menu-car', 'looks', 'items', 'menu-shelf', 'steer', 'help'})]:
         cm.tap(pg, grp); cm.wait_screen(pg, sid); got = {i['attr'] for i in cm.items(pg)}
         check(want | {'back'} == got and all(i['shown'] for i in cm.items(pg)), f'{sid}: {sorted(want)} + Back, all on the screen ({sorted(got)})')

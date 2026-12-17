@@ -652,6 +652,14 @@ them alone unless Keith asks to bring traced art back.
   `battleBubbles()`, `battleItem()` (bubble / honey / popper), `battleBump()` (called from `collide()`: a boosting car
   knocks a heart off), the shrinking `ring`, `bumpers`, `heartPick`. Results = `battleOrder()` + `raceHTML`. First win per
   arena = 1 house coin. Test hooks `__rcState().battle`, `__rcBattle`. Test: `tests/test_rc_battle.py`.
+  **Paint Party** (Dec 17, RC agent; Keith: "Figure out how to make the game better ... More colors"): levels `pp-<arena>` play in the Heart Battle arenas
+  (`mode === 'battle'` + `painting`; `def` = the `hb-` arena). The "Paint Party" section above "Coin Rush": `PAINT` numbers (60 s),
+  `paintStart()` (a grid of `PAINT.cell` cells, 255 = off the floor; hearts 0, so `hurt()` does nothing; rival colors too close
+  to yours get swapped), `paintAt()` (each car paints a line under it every step), gift boxes = `paintSplat()` (never an item),
+  `paintClock()`, `paintOrder()` (a tie goes to you), `paintPick()` (the computer cars' aim), `drawPaintFloor()` / `drawPaintHUD()`,
+  `paintFinish()` (saves `paintParties`, `paintBest`, `paintWins`, `paintWon`, `paintCoin`; paint `neonorange` = 1 win). The ring
+  never shrinks. Menu: Fun page tile `menu-paint` -> screen `rc-paint` (tiles `party-<arena>`). Hook `__rcState().paint`
+  (left, splats, share by name, colors, order). Test `tests/test_rc_paint.py`.
   **Coin Rush + Follow the Leader** (Nov 20): the section of that name above `update()`. Coin Rush = `mode === 'rush'`, levels
   `cr-<track>`: `rushStart()` lays out `rush.coins` (kind coin / big / clock), `rushTick()` picks up + runs the clock,
   `RUSH_GOLD` per track (silver 60%, bronze 30%; little kids 90 s, x1.5), `data.rushBest`, first gold per track = 1 house coin.
