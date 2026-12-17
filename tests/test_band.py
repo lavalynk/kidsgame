@@ -1,12 +1,12 @@
 """Automated test: the music's real instruments (Dec 17, Keith: "can we upgrade the music somehow?").
 
 Run:  python3 tests/test_band.py
-arcade/band.js holds short recordings of a real marimba, glockenspiel, xylophone, vibraphone and drums
+arcade/band.js holds short recordings of a real marimba, kalimba, glockenspiel, xylophone, vibraphone and drums
 (public domain, from the Versilian Community Sample Library). This checks:
   * it loads a moment after the music starts (and works from a file, with no web server)
   * every instrument is there, cut into notes that start right away (no silent gap before the hit)
   * each recorded note is about as loud as the old home-made sound it replaces (prints a table)
-  * tuned notes play in tune: the marimba plays the note it's asked for
+  * tuned notes play in tune: the marimba and the (hand-tuned) kalimba play the note they are asked for
   * songs still play fine with it: not too loud, not too quiet, never near clipping
   * "Classic sounds" in the Parent corner, or a failed load, gives the old sounds back
 """
@@ -69,7 +69,7 @@ with sync_playwright() as pw:
         loaded = pg.evaluate("async () => !!(await Arcade.audio.loadBand())")
     pg.evaluate("() => Arcade.audio.stop && Arcade.audio.stop()")
     names = pg.evaluate("() => Object.keys(Arcade.audio.band || {}).filter(k => k !== 'rr').sort()")
-    want = sorted(['marimba', 'glock', 'xylo', 'vibes', 'snare', 'clap', 'hat', 'open', 'shaker', 'bells', 'tamb', 'tom', 'crash'])
+    want = sorted(['marimba', 'kalimba', 'glock', 'xylo', 'vibes', 'snare', 'clap', 'hat', 'open', 'shaker', 'bells', 'tamb', 'tom', 'crash'])
     check(names == want, f'every instrument is there ({", ".join(names)})')
 
     # ---- every recorded note starts right away ----
@@ -81,6 +81,7 @@ with sync_playwright() as pw:
 
     # ---- loudness next to the old sounds ----
     kinds = [('lead-marimba', 523.25, 0.3, 0.1), ('lead-bell', 783.99, 0.3, 0.08), ('pluck', 392.0, 0.25, 0.08),
+             ('lead-kalimba', 659.25, 0.25, 0.06),
              ('snare', 0, 0.1, 0.25), ('clap', 0, 0.1, 0.25), ('hat', 0, 0.05, 0.12), ('open', 0, 0.2, 0.1),
              ('shaker', 0, 0.05, 0.1), ('bells', 0, 0.1, 0.1), ('tom', 130.8, 0.2, 0.5), ('crash', 0, 1, 0.1)]
     print('  kind          old loud  new loud  diff   (dB; 50 ms loudest moment)   old/new energy first 0.4 s')
@@ -96,9 +97,14 @@ with sync_playwright() as pw:
         r = pg.evaluate(NOTE, ['lead-marimba', f, 0.4, 0.1, True])
         cents = 1200 * math.log2(max(r['hz'], 1) / f)
         check(abs(cents) < 60, f'marimba plays in tune: asked {f:.0f} Hz, heard about {r["hz"]:.0f} Hz')
+    # the kalimba's tines are hand-tuned between our notes: each is played at its measured pitch, so it still lands in tune
+    for f in [523.25, 659.25, 783.99, 1046.5]:
+        r = pg.evaluate(NOTE, ['lead-kalimba', f, 0.4, 0.1, True])
+        cents = 1200 * math.log2(max(r['hz'], 1) / f)
+        check(abs(cents) < 60, f'kalimba plays in tune: asked {f:.0f} Hz, heard about {r["hz"]:.0f} Hz')
 
     # ---- songs still sound right with it ----
-    for g, n in [('arcade', 1), ('rc', 2), ('jungle', 2), ('maze', 1), ('fishing', 1), ('abc', 1)]:
+    for g, n in [('arcade', 1), ('rc', 2), ('jungle', 2), ('maze', 1), ('coloring', 1), ('fishing', 1), ('abc', 1)]:
         st = pg.evaluate(STATS, [g, n, 10])
         check(st['peak'] < -3, f"{g}-{n} with real instruments: never near clipping (peak {st['peak']:.1f} dB)")
         check(-34 < st['rms'] < -20, f"{g}-{n} with real instruments: about as loud as before ({st['rms']:.1f} dB)")

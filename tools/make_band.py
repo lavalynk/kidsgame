@@ -18,7 +18,8 @@ GAP = 0.12            # silence between notes in the mp3
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 I = 'Idiophones/Struck Idiophones/'
 M = 'Membranophones/Struck Membranophones/'
-# (name in band.js, VCSL file, keep seconds, pitched?)
+# (name in band.js, VCSL file, keep seconds, pitched?[, sounding midi note when the file name doesn't say it])
+# The kalimba's tines are hand-tuned and sit between our notes (each measured once, close enough for the search below).
 SAMPLES = [
   ('marimba', I + 'Marimba/Marimba_hit_Outrigger_G2_med_01.wav', 1.5, True),
   ('marimba', I + 'Marimba/Marimba_hit_Outrigger_F3_med_01.wav', 1.4, True),
@@ -42,6 +43,12 @@ SAMPLES = [
   ('vibes', I + 'Vibraphone/Soft Mallets/Vibes_soft_D4_v2_rr1_Main.wav', 1.7, True),
   ('vibes', I + 'Vibraphone/Soft Mallets/Vibes_soft_A4_v2_rr1_Main.wav', 1.8, True),
   ('vibes', I + 'Vibraphone/Soft Mallets/Vibes_soft_E5_v2_rr1_Main.wav', 1.6, True),
+  ('kalimba', 'Idiophones/Plucked Idiophones/Kalimba, Tanzania/MBira3_pluck_Main_A#3_k18_50_100_rr2.wav', 1.2, True, 70.5),
+  ('kalimba', 'Idiophones/Plucked Idiophones/Kalimba, Tanzania/MBira3_pluck_Main_C#4_k5_50_100_rr2.wav', 1.1, True, 73.1),
+  ('kalimba', 'Idiophones/Plucked Idiophones/Kalimba, Tanzania/MBira3_pluck_Main_F4_k21_50_100_rr2.wav', 1.0, True, 77.5),
+  ('kalimba', 'Idiophones/Plucked Idiophones/Kalimba, Tanzania/MBira3_pluck_Main_A#4_k2_50_100_rr2.wav', 1.0, True, 82.5),
+  ('kalimba', 'Idiophones/Plucked Idiophones/Kalimba, Tanzania/MBira3_pluck_Main_E5_k25_50_100_rr2.wav', 0.9, True, 87.8),
+  ('kalimba', 'Idiophones/Plucked Idiophones/Kalimba, Tanzania/MBira3_pluck_Main_G#5_k26_50_100_rr2.wav', 0.8, True, 92.1),
   ('snare', M + 'Snare Drum, Modern 1/Snare2_HitSN_v7_rr1_Mid.wav', 0.45, False),
   ('snare', M + 'Snare Drum, Modern 1/Snare2_HitSN_v7_rr2_Mid.wav', 0.45, False),
   ('clap', I + 'Claps/Clap_rr1.wav', 0.3, False),
@@ -85,7 +92,7 @@ def f0_of(x, want):
 
 def main(vcsl):
     out, table, t = [], [], 0.0
-    for name, rel, keep, pitched in SAMPLES:
+    for name, rel, keep, pitched, *want in SAMPLES:
         x = load(os.path.join(vcsl, rel))
         pk = np.max(np.abs(x))
         on = int(np.argmax(np.abs(x) > pk * 0.03))
@@ -99,7 +106,7 @@ def main(vcsl):
         else:
             y *= 0.9 / np.max(np.abs(y))
         if np.max(np.abs(y)) > 0.95: y *= 0.95 / np.max(np.abs(y))
-        hz = round(f0_of(y, named_midi(rel) if name != 'tom' else 45), 2) if pitched else 0
+        hz = round(f0_of(y, want[0] if want else named_midi(rel) if name != 'tom' else 45), 2) if pitched else 0
         table.append([name, round(t + GAP, 4), round(len(y) / SR, 4), hz])
         out.append(np.zeros(int(GAP * SR))); out.append(y); t += GAP + len(y) / SR
         print(f'{name:8s} {os.path.basename(rel):44s} {len(y)/SR:5.2f}s  {hz:8.2f} Hz  ' +
