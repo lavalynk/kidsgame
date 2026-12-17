@@ -104,6 +104,8 @@ with sync_playwright() as pw:
     pg.screenshot(path=str(OUT / 'hoops-arcade-world-results.png'))
     rec = pg.evaluate("JSON.parse(localStorage.getItem('kidsArcade.v1')).games.hoops.levels.c5")
     check(rec and rec.get('score', 0) == st['score'], f'results: the score is saved ({rec})')
+    pg.wait_for_timeout(800)
+    check(pg.evaluate("__game.hasTrophy('lap')") and pg.evaluate("__hoopsBallOpen('globe')"), 'a lap: the Around the world trophy and the Globe ball')
 
     # Easy (a little kid): 1 basket a spot
     fresh(pg, 'little')
@@ -138,6 +140,9 @@ with sync_playwright() as pw:
     pg.evaluate('__hoopsEnd()')
     cm.wait_screen(pg, 'results', 15000); pg.wait_for_timeout(500)
     pg.screenshot(path=str(OUT / 'hoops-arcade-rack-results.png'))
+    pg.wait_for_timeout(800)
+    check(pg.evaluate("__game.hasTrophy('fullrack')") and pg.evaluate("__hoopsBallOpen('comet')"), 'a full rack: the Full rack trophy and the Star ball')
+    check(not pg.evaluate("__hoopsBallOpen('sun')") and not pg.evaluate("__hoopsBallOpen('mint')"), 'the other new balls are still locked')
 
     # ---- Today's Shootout ----
     fresh(pg)
@@ -173,6 +178,11 @@ with sync_playwright() as pw:
     pg.evaluate('__hoopsEnd()'); cm.wait_screen(pg, 'results', 15000)
     d1 = pg.evaluate('__hoopsDaily()')
     check(d1['saved']['days'] == 2 and d1['best'] > 0, f'a second day played ({d1})')
+    check(not pg.evaluate("__game.hasTrophy('daily3')"), 'no "every day" trophy after 2 days')
+    pg.evaluate('__hoopsDaily(2)')
+    play(pg, 'daily'); basket(pg)
+    pg.evaluate('__hoopsEnd()'); cm.wait_screen(pg, 'results', 15000); pg.wait_for_timeout(800)
+    check(pg.evaluate("__game.hasTrophy('daily3')") and pg.evaluate("__hoopsBallOpen('sun')"), 'a third day: the Every day a hoop trophy and the Sunshine ball')
     pg.evaluate('__hoopsDaily(0)')
 
     # the first four courts still earn the Disco ball (a new court doesn't take it away)

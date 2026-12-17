@@ -1,0 +1,164 @@
+"""Automated test: Mini RC Racers - new cars + colors (Dec 17, Keith: "new cars or unlocks ... more colors, more abilities").
+
+Run:  python3 tests/test_rc_cars.py
+Checks:
+  * My Car shows the 3 new cars (Fire Truck, Ladybug, Dragon) locked at first, with what wins them
+  * they unlock: a race win = Fire Truck, 2 Heart Battles = Ladybug, a Heart Battle win = Dragon (+ Neon Yellow paint)
+  * Ladybug: one more heart in Heart Battle (little kids too)
+  * Fire Truck: picks up a gift box from further away
+  * Dragon: ROAR pushes a close car away (no heart lost, no boost for the dragon); rivals are never Ladybugs / Dragons
+  * Paint: 14 free colors + 7 to win; a new color is saved
+  * no JavaScript errors
+Screenshots land in tests/out/ (rc-cars-*.png).
+"""
+import json, pathlib
+from playwright.sync_api import sync_playwright
+import cmenu as cm
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+OUT = ROOT / 'tests' / 'out'; OUT.mkdir(exist_ok=True)
+URL = (ROOT / 'rc' / 'index.html').as_uri()
+fails, errors = [], []
+def check(ok, what):
+    print(('PASS ' if ok else 'FAIL ') + what)
+    if not ok: fails.append(what)
+
+def open_rc(pg, age='big', data=None):
+    pg.goto(URL)
+    prof = {'active': 'p1', 'list': [{'id': 'p1', 'name': '', 'pet': 'cat', 'color': '#ef476f', 'age': age}]}
+    pg.evaluate("([p, d]) => { localStorage.clear(); localStorage.setItem('kidsArcade.profiles', p); if (d) localStorage.setItem('kidsArcade.v1', d); }",
+                [json.dumps(prof), json.dumps({'games': {'rc': {'data': data}}}) if data else None])
+    pg.reload(); pg.wait_for_timeout(400)
+    pg.wait_for_function("window.ArcadeMenus && ArcadeMenus.isOpen && ArcadeMenus.screen().startsWith('rc-') && ArcadeMenus.list().length > 0", timeout=8000 * cm.SLOW)
+
+def battle(pg, arena='hb-yard'):
+    pg.evaluate(f"__game.play({{ id: '{arena}' }})")
+    pg.wait_for_function(f"typeof __rcStep === 'function' && __rcState().mode === 'battle' && __rcState().track === '{arena}' && __rcState().raceTime === 0", timeout=8000 * cm.SLOW)
+    pg.evaluate('__rcStep(3.4)')
+
+def car_tab(pg, tab):
+    cm.wait_screen(pg, 'rc-main')
+    cm.tap(pg, 'menu-car'); cm.wait_screen(pg, 'rc-car')
+    if not cm.find(pg, 'tab-' + tab)['picked']: cm.tap(pg, 'tab-' + tab); pg.wait_for_timeout(500)
+
+# everyone else far away, you in the middle, standing still
+CLEAR = """() => { const [mx, my] = __rcBattle.mid, cs = __rcCars(), me = cs.find(c => c.isPlayer);
+  me.x = mx; me.y = my; me.vx = me.vy = 0; me.a = 0; me.item = null; me.boost = 0;
+  cs.forEach((c, i) => { if (c.isPlayer) return; c.x = mx - 900; c.y = my - 300 + i * 200; c.vx = c.vy = 0; c.ai && (c.ai.t = 99); }); }"""
+
+with sync_playwright() as pw:
+    b = pw.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
+    pg = b.new_page(viewport={'width': 1280, 'height': 720})
+    pg.on('pageerror', lambda e: errors.append(str(e)))
+
+    # ---- locked at first
+    open_rc(pg)
+    car_tab(pg, 'style')
+    tiles = {i['attr']: i for i in cm.items(pg) if i['attr'].startswith('style-')}
+    check(all(('style-' + k) in tiles and tiles['style-' + k]['locked'] for k in ['firetruck', 'ladybug', 'dragon']), 'My Car: Fire Truck, Ladybug and Dragon are there, locked')
+    pg.screenshot(path=str(OUT / 'rc-cars-locked.png'))
+    cm.tap(pg, 'tab-paint'); pg.wait_for_timeout(500)
+    paints = [i for i in cm.items(pg) if i['attr'].startswith('paint-') and i['attr'] != 'paint-own']
+    free = [i for i in paints if not i['locked']]
+    check(len(paints) == 21 and len(free) == 14, f'Paint: 21 colors, 14 free ({len(paints)}, {len(free)})')
+    cm.tap_shown(pg, 'paint-teal'); pg.wait_for_timeout(500)
+    check(pg.evaluate('__game.save.data.paint') == 'teal' and cm.find(pg, 'paint-teal')['picked'], 'Paint: teal saved and picked')
+    pg.screenshot(path=str(OUT / 'rc-cars-paint.png'))
+
+    # ---- unlocked
+    open_rc(pg, data={'feats': {'wins': 1}, 'battles': 2, 'battleWins': 1, 'style': 'firetruck'})
+    car_tab(pg, 'style')
+    tiles = {i['attr']: i for i in cm.items(pg) if i['attr'].startswith('style-')}
+    check(not any(tiles['style-' + k]['locked'] for k in ['firetruck', 'ladybug', 'dragon']), 'a race win + 2 battles + a battle win unlock all three')
+    check(tiles['style-firetruck']['picked'], 'the Fire Truck is picked')
+    cm.tap(pg, 'tab-paint'); pg.wait_for_timeout(500)
+    check(not cm.find(pg, 'paint-neonyellow')['locked'], 'a Heart Battle win unlocks Neon Yellow')
+    cm.tap(pg, 'tab-style'); pg.wait_for_timeout(500)
+    pg.screenshot(path=str(OUT / 'rc-cars-unlocked.png'))
+
+    # ---- Fire Truck: reach
+    battle(pg)
+    pg.evaluate(CLEAR)
+    got = pg.evaluate("""() => { const me = __rcCars().find(c => c.isPlayer); const bx = __rcState().battle; return me.perk; }""")
+    check(got == 'magnet', 'Fire Truck keeps its power in Heart Battle')
+    far = pg.evaluate("""() => { const me = __rcCars().find(c => c.isPlayer);
+      // put every gift box far away except one, 70 px in front (a normal car needs 34)
+      const bs = __rcBattle.boxes ? __rcBattle.boxes() : null; return !!bs; }""")
+    if far:
+        pg.evaluate("""() => { const me = __rcCars().find(c => c.isPlayer), bs = __rcBattle.boxes();
+          bs.forEach((b, i) => { b.x = me.x + 3000 + i * 80; b.y = me.y; b.t = 0; }); bs[0].x = me.x + 70; bs[0].y = me.y; bs[0].t = 0; }""")
+        pg.evaluate('__rcStep(0.05)')
+        check(pg.evaluate("__rcCars().find(c => c.isPlayer).item") is not None, 'Fire Truck: grabs a gift box 70 px away')
+
+    # ---- Ladybug: hearts
+    open_rc(pg, data={'battles': 2, 'style': 'ladybug'})
+    battle(pg)
+    hs = pg.evaluate("__rcState().battle.hearts")
+    check(hs['You'] == 5 and all(v == 4 for k, v in hs.items() if k != 'You'), f'Ladybug: 5 hearts, rivals 4 ({hs})')
+    styles = pg.evaluate("__rcCars().filter(c => !c.isPlayer).map(c => c.style)")
+    check(not any(s in ('ladybug', 'dragon') for s in styles), f'rivals are never Ladybugs or Dragons ({styles})')
+    open_rc(pg, age='little', data={'battles': 2, 'style': 'ladybug'})
+    battle(pg)
+    check(pg.evaluate("__rcState().battle.hearts.You") == 7, 'Ladybug, little kids: 7 hearts')
+
+    # ---- Dragon: roar
+    open_rc(pg, data={'battleWins': 1, 'style': 'dragon'})
+    battle(pg)
+    pg.evaluate(CLEAR)
+    pg.evaluate("""() => { const [mx, my] = __rcBattle.mid, cs = __rcCars(), o = cs.find(c => !c.isPlayer), me = cs.find(c => c.isPlayer);
+      o.x = mx + 150; o.y = my; o.vx = o.vy = 0; me.roarT = 0.01; }""")
+    before = pg.evaluate("__rcState().battle.hearts")
+    pg.evaluate('__rcStep(0.25)')
+    r = pg.evaluate("""() => { const [mx, my] = __rcBattle.mid, cs = __rcCars(), o = cs.find(c => !c.isPlayer), me = cs.find(c => c.isPlayer);
+      return { d: Math.hypot(o.x - me.x, o.y - me.y), roars: me.roars || 0, boost: me.boost, hearts: __rcState().battle.hearts }; }""")
+    check(r['roars'] == 1 and r['d'] > 180, f'Dragon: ROAR pushes a close car away ({r["d"]:.0f} px)')
+    check(r['boost'] == 0 and r['hearts'] == before, 'Dragon: no boost, no heart lost')
+    pg.screenshot(path=str(OUT / 'rc-cars-roar.png'))
+    pg.evaluate("""() => { const [mx, my] = __rcBattle.mid, cs = __rcCars(), o = cs.find(c => !c.isPlayer);
+      o.x = mx + 150; o.y = my; o.vx = o.vy = 0; }""")
+    pg.evaluate('__rcStep(1)')
+    check(pg.evaluate("__rcCars().find(c => c.isPlayer).roars") == 1, 'Dragon: waits before the next ROAR')
+
+    # ---- Heart Patch + Shrink Ray (battle-only abilities, no boosts)
+    open_rc(pg, data={})
+    battle(pg)
+    pg.evaluate(CLEAR)
+    pg.evaluate("__rcBattle.hurt('You', 2)")
+    h0 = pg.evaluate("__rcState().battle.hearts.You")
+    pg.evaluate("__rcGive('patch'); __rcBattle.use()")
+    check(pg.evaluate("__rcState().battle.hearts.You") == h0 + 1, f'Heart Patch: one heart back ({h0} -> {h0 + 1})')
+    pg.evaluate("() => { const me = __rcCars().find(c => c.isPlayer); me.ghost = 0; }")
+    pg.evaluate("__rcGive('tiny'); __rcBattle.use()")
+    t = pg.evaluate("__rcCars().map(c => [c.isPlayer, c.tiny || 0])")
+    check(all(v > 0 for p, v in t if not p) and all(v == 0 for p, v in t if p), f'Shrink Ray: every other car goes tiny ({t})')
+    hb = pg.evaluate("__rcState().battle.hearts")
+    pg.evaluate("""() => { const [mx, my] = __rcBattle.mid, cs = __rcCars(), o = cs.find(c => !c.isPlayer), me = cs.find(c => c.isPlayer);
+      me.x = mx; me.y = my; me.a = 0; me.vx = 320; me.vy = 0; o.x = mx + 46; o.y = my; o.vx = o.vy = 0; o.ghost = 0; o.shield = 0;
+      window.__tinyName = o.name; }""")
+    pg.evaluate('__rcStep(0.2)')
+    ha = pg.evaluate("__rcState().battle.hearts")
+    nm = pg.evaluate("window.__tinyName")
+    check(ha[nm] == hb[nm] - 1 and ha['You'] == hb['You'], f'Shrink Ray: a plain bump knocks a heart off a tiny car ({hb[nm]} -> {ha[nm]})')
+    check(pg.evaluate("__rcCars().find(c => c.isPlayer).boost") == 0, 'Shrink Ray: no boost')
+    pg.screenshot(path=str(OUT / 'rc-cars-tiny.png'))
+    pg.evaluate('__rcStep(5)')
+    check(all(v == 0 for v in pg.evaluate("__rcCars().map(c => c.tiny || 0)")), 'Shrink Ray: wears off')
+    open_rc(pg, age='little', data={})
+    battle(pg)
+    pg.evaluate(CLEAR)
+    pg.evaluate("() => { const o = __rcCars().find(c => !c.isPlayer); __rcBattle.useFor(o.name, 'tiny'); }")
+    check(pg.evaluate("__rcCars().find(c => c.isPlayer).tiny || 0") == 0, 'Shrink Ray: little kids never get shrunk')
+
+    # ---- the new cars in a race
+    for st in ['firetruck', 'ladybug', 'dragon']:
+        open_rc(pg, data={'feats': {'wins': 1}, 'battles': 2, 'battleWins': 1, 'style': st})
+        pg.evaluate("__game.play({ id: 't1' })")
+        pg.wait_for_function("typeof __rcStep === 'function' && __rcState().track === 't1'", timeout=8000 * cm.SLOW)
+        pg.evaluate('__rcStep(6)'); pg.wait_for_timeout(300)
+        check(pg.evaluate('__rcState().style') == st, f'{st}: races')
+    pg.screenshot(path=str(OUT / 'rc-cars-race.png'))
+
+    check(not errors, 'no JavaScript errors' + (': ' + errors[0] if errors else ''))
+    b.close()
+
+print('\n' + ('ALL PASSED' if not fails else f'{len(fails)} FAILED'))
+raise SystemExit(1 if fails else 0)

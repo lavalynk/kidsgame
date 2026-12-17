@@ -291,13 +291,18 @@ with sync_playwright() as pw:
     check(s['story'].startswith('Brr') and s['jars'] >= 8, f"a new place starts with its story line and has jars ({s['story']!r}, {s['jars']} jars)")
     pg.screenshot(path=str(OUT / 'quest-story.png'))
     for sid, boss, big in [('s5', 'bigroller', False), ('s9', 'stomper', True), ('s12', 'cloudking', True), ('s15', 'grumbo', True)]:
+        was = pg.evaluate(f"!!((JSON.parse(localStorage.getItem('kidsArcade.v1') || '{{}}').games || {{}}).quest || {{levels: {{}}}}).levels['{sid}']?.done")
         play(pg, sid); pg.evaluate(f'__questPick(0); __questWave(__questState().waves - 1); __questBot(true, 1)')
         pg.wait_for_function(f"__questState().bossType == '{boss}'", timeout=30000)
+        d0 = ST(pg)['drops5']
         pg.wait_for_timeout(1500); pg.screenshot(path=str(OUT / f'quest-{boss}.png'))
         pg.evaluate('__questTest.hurtBoss(Math.max(0, __questState().boss - 3))')
         pg.wait_for_function("__questState().won || __questState().lost || __questState().phase == 'treasure'", timeout=90000)
         s = ST(pg)
         check(s['won'] or s['phase'] == 'treasure', f"{sid}: the bot beats {boss} ({s['hearts']} hearts left)")
+        want = d0 + (1 if big and not was else 0)
+        check(s['drops5'] == want and 0 <= want <= 5, f"{sid}: the rainbow drop counter at the top goes {d0} -> {s['drops5']} (want {want})")
+        if sid == 's9': pg.screenshot(path=str(OUT / 'quest-rainbow-drops.png'))
         pg.wait_for_timeout(4000)                                        # (the bot takes the first treasure by itself)
         if big and not ST(pg)['got']:                                    # (Grumbo's Tower waits a little longer: the happy ending)
             try: pg.wait_for_function('__questState().got', timeout=8000)
@@ -338,6 +343,21 @@ with sync_playwright() as pw:
     play(pg, 's2'); pg.evaluate('__questBack(1)'); pg.wait_for_timeout(200); s = ST(pg)
     spot2 = pg.evaluate("JSON.parse(localStorage.getItem('kidsArcade.v1')).games.quest.data.spot")
     check(s['phase'] == 'pick' and s['wave'] == 0 and not spot2, f"Start over: pick a hero, from the start ({s['phase']}, wave {s['wave']}, {spot2})")
+    # (Dec 17, Keith: "Add it") Start fresh, for grown-ups: the number check first; Close keeps everything, passing it wipes Potion Quest
+    saved = lambda: pg.evaluate("JSON.parse(localStorage.getItem('kidsArcade.v1')).games.quest")
+    before = saved(); at = view(pg); fb = pg.evaluate('__questFreshButton()')
+    pg.mouse.click(*at(fb['x'], fb['y'])); pg.wait_for_timeout(500)
+    check(pg.locator('[data-gate]').count() == 1, 'Start fresh (grown-ups): tapping it asks the grown-up number check first')
+    pg.screenshot(path=str(OUT / 'quest-start-fresh.png'))
+    pg.click('[data-gate-cancel]'); pg.wait_for_timeout(500)
+    check(saved()['levels'] == before['levels'] and ST(pg)['phase'] == 'pick', 'Start fresh: closing the number check keeps every place')
+    pg.mouse.click(*at(fb['x'], fb['y'])); pg.wait_for_timeout(500)
+    words = pg.inner_text('[data-gate-words]').replace(' ', '').split(',')
+    for w in words: pg.keyboard.press(str(['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'].index(w)))
+    pg.wait_for_timeout(1500); after = saved()
+    check(len(before['levels']) >= 3 and not after['levels'] and not after['data'] and after['achievements'] == before['achievements'],
+          f"Start fresh: after the check every place, hero and treasure is gone, trophies stay ({len(before['levels'])} places -> {len(after['levels'])})")
+    check(pg.locator('[data-gate]').count() == 0, 'Start fresh: back to the places, with Potion Quest from the start')
 
     # ---- out of hearts: "Nice try!", and Again starts at the same wave ----
     play(pg, 's2'); pg.evaluate('__questPick(0); __questWave(2)')
