@@ -2,6 +2,12 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, early morning) — Potion Quest: a happy ending, and the new colors on older iPads
+
+- **Happy ending:** after Grumbo's Tower, Grumbo smiles again with rainbow sparkles round him before the last treasure.
+- **Older iPads and Safari:** they don't support the canvas color filter, so the 100 monster kinds all looked alike there.
+  Now the game turns the colors itself on those browsers, so every kind keeps its own color.
+
 ## 2026-12-17 (Thursday, early morning) — bigger hub buttons on a small sideways phone, piano tests fixed
 
 - On a phone held sideways, the arcade's bottom bar (who's playing, the surprise, stickers, My House, Jukebox) has bigger buttons, about 52 px instead of 43.
