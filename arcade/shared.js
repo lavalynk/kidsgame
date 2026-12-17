@@ -2090,7 +2090,11 @@
 
     const back = h('a', { class: 'round-btn ar-corner ar-back', href: config.home || '../index.html', 'aria-label': 'Back to arcade' }, icons.home);
     const pauseBtn = h('button', { class: 'round-btn ar-corner ar-pause', type: 'button', 'aria-label': 'Pause' }, icons.pause);
+    // the ? help button under pause (Keith, Dec 17: the how-to pictures show once, then live behind a ? button)
+    const helpBtn = h('button', { class: 'round-btn ar-corner ar-help', type: 'button', 'aria-label': 'How to play' }, icons.help);
+    helpBtn.hidden = true; let helpOff = false;
     document.body.append(back, pauseBtn);
+    if ((config.howTo || []).length && config.controlsCard !== false) document.body.append(helpBtn);
     const rotateHint = h('div', { class: 'ar-rotate' }, icons.rotate + '<span>Turn me sideways!</span>');
     if (config.view.w > config.view.h) document.body.appendChild(rotateHint);
     // Phones held upright (Keith's plan, point 2): the wide games are tiny that way, so a big
@@ -2667,6 +2671,8 @@
     function frame(now) {
       raf = requestAnimationFrame(frame);
       perf.frames++;
+      const helpOn = g.state === 'play' && !helpOff && !demo;          // (the ? stands there only while a round plays,
+      if (helpBtn.hidden === helpOn) helpBtn.hidden = !helpOn;          //  so the menus never make room for it)
       if (g.state === 'play') watchSpeed(now - last);
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
@@ -3198,15 +3204,27 @@
     // frozen game: which button / key does what. One tap (or any key) closes it and the game goes.
     // Friends races skip it (the other phones don't wait). Headless tests don't see it unless they
     // set localStorage 'kidsArcade.testControls' (tests/test_controls.py), so robots can play right away.
+    // (Keith, Dec 17: "it only needs to show it once": the card pops up by itself only the first time a player
+    //  plays this game; after that it comes back only from the ? help button under pause. Seen = saved per player.)
     let controlsCard = null;
-    function showControls(lv) {
+    const HOWTO_KEY = 'kidsArcade.howto';
+    function seenHowTo() { try { return (JSON.parse(localStorage.getItem(profiles.key(HOWTO_KEY))) || []).includes(config.id); } catch (e) { return false; } }
+    function markHowTo() {
+      try {
+        const k = profiles.key(HOWTO_KEY), l = JSON.parse(localStorage.getItem(k)) || [];
+        if (!l.includes(config.id)) { l.push(config.id); localStorage.setItem(k, JSON.stringify(l)); }
+      } catch (e) { /* no storage */ }
+    }
+    function showControls(lv, force) {
       closeControls();
+      if (!force && seenHowTo()) return;
       // the first pictures are the controls (move, jump...); the rest are tips that stay behind the Help button
       let steps = (config.howTo || []).slice(0, config.controlsSteps || 4);
       if (g.oneThumb && isTouch && config.oneThumb.howTo) steps = config.oneThumb.howTo;    // (one thumb: its own pictures)
       if (!steps.length || config.controlsCard === false) return;
       if (lv && /^fr-/.test(lv.id || '')) return;
-      if (navigator.webdriver && !localStorage.getItem('kidsArcade.testControls')) return;
+      if (!force && navigator.webdriver && !localStorage.getItem('kidsArcade.testControls')) return;
+      markHowTo();
       const card = h('div', { class: 'ar-controls', role: 'button', 'aria-label': 'Go' });
       card.innerHTML = `<div class="ar-ctl-box"><div class="ar-steps">` +
         steps.map(st => `<div class="ar-step"><div class="pic">${st.pic}</div><div>${st.text}</div>` +
@@ -3520,7 +3538,9 @@
       last = performance.now(); acc = 0;
       // (a game can say "not yet" with config.controlsCard(g) = false and call g.showControls() itself later,
       //  e.g. Potion Quest after "Pick your hero")
-      if (again || (typeof config.controlsCard === 'function' && !config.controlsCard(g))) closeControls(); else showControls(lv);
+      //  (after the "Show me" demo the round starts "again", but a player who never saw the card still gets it once)
+      helpOff = !!(lv && /^fr-/.test(lv.id || ''));          // (Friends races: the other phones don't wait, so no ?)
+      if ((again && seenHowTo()) || (typeof config.controlsCard === 'function' && !config.controlsCard(g))) closeControls(); else showControls(lv);
       // the level's song: the menu song fades out, a short "get ready" jingle plays
       // (unless the game has its own countdown), then the song starts on the beat
       if (config.music) audio.play(songFor(config.music), { ready: config.readyJingle !== false });
@@ -3599,6 +3619,13 @@
       if (config.music && !audio.resumeMusic(songFor(config.music))) audio.play(songFor(config.music));
     }
     pauseBtn.addEventListener('click', () => { audio.sfx('click'); g.state === 'play' ? pause() : resume(); });
+    // ? = the how-to pictures again, over the frozen game; one tap and the game goes on
+    helpBtn.addEventListener('click', () => {
+      if (g.state !== 'play' || demo || controlsCard) return;
+      audio.sfx('click');
+      if (typeof config.controlsCard === 'function' && !config.controlsCard(g)) return;   // (e.g. Potion Quest still on "Pick your hero")
+      showControls(currentLevel, true);
+    });
     document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
     // ---- results ----
