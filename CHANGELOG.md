@@ -2,6 +2,10 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Claw Catch: a soft, breathing pile of toys
+- The toys waiting in the claw machine breathe a little, each in its own time, so the pile looks soft and alive.
+  Calm motion keeps them still.
+
 ## 2026-12-17 (Thursday, night) — Bubble School: soap bubbles; My House: things spring in
 Visual plan, Phase 4 (calm games).
 - **Bubble School:** the answer bubbles look like real soap bubbles: a rainbow shine round the edge that slowly turns,
