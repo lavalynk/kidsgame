@@ -31,7 +31,7 @@ ON = "try { if (!sessionStorage.getItem('__howtoSeenOnce')) { localStorage.clear
 STATE = """() => { const c = document.querySelector('.ar-controls'); if (!c) return { card: false };
   const r = c.querySelector('.ar-ctl-box').getBoundingClientRect();
   const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-  return { card: true, seen: !!(top && c.contains(top)), top: top ? (top.className || top.tagName) + '' : '',
+  return { card: true, seen: !!(top && c.contains(top)), top: top ? ((top.closest('div') || top).className || top.tagName) + '' : '',
            said: (window.ArcadeVoice && ArcadeVoice.said || []).length }; }"""
 
 def into_play(pg):
