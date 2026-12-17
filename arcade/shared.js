@@ -2824,12 +2824,11 @@
     // mean changing every game. So the picture's top and bottom edges are carried on into those bands: the sky goes
     // on up, the grass or the lane goes on down, and the whole screen looks like the game. Two small canvases, each
     // one line of pixels high, copied from the picture's top and bottom edge about 10 times a second and stretched
-    // by the browser (so it costs next to nothing). They are the last canvases on the page, behind the game.
+    // by the browser (so it costs next to nothing). They are added last on the page, behind the game, and only on a touch screen.
     // (var: resize() may run before these lines have run; then it skips the bands until the next resize)
     // Far from the picture the copied edge fades into one plain color (the edge's average), so a tall band (a tablet
     // played upright) shows no long streaks.
     var bandTop = h('canvas', { class: 'ar-band top', 'aria-hidden': 'true' }), bandBot = h('canvas', { class: 'ar-band bottom', 'aria-hidden': 'true' });
-    document.body.append(bandTop, bandBot);
     var bands = false, bandAt = 0, bandAvgAt = 0;
     function layoutBands() {
       if (!bandTop) return;
@@ -2838,6 +2837,8 @@
       bands = isTouch && r.width > 0 && Math.min(above, below) > 24;   // (touch screens: phones, tablets)
       document.body.classList.toggle('ar-bands', bands);
       if (!bands) { document.body.style.removeProperty('background'); return; }
+      // (added to the page only once a screen needs them, so a computer's page has just the game's own canvases)
+      if (!bandTop.isConnected) document.body.append(bandTop, bandBot);
       document.body.style.setProperty('--band-split', Math.round((r.top + r.bottom) / 2) + 'px');
       // (each band reaches 12 px past every edge, under the picture and off the screen, so its soft blurred edge
       //  never shows as a thin dark line)
