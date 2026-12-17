@@ -285,6 +285,9 @@ with sync_playwright() as pw:
         s = ST(pg)
         check(s['won'] or s['phase'] == 'treasure', f"{sid}: the bot beats {boss} ({s['hearts']} hearts left)")
         pg.wait_for_timeout(4000)                                        # (the bot takes the first treasure by itself)
+        if big and not ST(pg)['got']:                                    # (Grumbo's Tower waits a little longer: the happy ending)
+            try: pg.wait_for_function('__questState().got', timeout=8000)
+            except Exception: pass
         check(bool(ST(pg)['got']) == big, f"{sid}: {'a treasure to pick' if big else 'no treasure'} after {boss} ({ST(pg)['got']})")
         cm.wait_screen(pg, 'results')
     res = {'lines': ST(pg)['endLines']}
