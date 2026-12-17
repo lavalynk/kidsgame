@@ -2,6 +2,13 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, afternoon) — Turbo Bike: the Garage
+- **A Bikes button on the title screen** opens the Garage: all 9 bikes, painted for real, with your bike on a golden stand.
+- **5 new bikes to buy with the coins you pick up on the tracks**, each with its own power:
+  Bunny Hopper (40 coins, big bouncy jumps off every ramp), Coin Magnet (60, pulls coins in from every lane),
+  Mud Monster (80, big knobby tires, never slows down in mud or water), Rocket (100, a stronger turbo with a flame)
+  and Rainbow Star (200, jumps, magnet and mud all in one, with a rainbow tank).
+- Two new trophies: New wheels (buy a bike) and Full garage (get all 9).
 ## 2026-12-17 (Thursday, late morning) — Treasure Trail comes alive
 Treasure Trail was the last game that hadn't had anything from the big looks plan yet. Its whole list is done now:
 - **Your explorer moves like a real kid.** One move melts into the next instead of snapping: he bends his knees when he lands,

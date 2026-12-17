@@ -773,6 +773,14 @@ them alone unless Keith asks to bring traced art back.
   old saves start at `coinsAll`), `data.up` ({engine, cool, tires}: 0-3, `UPGRADES`), `data.look` ({paint, flames, sticker}),
   `data.owned`. `myBike(g)` = picked bike + upgrades + looks (that's `bikeDef` in a race); `drawBike` opts `flames`, `sticker`
   (`drawSticker()`). Test: `tests/test_bike_shop.py`.
+  **Garage** (Dec 17, Keith: "new bikes, unlocks, more abilities"): the round **Bikes** button on the title (`config.titleExtras`,
+  attr `garage`) -> `openGarage(g)`, screen `garage`: the picked bike on a stage + 9 tiles `bike-<id>`. 5 bikes cost track coins
+  (`b.cost`, owned = `data.owned` has `'bike:<id>'`, `getBike()` buys + picks) and each has one `power` (`hasPower()`):
+  `hop` Bunny Hopper (take-offs `vy * HOP_K + HOP_UP`), `magnet` Coin Magnet (`collectCoins` pulls coins within `MAGNET_REACH`,
+  `stats.pulled`), `mud` Mud Monster (`bikeDef.mud = 1`: no mud or water slow-down), `rocket` (turbo `ROCKET_K` faster),
+  `rainbow` = hop + magnet + mud. Looks: `drawBike` opts `kind` (ears, magnet, knobby tires, rocket flame) + `pattern`
+  (`drawPattern`: rainbow, stripes, dots, checks, stars). The same tiles are in Prizes -> Unlocks (`extraRows`). Trophies
+  `newbike`, `allbikes`. `__bikeState().ride.kind/.power`. Test: `tests/test_bike_garage.py`.
   **Builder** (Nov 21, night, plan #8): screen `build`: top buttons `add` / `remove` / `dice` (`diceTrack()`), a `cols` row =
   the track's boxes `piece-<i>` (picked = the box a piece goes in) + every piece `put-<name>` (`BUILD_PIECES`), places `theme-*`,
   `race`. 4-12 boxes (`MIN_BOXES` / `MAX_BOXES`), saved in `data.custom` on every change. Piece `boost` / `boost2` = boost pads
