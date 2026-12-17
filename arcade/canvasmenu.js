@@ -1976,8 +1976,8 @@
     // (Dec 17: the "more" button sits on the scroll bar at the bottom right, beside the games and not over one, so
     //  a tap on a game in the bottom row always opens that game)
     const sbb = sb && sb.visible ? sb.getBounds() : null;
-    const mx = sbb ? Math.min(sbb.centerX, v.right - U(23)) : v.right - U(27);
-    edges = { panel, sc, top: mk(v.top + fh / 2, false), bot: mk(v.bottom - fh / 2, true), a: [-1, -1], more: moreBtn(panel, sc, mx, v.bottom - U(27)), ma: -1 };
+    const mx = sbb ? Math.min(sbb.centerX, v.right - U(27)) : v.right - U(31);
+    edges = { panel, sc, top: mk(v.top + fh / 2, false), bot: mk(v.bottom - fh / 2, true), a: [-1, -1], more: moreBtn(panel, sc, mx, v.bottom - U(31)), ma: -1 };
     edgeTick();
   }
   // (Dec 17, playtest: the game picker held sideways shows its last row half hidden behind the round buttons at the
@@ -2000,7 +2000,7 @@
     return key;
   }
   function moreBtn(panel, sc, x, y) {
-    const o = scene.add.image(x, y, moreTex(U(46)));
+    const o = scene.add.image(x, y, moreTex(U(54)));
     panel.pin(o);
     o.lx = x - panel.x; o.ly = y - panel.y;                     // (where it sits in the panel: it bounces down from there)
     o.setInteractive({ useHandCursor: true });
