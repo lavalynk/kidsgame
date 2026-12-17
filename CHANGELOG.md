@@ -2,6 +2,7 @@
 
 Newest first. Written for humans.
 
+- Hoop Heroes: a pull-back always counts now, even when the game was busy on the frame your finger first touched (on slow phones and in tests the first throw was sometimes lost).
 ## 2026-12-17 (Thursday, morning) — Bubble School's "Show me" hand never looks stuck
 
 - Jungle Jump starts each level like a little film now: dark bars slide in at the top and bottom, and the level's name comes in on a purple plate, the same look as the races and Snowy Slopes. You can run straight away; the name only shows on a new level, not when you play the same one again.
