@@ -2276,7 +2276,13 @@
     }
     const col = scene.rexUI.add.sizer({ orientation: 'y', space: { item: U(12) } });
     const width = wide ? bw * 0.42 : bw * 0.9;
-    for (const row of screen.rows) col.add(rowObject(row, width), { align: 'center' });
+    // (Dec 17: on a phone held sideways the screen is short, so the whole board shrinks and Play came out about the
+    //  size of a thumbnail; there the round buttons are drawn bigger, which still fits beside the logo)
+    const short = wide && innerHeight <= 440;
+    for (const row of screen.rows) {
+      const r = short && row.t === 'round' && !row.size ? Object.assign({}, row, { size: row.items.some(it => it.big) ? 150 : 104 }) : row;
+      col.add(rowObject(r, width), { align: 'center' });
+    }
     s.add(col, { proportion: wide ? 1 : 0, align: 'center' });
     if (!wide) s.addSpace();
     s.layout();
