@@ -2,6 +2,11 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, morning) — The last hole and the last frame sound exciting
+- **Putt-Putt Park:** on the last hole of a full course the music steps up a key and plays a touch faster, the way
+  Mini RC Racers does on the last lap.
+- **Bowling Buddies:** the same lift on the last frame.
+
 ## 2026-12-17 (Thursday, night) — bigger buttons on a small phone held sideways
 
 - On a phone held sideways (a short screen), each game's start screen now draws Play and the round buttons about a third bigger, so small fingers hit them easily. Tablets and computers look the same as before.

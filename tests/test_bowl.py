@@ -131,11 +131,15 @@ with sync_playwright() as pw:
     wait_state(pg, ['aim', 'done'], 12000)
 
     # the rest of the game at once (pretend kids: a few rolls straight down the middle)
+    keys = {}
     for i in range(12):
         if ST(pg)['state'] != 'aim': break
+        keys[ST(pg)['frame']] = pg.evaluate('Arcade.audio.mood.key')
         pg.evaluate('__bowlTest.rollNow(9, 0.01, 0.12)')
     pg.wait_for_function('__bowlState().done', timeout=6000)
     st = ST(pg)
+    last = st['frames'] - 1
+    check(keys.get(last) == 2 and all(k == 0 for f, k in keys.items() if f < last), f'the music steps up a key on the last frame only ({keys}, last frame {last})')
     check(st['frame'] >= 3 and st['score'] >= st['pinsDown'] + 5 * st['strikes'] + 3 * st['spares'], f"a whole game: score = pins + bonuses ({st['score']}, {st['pinsDown']} pins, {st['strikes']} strikes, {st['spares']} spares)")
     cm.wait_screen(pg, 'results', 8000)
     pg.wait_for_timeout(600); pg.screenshot(path=str(OUT / 'bowl-results.png'))

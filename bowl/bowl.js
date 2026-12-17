@@ -144,6 +144,8 @@
     S.maxPins = n;
   }
   function newFrame(g) {
+    // (Dec 17) the last frame: the music steps up a key and a touch faster, like a last lap
+    if (g && g.music) g.music.mood(S.frames > 1 && S.frame === S.frames - 1 ? { key: 2, tempo: 1.04 } : { key: 0, tempo: 1 });
     newPins();
     S.roll = 0; S.frameDown = 0;
     newBall(g);
