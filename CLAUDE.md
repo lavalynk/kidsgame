@@ -826,7 +826,7 @@ them alone unless Keith asks to bring traced art back.
   the top, hops over things; < 34 px = `hugged()` -> `endRun()` (win: true, "Tag! Nice try!"); `crossFinish()` at len - 260.
   Stars: 1 + half the flakes (gates on Flag Run) + finished. Camera: you at `YOU_Y` 205 from the top. Looks hat + trail (world
   `fx`). Hooks `__skiState()`, `__skiTest` (step, goTo(y, x), things(kind), gates, jump, danger, clear, makeCourse). Test
-  `tests/test_ski.py`.
+  `tests/test_ski.py`. Visual (Dec 17): snow spray in `move()` (`sprays`), `slopeTile(P)` (a 480 tile painted once per hill: drifts + streaks, `tiles`) + `drawSlope()` (glints, not in Calm / lite), `drawTracks()` = a groove that fades; `__skiState().sprays / .glints / .tiles`.
 - **Feed the Animals** (`feed/`, Nov 29, 20-point plan #9: a game for the youngest, no reading, no losing): `feed/art.js`
   (`window.FeedArt`: `ANIMALS` (12, each `foods` = its 2 wishes, `mouth` = [x, y] in its 200 x 200 box, `top` = head top for hats,
   `voice`), `FOODS` (13, 100 x 100 SVG, no faces), `PLACES` (4 = the levels: farm / jungle / woods / pond, 3 animals each + `extra`

@@ -2,6 +2,13 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, early) — Snowy Slopes: snow that looks like snow
+Visual plan, Phase 4 (Snowy Slopes).
+- Turning now throws an arc of snow off the edges of the skis, more when you turn hard and fast. Landings throw snow to both sides.
+- The ski tracks are little grooves now (a blue shadow with a white edge), and the older end fades away.
+- The hill has soft snow drifts and wind streaks, and little glints twinkle in the snow. Each hill is painted once, so it stays fast.
+- Calm motion and slower tablets get less spray and no twinkles.
+
 ## 2026-12-17 (Thursday, early) — Turbo Bike: wheelies
 Visual plan, Phase 4 (Turbo Bike).
 - Pressing Turbo on the ground now pops the front wheel up with a puff of dust. Keep holding it and the nose stays a little high.

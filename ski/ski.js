@@ -98,7 +98,7 @@
   // ---------------------------------------------------------------
   // Setting up
   // ---------------------------------------------------------------
-  let G = null, S = null, fx = null;
+  let G = null, S = null, fx = null, sprays = 0;
   const placeOf = (lv) => A.PLACES.find(p => p.id === (lv && lv.id)) || A.PLACES[0];
   function setup(g, level) {
     G = g;
@@ -235,8 +235,16 @@
       if (!last || Math.hypot(last.x - y.x, last.y - y.y) > 14) { tr.push({ x: y.x, y: y.y, a: ang }); if (tr.length > 160) tr.shift(); }
     } else S.tracks.push(null);
     if (S.tracks.length > 160) S.tracks.shift();
-    // a puff of snow when you turn hard
-    if (!y.air && Math.abs(y.h) > 0.7 && Math.random() < dt * 14) fx.burst(y.x - Math.sin(ang) * 10, y.y, { count: 2, colors: ['#ffffff', '#dbeafe'], speed: 70, gravity: 0, drag: 4, life: 0.5, size: 7, angle: ang + Math.PI / 2 * Math.sign(-y.h), spread: 0.8 });
+    // snow spray (visual plan): turning, the edges of the skis throw up an arc of snow to the outside of the turn;
+    // more the harder you turn and the faster you go (fewer in lite drawing / Calm motion)
+    if (!y.air && Math.abs(y.h) > 0.3 && y.v > 80) {
+      const k = Math.abs(y.h) * Math.min(1.4, y.v / 300) * (g.lite && g.lite() ? 0.4 : 1) * (Arcade.calm() ? 0.5 : 1);
+      if (Math.random() < dt * 34 * k) {
+        const side = -Math.sign(y.h);                       // the outside of the turn
+        fx.burst(y.x + side * 14, y.y + 6, { count: 3, colors: ['#ffffff', '#e8f3ff', '#cfe3fb'], speed: 120 + 100 * k, gravity: 420, drag: 2.2, life: 0.6, size: 9 + 5 * k, angle: Math.atan2(-0.9, side * 0.9), spread: 0.7 });
+        sprays++;
+      }
+    }
     g.looks.trail(y.x, y.y - 8 - y.z, { to: fx, on: y.fall <= 0 });
   }
   function jump(g, big) {
@@ -267,6 +275,7 @@
     y.spinOk = 0;
     g.juice.squash('you').hit(0.35);
     fx.burst(y.x, y.y, { count: 8, colors: ['#ffffff', '#e0f0ff'], speed: 120, gravity: 0, drag: 4, life: 0.5, size: 8 });
+    if (!Arcade.calm()) for (const sd of [-1, 1]) fx.burst(y.x + sd * 16, y.y + 4, { count: 4, colors: ['#ffffff', '#e8f3ff'], speed: 170, gravity: 420, drag: 2, life: 0.5, size: 8, angle: Math.atan2(-1, sd * 0.8), spread: 0.5 });
   }
   // bumping into things, picking things up, gates
   function hits(g) {
@@ -419,12 +428,7 @@
     const P = S.place, t = S.clock;
     // the snow: plain, with soft streaks that slide by
     ctx.fillStyle = P.snow; ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = P.streak; ctx.lineWidth = 6; ctx.lineCap = 'round';
-    const off = ((S.cam.y % 240) + 240) % 240, offx = ((S.cam.x % 300) + 300) % 300;
-    for (let yy = -off; yy < H + 40; yy += 120) for (let xx = -offx; xx < W + 300; xx += 150) {
-      const k = ((Math.floor((yy + S.cam.y) / 120) * 7 + Math.floor((xx + S.cam.x) / 150) * 3) % 5 + 5) % 5;
-      ctx.beginPath(); ctx.moveTo(xx + k * 20, yy + k * 9); ctx.quadraticCurveTo(xx + 40 + k * 20, yy - 8 + k * 9, xx + 80 + k * 20, yy + k * 9); ctx.stroke();
-    }
+    drawSlope(ctx);
     // the edge of the slope: a soft blue shadow under the woods
     for (const s of [-1, 1]) {
       const ex = sx(s * (HALF + 20));
@@ -452,16 +456,75 @@
     if (P.night) drawSnowfall(ctx, g);
     drawHUD(g, ctx);
   }
+  // ---- The slope (visual plan): soft drifts + wind streaks painted ONCE into a tile per place, then laid
+  // under the camera like wallpaper (it joins up at its edges); a few glints twinkle in the snow (live, cheap).
+  const TILE = 480, tiles = {};
+  function slopeTile(P) {
+    if (tiles[P.id]) return tiles[P.id];
+    const c = document.createElement('canvas'); c.width = c.height = TILE;
+    const x = c.getContext('2d');
+    let seed = P.id.length * 977 + 13; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const wrap = (px, py, fn) => { for (const dx of [-TILE, 0, TILE]) for (const dy of [-TILE, 0, TILE]) fn(px + dx, py + dy); };
+    const shade = P.night ? 'rgba(120,100,210,' : 'rgba(120,160,215,';
+    for (let i = 0; i < 9; i++) {                 // drifts: a long soft bump, shadow on its lower side, light on top
+      const px = rnd() * TILE, py = rnd() * TILE, w = 90 + rnd() * 120, h = 16 + rnd() * 14, tilt = (rnd() - 0.5) * 0.4;
+      wrap(px, py, (X, Y) => {
+        x.save(); x.translate(X, Y); x.rotate(tilt);
+        let gr = x.createRadialGradient(0, h * 0.5, 2, 0, h * 0.5, w);
+        gr.addColorStop(0, shade + '0.16)'); gr.addColorStop(1, shade + '0)');
+        x.fillStyle = gr; x.beginPath(); x.ellipse(0, h * 0.5, w, h, 0, 0, Math.PI * 2); x.fill();
+        gr = x.createRadialGradient(0, -h * 0.2, 2, 0, -h * 0.2, w * 0.8);
+        gr.addColorStop(0, 'rgba(255,255,255,0.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+        x.fillStyle = gr; x.beginPath(); x.ellipse(0, -h * 0.2, w * 0.8, h * 0.7, 0, 0, Math.PI * 2); x.fill();
+        x.restore();
+      });
+    }
+    x.strokeStyle = P.streak; x.lineCap = 'round';
+    for (let i = 0; i < 14; i++) {                // wind streaks
+      const px = rnd() * TILE, py = rnd() * TILE, l = 40 + rnd() * 70;
+      x.lineWidth = 3 + rnd() * 4;
+      wrap(px, py, (X, Y) => { x.beginPath(); x.moveTo(X, Y); x.quadraticCurveTo(X + l / 2, Y - 6 - rnd() * 4, X + l, Y); x.stroke(); });
+    }
+    return (tiles[P.id] = c);
+  }
+  let glints = 0;
+  function drawSlope(ctx) {
+    const P = S.place, tile = slopeTile(P);
+    const ox = ((S.cam.x - W / 2) % TILE + TILE) % TILE, oy = (S.cam.y % TILE + TILE) % TILE;
+    for (let yy = -oy; yy < H; yy += TILE) for (let xx = -ox; xx < W; xx += TILE) ctx.drawImage(tile, xx, yy);
+    if (Arcade.calm() || (G.lite && G.lite())) return;
+    const C = 80, cx0 = Math.floor((S.cam.x - W / 2) / C), cy0 = Math.floor(S.cam.y / C);
+    ctx.fillStyle = '#ffffff'; glints = 0;
+    for (let j = 0; j <= H / C + 1; j++) for (let i = 0; i <= W / C + 1; i++) {
+      const gx = cx0 + i, gy = cy0 + j, hsh = Math.sin(gx * 127.1 + gy * 311.7) * 43758.5453, f = hsh - Math.floor(hsh);
+      if (f > 0.35) continue;
+      const tw = Math.sin(S.clock * 2.4 + f * 60); if (tw < 0.82) continue;
+      const a = (tw - 0.82) / 0.18, px = gx * C + f * 230 % C - S.cam.x + W / 2, py = gy * C + f * 410 % C - S.cam.y, r = 2 + a * 5;
+      ctx.globalAlpha = a; ctx.beginPath();
+      ctx.moveTo(px, py - r); ctx.lineTo(px + r * 0.25, py - r * 0.25); ctx.lineTo(px + r, py); ctx.lineTo(px + r * 0.25, py + r * 0.25);
+      ctx.lineTo(px, py + r); ctx.lineTo(px - r * 0.25, py + r * 0.25); ctx.lineTo(px - r, py); ctx.lineTo(px - r * 0.25, py - r * 0.25); ctx.fill();
+      glints++;
+    }
+    ctx.globalAlpha = 1;
+  }
+  // ski tracks (visual plan): a groove (a blue shadow line + a white edge next to it), the oldest end fading out
   function drawTracks(ctx) {
-    ctx.strokeStyle = 'rgba(130,160,205,0.45)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-    for (const side of [-5, 5]) {
-      ctx.beginPath(); let pen = false;
-      for (const p of S.tracks) {
-        if (!p) { pen = false; continue; }
-        const x = sx(p.x) + Math.cos(p.a) * side, yy = sy(p.y) - Math.sin(p.a) * side * -1;
-        if (!pen) { ctx.moveTo(x, yy); pen = true; } else ctx.lineTo(x, yy);
+    const tr = S.tracks, n = tr.length, CH = 12;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (let c0 = 0; c0 < n; c0 += CH) {
+      const a = 0.25 + 0.75 * Math.min(1, (c0 + CH) / n);
+      for (const pass of [0, 1]) {
+        ctx.strokeStyle = pass ? `rgba(255,255,255,${0.8 * a})` : `rgba(120,150,200,${0.5 * a})`; ctx.lineWidth = pass ? 1.6 : 4.5;
+        for (const side of [-5, 5]) {
+          ctx.beginPath(); let pen = false;
+          for (let i = c0; i <= Math.min(n - 1, c0 + CH); i++) {
+            const p = tr[i]; if (!p) { pen = false; continue; }
+            const x = sx(p.x) + Math.cos(p.a) * side + (pass ? 1.6 : 0), yy = sy(p.y) + Math.sin(p.a) * side + (pass ? 1.2 : 0);
+            if (!pen) { ctx.moveTo(x, yy); pen = true; } else ctx.lineTo(x, yy);
+          }
+          ctx.stroke();
+        }
       }
-      ctx.stroke();
     }
   }
   function drawShadow(ctx, x, y, w) { ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.3, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(90,120,170,0.22)'; ctx.fill(); }
@@ -731,7 +794,7 @@
     you: { x: S.you.x, y: S.you.y, z: S.you.z, h: S.you.h, v: S.you.v, air: S.you.air, fall: S.you.fall, spinT: S.you.spinT },
     flakes: S.flakes, allFlakes: S.course.flakes, gates: S.gates, allGates: S.course.gates.length, spins: S.spins, falls: S.falls, hops: S.hops,
     fluff: { on: S.fluff.on, x: S.fluff.x, y: S.fluff.y, puff: S.fluff.puff, puffs: S.fluff.puffs }, chaseAt: S.chaseAt, tagged: S.tagged, finished: S.finished, done: S.done,
-    things: S.course.things.length, tracks: S.tracks.length,
+    things: S.course.things.length, tracks: S.tracks.length, sprays, glints, tiles: Object.keys(tiles),
   });
   window.__skiTest = {
     // run the rules for a while at once (no drawing)

@@ -181,7 +181,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 ### Snowy Slopes `ski/`  [ ]
 - Has: ski tracks, spins, Fluff. Very empty.
-- [ ] Skier on the Animator (lean, tuck, arms, landing). [ ] Snow spray from the edges, deeper tracks. [ ] Slope shading, drifts, a mountain edge, ski-lift, flags that flap. [ ] Wind.
+- [ ] Skier on the Animator (lean, tuck, arms, landing). [x] Snow spray from the edges, deeper tracks (Dec 17: an arc of snow to the outside of each turn and on landings; tracks are a groove with a white edge, fading at the old end). [~] Slope shading, drifts (Dec 17: soft drifts + wind streaks painted once per hill, glints that twinkle), [ ] a mountain edge, ski-lift, flags that flap. [ ] Wind.
 
 ### Turbo Bike `bike/`  [ ]
 - Has: flips, rider poses, crowd, living backgrounds, dust.

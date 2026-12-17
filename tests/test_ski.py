@@ -76,6 +76,10 @@ with sync_playwright() as pw:
     check(abs(S(pg)['you']['h']) < 0.1, 'let go = back down the hill')
     pg.keyboard.down('ArrowRight'); pg.wait_for_timeout(500); h = S(pg)['you']['h']; pg.keyboard.up('ArrowRight')
     check(h > 0.5, f'Right leans you right ({h:.2f})')
+    st = S(pg); gl = 0
+    for _ in range(12): pg.wait_for_timeout(100); gl = max(gl, S(pg)['glints'])
+    check(st['sprays'] > 0 and st['tiles'] == ['bunny'] and gl > 0 and st['tracks'] > 5, f"turning throws snow ({st['sprays']}), the slope is painted once, glints twinkle ({gl}), tracks ({st['tracks']})")
+    pg.screenshot(path=str(OUT / 'ski_slope.png')) if 'OUT' in globals() else None
     pg.wait_for_timeout(1200)
     v1 = S(pg)['you']['v']; pg.keyboard.down('ArrowDown'); pg.wait_for_timeout(900); v2 = S(pg)['you']['v']; pg.keyboard.up('ArrowDown')
     check(v2 > v1 * 1.1, f'Down = go faster ({v1:.0f} -> {v2:.0f})')
