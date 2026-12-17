@@ -33,7 +33,7 @@ SPY = """(() => {
 
 def play(pg, game):
     if game == 'rc':
-        cm.wait_screen(pg, 'tap'); pg.mouse.click(500, 300); pg.wait_for_timeout(800)
+        cm.wait_screen(pg, 'rc-main'); pg.wait_for_timeout(600)       # (Dec 17: RC opens straight on its main menu)
         cm.click(pg, '[data-menu=free]'); pg.wait_for_timeout(400)
         cm.click(pg, '[data-track]'); pg.wait_for_timeout(500)
     elif cm.is_canvas(pg):
