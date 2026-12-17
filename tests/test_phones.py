@@ -95,6 +95,10 @@ def fresh(pg, page):
     prof = {'active': 'p1', 'list': [{'id': 'p1', 'name': '', 'pet': 'cat', 'color': '#ef476f', 'age': 'big'}]}
     pg.evaluate("p => { localStorage.clear(); localStorage.setItem('kidsArcade.profiles', p); sessionStorage.setItem('kidsArcade.parentOK', '1'); }", json.dumps(prof))
     pg.reload(); pg.wait_for_timeout(700)
+    # (Dec 17: the main screen's game tiles pop in one after the other; measure them once they have all arrived,
+    # not halfway through growing in, when the last ones are still small)
+    try: pg.wait_for_function("!window.ArcadeMenus || !ArcadeMenus.cascadeInfo || ArcadeMenus.cascadeInfo.done >= ArcadeMenus.cascadeInfo.tiles", timeout=8000)
+    except Exception: pass
 
 with sync_playwright() as pw:
     b = pw.chromium.launch()
