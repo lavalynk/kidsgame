@@ -3,7 +3,7 @@ it look like a professionally developed game").
 
 On a phone, a tablet (both ways) and a computer, a fresh arcade:
   - the big Kids Arcade logo is drawn as the hub's centerpiece: light rays turning behind its badge, three twinkles
-  - it drops in, then the game tiles pop in one after the other; after a moment every tile is at full size and tappable
+  - it drops in, then the game tiles pop in one after the other and the bottom bar pops up button by button; after a moment every tile is at full size and tappable
   - the panel stands in a glowing room (the hub's backdrop), nothing scrolls sideways
   - drawing the hub again (turning the device) does NOT play the tiles' arrival again
   - Calm motion: everything is simply there at once
@@ -49,6 +49,7 @@ with sync_playwright() as pw:
         i0 = pg.evaluate(INFO)
         check(i0['hero'] and i0['hero']['drawn'] and i0['hero']['rays'] and i0['hero']['twinkles'] == 3, f'{name}: the big logo with its rays and twinkles ({i0["hero"]})')
         check(i0['cas']['tiles'] >= 6 and i0['cas']['runs'] == 1, f'{name}: the game tiles pop in one after the other ({i0["cas"]})')
+        check(i0['cas']['bar'] >= 4, f'{name}: the bottom bar pops up button by button ({i0["cas"]})')
         # (pace: count frames drawn in 1.2 s while things arrive)
         fps = pg.evaluate("() => new Promise(r => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 1200) requestAnimationFrame(f); else r(n / 1.2); }; requestAnimationFrame(f); })")
         # (only reported: GitHub's test machines draw without a graphics card, so their numbers say little about a phone)

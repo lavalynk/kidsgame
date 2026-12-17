@@ -1842,7 +1842,11 @@
       return r;
     }
     if (row.t === 'buttons') return wrapRow(width, row.items.map(it => button(it, it.color === 'big')), 12);
-    if (row.t === 'round') return wrapRow(width, row.items.map(it => roundBtn(it, row.size)), row.gap != null ? row.gap : 10);
+    if (row.t === 'round') {
+      const bs = row.items.map(it => roundBtn(it, row.size));
+      if (row.cascade) cascadeBar.push(...bs);                    // (Dec 17: the hub's bottom bar pops up button by button)
+      return wrapRow(width, bs, row.gap != null ? row.gap : 10);
+    }
     if (row.t === 'slider') return slider(row);
     if (row.t === 'live') return row.frame === false ? live(row, width) : framed(live(Object.assign({}, row, { w: row.w && row.w - FRAME * 2 }), width - FRAME * 2));   // (Nov 23: in a frame)
     if (row.t === 'cols') {
@@ -1945,22 +1949,26 @@
   // a few hundredths of a second after the one before. Done through the tile's own row (its "local" size and
   // see-through-ness), so the panel's own pop-in, which sizes everything in it, doesn't undo it. The first 18 only
   // (the rest are below the fold anyway). Calm motion / the same screen drawn again: they're simply there.
-  let cascade = [];
-  M.cascadeInfo = { tiles: 0, done: 0, runs: 0 };   // (tests: the last arrival, and how many there have been)
+  // (a round bottom bar with row.cascade: its buttons pop up one by one too, from a little lower, bouncier)
+  let cascade = [], cascadeBar = [];
+  M.cascadeInfo = { tiles: 0, done: 0, runs: 0, bar: 0 };   // (tests: the last arrival, and how many there have been)
   function cascadeIn() {
-    const list = cascade.filter(o => o && o.scene).slice(0, 18); cascade = [];
-    if (calm() || !list.length) return;
-    M.cascadeInfo = { tiles: list.length, done: 0, runs: M.cascadeInfo.runs + 1 };
-    busy(1600);
-    list.forEach((o, i) => {
+    const list = cascade.filter(o => o && o.scene).slice(0, 18), bar = cascadeBar.filter(o => o && o.scene);
+    cascade = []; cascadeBar = [];
+    if (calm() || !(list.length + bar.length)) return;
+    M.cascadeInfo = { tiles: list.length + bar.length, done: 0, runs: M.cascadeInfo.runs + 1, bar: bar.length };
+    busy(1800);
+    const arrive = (o, delay, from, ease) => {
       const p = o.rexContainer && o.rexContainer.parent;
       if (!p || !p.setChildLocalScale || !p.setChildLocalAlpha) { M.cascadeInfo.done++; return; }
-      const v = { s: 0.45, a: 0 };
+      const v = { s: from, a: 0 };
       const put = () => { if (o.scene && p.scene) { p.setChildLocalScale(o, v.s); p.setChildLocalAlpha(o, Math.max(0, Math.min(1, v.a))); } };
       put();
-      scene.tweens.add({ targets: v, s: 1, a: 1, delay: 160 + i * 45, duration: 380, ease: 'Back.easeOut', onUpdate: put,
+      scene.tweens.add({ targets: v, s: 1, a: 1, delay, duration: 380, ease, onUpdate: put,
         onComplete: () => { v.s = 1; v.a = 1; put(); M.cascadeInfo.done++; } });
-    });
+    };
+    list.forEach((o, i) => arrive(o, 160 + i * 45, 0.45, 'Back.easeOut'));
+    bar.forEach((o, i) => arrive(o, 420 + i * 80, 0.2, 'Back.easeOut'));
   }
   function popNow() {
     if (calm()) { popLater = []; return; }       // (calm: everything is already at its size)
@@ -2054,7 +2062,7 @@
     //  background, so they stay behind the tiles and buttons)
     if (scene.children.moveAbove) for (const o of seasonal.slice().reverse()) scene.children.moveAbove(o, topShine);
     M.scroller = scroller;
-    if (same) { popLater = []; cascade = []; return; }
+    if (same) { popLater = []; cascade = []; cascadeBar = []; return; }
     // screen.scrollTo = an attr: open scrolled so that thing is in the middle (the maze map's "you are here" stone, Nov 21)
     if (screen.scrollTo && scroller.isOverflow) {
       const h = hits.find(x => x.it.attr === screen.scrollTo && x.inScroll);
