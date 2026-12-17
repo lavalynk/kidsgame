@@ -391,7 +391,8 @@
       late:    [[[0.6, 0.02, 330, 0.01, 0.08, 0.18, 0, 1, -0.6]], (T) => T(330, 0.25, { type: 'triangle', slide: 260, vol: 0.2 })],
       jig:     [[[0.5, 0.04, 620, 0, 0.01, 0.06, 0, 1, 4]], (T) => T(620, 0.06, { type: 'sine', vol: 0.15 })],
       nibble:  [[[0.55, 0.04, 700, 0, 0.01, 0.05, 0, 1, 9]], (T) => T(760, 0.05, { type: 'sine', vol: 0.18 })],                              // the bobber dips: "bip"
-      bite:    [[tine(0.5, 1046, 0.22, 0.05), tine(0.2, 2092, 0.14, 0.05), tine(0.35, 1046, 0.2, 0.14)], (T) => T(1046, 0.18, { type: 'square', vol: 0.15, delay: 0.05 })],   // the little bell on the rod
+      bite:    [[tine(0.5, 1046, 0.22, 0.05), tine(0.2, 2092, 0.14, 0.05), tine(0.35, 1046, 0.2, 0.14)].map((L) => (L.z[1] = 0, L)),   // (no pitch wobble: two rings of one bell, never beating)
+               (T) => T(1046, 0.18, { type: 'square', vol: 0.15, delay: 0.05 })],   // the little bell on the rod
       snap:    [[[0.7, 0.03, 320, 0, 0.04, 0.22, 1, 1, -0.8, 0, 0, 0, 0.05]], (T) => T(300, 0.3, { type: 'triangle', slide: 200, vol: 0.2 })],
     },
     feed: {

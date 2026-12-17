@@ -2,6 +2,10 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday) — A harp sweep when you win
+- The "you won!" fanfare now has a real harp sweeping up underneath it and landing on the last chord, like a
+  fairy-tale "ta-da". The fanfare is as loud as before. "Classic sounds" in the Parent corner keeps the old one.
+
 ## 2026-12-17 (Thursday) — A real kalimba in the calm songs
 - The coloring, maze and feeding-menu songs now twinkle on a real kalimba (a thumb piano), soft and plinky, in place
   of the marimba. Like the other real instruments it loads a moment after the music starts, and "Classic sounds" in

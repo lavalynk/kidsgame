@@ -455,7 +455,8 @@ them alone unless Keith asks to bring traced art back.
   the old sounds is `BAND_GAIN` (measured by `tests/test_band.py`, which prints a table). Song instruments `glock` / `xylo` / `vibes` (kinds
   `lead-glock` / `lead-xylo` / `lead-vibes`) fall back to bell / marimba / pluck. `kalimba` (thumb piano, also `arpSound: 'kalimba'`:
   coloring, maze, feeding menu) falls back to pluck; its tines are hand-tuned, so make_band.py takes their sounding note per file and
-  filters out the other tines ringing along underneath. Leaving a page with `Arcade.goTo()` fades the music out with the purple room.
+  filters out the other tines ringing along underneath. `harp` (folk harp, `lead-harp` / `arpSound: 'harp'`) falls back to pluck; the kit's
+  `win` fanfare has a harp sweep under it (`real('harp')`, tests/test_band.py keeps it 3-15 dB under the fanfare). Leaving a page with `Arcade.goTo()` fades the music out with the purple room.
 - **Space Defender** is three files: `space/data.js` (sectors, mini/big bosses, songs), `space/art.js`
   (every drawing: your ship `drawShip()` (Nov 22), enemies, bosses, the Chimera, weapon icons; `part()` = fill + shade + shine + outline;
   `tools/preview_space.py` shows ships + enemies; the menus' ship pictures are `shipSVG()` in space.js) and `space/space.js` (rules, the 20 WEAPONS list,
