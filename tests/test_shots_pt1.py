@@ -1,5 +1,3 @@
 import os, runpy, pathlib
-os.environ["PAGES"] = "index"
-os.environ["ONLY"] = ""
-os.environ["SEED"] = "8"
+os.environ["PART"] = "1/6"
 runpy.run_path(str(pathlib.Path(__file__).resolve().parent / "kidplay.py"), run_name="__main__")
