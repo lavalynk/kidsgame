@@ -1459,7 +1459,10 @@
       return;
     }
     // the spots of this room (each shows what's there now)
-    const spots = { t: 'tiles', w: T, h: T, items: roomById(roomId).spots.map(sp => {
+    // (Dec 17 playtest: sideways the spots were 4 rows tall, taller than the room, and pushed the shop row half off
+    //  the panel: now they are a bit smaller, 4 to a row, so 3 rows stand beside the room and the shop row fits)
+    const ST = wide ? 66 : T;
+    const spots = { t: 'tiles', w: ST, h: ST, gap: wide ? 8 : undefined, items: roomById(roomId).spots.map(sp => {
       const it = itemById(h.placed[sp.id] || '') || { item: sp.items[0] };
       return { pic: thumb(sp, it.item), name: '', fill: true, attr: 'spot-' + sp.id, label: sp.id, picked: sp.id === spot, onTap: () => { if (sp.id !== spot || trying) pickSpot(sp.id); } };
     }) };

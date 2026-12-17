@@ -57,6 +57,10 @@ body.ar-game {
 .ar-help.at-left { top: calc(10px + var(--safe-t, 0px)); right: calc(84px + var(--safe-r, 0px)); }
 .ar-help.at-home { top: calc(10px + var(--safe-t, 0px)); right: auto; left: calc(84px + var(--safe-l, 0px)); }
 .ar-help.at-homeBelow { right: auto; left: calc(10px + var(--safe-l, 0px)); }
+/* 'wideHomeBelow': under home on a big wide screen (a computer): RC's mini map reaches the top row there */
+@media (min-aspect-ratio: 3/2) and (min-height: 521px) {
+  html:not(.ar-phone) .ar-help.at-wideHomeBelow { top: calc(84px + var(--safe-t, 0px)); right: auto; left: calc(10px + var(--safe-l, 0px)); }
+}
 .ar-help[hidden], body.ar-demoing .ar-help { display: none; }
 
 /* On-screen touch buttons (only shown on touch screens) */
