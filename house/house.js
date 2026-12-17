@@ -786,7 +786,7 @@
   // Phaser + Rex UI loaded? Then the whole page is a canvas screen (see "The canvas page" below);
   // the HTML above is only the fallback without them.
   const CANVAS = !!window.ArcadeMenus;
-  const hops = {}, poofs = {};       // (canvas page: animals hopping, things going into the toy box: when they started)
+  const hops = {}, poofs = {}, pops = {};   // (pops: a thing just put in the room springs in; Dec 17 polish)       // (canvas page: animals hopping, things going into the toy box: when they started)
   let roomId = roomById(house().room).id;
   let spot = roomById(roomId).spots.find(s => !s.swatch).id;   // which spot's things are showing
   let trying = null;           // a thing being tried in the room (not bought yet)
@@ -870,10 +870,10 @@
     if (what === 'back') { delete h.pos[spot]; save(); Arcade.sfx('swish'); redraw(); return; }
     const id = what, it = itemById(id).item;
     if (h.owned.includes(id) || (it.prize && hasPrize(it.prize))) {   // yours already (or a claw prize you won): put it in the room
-      h.placed[spot] = id; trying = null; save(); Arcade.sfx('place'); redraw(); return;
+      h.placed[spot] = id; trying = null; save(); Arcade.sfx('place'); popIn(spot); redraw(); return;
     }
     if (trying !== id) {                          // first tap: try it in the room
-      trying = id; Arcade.sfx('pop'); redraw(); return;
+      trying = id; Arcade.sfx('pop'); popIn(spot, true); redraw(); return;
     }
     // second tap: buy it (if you have enough coins)
     if (it.price > coins()) {
@@ -885,8 +885,23 @@
     save();
     Arcade.sfx('coin'); setTimeout(() => Arcade.sfx('star'), 150);
     Arcade.confetti(60);
+    popIn(spot);
     redraw();
     if (Arcade.stickers) Arcade.stickers.check();       // (the "My House" sticker!)
+  }
+  // a thing just put in the room springs in (a little too big, then settles) with a puff of stars; trying one on
+  // gives the spring only. Not for the wall, floor or sky, and not with calm motion.
+  function popIn(id, quiet) {
+    const sp = spotById(id);
+    if (!CANVAS || !sp || sp.swatch || Arcade.calm()) return;
+    pops[id] = performance.now();
+    if (quiet) return;
+    setTimeout(() => {
+      const l = layers.find(x => x.key === id);
+      if (!l || !l.pic.ok) return;
+      const [x, y, w, h] = l.pic.box;
+      rparts.burst(l.at[0] + x + w / 2, l.at[1] + y + h * 0.6, { count: 12, shape: 'star', colors: ['#ffd166', '#ff8fc4', '#7ee8c7', '#ffffff'], speed: 220, size: 12, gravity: 160, life: 0.6, drag: 1.4 });
+    }, 60);
   }
   // not enough coins: the coins shake + a picture says "win trophies to get coins"
   function showHow() {
@@ -1275,6 +1290,11 @@
       }
       if (poofs[l.key]) { a *= Math.max(0, 1 - (now - poofs[l.key]) / 300); }
       if (l.trying) { const t = now / 500 * Math.PI; rot = Math.sin(t) * 1.5 * Math.PI / 180; sx = sy = 1 + Math.sin(t) * 0.02; }
+      if (pops[l.key] != null) {                      // springs in from its bottom middle
+        const t = (now - pops[l.key]) / 1000;
+        if (t >= 0.6) delete pops[l.key];
+        else { const k = 1 - Math.exp(-t * 8) * Math.cos(t * 18); oy = y + h; sx *= 0.6 + 0.4 * k; sy *= 0.6 + 0.4 * k + Math.exp(-t * 8) * Math.sin(t * 18) * 0.08; }
+      }
       if (l.who != null && hops[l.who] != null) {
         // a hop: up 40, then a little squish (like the HTML page's "hop" animation)
         const t = (now - hops[l.who]) / 500;
@@ -1318,7 +1338,7 @@
     for (const k in poofs) if (now - poofs[k] > 400) delete poofs[k];
     const pet = layers.some(l => l.pet) && petBrain;
     if (pet && !(cdrag && cdrag.key === 'buddy' && cdrag.moved)) petBrain.step(dt);
-    const moving = layers.some(l => l.trying) || Object.keys(hops).length || Object.keys(poofs).length || (cdrag && cdrag.moved) || rparts.list.length || (pet && petBrain.busy);
+    const moving = layers.some(l => l.trying) || Object.keys(hops).length || Object.keys(pops).length || Object.keys(poofs).length || (cdrag && cdrag.moved) || rparts.list.length || (pet && petBrain.busy);
     // (a pet just sitting there, breathing + blinking: 15 pictures a second is plenty)
     if (moving || dirtyRoom || (pet && now - roomDrawnAt > 66)) { dirtyRoom = false; roomDrawnAt = now; drawLayers(now); }
   }
