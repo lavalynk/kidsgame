@@ -1607,7 +1607,9 @@
     }
     s.add(ring, { align: 'center' });
     if (it.label) {                                              // (no word: just the circle, Nov 22)
-      const lbl = text(it.label, (it.big ? 22 : 15) * (wide ? 1 : 1.2), { color: '#ffffff', strokeW: 4 });
+      // (Dec 17: a button drawn bigger than usual, like the start screen's on a phone held sideways, gets a bigger word too)
+      const grow = size ? Math.min(1.35, Math.max(1, size / plain)) : 1;
+      const lbl = text(it.label, (it.big ? 22 : 15) * (wide ? 1 : 1.2) * grow, { color: '#ffffff', strokeW: 4 });
       s.add(lbl, { align: 'center' });
     }
     tappable(s, it, [icon, c], null);
