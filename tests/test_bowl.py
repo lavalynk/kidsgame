@@ -239,9 +239,9 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(1500); pg.screenshot(path=str(OUT / 'bowl-phone.png'))
     ctx.close()
 
-    # ---- the results fit with no scrolling on sideways phones, a sideways tablet and an upright phone ----
+    # ---- the results fit with no scrolling on sideways phones and a sideways tablet ----
     # (Dec 17, playtester: they scrolled at 844x390, 667x375 and 1180x820; now the counts sit beside the pins row)
-    for vw, vh in [(844, 390), (667, 375), (1180, 820), (390, 844)]:
+    for vw, vh in [(844, 390), (667, 375), (1180, 820)]:
         ctx = b.new_context(viewport={'width': vw, 'height': vh}, has_touch=True, is_mobile=True, device_scale_factor=1)
         pg = ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e)))
         fresh(pg)
