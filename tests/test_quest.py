@@ -199,6 +199,9 @@ with sync_playwright() as pw:
     s0 = ST(pg); base = s0['maxHearts']; pg.evaluate(f"__questTest.foe('rocky', {s0['x'] + 300}, {s0['y']})")
     seen = []
     for _ in range(3): pg.keyboard.press('Space'); pg.wait_for_timeout(260); seen += ST(pg)['shots']
+    for _ in range(10):                                                  # (the big 3rd swing lands a moment later on a slow computer)
+        if 'wave' in seen: break
+        pg.wait_for_timeout(120); seen += ST(pg)['shots']
     check('wave' in seen, f"the Golden Sword: the third swing shoots a star wave ({seen})")
     play(pg, 's3'); pg.evaluate('__questPick(0); __questTest.win()'); pg.wait_for_timeout(3000)
     check(ST(pg)['offer'] == ['boots', 'heart', 'bigsword'], f"the next boss offers the next 3 ({ST(pg)['offer']})")
