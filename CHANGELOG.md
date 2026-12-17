@@ -2,6 +2,10 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, morning) — clearer words on the small sideways start screen
+
+- On a phone held sideways, the words under each game's start buttons (Play, Levels, Prizes, Friends) grow with the bigger buttons, so they're easier to read.
+
 ## 2026-12-17 (Thursday, morning) — Jungle Jump's critters come alive
 
 - The ladybugs, fireflies, snow puffs, gumdrops and cloud lambs now turn round smoothly instead of flipping, with a little hop.
