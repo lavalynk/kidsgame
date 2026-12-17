@@ -1895,6 +1895,29 @@
       this.text(ctx, p.text, p.x, p.y, { size: Math.round(size * k), color: p.color || '#ffd166' });
       ctx.restore();
     },
+    // A contact shadow (Dec 17, visual plan): a soft dark oval on the ground under a thing. o.up = how high the thing
+    // is off the ground (px): the higher, the smaller and lighter the shadow, so a jump reads at a glance.
+    // w = its half-width on the ground; o.ry = height / width (0.32 = seen from the side, ~0.7 = seen from above);
+    // o.dark = how dark when standing (0.28); o.tint = 'r,g,b' (black; snow games use a blue); o.fall = the height
+    // where it is half as dark (140). A soft edge (a round gradient) except in lite drawing (a plain oval, cheaper).
+    // Returns { w, a } = the width and darkness drawn (tests).
+    shadow(ctx, x, y, w, o = {}) {
+      const up = Math.max(0, o.up || 0), k = 1 / (1 + up / (o.fall || 140));
+      const rw = w * (0.45 + 0.55 * k), a = (o.dark || 0.28) * (0.3 + 0.7 * k), tint = o.tint || '0,0,0';
+      if (rw < 1 || a < 0.01) return { w: 0, a: 0 };
+      ctx.save(); ctx.translate(x, y); ctx.scale(1, o.ry || 0.32);
+      ctx.beginPath(); ctx.arc(0, 0, rw, 0, Math.PI * 2);
+      if (Particles.lite) ctx.fillStyle = `rgba(${tint},${a * 0.8})`;
+      else {
+        const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, rw);
+        gr.addColorStop(0, `rgba(${tint},${a})`); gr.addColorStop(0.55, `rgba(${tint},${a * 0.85})`); gr.addColorStop(1, `rgba(${tint},0)`);
+        ctx.fillStyle = gr;
+      }
+      ctx.fill(); ctx.restore();
+      this.shadows++;
+      return { w: rw, a };
+    },
+    shadows: 0,
     // A horizontal meter (heat, power, health)
     meter(ctx, x, y, w, h, frac, color, bg = '#fff') {
       this.box(ctx, x, y, w, h, h / 2, bg, 4);

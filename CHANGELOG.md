@@ -2,6 +2,11 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday) — Soft shadows that shrink when you jump
+
+- Turbo Bike, Snowy Slopes and Mini RC Racers now have a soft round shadow on the ground under the bike, the skier, Fluff and the cars. When they jump, the shadow gets smaller and lighter, so you can see how high they are.
+- On the snow the shadow is a cool blue and long like the skis, and it slides away a little while you are in the air.
+
 ## 2026-12-17 (Thursday) — Turbo Bike + Snowy Slopes: wind lines when really fast
 
 - When the bike flies along at top speed or on Turbo, soft wind lines now rush past the edges of the picture, the same ones Mini RC Racers has. They replaced the bike's old plain speed streaks.

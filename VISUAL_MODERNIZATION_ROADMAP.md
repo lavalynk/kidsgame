@@ -152,7 +152,7 @@ Checked on Dec 16, 2026 (versions and sizes from npm; licenses from the projects
 | **Phone vibration** on big hits (Android; iPhones don't allow it). Switch in the Parent corner | `g.juice.buzz()` | [x] every game, automatic with hit-stop and shake |
 | **Diagnostics screen** with switches | `arcade/devtools.js`, only with `?debug` | [x] |
 | **Shared camera** | `g.cam` | [ ] |
-| **Contact shadows** that shrink as you jump | `Arcade.draw.shadow()` | [ ] |
+| **Contact shadows** that shrink as you jump | `Arcade.draw.shadow()` | [x] bike, ski, RC (Dec 17) |
 | **Motion trails** behind fast things | `g.juice.trail()` | [ ] (the worn Star Road trails exist) |
 | **Combo counter, numbers that count up** | `g.juice.count()` | [ ] |
 

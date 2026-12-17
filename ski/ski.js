@@ -783,7 +783,9 @@
   function drawYou(g, ctx) {
     const y = S.you, x = sx(y.x), yy = sy(y.y), ang = y.h * TURN;
     const air = y.z;
-    drawShadow(ctx, x, yy, 18 - Math.min(8, air / 12));
+    // (Dec 17: the kit's contact shadow, long like the skis and down-right of them (the sun is up and to the left);
+    // in the air it slides further away, shrinks and fades)
+    Arcade.draw.shadow(ctx, x + 7 + air * 0.25, yy + 16 + air * 0.35, 24, { up: air, ry: 1.45, tint: '60,90,150', dark: 0.36, fall: 70 });
     const body = A.skierImg('#ef476f');
     if (y.fall > 0) {
       // a tumble: on your back, skis crossed, little stars going round
@@ -863,7 +865,7 @@
     }
     const hug = S.state === 'hug', fin = S.state === 'finish' || S.state === 'done';
     const step = Math.sin(f.run * 2.2);
-    drawShadow(ctx, x, yy, 34);
+    Arcade.draw.shadow(ctx, x, yy, 40, { up: f.z, tint: '70,100,160', dark: 0.3, fall: 70 });
     ctx.save(); ctx.translate(x, yy - f.z);
     if (hug) { const k = 1 + Math.sin(S.hug * 9) * 0.04; ctx.scale(k, 1 / k); }
     // feet

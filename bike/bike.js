@@ -2535,9 +2535,9 @@
     }
     const b = bike;
     // shadow on the ground under a flying bike
+    // (Dec 17: the kit's contact shadow: smaller and lighter the higher you fly)
     const gy = laneY(b.laneF) - groundH(T, b.x, b.lane);
-    ctx.fillStyle = 'rgba(0,0,0,0.2)';
-    ctx.beginPath(); ctx.ellipse(b.x - camX, gy, Math.max(10, 34 - (b.h - groundH(T, b.x, b.lane)) * 0.1), 6, 0, 0, Math.PI * 2); ctx.fill();
+    D.shadow(ctx, b.x - camX, gy, 40, { up: b.h - groundH(T, b.x, b.lane), ry: 0.2, dark: 0.3, fall: 120 });
 
     const hop = b.hop > 0 ? Math.sin(Math.PI * b.hop / 0.35) * 22 : 0;
     ctx.save();

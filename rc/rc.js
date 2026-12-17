@@ -5399,10 +5399,10 @@
   function drawCar(ctx, c, time) {
     ctx.save();
     ctx.translate(c.x, c.y);
-    // shadow
+    // shadow (Dec 17: the kit's contact shadow: off a ramp it slides away, shrinks and fades as the car flies)
     const lift = c.h || 0;                       // up on the bridge: the shadow falls further away
-    ctx.fillStyle = 'rgba(0,0,0,0.22)';
-    ctx.beginPath(); ctx.ellipse(4 + 12 * lift, 6 + 16 * lift, 28, 20, 0, 0, 7); ctx.fill();
+    const jump = c.air > 0 ? Math.sin(Math.PI * (1 - c.air / c.airMax)) : 0;
+    D.shadow(ctx, 4 + 12 * lift + 10 * jump, 6 + 16 * lift + 14 * jump, 34, { up: jump * 60 + lift * 30, ry: 0.68, dark: 0.32, fall: 50 });
     if (c.phaseT > 0) ctx.globalAlpha = 0.45;                       // Ghost item: see-through
     else if (c.ghost > 0 && Math.floor(time * 12) % 2) ctx.globalAlpha = 0.5;
     // Cloud Ride: a fluffy cloud under the car (it puffs away at the end)
