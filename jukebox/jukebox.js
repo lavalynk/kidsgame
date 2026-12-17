@@ -83,12 +83,17 @@
   function applyMix() {
     A.setMood({ tempo: mix.slow ? 0.78 : mix.fast ? 1.25 : 1, key: mix.high ? 7 : 0, energy: mix.party ? 2 : 1, muffle: mix.water ? 0.85 : 0 });
   }
+  // (Dec 17: song after song tapped very fast used to start them all, each with its next half second of notes
+  //  and a fade-out still ringing; now a song tapped within 0.3 s of the last one starts once the tapping settles)
+  let lastPlay = -1e9, playT = 0;
   function playSong(s) {
     wake();
     playing = s;
     applyMix();
-    A.play(s.song, { quick: true, fade: 0.4 });
     dancer.jump = 1;
+    clearTimeout(playT);
+    const go = () => { if (playing !== s) return; lastPlay = performance.now(); A.play(s.song, { quick: true, fade: 0.4 }); };
+    if (performance.now() - lastPlay < 300) playT = setTimeout(go, 300); else go();
   }
   function stopSong() { playing = null; A.stop(0.5); }
   // the next 16th note from now (so a pad tapped a little early still lands on the beat)
@@ -101,11 +106,26 @@
     return t;
   }
   const sixteenth = (tr) => 60 / (tr.song.tempo * (A.mood.tempo || 1)) / 4;
+  // Fast little fingers (Dec 17, playtester: the Jukebox stopped answering when a tablet was tapped very fast):
+  // every tap used to add its sounds, so ten taps on one beat stacked ten drums on the same moment, and each
+  // Ta-da started a whole new fanfare. Now a pad sounds once per 16th note (more taps on that 16th just make
+  // the dancer move), at most 3 pads share a 16th, and a Ta-da waits for the last one to finish.
+  const padAt = {};                 // pad kind -> the time its last sound was planned for
+  let padSlot = -1, padN = 0, tadaEnd = 0;
+  function padRoom(kind, t) {
+    const c = A.ctx;
+    if (kind === 'tada') { if (c.currentTime < tadaEnd) return false; tadaEnd = c.currentTime + 1.2; return true; }
+    if (padAt[kind] != null && Math.abs(padAt[kind] - t) < 0.02) return false;
+    if (Math.abs(padSlot - t) < 0.02) { if (padN >= 3) return false; padN++; } else { padSlot = t; padN = 1; }
+    padAt[kind] = t;
+    return true;
+  }
   function pad(kind) {
     wake();
     const c = A.ctx; if (!c) return;
     const t = onBeat(), dest = A.bus.comp, tr = A.track;
     pads++;
+    if (!padRoom(kind, t)) { dancer.move = kind; dancer.moveT = performance.now(); return t; }
     if (kind === 'boom') { A.voice('kick', 0, t, 0.1, 0.95, 0, dest); A.voice('tom', A.midi(41), t, 0.1, 0.35, 0, dest); }
     else if (kind === 'clap') { A.voice('clap', 0, t, 0.1, 0.6, 0.2, dest); A.voice('clap', 0, t + 0.012, 0.1, 0.4, 0.2, dest); }
     else if (kind === 'ding') {
@@ -119,7 +139,7 @@
       A.voice('lead-bell', A.midi(notes[pads % notes.length]), t, 0.5, 0.16, 0.3, dest);
     } else if (kind === 'tada') A.stinger('treasure');
     dancer.move = kind; dancer.moveT = performance.now();
-    for (let i = 0; i < 3; i++) notesUp.push({ x: 0.5 + (Math.random() - 0.5) * 0.5, y: 0.75, vy: 0.25 + Math.random() * 0.2, vx: (Math.random() - 0.5) * 0.15, c: NOTE_COLORS[(pads + i) % 4], born: performance.now() });
+    for (let i = 0; i < 3 && notesUp.length < 60; i++) notesUp.push({ x: 0.5 + (Math.random() - 0.5) * 0.5, y: 0.75, vy: 0.25 + Math.random() * 0.2, vx: (Math.random() - 0.5) * 0.15, c: NOTE_COLORS[(pads + i) % 4], born: performance.now() });
     return t;
   }
 
