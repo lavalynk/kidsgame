@@ -83,6 +83,13 @@ with sync_playwright() as pw:
             r = page.evaluate("""(w) => { const T = __spaceTest; T.clear(); T.weapon(w, 2); T.rock(); for (let i = 0; i < 30; i++) T.step(0.1); return T.rockHp(); }""", w)
             check(r < 1, f'weapon {w} bubbles things (rock hp left {r:.1f})')
         page.screenshot(path=str(OUT / 'space-weapons.png'))
+        # (Dec 17) deeper space: the far dust layer, planets that shrink to nothing without errors, the ship banks
+        start(page, 's1'); page.evaluate('__spaceTest.step(1)')
+        sc = page.evaluate('__spaceState().scene')
+        check(sc['dust'] and len(sc['planets']) >= 2, f'deeper space: a far dust layer + shaded planets {sc}')
+        page.keyboard.down('ArrowUp'); page.wait_for_timeout(400)
+        bank = page.evaluate('__spaceState().scene.bank'); page.keyboard.up('ArrowUp')
+        check(bank < -0.1, f'flying up tips and banks the ship ({bank:.2f})')
         # lose after the mini boss -> the "Checkpoint" button
         start(page, 's1')
         page.evaluate("__spaceTest.god(false); __spaceTest.skipToPart2()")

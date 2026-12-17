@@ -343,7 +343,9 @@ window.SpaceArt = (function () {
     ctx.translate(x, y);
     ctx.rotate(o.tilt || 0);
     const sc = o.scale || 1;
-    ctx.scale(sc, sc);
+    // (Dec 17) banking: going up or down the ship rolls a little, so it looks thinner from the side
+    const bank = Math.min(0.3, Math.abs(o.bank || 0) * 1.1);
+    ctx.scale(sc, sc * (1 - bank));
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     const fill = shipFill(ctx, design, 40), acc = design.accent;
     const blink = Math.floor(clock * 2.5) % 2 === 0;

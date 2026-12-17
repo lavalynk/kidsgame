@@ -189,7 +189,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 ### Space Defender `space/`  [ ]
 - Has: 6 ships with flames, bosses, poofs.
-- [ ] Three star layers, planets with shading, nebulas. [ ] Ship banks when moving. [ ] Shot trails, ring explosions. [ ] Boss entrance.
+- [x] Three star layers, planets with shading, nebulas (Dec 17: a far dust layer painted once per place, planets with a glow, a shadow side and a bright rim, the nearest stars streak). [x] Ship banks when moving (Dec 17). [ ] Shot trails, ring explosions. [ ] Boss entrance.
 
 ### Potion Quest `quest/`  [x] (Dec 16, Keith asked for it next)
 - Has: Phaser physics, spells, springs on hits.

@@ -208,6 +208,7 @@
 
     // peek hooks for automated tests
     window.__spaceState = () => ({
+      scene: { dust: !!dust, planets: planets.map(p => Math.round(p.r)), bank: ship.tilt },   // (Dec 17, deeper space)
       sector: sector.id, x: ship.x, y: ship.y, lives, score, combo, mult: mult(), part, wave: waveIdx + 1, waves: waveList.length, phase,
       enemies: enemies.length, boss: boss ? { kind: boss.kind, id: boss.id, hp: Math.max(0, Math.ceil(boss.hp)), max: boss.max } : null,
       bossHp: boss ? Math.max(0, Math.ceil(boss.hp)) : null, bossMax: boss ? boss.max : null,
@@ -267,6 +268,37 @@
       stars.push({ x: Math.random() * W, y: Math.random() * H, sp, sz, tw: Math.random() * 6 });
     }
     planets = theme.planets.map(([color, kind, r], i) => ({ color, kind, r, r0: r, x: 300 + i * 340 + Math.random() * 100, y: 110 + i * 150 + Math.random() * 40, sp: 6 + i * 8 }));
+    dust = paintDust(theme);
+  }
+
+  // (Dec 17, visual plan) the farthest layer: soft clouds of colored space dust + tiny specks, painted ONCE per place
+  // into a hidden canvas DUST_W wide that joins up with itself, then slid along very slowly behind the planets.
+  const DUST_W = W * 2;
+  let dust = null;
+  function paintDust(th) {
+    if (th.deco === 'nebula') return null;          // those places already have their own big nebula
+    const cv = document.createElement('canvas'); cv.width = DUST_W; cv.height = H;
+    const c = cv.getContext('2d'), R = math.seeded(th.sky[0].length * 977 + th.sky[1].charCodeAt(3));
+    const cols = [th.enemy[0], th.enemy[1], th.planets[0][0], th.enemy[2]];
+    const blob = (x, y, r, col, a) => {
+      for (const dx of [-DUST_W, 0, DUST_W]) {      // drawn again across the seam so the loop joins
+        if (x + dx + r < 0 || x + dx - r > DUST_W) continue;
+        const gr = c.createRadialGradient(x + dx, y, 0, x + dx, y, r);
+        gr.addColorStop(0, hexA(col, a)); gr.addColorStop(0.55, hexA(col, a * 0.45)); gr.addColorStop(1, hexA(col, 0));
+        c.fillStyle = gr; c.fillRect(x + dx - r, y - r, r * 2, r * 2);
+      }
+    };
+    for (let i = 0; i < 7; i++) {                   // a few big wisps, each made of 3 blobs in a row
+      const x = R() * DUST_W, y = 60 + R() * (H - 120), col = cols[i % cols.length], ang = R() * Math.PI;
+      for (let k = -1; k <= 1; k++) blob(x + Math.cos(ang) * k * 120, y + Math.sin(ang) * k * 50, 110 + R() * 90, col, 0.09 + R() * 0.05);
+    }
+    c.fillStyle = 'rgba(255,255,255,0.35)';
+    for (let i = 0; i < 160; i++) { const sz = R() < 0.8 ? 1 : 1.5; c.fillRect(R() * DUST_W, R() * H, sz, sz); }
+    return cv;
+  }
+  function hexA(hex, a) {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a.toFixed(3)})`;
   }
   function setTheme(name) {
     theme = THEMES[name];
@@ -1640,13 +1672,20 @@
         ctx.beginPath(); ctx.ellipse(x, 120 + (i * 97) % 320, 160, 70, 0, 0, Math.PI * 2); ctx.fill();
       }
     }
+    if (dust) {                       // the far space dust (slowest of all)
+      const x = -((clock * 5) % DUST_W);
+      ctx.drawImage(dust, x, 0); if (x + DUST_W < W) ctx.drawImage(dust, x + DUST_W, 0);
+    }
     // planets (slowest layer)
     for (const p of planets) if (!p.eaten) drawPlanet(ctx, p);
     // stars (twinkly)
     for (const s of stars) {
       ctx.globalAlpha = 0.55 + 0.45 * Math.sin(clock * 3 + s.tw);
       ctx.fillStyle = s.sz > 3 ? '#fff6c7' : '#ffffff';
-      if (s.sz > 3) { D.starPath(ctx, s.x, s.y, s.sz * 1.4, s.sz * 0.6); ctx.fill(); }
+      if (s.sz > 3) {                 // the nearest stars leave a short faint streak: they're whizzing past
+        ctx.globalAlpha *= 0.35; ctx.fillRect(s.x, s.y - 0.75, s.sp * 0.16, 1.5); ctx.globalAlpha /= 0.35;
+        D.starPath(ctx, s.x, s.y, s.sz * 1.4, s.sz * 0.6); ctx.fill();
+      }
       else ctx.fillRect(s.x, s.y, s.sz, s.sz);
     }
     ctx.globalAlpha = 1;
@@ -1695,6 +1734,10 @@
 
   function drawPlanet(ctx, p) {
     ctx.save();
+    // (Dec 17) a soft glow of air round the planet
+    const halo = ctx.createRadialGradient(p.x, p.y, Math.max(0, p.r * 0.9), p.x, p.y, Math.max(1, p.r * 1.45));
+    halo.addColorStop(0, hexA(p.color, 0.32)); halo.addColorStop(1, hexA(p.color, 0));
+    ctx.fillStyle = halo; ctx.fillRect(p.x - p.r * 1.5, p.y - p.r * 1.5, p.r * 3, p.r * 3);
     if (p.kind === 'ring') {
       ctx.lineWidth = 12; ctx.strokeStyle = '#ff8c42';
       ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r * 1.8, p.r * 0.45, -0.25, Math.PI, Math.PI * 2); ctx.stroke();
@@ -1710,6 +1753,15 @@
     } else if (p.kind === 'stripe' || p.kind === 'ring') {
       ctx.fillStyle = 'rgba(255,255,255,0.35)';
       for (let i = -2; i <= 2; i++) ctx.fillRect(p.x - p.r, p.y + i * p.r * 0.38 - p.r * 0.08, p.r * 2, p.r * 0.16);
+    }
+    // (Dec 17) the side away from the light is in shadow: a big crescent, darkest at the edge
+    const sh = ctx.createRadialGradient(p.x - p.r * 0.45, p.y - p.r * 0.45, Math.max(0, p.r * 0.7), p.x - p.r * 0.2, p.y - p.r * 0.2, Math.max(1, p.r * 1.55));
+    sh.addColorStop(0, 'rgba(20,10,50,0)'); sh.addColorStop(0.4, 'rgba(20,10,50,0.3)'); sh.addColorStop(1, 'rgba(20,10,50,0.7)');
+    ctx.fillStyle = sh; ctx.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
+    // a thin bright rim on the lit side
+    if (p.r > 12) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = Math.max(2, p.r * 0.07);
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r - 4 - p.r * 0.03, Math.PI * 1.05, Math.PI * 1.6); ctx.stroke();
     }
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
     ctx.beginPath(); ctx.arc(p.x - p.r * 0.4, p.y - p.r * 0.4, p.r * 0.2, 0, Math.PI * 2); ctx.fill();
@@ -2069,7 +2121,7 @@
     if (show) {
       const bonk = s.bonk > 0 ? Math.sin(s.bonk * 40) * 0.25 : 0;
       ctx.save(); g.juice.squash('ship').apply(ctx, s.x, s.y);
-      drawShip(ctx, s.x, s.y, shipDesign, { tilt: s.tilt + bonk });
+      drawShip(ctx, s.x, s.y, shipDesign, { tilt: s.tilt + bonk, bank: s.tilt });
       ctx.restore();
       if (s.bonk > 0) for (let i = 0; i < 3; i++) { const a = clock * 8 + i * 2.1; D.star(ctx, s.x + Math.cos(a) * 30, s.y - 34 + Math.sin(a) * 8, 8, '#ffd166', 2); }
     }

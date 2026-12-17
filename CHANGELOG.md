@@ -2,6 +2,16 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, morning) — Space Defender: deeper space
+Visual plan, Phase 4 (Space Defender).
+- Far behind everything there are soft colored clouds of space dust and tiny specks now, drifting very slowly, so space
+  looks deep instead of flat. Every place gets its own colors.
+- The planets look round: a soft glow of air around them, a shadow on the side away from the light and a bright edge on
+  the lit side.
+- The nearest stars leave a short streak as they whizz past.
+- When you fly up or down, the ship tips and rolls a little, as if it is banking into the turn.
+- `tests/test_space.py` checks the dust layer is there and the ship banks when it flies up.
+
 ## 2026-12-16 (Wednesday, late night) — No more buttons on top of the game, in every game
 Keith said yes to giving the other games Potion Quest's fix. **Turbo Bike, Mini RC Racers, Jungle Jump, Treasure Trail and Fishing Frenzy**
 now keep their buttons off the picture too.
