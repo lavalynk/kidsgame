@@ -34,9 +34,10 @@ body.ar-game {
 }
 /* (Dec 17) a screen taller than the picture (an iPad, a tablet held upright): the picture's top and bottom edges carry
    on above and below it (see "bands" in shared.js), so the picture joins them with no rounded corners or shadow */
-.ar-band { display: none; position: fixed; z-index: -1; pointer-events: none; image-rendering: auto; filter: brightness(0.94); }
+.ar-band { display: none; position: fixed; z-index: 0; pointer-events: none; image-rendering: auto; filter: brightness(0.94); }
 body.ar-bands .ar-band { display: block; }
 body.ar-bands .ar-stage canvas { border-radius: 0; box-shadow: none; }
+body.ar-bands .ar-stage { z-index: 1; }   /* (the game in front of its bands; everything else fixed still goes over both) */
 
 /* Corner buttons over the game: back to arcade (left), pause (right) */
 .ar-corner {
