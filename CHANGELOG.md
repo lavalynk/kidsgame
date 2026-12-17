@@ -2,6 +2,13 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Putt-Putt Park: a pink sunset on the snow
+- **Putt-Putt Park:** the Ice Pond hole in the snow happens at sunset, and the warm sunset light made the white snow
+  look a muddy tan. Now the snowy course glows soft pink at sunset, the way real snow does when the sun goes down.
+  The park and beach sunsets stay as they were.
+- **Tests:** the golf replay test keeps the pictures sharp for the whole putt, because a slow test computer could
+  switch to quick pictures halfway (and quick pictures have no replay).
+
 ## 2026-12-17 (Thursday, night) — Title screens sit in the middle when the phone is upright
 - **Every game's title screen:** on a phone held upright, the logo and the Play, Levels and Prizes buttons now sit
   together in the middle of the screen. Before, they were up at the top and the bottom half was empty.

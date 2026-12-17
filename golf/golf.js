@@ -723,6 +723,9 @@
     day:     null,
     sunset:  { mild: '#fff0de', wash: '#ffbf94', glow: 'rgba(255,150,90,0.3)', clouds: 0.06 },
     evening: { mild: '#e4ddfa', wash: '#9a8fdc', glow: 'rgba(255,190,150,0.16)', clouds: 0, flies: 14 },
+    // (Dec 17, sports helper) sunset on snow: the warm wash turned white snow a muddy beige, so the snowy course gets
+    // the pink glow snow really has when the sun goes down
+    sunsetSnow: { mild: '#fff3f6', wash: '#f2b3cf', glow: 'rgba(255,160,150,0.26)', clouds: 0.04 },
   };
   const calmNow = () => !!(Arcade.calm && Arcade.calm());
   const scT = () => (calmNow() || !S ? 0 : S.t);
@@ -867,7 +870,7 @@
   }
   // over the course: cloud shadows, little visitors, the time of day
   function drawAir(ctx, w, t, sc) {
-    const tm = TIMES[sc.time], calm = calmNow(), lite = G && G.lite && G.lite();
+    const tm = TIMES[sc.snow && sc.time === 'sunset' ? 'sunsetSnow' : sc.time], calm = calmNow(), lite = G && G.lite && G.lite();
     // big soft cloud shadows sliding slowly across (one path per cloud, so overlaps don't get darker)
     const shade = tm ? tm.clouds : 0.09;
     if (shade > 0) {

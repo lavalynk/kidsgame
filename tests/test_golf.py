@@ -199,6 +199,7 @@ with sync_playwright() as pw:
         pg.evaluate(f'__golfShoot({far[0]}, {far[1]})')
         rp = pg.evaluate('''() => new Promise(done => { let on = false, drop = false, push = false, frames = 0; const t0 = performance.now();
           (function look() { const s = __golfState(), f = s.film || {};
+            if (__game.lite() > 0 && !on) __game.setLite(0);     // (a slow test computer can step down again during the putt: keep it sharp)
             if (s.replay) { on = true; push = push || !!f.pushing; if (s.replay.drop >= 0) drop = true; }
             frames = Math.max(frames, s.recN || 0);
             if ((on && !s.replay) || performance.now() - t0 > 12000) done({ on, drop, push, frames, replays: s.replays, done: s.done, dist: s.putDist, walls: s.walls, lite: __game.lite() }); else requestAnimationFrame(look); })(); })''')
