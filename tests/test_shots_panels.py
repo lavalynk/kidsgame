@@ -6,7 +6,7 @@ CASES = [('index', None), ('bike', 'levels'), ('bike', 'more'), ('rc', 'grp-race
 with sync_playwright() as pw:
     b = pw.chromium.launch()
     for game, tap in CASES:
-        for vw, vh in [(390, 844), (844, 390)]:
+        for vw, vh in [(390, 844), (844, 390), (1180, 820)]:
             ctx = b.new_context(viewport={'width': vw, 'height': vh}, has_touch=True, is_mobile=True, device_scale_factor=1)
             pg = ctx.new_page()
             pg.goto(((ROOT / 'index.html') if game == 'index' else (ROOT / game / 'index.html')).as_uri()); pg.evaluate("localStorage.clear()"); pg.reload()
