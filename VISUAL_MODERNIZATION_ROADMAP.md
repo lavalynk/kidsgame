@@ -145,7 +145,7 @@ Checked on Dec 16, 2026 (versions and sizes from npm; licenses from the projects
 |---|---|---|
 | **Characters:** poses that blend, one-time moves (wave, cheer, land), blinking, looking about, breathing, idle moves, springy ears and tails | `arcade/motion.js` `Animator` | [x] Jungle Jump |
 | **Suspension:** lean, dip, jitter, landings | `arcade/motion.js` `Suspension` | [x] RC. [x] bike (Dec 17) |
-| **Replays** (records positions, plays them back in slow motion) | `arcade/motion.js` `Recorder` | [x] Bowling. [x] Hoops (Dec 17, its own per-ball path). [ ] golf, archery |
+| **Replays** (records positions, plays them back in slow motion) | `arcade/motion.js` `Recorder` | [x] Bowling. [x] Hoops (Dec 17, its own per-ball path). [x] Golf (Dec 17, `record`/`startReplay`/`stepReplay` in golf.js). [ ] archery |
 | **Slow motion + camera push-in** | `g.film.slow()`, `g.film.push()`, `g.film.hud()` | [x] built, tested. [~] used: fishing's leap, Quest's boss, the archery bullseye (Dec 16) |
 | **Particles:** reused instead of thrown away, at most 360 (180 on slow devices) | `Particles` in `arcade/shared.js` | [x] all games |
 | **Wind lines** when really fast | `g.juice.rush()` | [x] RC. [ ] bike (replace its own), ski |
@@ -210,7 +210,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 ### Putt-Putt Park `golf/`  [ ]
 - Has: sand, ice, water, living scenery.
-- [x] Ball that visibly rolls, contact shadow (Dec 16: `rollBall()` turns `S.spin` by distance / radius, `drawBall()` draws the dimples that face up, round shading and a soft shadow; `__golfState().rolled / .spin`). [x] Hole-in-one close-up (Dec 17: `aceLook()` above `update()` plays the first putt ahead; when it will drop in about half a second, slow motion + the camera leans in on the cup; `__golfState().aceSlows`). [x] Water shimmer, flags in the wind (Dec 17: `drawWaterShine()` = a deep middle, a darker band inside the edge, twinkling glints; `drawFlagCloth()` = a wave running down the cloth, light + dark folds, the pole's shadow; both still in Calm motion). [x] Grass with depth (Dec 17: `courseBase()` paints the greens once per hole: the course's shadow on the ground, a rail with a lit top + dark side, a sunny-to-shady grass gradient with fine blades (frost on the snow course), the rail's shadow inside the edge, block shadows).
+- [x] Ball that visibly rolls, contact shadow (Dec 16: `rollBall()` turns `S.spin` by distance / radius, `drawBall()` draws the dimples that face up, round shading and a soft shadow; `__golfState().rolled / .spin`). [x] Hole-in-one close-up (Dec 17: `aceLook()` above `update()` plays the first putt ahead; when it will drop in about half a second, slow motion + the camera leans in on the cup; `__golfState().aceSlows`). [x] Water shimmer, flags in the wind (Dec 17: `drawWaterShine()` = a deep middle, a darker band inside the edge, twinkling glints; `drawFlagCloth()` = a wave running down the cloth, light + dark folds, the pole's shadow; both still in Calm motion). [x] Grass with depth (Dec 17: `courseBase()` paints the greens once per hole: the course's shadow on the ground, a rail with a lit top + dark side, a sunny-to-shady grass gradient with fine blades (frost on the snow course), the rail's shadow inside the edge, block shadows). [x] Replay of a great putt (Dec 17: the ball's path is written down while it rolls (`record`, `recEv`); a putt off a wall / bumper / crab, through a pipe or from far that drops in at par or better plays again slowly, camera leaning in, film bars, tap to skip; `wantReplay` leaves out Calm, lite, Show me, the test robot and the hole-in-one close-up).
 
 ### Treasure Trail `trail/`  [ ]
 - Has: living backgrounds, rafts, mushrooms.
@@ -275,5 +275,6 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 | Dec 17 | Golf grass with depth (painted once per hole), Hoops seams on a round ball with backspin (sports helper) | `golf/golf.js`, `hoops/hoops.js` | `test_golf`, `test_hoops` (new seam checks), `test_living_scenery`, `test_frames` |
 | Dec 17 | Bowling pin machine sweep bar + cheering pins (sports helper) | `bowl/bowl.js` | `test_bowl` (new sweep + cheer checks), `test_playtest` |
 | Dec 17 | Hoops slow-motion replay of the round's best basket (sports helper) | `hoops/hoops.js` | `test_hoops` (new replay checks) |
+| Dec 17 | Golf slow-motion replay of a great putt (sports helper) | `golf/golf.js` | `test_golf` (new replay check) |
 
 Pictures: `docs/visual/potion-quest.jpg`, `docs/visual/baseline-2026-12-16.jpg` (every game before), `docs/visual/2026-12-16.jpg` (before / after), `docs/visual/hero-poses.jpg`.

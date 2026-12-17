@@ -2,6 +2,15 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Putt-Putt Park: a slow-motion replay of a great putt
+Visual plan, Phase 5 (cinematic moments).
+- **Putt-Putt Park:** when a great putt drops in at par or better (off a wall, off a bumper or a crab, through a pipe,
+  or from far away), the last moments play again in slow motion: the camera leans in, the bumpers boing again a little
+  slower, and it slows right down just before the ball drops in with a sparkle. Film bars and a little turning arrow show
+  it's a replay, like in Bowling Buddies and Hoop Heroes. A tap skips it.
+- No replay after the hole-in-one close-up (that one was already slow), in Calm motion, on slow devices, or in "Show me".
+- `tests/test_golf.py` checks a long putt off the wall plays again, drops in again, and the results follow.
+
 ## 2026-12-17 (Thursday) — Sound effects on real bells
 - The star, sparkle and "unlocked!" sounds now play on the same real glockenspiel and marimba as the music, so they
   fit together. They're as loud as before. "Classic sounds" in the Parent corner still gives the old ones.

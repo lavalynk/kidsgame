@@ -311,7 +311,7 @@
     S.idx = idx; S.hole = h;
     S.ball = { x: h.tee[0], y: h.tee[1], vx: 0, vy: 0 };
     S.last = { x: h.tee[0], y: h.tee[1] };
-    S.strokes = 0; S.moving = false; S.state = 'aim'; S.stateT = 0; S.aceLooked = false;
+    S.strokes = 0; S.moving = false; S.state = 'aim'; S.stateT = 0; S.aceLooked = false; S.aceSlowed = false; S.rpDone = false; S.rp = null; S.rec = null;
     S.aim = null; S.keyAim = Math.atan2(h.cup[1] - h.tee[1], h.cup[0] - h.tee[0]); S.keyPower = 0; S.keys = false;
     S.walls = 0; S.bumps = 0; S.trail = []; S.squish = {}; S.msg = null; S.intro = 1.4;
     S.scene = sceneInfo(h, idx, S.crs);
@@ -335,11 +335,13 @@
       hole: S.hole.id, idx: S.idx, strokes: S.strokes, par: S.hole.par, state: S.state, moving: S.moving, done: S.done, course: S.course, card: S.card.slice(),
       ball: { x: Math.round(S.ball.x), y: Math.round(S.ball.y) }, cup: S.hole.cup, cupR: cupOptions().cupR, magnetR: cupOptions().magnetR, holes: S.list.length, beach: S.beach, snow: S.snow, bumps: S.bumps || 0, crabs: S.crabs || 0,
       aceSlows: S.aceSlows || 0, film: G.film && G.film.info(),
+      replay: S.rp ? { t: S.rp.t, hit: S.rp.hit, age: S.rp.age, drop: S.rp.drop } : null, replays: S.replays || 0, recN: S.rec ? S.rec.length : 0, putDist: Math.round(S.putDist || 0), walls: S.walls || 0,
       rolled: S.rolled || 0, spin: S.spin ? S.spin.slice() : null,   // how far the ball has turned (radians) + its turn
     });
     // test helpers: putt (angle in radians, power 0..1); let the test bot pick a good putt
-    window.__golfShoot = (angle, power) => (S.state === 'aim' ? (shoot(angle, power), true) : false);
-    window.__golfBot = () => { if (S.state !== 'aim') return null; const s = botShot(); shoot(s.angle, s.power); return s; };
+    // (a putt from these is the robot's: no replay of it, unless a test asks with window.__golfReplayTest)
+    window.__golfShoot = (angle, power) => (S.state === 'aim' ? (shoot(angle, power), S.robot = true, true) : false);
+    window.__golfBot = () => { if (S.state !== 'aim') return null; const s = botShot(); shoot(s.angle, s.power); S.robot = true; return s; };
     window.__golfSim = (angle, power) => { const r = sim(S.hole, S.ball, S.t, angle, power, cupOptions(), 1500, false); return { x: r.x, y: r.y, end: r.end }; };
   }
 
@@ -351,6 +353,7 @@
     S.strokes++; S.moving = true; S.state = 'roll'; S.walls = 0; S.bumps = 0; S.fromSand = false;
     S.still = { x: S.ball.x, y: S.ball.y, n: 0 };
     S.aim = null; S.keyPower = 0; S.intro = 0;
+    S.rec = []; S.recEv = []; S.putDist = 0; S.piped = false; S.crabHit = false; S.robot = false;   // (for the replay: see startReplay)
     G.sfx('hit'); G.sfx('tap', { rate: 0.6 + power * 0.8 });
     G.juice.pop('strokes', 0.3);
     S.sqA = angle; G.juice.squash('ball').hit(-0.15 - 0.25 * math.clamp(power, 0, 1));   // (game feel: the ball stretches the way it's hit)
@@ -363,6 +366,7 @@
   function holed() {
     const g = G, h = S.hole, n = S.strokes, par = h.par;
     S.state = 'in'; S.stateT = 0; S.moving = false;
+    if (S.rec) S.rec.push([S.t, S.ball.x, S.ball.y]);
     g.sfx('coin'); setTimeout(() => g.sfx('star'), 180);
     g.music.stinger('treasure');
     // game feel: a tiny pause as it drops, a sparkle ring round the cup; a hole in one gets a golden flash + a little shake
@@ -436,7 +440,7 @@
         const ev = step(c, h, t, DT / SUB, o);
         if (ev === 'cup') {
           if (n > 60) return;                            // (it gets there, but not yet: look again when it's half a second away)
-          S.aceLooked = true;
+          S.aceLooked = true; S.aceSlowed = true;
           S.aceSlows = (S.aceSlows || 0) + 1;
           g.film.slow(0.3, 0.45 + n * DT / 0.3);         // (slow until just after it drops)
           const k = zoomK(S.box, g.W);                    // (the cup on the screen: the hole is zoomed to fit, see zoomTo)
@@ -451,7 +455,85 @@
     }
   }
 
+  // ---- the replay of a great putt (Dec 17, visual plan) ----
+  // While the ball rolls, it writes down where it is each picture (and when it hits a bumper, a crab or a wall). When a
+  // putt off the walls, off a bumper or a crab, through a pipe, or from far away drops in at par or better, the last
+  // moments play once more in slow motion, slowest just before it drops, with the camera leaning in and the film bars
+  // of the bowling replay. A tap skips it. Not after the hole-in-one close-up (that was already slow), not in Calm motion,
+  // not on slow devices, not in "Show me", not for the test robot's putts.
+  function record(b) {
+    if (!S.rec) return;
+    const last = S.rec[S.rec.length - 1];
+    if (last) S.putDist += Math.hypot(b.x - last[1], b.y - last[2]);
+    S.rec.push([S.t, b.x, b.y]);
+    if (S.rec.length > 900) S.rec.shift();
+  }
+  function recEv(kind, v) { if (S.recEv && S.recEv.length < 60) S.recEv.push([S.t, kind, v]); }
+  function wantReplay(g) {
+    if (S.rpDone || !S.rec || S.rec.length < 8 || g.demo || calmNow() || (g.lite && g.lite())) return false;
+    if ((S.robot && !window.__golfReplayTest) || S.aceSlowed || S.strokes > S.hole.par) return false;
+    return S.walls >= 1 || S.bumps >= 1 || S.piped || S.crabHit || S.putDist > 320;
+  }
+  function recAt(rec, t) {
+    let i = 0; while (i < rec.length - 2 && rec[i + 1][0] <= t) i++;
+    const a = rec[i], b = rec[i + 1] || a, k = b[0] > a[0] ? math.clamp((t - a[0]) / (b[0] - a[0]), 0, 1) : 0;
+    return a.map((v, j) => v + (b[j] - v) * k);
+  }
+  function startReplay(g) {
+    const rec = S.rec, hit = rec[rec.length - 1][0], h = S.hole;
+    const t0 = Math.max(rec[0][0], hit - 1.6), p0 = recAt(rec, t0);
+    S.rp = { t: t0, hit, age: 0, drop: -1, real: S.t, x: p0[1], y: p0[2] };
+    S.state = 'replay'; S.rpDone = true; S.replays = (S.replays || 0) + 1;
+    S.msg = null; S.trail = []; S.squish = {};
+    S.ball.x = p0[1]; S.ball.y = p0[2]; S.t = t0;
+    g.sfx('whoosh', { rate: 0.6 });
+    // the camera leans in between where the replay starts and the cup (so the ball stays in the picture)
+    const k = zoomK(S.box, g.W), mx = (p0[1] + h.cup[0] * 2) / 3, my = (p0[2] + h.cup[1] * 2) / 3;
+    g.film.push(g.W / 2 - k * S.box.cx + k * mx, 86 + (H - 92) / 2 - k * S.box.cy + k * my, 1.12, 5);
+  }
+  function stepReplay(g, dt) {
+    const R = S.rp, h = S.hole, b = S.ball;
+    R.age += dt; S.stateT += dt;
+    for (const p of S.trail) p.a -= dt * 2;
+    for (const k in S.squish) { S.squish[k] -= dt * 3; if (S.squish[k] <= 0) delete S.squish[k]; }
+    const skip = R.age > 0.3 && (g.input.pointer.justDown || g.input.hit('Space') || g.input.hit('Enter'));
+    if (R.drop < 0) {
+      const t0 = R.t, sp = R.hit - R.t < 0.45 ? 0.28 : 0.5;
+      R.t = Math.min(R.hit, R.t + dt * sp);
+      // the bumps again, a little slower and lower
+      for (const [et, kind, v] of S.recEv) {
+        if (et <= t0 || et > R.t) continue;
+        if (kind === 'spring') { S.squish['b' + v] = 1; g.sfx('spring', { rate: 0.75 }); }
+        else if (kind === 'crab') { S.squish['c' + v] = 1; g.sfx('crab', { rate: 0.75 }); }
+        else g.sfx('wall', { rate: 0.65, vol: v });
+      }
+      const p = recAt(S.rec, R.t), moved = Math.hypot(p[1] - b.x, p[2] - b.y);
+      if (R.t > t0 && moved / (R.t - t0) > 120) { S.trail.push({ x: p[1], y: p[2], a: 1 }); if (S.trail.length > 14) S.trail.shift(); }
+      if (moved > 0.01) S.sqA = Math.atan2(p[2] - b.y, p[1] - b.x);
+      b.x = p[1]; b.y = p[2]; S.t = R.t;
+      if (R.t >= R.hit) {
+        R.drop = 0;
+        g.sfx('coin', { rate: 0.8 });
+        g.juice.sparkle(h.cup[0], h.cup[1], { count: 10, size: 12 });
+        g.particles.burst(h.cup[0], h.cup[1], { count: 14, shape: 'star', speed: 200, size: 9, life: 0.8, gravity: 250 });
+      }
+    } else R.drop += dt * 0.6;
+    if (R.drop > 0.75 || skip) {
+      S.t = R.real; S.rp = null; S.state = 'in'; S.stateT = 2; S.trail = [];
+      g.film.reset();
+      afterHole();
+    }
+  }
+  // film bars + a turning arrow: "look again!" (the same look as the bowling and Hoop Heroes replays)
+  function drawReplayBars(ctx, w) {
+    const u = Math.min(1, S.rp.age * 5), bar = 46 * u;
+    ctx.fillStyle = '#16132b'; ctx.fillRect(0, 0, w, bar); ctx.fillRect(0, H - bar, w, bar);
+    ctx.save(); ctx.translate(w / 2, H - 23); ctx.globalAlpha = u; ctx.rotate(-S.rp.age * 2); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(0, 0, 11, -0.4, 4.2); ctx.stroke(); ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.moveTo(17, -8); ctx.lineTo(4, -7); ctx.lineTo(12, 3); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+
   function update(g, dt) {
+    if (S.state === 'replay') { stepReplay(g, dt); return; }
     S.t += dt; S.stateT += dt;
     if (S.intro > 0) S.intro -= dt;
     if (S.msg) { S.msg.t += dt; if (S.msg.t > 1.6) S.msg = null; }
@@ -463,11 +545,15 @@
     if (S.state === 'aim') aiming(g, dt);
     else if (S.state === 'roll') {
       aceLook(g, h, o);
+      record(b);
       for (let i = 0; i < SUB; i++) {
         b.bounced = 0; b.bumped = -1; b.crabbed = -1;
         const wasSand = b.sand, wasIce = b.ice;
         const ev = step(b, h, S.t, dt / SUB, o);
         if (b.crabbed >= 0 || b.bumped >= 0) { S.sqA = Math.atan2(b.vy, b.vx); g.juice.squash('ball').hit(0.32); g.juice.sparkle(b.x, b.y, { count: 5, size: 8, colors: ['#ffffff', '#ffd166'] }); }
+        if (b.crabbed >= 0) { S.crabHit = true; recEv('crab', b.crabbed); }
+        if (b.bumped >= 0) recEv('spring', b.bumped);
+        if (b.bounced > 120) recEv('wall', Math.min(1, b.bounced / 600 + 0.27));
         if (b.crabbed >= 0) { S.squish['c' + b.crabbed] = 1; S.crabs = (S.crabs || 0) + 1; g.sfx('spring'); g.sfx('crab'); g.achieve('crab'); }
         if (b.bounced > 60) {
           S.walls++;
@@ -490,7 +576,7 @@
           g.particles.burst(b.x, b.y, { count: 18, colors: ['#bdefff', '#4cc9f0', '#fff'], speed: 260, size: 7, life: 0.6, angle: -Math.PI / 2, spread: 1.6 });
           return;
         }
-        if (ev === 'pipe') { S.state = 'pipe'; S.stateT = 0; S.pipeN = 0; g.sfx('whoosh'); g.achieve('pipe'); return; }
+        if (ev === 'pipe') { S.piped = true; S.state = 'pipe'; S.stateT = 0; S.pipeN = 0; g.sfx('whoosh'); g.achieve('pipe'); return; }
       }
       if (Math.hypot(b.vx, b.vy) > 120) { S.trail.push({ x: b.x, y: b.y, a: 1 }); if (S.trail.length > 14) S.trail.shift(); }
       if (stopped(b, S.still)) {
@@ -501,13 +587,15 @@
     } else if (S.state === 'pipe') {
       if (++S.pipeN >= PIPE_STEPS) {
         outOfPipe(b); S.state = 'roll'; S.still = { x: b.x, y: b.y, n: 0 };
+        if (S.rec) { S.rec = []; S.recEv = []; }       // (a replay starts as it flies out of the pipe)
         g.sfx('pop'); g.particles.burst(b.x, b.y, { count: 10, colors: ['#c77dff', '#fff'], speed: 200, size: 6, life: 0.4, gravity: 0 });
         g.juice.poof(b.x, b.y, { count: 6, size: 18 }); S.sqA = Math.atan2(b.vy, b.vx); g.juice.squash('ball').hit(-0.3);
       }
     } else if (S.state === 'splash') {
       if (S.stateT > 0.9) { backToLast(); g.sfx('pop'); g.juice.poof(S.ball.x, S.ball.y, { count: 5, size: 16 }); S.sqA = -Math.PI / 2; g.juice.squash('ball').hit(-0.3); }
     } else if (S.state === 'in') {
-      if (S.stateT > 1.5 && !S.done) afterHole();
+      if (S.stateT > 0.9 && !S.done && wantReplay(g)) startReplay(g);
+      else if (S.stateT > 1.5 && !S.done) afterHole();
     }
     for (const p of S.trail) p.a -= dt * 3;
   }
@@ -1045,7 +1133,8 @@
     if (S.state === 'aim' && !S.done) drawAim(g, ctx, o);
     if (S.state !== 'pipe' && S.state !== 'splash') {
       let r = BR, x = b.x, y = b.y;
-      if (S.state === 'in') { const k = Math.min(1, S.stateT / 0.25); r = BR * (1 - k * 0.55); x = math.lerp(b.x, h.cup[0], k); y = math.lerp(b.y, h.cup[1], k); if (S.stateT > 0.6) r = 0; }
+      const dropT = S.state === 'in' ? S.stateT : S.rp && S.rp.drop >= 0 ? S.rp.drop : -1;   // (dropping in: now, or in the replay)
+      if (dropT >= 0) { const k = Math.min(1, dropT / 0.25); r = BR * (1 - k * 0.55); x = math.lerp(b.x, h.cup[0], k); y = math.lerp(b.y, h.cup[1], k); if (dropT > 0.6) r = 0; }
       if (r > 0) {
         // squash and stretch (game feel): along the way it's moving (S.sqA); stretched when hit, flat against walls
         const q = g.juice.squash('ball'), a = S.sqA || 0;
@@ -1066,6 +1155,7 @@
     // cloud shadows, butterflies / gulls / fireflies and the time of day go over everything but the score
     drawAir(ctx, g.W, st, S.scene);
 
+    if (S.rp) { g.film.hud(ctx); drawReplayBars(ctx, g.W); return; }   // (the replay: film bars, no score)
     // ---- the score, top middle: which hole, how many putts, par ----
     if (g.state === 'play') g.film.hud(ctx);           // (the score stays put while the camera leans in on a hole in one)
     const cx = g.W / 2;
