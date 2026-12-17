@@ -635,6 +635,7 @@
     return '#' + f(0) + f(8) + f(4);
   }
   function pickedStyle(g) {
+    if (tryNow && tryCar) { const t = STYLES.find(s => s.id === tryCar.id); if (t) return t; }   // ("Try it!": a test drive in a car not won yet)
     const st = STYLES.find(s => s.id === g.save.data.style);
     return st && st.ok(g) ? st : STYLES[0];
   }
@@ -815,6 +816,8 @@
   }
 
   function setup(g, level) {
+    tryNow = !!(tryCar && level && level.id === tryCar.level);   // ("Try it!" on the how-to-win screen: only that Free Drive)
+    if (!tryNow) tryCar = null;
     W = g.W;
     rememberCar(g);
     // Grand Prix (tiles 'cup' / 'cupnew') or free play (a track tile)?
@@ -6672,6 +6675,7 @@
     if (g.save.data.garagePic !== pic) { g.save.data.garagePic = pic; g.store(); }
   }
   function mainMenu(g) {
+    tryNow = false; tryCar = null;      // (before rememberCar: the garage keeps YOUR car, not a test-drive one)
     migrate(g);
     rememberCar(g);
     if (CANVAS) { mainScreen(g); return; }
@@ -7090,6 +7094,7 @@
   //   one huge Race! button = straight into the next track you haven't won yet,
   //   then 3 big tiles that each open a page: Races, Fun and My Car.
   //   (the corner home button goes back to the arcade, so there's no Arcade button)
+  let tryCar = null, tryNow = false;   // ("Try it!", Dec 17: { id, level } = drive this locked car once in Free Drive)
   let rcGroup = '';            // the group page that's open ('' = the main page); Back from a mode comes back to it
   function nextRace(g) {
     const list = levels(g).filter(l => !l._trial && !l._drive && !l.id.startsWith('cup') && !l.locked);
@@ -7117,6 +7122,7 @@
     return [{ svg: starOn }, { text: got + ' / ' + all }];
   }
   function mainScreen(g) {
+    tryNow = false; tryCar = null;      // (a test drive ends when you're back in the menus)
     if (rcGroup) { groupScreen(g, rcGroup); return; }
     const go = (key) => () => { Arcade.sfx('click'); rcGroup = key; groupScreen(g, key); };
     // under each name: little pictures of what's inside the page
@@ -7241,6 +7247,7 @@
 
   // ---- My Car: 3 tabs (Style / Paint / Stickers); the yellow tile is your car as it is now ----
   function carScreen(g) {
+    tryNow = false; tryCar = null;
     const d = g.save.data, color = pickedCar(g).color;
     const redraw = () => { g.store(); carScreen(g); };
     const pick = (ok, fn, sound) => () => { if (!ok) { Arcade.sfx('bonk'); return; } Arcade.sfx(sound || 'click'); fn(); redraw(); };
@@ -7358,6 +7365,7 @@
       turtle: { pic: FOLLOW_PIC, group: 'fun', go: () => playMenu(g, 'follow') },
     })[st.id] || races;
   }
+  const WHEEL_PIC = `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="18" fill="none" stroke="#2b2b2b" stroke-width="6"/><circle cx="24" cy="24" r="5" fill="#2b2b2b"/><path d="M24 24 L24 41 M24 24 L8 19 M24 24 L40 19" stroke="#2b2b2b" stroke-width="5" stroke-linecap="round"/></svg>`;
   function carWinScreen(g, st) {
     const way = winWay(g, st), color = pickedCar(g).color;
     const arrow = `<svg viewBox="0 0 60 60"><path d="M8 30 H40 M30 16 L46 30 L30 44" fill="none" stroke="#ffd166" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -7368,6 +7376,9 @@
     if (way.prog) rows.push({ t: 'chips', items: [{ svg: STAR_PIC, text: Math.min(way.prog[0], way.prog[1]) + ' / ' + way.prog[1] }] });
     const footer = backFooter(() => carScreen(g));
     footer.items.unshift({ icon: icons.play, label: 'Go!', color: 'big', attr: 'go', say: st.need, onTap: () => { Arcade.sfx('click'); rcGroup = way.group; way.go(); } });
+    // "Try it!": one Free Drive in this car (Sunny Speedway), so a child sees what they're working towards
+    footer.items.splice(1, 0, { icon: WHEEL_PIC, label: 'Try it!', color: 'blue', attr: 'try', say: 'Try the ' + st.name,
+      onTap: () => { Arcade.sfx('click'); tryCar = { id: st.id, level: 'fd-' + TRACKS[0].id }; g.play({ id: tryCar.level }); } });
     ArcadeMenus.open({ id: 'rc-carwin', title: st.name, rows, footer, onKey: (c) => { if (c === 'Escape') carScreen(g); } });
   }
 

@@ -8,6 +8,8 @@ Newest first. Written for humans.
   the words (like "Win 3 races"), and how far your child has got when it can be counted (like 1 / 3).
 - **A big Go! button** takes them straight to the right place: the cups, the race tracks, Heart Battle, Coin Rush or
   Follow the Leader. Back goes to My Car. Before, a locked car only made a "bonk" sound.
+- **A blue "Try it!" button** on that screen gives one free test drive in the locked car on the first track, so your
+  child can feel what it's like before winning it. Back at the menu they're in their own car again.
 - **Little kids' self-driving car** gets back onto the road sooner when a rival bumps it onto the grass.
 
 ## 2026-12-17 (Thursday, afternoon) — Mini RC Racers: two more cars to win
