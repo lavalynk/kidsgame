@@ -331,7 +331,7 @@
     if (has('bag')) S.potions = Math.max(S.potions, 2);   // the Potion Bag (Dec 17)
     if (g.demo) S.potions = 2;                         // ("Show me": enough potions for a little magic)
     window.__questState = () => ({
-      stage: S.st.id, story: S.storyT < STORY_T ? S.story : '', jars: S.jars.length, endLines: S.endLines || [], phase: S.phase, hero: S.hero.def.id, hearts: S.hero.hearts, maxHearts: S.hero.max, potions: S.potions, wave: S.wave, waves: S.st.waves.length, locked: S.locked,
+      stage: S.st.id, story: S.storyT < STORY_T ? S.story : '', jars: S.jars.length, endLines: S.endLines || [], happy: !!S.happy, phase: S.phase, hero: S.hero.def.id, hearts: S.hero.hearts, maxHearts: S.hero.max, potions: S.potions, wave: S.wave, waves: S.st.waves.length, locked: S.locked,
       foes: S.foes.filter(f => f.state !== 'poof').length, poofed: S.poofed, x: Math.round(S.hero.x), y: Math.round(S.hero.y), score: S.score, won: S.won, lost: S.lost, spell: S.maxSpell, bumps: S.bumps,
       boss: (S.foes.find(isBoss) || {}).hp || 0, bossType: (S.foes.find(isBoss) || {}).type || '',
       bossBalls: (S.foes.find(f => f.act === 'snowking') || {}).balls || 0, ballHits: S.ballHits || 0,
@@ -1225,7 +1225,7 @@
     if (S.phase === 'treasure') { treasureScreen(g, dt); return; }
     S.storyT += dt;
     animateHero(dt);
-    if (S.won || S.lost) { S.endT += dt; if (S.endT > (S.won ? 2.2 : 1.2)) finish(g); if (S.won) return; }
+    if (S.won || S.lost) { S.endT += dt; if (S.endT > (S.won ? (S.happy ? 3.4 : 2.2) : 1.2)) finish(g); if (S.won) return; }
     const st = S.st, h = S.hero;
     // the Star Road (Nov 24): the trail you wear floats out behind you while you walk (world space: lookFx)
     lookFx.update(dt);
@@ -1300,6 +1300,7 @@
       g.sfx('unlock'); g.music.stinger('treasure'); sparkle(st.len - 110, 400, { count: 40, shape: 'star', speed: 380, size: 12, life: 1.2 });
       shatter(st.len - 110, 440, 16, ['#ffd166', '#ffe9a8', '#4cc9f0', '#ef476f'], 420, 'coin'); g.film.push(sx(st.len - 110), 400, 1.08, 1.6);
       say('Treasure!', st.len - 110, 300, '#ffd166', 44);
+      if (st.id === 's15') { S.story = 'Grumbo is happy again!'; S.storyT = 0; S.happy = true; }      // (Dec 17) the end of the story: no more gloom
     }
   }
   function finish(g) {
@@ -1430,6 +1431,10 @@
     const gx = x + 46, gy = y + 48, bob = Math.sin(S.storyT * 5) * 2;
     draw.circle(ctx, gx, gy + bob, 22, '#c77dff', 3);                                   // Grumbo
     draw.circle(ctx, gx - 7, gy - 3 + bob, 4, draw.INK, 0); draw.circle(ctx, gx + 7, gy - 3 + bob, 4, draw.INK, 0);
+    if (S.happy) {          // the end: a big smile, and little rainbow sparkles round him
+      ctx.beginPath(); ctx.arc(gx, gy + 4 + bob, 9, 0.15 * Math.PI, 0.85 * Math.PI); ctx.lineWidth = 3; ctx.strokeStyle = draw.INK; ctx.stroke();
+      ['#ef476f', '#ffd166', '#06d6a0', '#4cc9f0'].forEach((c, i) => { const q = S.storyT * 2 + i * Math.PI / 2; draw.star(ctx, gx + Math.cos(q) * 34, gy + bob + Math.sin(q) * 30, 5, c, 1.5); });
+    }
     ctx.beginPath(); ctx.moveTo(gx - 26, gy - 14 + bob); ctx.lineTo(gx + 26, gy - 14 + bob); ctx.lineTo(gx + 14, gy - 48 + bob); ctx.closePath();
     ctx.fillStyle = '#7b2cbf'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = draw.INK; ctx.stroke();
     draw.star(ctx, gx + 4, gy - 28 + bob, 5, '#ffd166', 1.5);
