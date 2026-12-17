@@ -486,7 +486,7 @@
   // Drawing
   // ---------------------------------------------------------------
   function render(g, ctx) {
-    if (!S) { ctx.fillStyle = '#f6fbff'; ctx.fillRect(0, 0, W, H); return; }
+    if (!S) { drawMenuSlope(ctx); return; }
     const P = S.place, t = S.clock;
     scene.flags = 0;
     // the snow: plain, with soft streaks that slide by
@@ -594,6 +594,31 @@
           ctx.stroke();
         }
       }
+    }
+  }
+  // (Dec 17) the picture behind the menus before any run: a snowy slope with pine woods down both sides, a rock,
+  // a snowman and a few floating snowflakes (it used to be plain white, which the menu's dimming turned grey)
+  const MENU_THINGS = [['tree', 60, 120], ['tree', 140, 260], ['tree', 40, 420], ['tree', 150, 540], ['tree', 900, 110],
+    ['tree', 820, 250], ['tree', 930, 380], ['tree', 840, 520], ['rock', 330, 380], ['snowman', 640, 230], ['tree', 250, 70], ['tree', 720, 60]];
+  function drawMenuSlope(ctx) {
+    const t = performance.now() / 1000, calm = Arcade.calm && Arcade.calm();
+    const gr = ctx.createLinearGradient(0, 0, 0, H);
+    gr.addColorStop(0, '#e9f3ff'); gr.addColorStop(1, '#f8fbff');
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#dce9f7'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    for (let i = 0; i < 9; i++) {           // soft wind streaks in the snow
+      const y = 40 + i * 60, x = (i * 173) % 700;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 60, y - 8, x + 140, y); ctx.stroke();
+    }
+    for (const [k, x, y] of MENU_THINGS) {
+      const T = A.THINGS[k], im = A.thingImg(k); if (!im) continue;
+      drawShadow(ctx, x, y, T.hit + 10);
+      ctx.drawImage(im, x - T.foot[0], y - T.foot[1], T.w, T.h);
+    }
+    const fl = A.thingImg('flake');
+    if (fl) for (let i = 0; i < 5; i++) {
+      const x = 300 + i * 90, y = 150 + (i % 2) * 140 + (calm ? 0 : Math.sin(t * 2 + i) * 6);
+      ctx.drawImage(fl, x - 22, y - 22, 44, 44);
     }
   }
   function drawShadow(ctx, x, y, w) { ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.3, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(90,120,170,0.22)'; ctx.fill(); }
