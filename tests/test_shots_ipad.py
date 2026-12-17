@@ -15,7 +15,7 @@ def into_play(pg):
             if t and not t.get('locked'): pg.touchscreen.tap(t['x'] + t['w'] / 2, t['y'] + t['h'] / 2)
             else: pg.keyboard.press('Enter')
 with sync_playwright() as pw:
-    b = pw.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
+    b = pw.chromium.launch(args=['--autoplay-policy=no-user-gesture-required', '--allow-file-access-from-files'])
     for game in ['bowl', 'golf', 'bike', 'claw', 'space', 'piano']:
         for vw, vh in [(1024, 768), (1180, 820), (768, 1024)]:
             ctx = b.new_context(viewport={'width': vw, 'height': vh}, has_touch=True, is_mobile=False, device_scale_factor=1)
