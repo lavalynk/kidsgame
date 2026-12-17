@@ -6,6 +6,7 @@ Renders each song (game-n, as in the Jukebox) for 30 seconds (SECS=45 for longer
 (Arcade.audio.renderOffline) and saves tests/out/music/<name>_<song>.mp3, plus loudness numbers:
   rms = how loud on average, peak = the loudest moment, bright = how much is above 4 kHz
   (fizzy/harsh), low = how much is below 200 Hz (warmth), width = how different left and right are.
+With the real recorded instruments (arcade/band.js); OLD=1 for the home-made ones only (to compare).
 """
 import sys, json, base64, pathlib, subprocess, wave, struct
 from playwright.sync_api import sync_playwright
@@ -16,6 +17,7 @@ wanted = sys.argv[2:] or ['arcade-1', 'rc-2', 'jungle-2', 'space-3', 'coloring-1
 import os
 SECS = int(os.environ.get('SECS', 30))          # how many seconds
 BODY = os.environ.get('BODY') == '1'             # 1 = skip the intro (start at the first verse)
+OLD = os.environ.get('OLD') == '1'               # 1 = the home-made instruments only (no recordings from arcade/band.js)
 
 JS = """async ([g, n, secs, body]) => {
   const e = JUKEBOX_SONGS.find(s => s.game === g && s.n === n);
@@ -44,6 +46,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
     pg = b.new_page()
     pg.goto((ROOT / 'jukebox' / 'index.html').as_uri()); pg.wait_for_function('window.JUKEBOX_SONGS && window.Arcade', timeout=10000)
+    if not OLD: pg.evaluate('async () => !!(await Arcade.audio.loadBand())')   # the real instruments (Dec 17)
     rows = []
     for w in wanted:
         g, n = w.rsplit('-', 1)
@@ -53,8 +56,11 @@ with sync_playwright() as pw:
         with wave.open(str(wav), 'wb') as f:
             f.setnchannels(2); f.setsampwidth(2); f.setframerate(44100); f.writeframes(raw)
         mp3 = wav.with_suffix('.mp3')
-        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(wav), '-b:a', '160k', str(mp3)], check=True)
-        wav.unlink()
+        try:
+            subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(wav), '-b:a', '160k', str(mp3)], check=True)
+            wav.unlink()
+        except FileNotFoundError:          # (no ffmpeg on this computer: keep the .wav)
+            mp3 = wav
         rows.append((w, r)); print(f'{w:12s} rms {r["rms"]:6} dB  peak {r["peak"]:6} dB  bright {r["bright"]:6}  low {r["low"]:6}  width {r["width"]:6}  -> {mp3.name}')
     (OUT / f'{name}.json').write_text(json.dumps(dict(rows), indent=1))
     b.close()
