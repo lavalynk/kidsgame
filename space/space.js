@@ -208,7 +208,7 @@
 
     // peek hooks for automated tests
     window.__spaceState = () => ({
-      scene: { dust: !!dust, planets: planets.map(p => Math.round(p.r)), bank: ship.tilt },   // (Dec 17, deeper space)
+      scene: { dust: !!dust, planets: planets.map(p => Math.round(p.r)), bank: ship.tilt, rings: ringsMade, trails: trailsDrawn },   // (Dec 17, deeper space)
       sector: sector.id, x: ship.x, y: ship.y, lives, score, combo, mult: mult(), part, wave: waveIdx + 1, waves: waveList.length, phase,
       enemies: enemies.length, boss: boss ? { kind: boss.kind, id: boss.id, hp: Math.max(0, Math.ceil(boss.hp)), max: boss.max } : null,
       bossHp: boss ? Math.max(0, Math.ceil(boss.hp)) : null, bossMax: boss ? boss.max : null,
@@ -777,6 +777,7 @@
       floaters.push({ e, t: 0 });
       g.sfx('pop');
       g.juice.poof(e.x, e.y, { count: 6, size: 18 });                       // (game feel: a soft poof + the score boings)
+      ringBurst(g, e.x, e.y, e.r || 22, e.color);
       g.juice.pop('score', 0.25);
       // a splitter pops into two little jellies
       if (e.type === 'splitter' && !e.small) for (const s of [-1, 1]) {
@@ -789,6 +790,16 @@
       e.sq = G.juice.squash(e).hit(0.22);                                    // (a bonk squashes it like jelly)
     }
   }
+
+  // (Dec 17, visual plan) a popped enemy sends out two rings: a wide one in its own color and a quick thin white one.
+  function ringBurst(g, x, y, r, color) {
+    if (Arcade.calm() || g.particles.list.length > 300) return;
+    const P = g.particles;
+    P.burst(x, y, { count: 1, shape: 'ring', colors: [color || '#ffd166'], speed: 0, size: r * 2.2, gravity: 0, life: 0.45 });
+    P.burst(x, y, { count: 1, shape: 'ring', colors: ['#ffffff'], speed: 0, size: r * 1.4, gravity: 0, life: 0.25 });
+    ringsMade++;
+  }
+  let ringsMade = 0;
 
   // A defeated enemy sometimes leaves a power-up (and very rarely a weapon).
   // Rocks drop more often, and if nothing dropped for a while, the next one always does.
@@ -1312,6 +1323,7 @@
       if (b.modeT > 1.8 && !b.popped) {
         b.popped = true;
         g.particles.burst(b.x, b.y, { count: 40, shape: 'star', gravity: 0, speed: 320, size: 16, life: 0.9 });
+        ringBurst(g, b.x, b.y, 90, '#f15bb5');
         g.juice.sparkle(b.x, b.y, { count: 10, size: 20 }); g.sfx('sparkle');
         g.sfx('pop');
       }
@@ -1915,8 +1927,24 @@
   }
 
   // the player's shots (each weapon has its own look)
+  // (Dec 17, visual plan) a soft tail behind each shot: a few fading dots back along the way it flies.
+  const TRAIL_COL = { bubble: '#bdeeff', laser: '#ff3d6e', dot: '#ffd166', heart: '#ff8fc4', ball: '#c77dff', orb: '#7b9bff', big: '#bdeeff', rocket: '#ffd166' };
+  function shotTrail(ctx, s, y) {
+    const col = TRAIL_COL[s.kind]; if (!col || G.lite()) return;
+    const sp = Math.hypot(s.vx || 0, s.vy || 0); if (sp < 200) return;
+    const ux = s.vx / sp, uy = s.vy / sp, r = Math.min(9, (s.r || 8) * 0.8), gap = Math.min(14, sp * 0.016);
+    ctx.fillStyle = col;
+    for (let i = 1; i <= 4; i++) {
+      ctx.globalAlpha = 0.42 - i * 0.09;
+      ctx.beginPath(); ctx.arc(s.x - ux * gap * i, y - uy * gap * i, r * (1 - i * 0.18), 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    trailsDrawn++;
+  }
+  let trailsDrawn = 0;
   function drawShot(ctx, s) {
     const y = s.dy != null ? s.dy : s.y;
+    shotTrail(ctx, s, y);
     switch (s.kind) {
       case 'heart': ART.heart(ctx, s.x, y, 9, '#ff5fa2', 2.5); break;
       case 'dot': D.star(ctx, s.x, y, 10, '#ffd166', 2.5); break;        // (Dot's little star)

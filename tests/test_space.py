@@ -90,6 +90,9 @@ with sync_playwright() as pw:
         page.keyboard.down('ArrowUp'); page.wait_for_timeout(400)
         bank = page.evaluate('__spaceState().scene.bank'); page.keyboard.up('ArrowUp')
         check(bank < -0.1, f'flying up tips and banks the ship ({bank:.2f})')
+        sc = page.evaluate("(() => { const T = __spaceTest; T.clear(); T.weapon(T.weapons()[0], 2); T.rock(); for (let i = 0; i < 30; i++) T.step(0.1); })()")
+        page.wait_for_timeout(400); sc = page.evaluate('__spaceState().scene')
+        check(sc['trails'] > 0 and sc['rings'] > 0, f'shots leave a soft tail and a popped enemy sends out rings ({sc["trails"]} tails, {sc["rings"]} rings)')
         # lose after the mini boss -> the "Checkpoint" button
         start(page, 's1')
         page.evaluate("__spaceTest.god(false); __spaceTest.skipToPart2()")

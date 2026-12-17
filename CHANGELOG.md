@@ -2,6 +2,13 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, morning) — Space Defender: shots with tails, pops with rings
+Visual plan, Phase 4 (Space Defender).
+- Every shot now leaves a soft little tail of fading dots behind it, in its own color, so you can see where it's going.
+- When something gets bubbled it sends out two rings: a wide one in its own color and a quick white one. A big boss
+  sends out a huge pink ring when it pops.
+- With Calm motion on there are no rings, and slower devices skip the tails.
+
 ## 2026-12-17 (Thursday, morning) — Space Defender: deeper space
 Visual plan, Phase 4 (Space Defender).
 - Far behind everything there are soft colored clouds of space dust and tiny specks now, drifting very slowly, so space
