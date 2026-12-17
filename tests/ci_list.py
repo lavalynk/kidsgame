@@ -75,7 +75,7 @@ if len(names) * repeat > 256:                 # (GitHub's most jobs in one run)
 OWNER_PREFIX = [   # (first match wins: the longer names first)
     ('test_piano_sound', 'music'), ('test_music', 'music'), ('test_sfx', 'music'), ('test_band', 'music'), ('test_tunes', 'music'),
     ('test_jukebox', 'music'), ('test_page_music', 'music'), ('test_rc_music', 'music'),
-    ('test_space', 'original'), ('test_bike', 'original'), ('test_rc', 'original'), ('test_ski', 'original'),
+    ('test_bike_garage', 'bike'), ('test_space', 'original'), ('test_bike', 'original'), ('test_rc', 'original'), ('test_ski', 'original'),
     ('test_juice', 'original'), ('test_motion', 'original'), ('test_popup', 'original'), ('test_stickers', 'original'),
     ('test_golf', 'sports'), ('test_archery', 'sports'), ('test_fishing', 'sports'), ('test_hoops', 'sports'), ('test_bowl', 'sports'),
     ('test_feed', 'calm'), ('test_abc', 'calm'), ('test_piano', 'calm'), ('test_claw', 'calm'), ('test_house', 'calm'),
