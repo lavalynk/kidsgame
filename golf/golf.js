@@ -1116,15 +1116,40 @@
       draw.box(ctx, x - m.w / 2, y - m.h / 2, m.w, m.h, 7, '#ff8c42', 4);
       ctx.fillStyle = '#ffd166'; ctx.fillRect(x - m.w / 2 + 5, y - 6, m.w - 10, 12);
     }
-    // the windmill's bars
+    // the windmill (Dec 17, sports helper: it used to be two plain striped bars; now real windmill sails seen from
+    // above: a wooden arm with a sail of little panels, a soft shadow on the grass, and a roof in the middle. The sails
+    // are no wider than what the ball bumps into: 16 from the arm's middle line.)
     if (h.spinner) {
-      const m = h.spinner;
-      for (let k = 0; k < m.blades; k++) {
-        const a = bladeAngle(m, t, k), x = m.x + Math.cos(a) * m.len, y = m.y + Math.sin(a) * m.len;
-        ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 20; ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(x, y); ctx.stroke();
-        ctx.strokeStyle = k % 2 ? '#fff' : '#ef476f'; ctx.lineWidth = 12; ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(x, y); ctx.stroke();
-      }
-      draw.circle(ctx, m.x, m.y, 15, '#ffd166', 4);
+      const m = h.spinner, arm = (k) => { const a = bladeAngle(m, t, k); return [Math.cos(a), Math.sin(a)]; };
+      const sail = (k, ox, oy, shadow) => {
+        const [c, sn] = arm(k), px = -sn, py = c, r0 = m.len * 0.26, r1 = m.len * 0.98, wd = 12;
+        const P = (r, w) => [m.x + ox + c * r + px * w, m.y + oy + sn * r + py * w];
+        const quad = (pts) => { ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); };
+        if (shadow) { quad([P(r0, -wd), P(r1, -wd), P(r1, wd), P(r0, wd)]); ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.fill(); return; }
+        quad([P(r0, -wd), P(r1, -wd), P(r1, wd), P(r0, wd)]);
+        ctx.fillStyle = k % 2 ? '#fff6e8' : '#ef476f'; ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = k % 2 ? 'rgba(239,71,111,0.55)' : 'rgba(255,255,255,0.6)';
+        ctx.beginPath();
+        for (let i = 1; i < 4; i++) { const r = r0 + (r1 - r0) * i / 4, a1 = P(r, -wd + 2), a2 = P(r, wd - 2); ctx.moveTo(a1[0], a1[1]); ctx.lineTo(a2[0], a2[1]); }
+        for (const w of [-wd / 2, wd / 2]) { const a1 = P(r0 + 2, w), a2 = P(r1 - 2, w); ctx.moveTo(a1[0], a1[1]); ctx.lineTo(a2[0], a2[1]); }
+        ctx.stroke();
+        quad([P(r0, -wd), P(r1, -wd), P(r1, wd), P(r0, wd)]); ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.stroke();
+        // the wooden arm along the middle, from the roof to the tip
+        const e = P(m.len, 0);
+        ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(e[0], e[1]); ctx.stroke();
+        ctx.strokeStyle = '#b07040'; ctx.lineWidth = 4.5; ctx.stroke();
+      };
+      for (let k = 0; k < m.blades; k++) sail(k, 5, 7, true);
+      for (let k = 0; k < m.blades; k++) sail(k, 0, 0, false);
+      // the roof in the middle: eight sides, with a little gold cap
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8; ctx[i ? 'lineTo' : 'moveTo'](m.x + Math.cos(a) * 17, m.y + Math.sin(a) * 17); }
+      ctx.closePath(); ctx.fillStyle = '#9c4f2e'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 2; ctx.beginPath();
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8; ctx.moveTo(m.x, m.y); ctx.lineTo(m.x + Math.cos(a) * 15, m.y + Math.sin(a) * 15); }
+      ctx.stroke();
+      draw.circle(ctx, m.x, m.y, 7, '#ffd166', 3);
+      ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
     }
 
     // the ball's trail, then the ball

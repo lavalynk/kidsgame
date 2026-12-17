@@ -10,7 +10,7 @@ def emit(pg, name):
 REST = '["aim", "in"].includes(__golfState().state) || __golfState().done'
 with sync_playwright() as pw:
     br = pw.chromium.launch()
-    for name, view, holes in (('desk', (960, 540), ('h1', 'h6', 'h9', 'b4', 'w3')), ('phone', (844, 390), ('h2', 'b8'))):
+    for name, view, holes in (('desk', (960, 540), ('h6', 'b9')), ('phone', (844, 390), ('h6',))):
         pg = br.new_page(viewport={'width': view[0], 'height': view[1]}, device_scale_factor=1.5)
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(URL)
@@ -26,7 +26,9 @@ with sync_playwright() as pw:
                 st = pg.evaluate('__golfState()')
                 if st['state'] == 'in' or st['done']: break
                 pg.evaluate('__golfBot()'); pg.wait_for_timeout(450)
-                if k == 0: emit(pg, f'golf-{name}-{hid}-roll')
+                if k == 0:
+                    emit(pg, f'golf-{name}-{hid}-roll')
+                    pg.wait_for_timeout(300); emit(pg, f'golf-{name}-{hid}-roll2')
                 pg.wait_for_function(REST, timeout=25000)
             pg.wait_for_timeout(700); emit(pg, f'golf-{name}-{hid}-in')
             pg.wait_for_timeout(2200); emit(pg, f'golf-{name}-{hid}-after')
