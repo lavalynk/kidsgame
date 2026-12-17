@@ -3,7 +3,8 @@
 
 Phones and iPads don't always tell the page the new size at once after a turn. This test makes the browser behave the
 same ways (see emu(): `stale` = the old size for 450 ms after every change, `mixed` = the new width with the OLD height
-for 400 ms, like a phone in the middle of turning) and checks, after every turn, on a phone and an iPad:
+for 400 ms, like a phone in the middle of turning, `late` = the old size for 6 s and then the new one with no resize
+event at all, which no watcher waits that long for) and checks, after every turn, on a phone and an iPad:
   - the home screen's layout matches the way it's held now (Bop's row, the tiles' size, the bar's size)
   - the menu canvas covers the whole screen, with the right number of pixels both ways (not the other way round's)
   - no tile or button is off the screen, no JavaScript errors
@@ -63,16 +64,16 @@ def good(L, E):
     return (L['screen'] == 'hub' and L['mascot'] == E['mascot'] and L['tileW'] == E['tileW'] and L['foot'] == E['foot']
             and not L['off'] and L['canvas'] == [L['vw'], L['vh']] and L['px'] == E['px'])
 
-def settle(pg, dpr):
-    """Look again and again (a slow test machine draws late) for up to 8 s; the last look."""
+def settle(pg, dpr, most=8):
+    """Look again and again (a slow test machine draws late) for up to `most` s; the last look."""
     t0 = time.time()
     while True:
         L = pg.evaluate(LOOK); E = expect(L); E['px'] = [round(L['vw'] * min(2, dpr)), round(L['vh'] * min(2, dpr))]
-        if good(L, E) or time.time() - t0 > 8: return L, E, good(L, E)
+        if good(L, E) or time.time() - t0 > most: return L, E, good(L, E)
         pg.wait_for_timeout(400)
 
 SHAPES = [('phone', 390, 844, 3), ('ipad', 820, 1180, 2)]
-EMUS = [('none', 0), ('stale', 450), ('mixed', 400)]
+EMUS = [('none', 0), ('stale', 450), ('mixed', 400), ('late', 6000)]
 with sync_playwright() as pw:
     b = pw.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
     for shape, w, h, dpr in SHAPES:
@@ -83,15 +84,17 @@ with sync_playwright() as pw:
             pg = ctx.new_page(); pg.on('pageerror', lambda e, t=tag: errors.append(f'{t}: {e}'))
             pg.goto((ROOT / 'index.html').as_uri()); pg.evaluate("localStorage.clear(); sessionStorage.clear()"); pg.reload()
             cm.wait_screen(pg, 'hub'); pg.wait_for_timeout(1500)
-            for k, (vw, vh) in enumerate([(h, w), (w, h)] * 3):
+            most = 12 if kind == 'late' else 8
+            for k, (vw, vh) in enumerate([(h, w), (w, h)] * (1 if kind == 'late' else 3)):
                 pg.set_viewport_size({'width': vw, 'height': vh}); pg.wait_for_timeout(1200)
-                L, E, ok = settle(pg, dpr)
+                L, E, ok = settle(pg, dpr, most)
                 check(ok, f'{tag} turn {k + 1} ({"sideways" if vw > vh else "upright"}): {json.dumps(L)} want {E}')
                 if not ok or k in (0, 1): pg.screenshot(path=str(OUT / f'{tag}-turn{k + 1}.png'))
             # quick flips back and forth, ending sideways
             for k in range(5):
                 vw, vh = (h, w) if k % 2 == 0 else (w, h)
                 pg.set_viewport_size({'width': vw, 'height': vh}); pg.wait_for_timeout(260)
+            if kind == 'late': ctx.close(); continue        # (6 s a turn: two turns are enough)
             L, E, ok = settle(pg, dpr)
             check(ok, f'{tag} after quick flips: {json.dumps(L)} want {E}')
             # scrolled down, then turned three times
