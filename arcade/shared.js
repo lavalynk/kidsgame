@@ -1750,6 +1750,37 @@
   // Calm motion (Arcade.calm()): squashes are much smaller, no flashes, no shaking, fewer bits flying about.
   // The tiny pause stays (nothing moves during it). Test hook: g.juice.info().
   // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
+  // g.cam (Dec 17, visual plan Phase 2): ONE following camera for the games that scroll. It glides after its target
+  // (soft follow, the same feel at any screen speed), looks AHEAD in the way you move (the look-ahead itself glides,
+  // so a bump or a sudden turn never jerks the picture) and stops at the edges of the world.
+  //   g.cam.follow(dt, x, y, { vx, vy, lead, max, soft, leadSoft, hold, box })  -> g.cam (its .x / .y = the view's corner)
+  //     x, y   = where the corner would be with no look-ahead (for example: hero.x - 300)
+  //     vx, vy = the speed (px a second); lead = seconds of look-ahead (0.2 = where you'll be in a fifth of a second);
+  //     max    = the most look-ahead in px; soft = how quickly it catches up (bigger = stiffer); hold = keep the look-ahead
+  //     box    = { x0, x1, y0, y1 }, the edges the corner stays inside
+  //   g.cam.reset(x, y) = jump there (a new round). Calm motion: half the look-ahead (less sliding about).
+  // Used by Turbo Bike + Snowy Slopes. Mini RC Racers keeps its own (it also looks into bends and zooms).
+  function makeCam() {
+    const C = { x: 0, y: 0, lx: 0, ly: 0, ready: false };
+    const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+    C.reset = (x = 0, y = 0) => { C.x = x; C.y = y; C.lx = C.ly = 0; C.ready = true; return C; };
+    C.follow = (dt, tx, ty, o = {}) => {
+      const k = 1 - Math.exp(-(o.soft == null ? 8 : o.soft) * dt), kl = 1 - Math.exp(-(o.leadSoft == null ? 2.5 : o.leadSoft) * dt);
+      const cap = o.max == null ? 160 : o.max, lead = (o.lead || 0) * (calm() ? 0.5 : 1);
+      if (!o.hold) {
+        C.lx += (cl((o.vx || 0) * lead, -cap, cap) - C.lx) * kl;
+        C.ly += (cl((o.vy || 0) * lead, -cap, cap) - C.ly) * kl;
+      }
+      const X = tx + C.lx, Y = ty + C.ly;
+      if (!C.ready) { C.x = X; C.y = Y; C.ready = true; }
+      C.x += (X - C.x) * k; C.y += (Y - C.y) * k;
+      if (o.box) { C.x = cl(C.x, o.box.x0, Math.max(o.box.x0, o.box.x1)); C.y = cl(C.y, o.box.y0, Math.max(o.box.y0, o.box.y1)); }
+      return C;
+    };
+    return C;
+  }
+
   function makeJuice(g) {
     const springs = new Map(), trails = new Map(), counters = new Map();
     let jt = 0, stopT = 0, flashT = 0, flashA = 0, flashC = '#ffffff', shakeT = 0, shakeA = 0, counts = { squash: 0, dust: 0, sparkle: 0, poof: 0, stop: 0, flash: 0, shake: 0, pop: 0, buzz: 0, trail: 0, count: 0 }, rushK = 0, rushA = 0, rushT = 0;
@@ -2721,6 +2752,7 @@
     }
     g.film = Arcade.motion ? Arcade.motion.makeFilm(g) : { slow() {}, push() {}, tick: () => 1, apply() {}, hud() {}, world() {}, reset() {}, info: () => ({ rate: 1 }) };   // (slow motion + camera push-ins: arcade/motion.js)
     g.juice = makeJuice(g);                                 // (game feel: see makeJuice above)
+    g.cam = makeCam();                                      // (the following camera: see makeCam above)
 
     // ---- The Star Road (Nov 24, new plan point 8): stars in this game unlock new looks ----
     // config.looks = { kinds: ['hat', 'trail'] (or 'color': a paint job, Turbo Bike + Mini RC Racers), max: (g) => most stars there are (optional) }

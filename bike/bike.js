@@ -547,7 +547,7 @@
     finished = false; finSlow = false; hype = { at: -99, len: 0, x: 0 };
     popups = [];
     stats = { perfect: 0, crashes: 0, bigAir: 0 };
-    camX = 0;
+    camX = 0; g.cam.reset(0, 0);
     ghostRun = [];
     const saved = (g.save.data.ghosts || {})[def.id];
     ghost = saved && saved.length && !def.friends && !def.cup && !def.daily ? saved : null;
@@ -566,7 +566,7 @@
     };
     // peek hook for automated tests
     window.__bikeState = () => ({ hints: tapHints, wheelies, rushes, rushing: g.juice.info().rushing, wh: bike.wh || 0, rider: bike.anim ? Object.assign(bike.anim.info(), { shotsSeen: Object.assign({}, riderShots) }) : null, dirt: bike.dirt || 0, mud: { splats: stats.splats || 0, washes: stats.washes || 0, patches: T.feats.filter(f => f.kind === 'mud').map(f => [f.lane, f.x, f.end]), water: T.feats.filter(f => f.kind === 'splash').map(f => [f.x, f.end]) }, trick: bike.trick ? { kind: bike.trick.kind, p: bike.trick.p, done: bike.trick.done } : null, drifts: stats.drifts || 0, level: def.id, pieces: def.pieces, theme: def.theme, ride: { top: bikeDef.top, heat: bikeDef.heat, land: bikeDef.land, mud: bikeDef.mud, color: bikeDef.color, flames: !!bikeDef.flames, sticker: bikeDef.sticker }, wallet: shopData(g).wallet, cup: def.cup ? { key: def.cup, track: def.track, race: def.raceNo, state: (g.save.data.cups || {})[def.cup], best: (g.save.data.cupBest || {})[def.cup] || null } : null, diff: g.difficulty, par: def.par || null, dark: !!theme.dark && countdown <= 0 && bike.x > 1200,
-      lift: !bike.air && T.feats.some(f => f.move && bike.x > f.pts[1][0] && bike.x < f.pts[2][0]), bike, raceTime, finished, stats, crowd: { up: fansUp, on: nowS() < hype.at + hype.len, x: Math.round(hype.x) }, slowmo: !!finSlow, film: g.film.info(), finishX: T.finish, countdown, coins: coinsGot, coinCount: T.coins.length, ais: ais.map(a => ({ x: Math.round(a.x), lane: a.lane, done: a.done })), wisp: wisp ? { t: wisp.t, target: wisp.target, x: Math.round(wispAt(raceTime).x) } : null, friends: Object.keys(riders).map(k => ({ x: Math.round(riders[k].x), fin: riders[k].fin })) });
+      lift: !bike.air && T.feats.some(f => f.move && bike.x > f.pts[1][0] && bike.x < f.pts[2][0]), bike, camX, raceTime, finished, stats, crowd: { up: fansUp, on: nowS() < hype.at + hype.len, x: Math.round(hype.x) }, slowmo: !!finSlow, film: g.film.info(), finishX: T.finish, countdown, coins: coinsGot, coinCount: T.coins.length, ais: ais.map(a => ({ x: Math.round(a.x), lane: a.lane, done: a.done })), wisp: wisp ? { t: wisp.t, target: wisp.target, x: Math.round(wispAt(raceTime).x) } : null, friends: Object.keys(riders).map(k => ({ x: Math.round(riders[k].x), fin: riders[k].fin })) });
   }
 
   // ---------------------------------------------------------------
@@ -656,7 +656,7 @@
       const n = Math.ceil(countdown - 0.2);
       if (n !== g.beeped && n >= 1 && n <= 3) { g.beeped = n; g.sfx('beep'); }
       if (countdown <= 0) g.sfx('go');
-      camX = 0;
+      camX = 0; g.cam.reset(0, 0);
       riderTick(g, bike, dt, false);           // (the rider waits with a foot down, looking about)
       return;
     }
@@ -731,7 +731,7 @@
         g.juice.dust(b.x - camX, laneY(b.laneF) - 6, { count: 10, colors: ['#ffffff', '#e6c39a'] });
         popup(pickOk(), b.x - camX, laneY(b.laneF) - 110, '#ffffff');
       }
-      follow(dt);
+      follow(g, dt);
       return;
     }
 
@@ -1012,7 +1012,7 @@
     wheelie(g, b, dt, turbo);
     riderTick(g, b, dt, turbo);
 
-    follow(dt);
+    follow(g, dt);
 
     // ---- the last few metres in slow motion (Dec 17) ----
     // Just before the line the race slows right down and the camera leans in on the bike, and the whole crowd
@@ -1505,11 +1505,13 @@
 
   function estimatePar() { return (T.finish - 300) / 440 + 2; }
 
-  function follow(dt) {
+  function follow(g, dt) {
     // (in a loop the camera keeps sliding gently forward instead of swinging back and forth)
     const bx = bike.loop ? bike.loop.f.x + LOOP_DRIFT * bike.loop.th / (Math.PI * 2) : bike.x;
-    const target = math.clamp(bx - 300, 0, T.length - W);
-    camX += (target - camX) * Math.min(1, dt * 10);
+    // (g.cam, Dec 17: at speed it looks ahead, so the bike slides back towards the left and you see more of the track
+    //  coming; in a loop the look-ahead is held)
+    camX = g.cam.follow(dt, bx - 300, 0, { vx: Math.max(0, bike.v - 260), lead: 0.4, max: 130, soft: 10, hold: !!bike.loop,
+      box: { x0: 0, x1: T.length - W, y0: 0, y1: 0 } }).x;
   }
 
   // ---------------------------------------------------------------

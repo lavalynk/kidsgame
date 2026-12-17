@@ -64,6 +64,14 @@ with sync_playwright() as pw:
     r = pg.evaluate("""() => { const J = Arcade.juice({ particles: null }); J.count('s', 0); const a = J.count('s', 100); J.step(0.1); const b = J.count('s', 100);
       for (let i = 0; i < 60; i++) J.step(1 / 60); const c = J.count('s', 100), d = J.count('s', 20); return { a, b, c, d, n: J.info().count }; }""")
     check(r['a'] == 0 and 0 < r['b'] < 100 and r['c'] == 100 and r['d'] == 20 and r['n'] == 1, f'numbers roll up to the new value, and drop at once {r}')
+    # g.cam (Dec 17): soft follow, a gliding look-ahead, the edges, the same feel at 30 or 120 pictures a second
+    r = pg.evaluate('''() => { const run = (fps) => { const C = __game.cam; C.reset(0, 0);
+        for (let i = 0; i < fps * 2; i++) C.follow(1 / fps, 1000, 0, { vx: 500, lead: 0.3, max: 120, soft: 6 }); return [C.x, C.lx]; };
+      const a = run(30), b = run(120), C = __game.cam; C.reset(0, 0); C.follow(1 / 60, 50, 0); const first = C.x;
+      for (let i = 0; i < 300; i++) C.follow(1 / 60, -500, 0, { box: { x0: 0, x1: 800, y0: 0, y1: 0 } });
+      return { a, b, first, edge: C.x, hold: (C.reset(0, 0), C.lx = 80, C.follow(0.5, 0, 0, { vx: 0, lead: 1, hold: true }).lx) }; }''')
+    check(abs(r['a'][0] - 1120) < 25 and abs(r['a'][0] - r['b'][0]) < 6, f"the camera follows its target and looks ahead, the same at 30 and 120 a second {r['a']} {r['b']}")
+    check(0 < r['first'] < 50 and r['edge'] == 0 and r['hold'] == 80, f"it glides (no jump), stops at the world's edge, and holds the look-ahead in a loop {r}")
     # slow motion
     pg.evaluate('__game.film.slow(0.3, 1.2)'); pg.wait_for_timeout(250); a = pg.evaluate('[__game.time, performance.now()]'); pg.wait_for_timeout(600); c = pg.evaluate('[__game.time, performance.now()]')
     k = (c[0] - a[0]) / ((c[1] - a[1]) / 1000); check(0.2 < k < 0.5, f'film.slow: the game clock runs at {k:.2f}')

@@ -103,7 +103,7 @@
   let G = null, S = null, fx = null, sprays = 0, rushes = 0;
   const placeOf = (lv) => A.PLACES.find(p => p.id === (lv && lv.id)) || A.PLACES[0];
   function setup(g, level) {
-    G = g;
+    G = g; g.cam.reset(0, 0);
     const place = placeOf(level), md = mode(g);
     const course = makeCourse(place, md);
     fx = new Arcade.Particles();
@@ -467,7 +467,8 @@
   function moveCamera(dt) {
     const y = S.you, c = S.cam;
     const lookX = clamp(y.x + Math.sin(y.h * TURN) * 90, -HALF + W / 2 - 160, HALF - W / 2 + 240);   // (a little further on the right: the lift)
-    c.x += (lookX - c.x) * Math.min(1, dt * 3);
+    if (dt >= 1) G.cam.reset(lookX, 0);                      // (a jump: be there at once)
+    c.x = G.cam.follow(dt, lookX, 0, { soft: 3 }).x;      // (g.cam: a soft follow; the look-ahead is lookX's heading part)
     c.y = y.y - YOU_Y;
   }
   const sx = (x) => W / 2 + (x - S.cam.x), sy = (y) => y - S.cam.y;

@@ -2,6 +2,11 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday) — Turbo Bike's camera looks ahead
+
+- When the bike goes fast, the camera now glides a little ahead, so the bike rides further left and you see more of the track coming: ramps and coins show up sooner. It slides back gently when you slow down. Snowy Slopes uses the same smooth camera.
+- The "New sticker!" and trophy notes in games now sit a bit lower on the left, so they don't cover a game's coin or score numbers either.
+
 ## 2026-12-17 (Thursday, night) — Bowling Buddies fills wide phone screens
 - **Bowling Buddies:** on wide phones and wide computer windows the alley now fills the screen edge to edge, with
   more of the disco floor, trees and fences at the sides, instead of dark bars on the left and right (like Putt-Putt

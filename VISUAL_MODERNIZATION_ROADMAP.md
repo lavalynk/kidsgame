@@ -151,7 +151,7 @@ Checked on Dec 16, 2026 (versions and sizes from npm; licenses from the projects
 | **Wind lines** when really fast | `g.juice.rush()` | [x] RC. [x] bike (its own lines replaced) + ski (Dec 17) |
 | **Phone vibration** on big hits (Android; iPhones don't allow it). Switch in the Parent corner | `g.juice.buzz()` | [x] every game, automatic with hit-stop and shake |
 | **Diagnostics screen** with switches | `arcade/devtools.js`, only with `?debug` | [x] |
-| **Shared camera** | `g.cam` | [ ] |
+| **Shared camera** | `g.cam` | [x] bike (looks ahead at speed), ski (Dec 17). RC keeps its own (looks into bends, zooms) |
 | **Contact shadows** that shrink as you jump | `Arcade.draw.shadow()` | [x] bike, ski, RC (Dec 17) |
 | **Motion trails** behind fast things | `g.juice.trail()` | [x] bike (turbo + boost pads), ski (tuck + big jumps), RC (boosts) (Dec 17) |
 | **Combo counter, numbers that count up** | `g.juice.count()` | [x] Space (score + combo), bike (coins), RC (Coin Rush) (Dec 17) |
