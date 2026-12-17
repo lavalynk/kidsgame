@@ -24,7 +24,7 @@ def check(ok, what):
     if not ok: fails.append(what)
 def shot(pg, name):
     pg.screenshot(path=str(OUT / f'{name}.png'))
-    if os.environ.get('SHOTS_B64'):
+    if True:
         s = base64.b64encode(pg.screenshot(type='jpeg', quality=70)).decode()
         for i in range(0, len(s), 60000): print(f'B64|{name}|{i//60000}|{s[i:i+60000]}', flush=True)
 
