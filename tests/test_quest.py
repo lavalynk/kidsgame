@@ -322,6 +322,23 @@ with sync_playwright() as pw:
     })()''')
     check(tint['diff'] > 100000 and tint['red'].startswith('rgb(0,'), f"without the canvas color filter a new kind still gets its own color ({tint})")
 
+    # ---- saves (Dec 17): the wave you got to is kept; "Welcome back!" = keep going, or start the place over ----
+    play(pg, 's2'); pg.evaluate('__questPick(0); __questWave(0); __questBot(true, 3)')
+    pg.wait_for_function('__questState().wave >= 1 || __questState().lost', timeout=90000)
+    pg.evaluate('__questBot(false)')
+    spot = pg.evaluate("JSON.parse(localStorage.getItem('kidsArcade.v1')).games.quest.data.spot")
+    check(bool(spot) and spot['level'] == 's2' and spot['wave'] >= 1, f'saves: the wave you got to is kept on the device ({spot})')
+    pg.reload(); pg.wait_for_timeout(1500)                               # (like closing the browser and coming back)
+    play(pg, 's2'); s = ST(pg)
+    check(s['phase'] == 'back', f"coming back to that place: Welcome back! (keep going or start over) ({s['phase']})")
+    pg.screenshot(path=str(OUT / 'quest-welcome-back.png'))
+    pg.evaluate('__questBack(0)'); pg.wait_for_timeout(300); s = ST(pg)
+    check(s['phase'] == 'play' and spot and s['wave'] == spot['wave'] and s['hero'] == spot['hero'],
+          f"Keep going: the same wave with the same hero ({s['phase']}, wave {s['wave']}, {s['hero']})")
+    play(pg, 's2'); pg.evaluate('__questBack(1)'); pg.wait_for_timeout(200); s = ST(pg)
+    spot2 = pg.evaluate("JSON.parse(localStorage.getItem('kidsArcade.v1')).games.quest.data.spot")
+    check(s['phase'] == 'pick' and s['wave'] == 0 and not spot2, f"Start over: pick a hero, from the start ({s['phase']}, wave {s['wave']}, {spot2})")
+
     # ---- out of hearts: "Nice try!", and Again starts at the same wave ----
     play(pg, 's2'); pg.evaluate('__questPick(0); __questWave(2)')
     pg.evaluate('__questBot(true, 1)'); pg.wait_for_function('__questState().locked', timeout=20000); pg.evaluate('__questBot(false)')
