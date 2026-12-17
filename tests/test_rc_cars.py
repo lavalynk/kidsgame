@@ -3,6 +3,7 @@
 Run:  python3 tests/test_rc_cars.py
 Checks:
   * My Car shows the 3 new cars (Fire Truck, Ladybug, Dragon) locked at first, with what wins them
+  * tapping a locked car shows how to win it (+ how far you are) and Go! goes there
   * they unlock: a race win = Fire Truck, 2 Heart Battles = Ladybug, a Heart Battle win = Dragon (+ Neon Yellow paint)
   * Ladybug: one more heart in Heart Battle (little kids too)
   * Fire Truck: picks up a gift box from further away
@@ -57,6 +58,24 @@ with sync_playwright() as pw:
     tiles = {i['attr']: i for i in cm.items(pg) if i['attr'].startswith('style-')}
     check(all(('style-' + k) in tiles and tiles['style-' + k]['locked'] for k in ['firetruck', 'ladybug', 'dragon']), 'My Car: Fire Truck, Ladybug and Dragon are there, locked')
     pg.screenshot(path=str(OUT / 'rc-cars-locked.png'))
+    # ---- a locked car: "how to win it" screen, then Go! takes you there
+    cm.tap_shown(pg, 'style-icecream'); cm.wait_screen(pg, 'rc-carwin')
+    words = ' '.join(t.get('text', '') for t in pg.evaluate('ArcadeMenus.texts()'))
+    check('Win 3 races' in words and '0 / 3' in words, f'locked Ice Cream Van: shows "Win 3 races" + 0 / 3 ({words[:120]})')
+    check(pg.evaluate("__game.save.data.style || ''") != 'icecream', 'tapping a locked car does not pick it')
+    pg.screenshot(path=str(OUT / 'rc-cars-howto.png'))
+    cm.tap(pg, 'go'); cm.wait_screen(pg, 'rc-tracks-free')
+    check(True, 'Go! opens the race tracks')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(600)
+    car_tab(pg, 'style')
+    cm.tap_shown(pg, 'style-bunny'); cm.wait_screen(pg, 'rc-carwin')
+    cm.tap(pg, 'back'); cm.wait_screen(pg, 'rc-car')
+    check(True, 'Back on the how-to screen goes back to My Car')
+    cm.tap_shown(pg, 'style-bunny'); cm.wait_screen(pg, 'rc-carwin')
+    cm.tap(pg, 'go'); cm.wait_screen(pg, 'rc-play-rush')
+    check(True, 'the Bunny\'s Go! opens Coin Rush')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(600)
+    car_tab(pg, 'style')
     cm.tap(pg, 'tab-paint'); pg.wait_for_timeout(500)
     paints = [i for i in cm.items(pg) if i['attr'].startswith('paint-') and i['attr'] != 'paint-own']
     free = [i for i in paints if not i['locked']]

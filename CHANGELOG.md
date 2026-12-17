@@ -2,6 +2,13 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, later afternoon) — Mini RC Racers: see how to win a car
+
+- **Tap a locked car on the My Car page** and a little screen shows how to win it: a picture of where to go, the car itself,
+  the words (like "Win 3 races"), and how far your child has got when it can be counted (like 1 / 3).
+- **A big Go! button** takes them straight to the right place: the cups, the race tracks, Heart Battle, Coin Rush or
+  Follow the Leader. Back goes to My Car. Before, a locked car only made a "bonk" sound.
+
 ## 2026-12-17 (Thursday, afternoon) — Mini RC Racers: two more cars to win
 - **Bouncy Bunny** (win it by playing Coin Rush once): a pink-eared bunny car that bounces off the edge of the road
   with a "boing" and keeps all its speed, so bumping the edge never slows a little driver down.

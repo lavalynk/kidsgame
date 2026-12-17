@@ -7258,7 +7258,8 @@
         if (st.secret && !ok) continue;      // a secret car: not even a locked tile until you've won it
         items.push({ img: carImg(st.id, color, pickedDecal(g)), name: st.name, meta: [{ text: ok ? st.does : st.need }], locked: !ok,
           badge: news.cars.includes(st.id) ? Arcade.looks.NEW : undefined,
-          picked: pickedStyle(g).id === st.id, attr: 'style-' + st.id, onTap: pick(ok, () => { d.style = st.id; }) });
+          picked: pickedStyle(g).id === st.id, attr: 'style-' + st.id,
+          onTap: ok ? pick(ok, () => { d.style = st.id; }) : () => { Arcade.sfx('click'); carWinScreen(g, st); } });   // (a locked car: how to win it)
       }
       h = 190;
     } else if (carTab === 'paint') {
@@ -7334,6 +7335,36 @@
     ArcadeMenus.open({ id: 'rc-items', title: 'Items',
       rows: [{ t: 'chips', items: [{ svg: giftIcon, text: found + ' / ' + BOOK_ITEMS.length }], found }, { t: 'tiles', w: 140, h: 180, items }],
       footer: backFooter(() => mainMenu(g)), onKey: (c) => { if (c === 'Escape') mainMenu(g); } });
+  }
+
+  // ---- How to win a car (Dec 17, Keith: "work on the menus ... unlocks"): tap a locked car in My Car and this shows
+  // the car, a picture of where to win it, how far you've got (when it's a count) and a big Go! that takes you there.
+  function winWay(g, st) {
+    const f = feat(g), d = g.save.data;
+    const races = { pic: MENU_PICS.free, group: 'races', go: () => trackMenu(g, 'free') };
+    const cups = { pic: MENU_PICS.cup, group: 'races', go: () => cupMenu(g) };
+    const battle = { pic: HEART_PIC, group: 'fun', go: () => battleMenu(g) };
+    return ({
+      racer: cups, monster: cups, bus: cups, hotdog: cups,
+      icecream: Object.assign({ prog: [f.wins || 0, 3] }, races),
+      tractor: Object.assign({ prog: [f.laps || 0, 30] }, races),
+      rocket: Object.assign({ prog: [f.pads || 0, 25] }, races),
+      ladybug: Object.assign({ prog: [d.battles || 0, 2] }, battle), dragon: battle,
+      bunny: { pic: RUSH_PIC, group: 'fun', go: () => playMenu(g, 'rush') },
+      turtle: { pic: FOLLOW_PIC, group: 'fun', go: () => playMenu(g, 'follow') },
+    })[st.id] || races;
+  }
+  function carWinScreen(g, st) {
+    const way = winWay(g, st), color = pickedCar(g).color;
+    const arrow = `<svg viewBox="0 0 60 60"><path d="M8 30 H40 M30 16 L46 30 L30 44" fill="none" stroke="#ffd166" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    const rows = [
+      { t: 'pics', size: 150, items: [{ svg: way.pic, say: st.need }, { svg: arrow, say: '' }, { img: carImg(st.id, color, pickedDecal(g), 300), say: st.name }] },
+      { t: 'text', text: st.need, size: 32, big: true, color: '#ffd166' },
+    ];
+    if (way.prog) rows.push({ t: 'chips', items: [{ svg: STAR_PIC, text: Math.min(way.prog[0], way.prog[1]) + ' / ' + way.prog[1] }] });
+    const footer = backFooter(() => carScreen(g));
+    footer.items.unshift({ icon: icons.play, label: 'Go!', color: 'big', attr: 'go', say: st.need, onTap: () => { Arcade.sfx('click'); rcGroup = way.group; way.go(); } });
+    ArcadeMenus.open({ id: 'rc-carwin', title: st.name, rows, footer, onKey: (c) => { if (c === 'Escape') carScreen(g); } });
   }
 
   // ---- the Trophy shelf: tap a trophy (or an empty spot), then Go! tries for it ----
