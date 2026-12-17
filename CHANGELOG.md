@@ -2,6 +2,10 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday) — "New sticker!" no longer covers the game
+
+- In every arcade game, news like "New sticker!" or a new trophy now slides in at the left, just under the home button, a little smaller. It used to drop down in the top middle, right where games show a caught fish's name, a score or a banner. Taps also go straight through it now, so it never blocks a button.
+
 ## 2026-12-17 (Thursday, night) — Bowling Buddies: a nicer flat alley for slow tablets
 - **Bowling Buddies:** on tablets too slow for 3D, and on computers with no 3D at all, the game draws a flat alley. It
   used to be plain shapes (a box, a tan lane, white sticks). Now it looks like the same place: a sky that fades, hills

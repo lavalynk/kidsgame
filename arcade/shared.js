@@ -2269,6 +2269,7 @@
   //   onPause(g), onResume(g)  // optional
   // }
   function start(config) {
+    document.body.classList.add('ar-kitgame');   // (news toasts slide in at the side, see .ar-toast in shared.css)
     const settings = store.settings();
     const save = store.game(config.id);
     store.markPlayed(config.id);           // shows up in "play again" on the hub
