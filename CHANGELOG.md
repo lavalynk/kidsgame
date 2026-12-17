@@ -42,6 +42,8 @@ Newest first. Written for humans.
 - When a child beats their own best score or time, the game pauses for under two seconds before the results: a big
   gold star pops up with soft rays behind it, "NEW BEST!" in pink, and the old number counts up to the new one,
   with a twinkle and a happy sound. The very first score doesn't count as a new best. Calm motion skips it.
+- News messages ("A stamp from Bop!", "New sticker!") now slide in at the left under the corner button on every page,
+  not just in games. In Coloring on a tablet the message used to sit right on top of the Music button.
 - Checked the "New sticker" message on 7 screen sizes in 5 games: once it slides away, nothing of it shows at the edge.
 - Fixed a Daily Surprise test that missed the "Surprise! +2" message (the message was there; the test read it too early).
 

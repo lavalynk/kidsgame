@@ -581,12 +581,17 @@ html.ar-phone .ar-toast { top: calc(8px + var(--ar-sy)); }
 /* In a game (Dec 17): the news slides in from the LEFT, under the home button, smaller, so it never covers a game's own
    words at the top middle (a caught fish's name, a score, a banner). Taps go through it to whatever is under it. */
 .ar-toast { pointer-events: none; }
-html body.ar-kitgame .ar-toast { left: calc(10px + var(--safe-l, 0px)); top: calc(150px + var(--safe-t, 0px));   /* (below the games' score rows too) */
-  transform: translateX(calc(-100% - 140px)); max-width: min(46vw, 300px); font-size: 16px; padding: 6px 16px 6px 8px; }
-html body.ar-kitgame .ar-toast { visibility: hidden; transition: transform 0.35s cubic-bezier(.3, 1.5, .5, 1), visibility 0s linear 0.35s; }
-html body.ar-kitgame .ar-toast.show { transform: translateX(0); visibility: visible; transition-delay: 0s; }   /* (hidden once slid out, so its edge never peeks in beside home on a phone: Dec 17) */
-html body.ar-kitgame .ar-toast svg.ar-stk { width: 44px; height: 44px; }
-html.ar-phone body.ar-kitgame .ar-toast { left: calc(6px + max(var(--ar-sx), var(--safe-l, 0px))); top: calc(112px + max(var(--ar-sy), var(--safe-t, 0px))); }
+/* Everywhere (Dec 17, playtester: in Coloring the top-middle message covered the Music button): it slides in at the left
+   just under the corner button row, and hides fully (visibility) once slid out, so its edge never peeks in. */
+html body .ar-toast { left: calc(10px + var(--safe-l, 0px)); top: calc(86px + var(--safe-t, 0px));
+  transform: translateX(calc(-100% - 140px)); max-width: min(46vw, 300px); font-size: 16px; padding: 6px 16px 6px 8px;
+  visibility: hidden; transition: transform 0.35s cubic-bezier(.3, 1.5, .5, 1), visibility 0s linear 0.35s; }
+html body .ar-toast.show { transform: translateX(0); visibility: visible; transition-delay: 0s; }
+html body .ar-toast svg.ar-stk { width: 44px; height: 44px; }
+html.ar-phone body .ar-toast { left: calc(6px + max(var(--ar-sx, 0px), var(--safe-l, 0px))); top: calc(80px + max(var(--ar-sy, 0px), var(--safe-t, 0px))); max-width: min(70vw, 300px); }
+/* in a game: lower, below the games' score rows too */
+html body.ar-kitgame .ar-toast { top: calc(150px + var(--safe-t, 0px)); max-width: min(46vw, 300px); }
+html.ar-phone body.ar-kitgame .ar-toast { top: calc(112px + max(var(--ar-sy), var(--safe-t, 0px))); }
 
 /* ---------- phones held upright (Keith's plan, point 2) ---------- */
 /* a big "turn me sideways" picture over the game; the game waits until the phone turns */

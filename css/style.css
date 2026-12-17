@@ -115,6 +115,12 @@ html.ar-calm *, html.ar-calm *::before, html.ar-calm *::after { animation: none 
 .ar-toast.show { transform: translate(-50%, 0); }
 .ar-toast svg { width: 30px; height: 30px; flex: none; }
 .ar-toast svg.ar-stk { width: 52px; height: 52px; }
+/* (Dec 17) like arcade/shared.css: slides in at the left under the corner buttons, never over a top-middle button */
+html body .ar-toast { left: calc(10px + var(--safe-l, 0px)); top: calc(86px + var(--safe-t, 0px)); transform: translateX(calc(-100% - 140px));
+  max-width: min(70vw, 300px); font-size: 16px; padding: 6px 16px 6px 8px; visibility: hidden;
+  transition: transform 0.35s cubic-bezier(.3, 1.5, .5, 1), visibility 0s linear 0.35s; }
+html body .ar-toast.show { transform: translateX(0); visibility: visible; transition-delay: 0s; }
+html body .ar-toast svg.ar-stk { width: 44px; height: 44px; }
 
 /* ---------- The loading cover (Dec 16, Keith: "there is some lag when loading the game for the first time where it
    sometimes shows the game itself") ----------
