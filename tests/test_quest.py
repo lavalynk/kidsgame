@@ -291,13 +291,18 @@ with sync_playwright() as pw:
     check(s['story'].startswith('Brr') and s['jars'] >= 8, f"a new place starts with its story line and has jars ({s['story']!r}, {s['jars']} jars)")
     pg.screenshot(path=str(OUT / 'quest-story.png'))
     for sid, boss, big in [('s5', 'bigroller', False), ('s9', 'stomper', True), ('s12', 'cloudking', True), ('s15', 'grumbo', True)]:
+        was = pg.evaluate(f"!!((JSON.parse(localStorage.getItem('kidsArcade.v1') || '{{}}').games || {{}}).quest || {{levels: {{}}}}).levels['{sid}']?.done")
         play(pg, sid); pg.evaluate(f'__questPick(0); __questWave(__questState().waves - 1); __questBot(true, 1)')
         pg.wait_for_function(f"__questState().bossType == '{boss}'", timeout=30000)
+        d0 = ST(pg)['drops5']
         pg.wait_for_timeout(1500); pg.screenshot(path=str(OUT / f'quest-{boss}.png'))
         pg.evaluate('__questTest.hurtBoss(Math.max(0, __questState().boss - 3))')
         pg.wait_for_function("__questState().won || __questState().lost || __questState().phase == 'treasure'", timeout=90000)
         s = ST(pg)
         check(s['won'] or s['phase'] == 'treasure', f"{sid}: the bot beats {boss} ({s['hearts']} hearts left)")
+        want = d0 + (1 if big and not was else 0)
+        check(s['drops5'] == want and 0 <= want <= 5, f"{sid}: the rainbow drop counter at the top goes {d0} -> {s['drops5']} (want {want})")
+        if sid == 's9': pg.screenshot(path=str(OUT / 'quest-rainbow-drops.png'))
         pg.wait_for_timeout(4000)                                        # (the bot takes the first treasure by itself)
         if big and not ST(pg)['got']:                                    # (Grumbo's Tower waits a little longer: the happy ending)
             try: pg.wait_for_function('__questState().got', timeout=8000)
