@@ -1523,12 +1523,17 @@
   // ---------------------------------------------------------------
   // Menus
   // ---------------------------------------------------------------
+  const BLOB_PIC = { s5: '#06d6a0', s6: '#ff8fab', s7: '#c77dff', s8: '#ff9f1c', s10: '#ff5fa2', s11: '#4cc9f0', s13: '#7bd389', s14: '#8d99ae' };
   function stagePic(st) {
     const T = Art.THEMES[st.theme];
     const foe = st.id === 's4' ? `<circle cx="67" cy="38" r="9" fill="#fbfdff" stroke="#2b2b2b" stroke-width="3"/><circle cx="67" cy="24" r="7" fill="#fbfdff" stroke="#2b2b2b" stroke-width="3"/><path d="M60 21 Q67 10 74 21 Z" fill="#4cc9f0" stroke="#2b2b2b" stroke-width="2.5" stroke-linejoin="round"/><path d="M66 25 L60 27 L66 28 Z" fill="#ff9f43" stroke="#2b2b2b" stroke-width="1.5" stroke-linejoin="round"/>`
       : st.id === 's3' ? `<path d="M52 44 Q50 20 68 20 Q86 20 84 44 Z" fill="#c77dff" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round"/><path d="M58 22 L57 12 L63 17 L68 10 L73 17 L79 12 L78 22 Z" fill="#ffc93c" stroke="#2b2b2b" stroke-width="2.5" stroke-linejoin="round"/>`
       : st.id === 's2' ? `<rect x="60" y="32" width="14" height="14" rx="5" fill="#fff3d6" stroke="#2b2b2b" stroke-width="3"/><path d="M52 34 Q54 14 67 14 Q80 14 82 34 Q67 28 52 34 Z" fill="#ef476f" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round"/>`
-      : `<path d="M54 46 Q52 26 67 26 Q82 26 80 46 Z" fill="#7bd389" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round"/>`;
+      // (Dec 17: the new places) the 3 new bosses, and a baddie in the color of that place's sub-boss
+      : st.id === 's9' ? `<ellipse cx="68" cy="36" rx="16" ry="12" fill="#b08968" stroke="#2b2b2b" stroke-width="3"/><path d="M58 26 L57 15 L63 20 L68 13 L73 20 L79 15 L78 26 Z" fill="#ffc93c" stroke="#2b2b2b" stroke-width="2.5" stroke-linejoin="round"/>`
+      : st.id === 's12' ? `<path d="M52 44 Q48 32 58 30 Q60 20 70 22 Q80 20 82 30 Q90 34 84 44 Z" fill="#fbfdff" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round"/><path d="M60 24 L59 13 L65 18 L70 11 L75 18 L81 13 L80 24 Z" fill="#ffc93c" stroke="#2b2b2b" stroke-width="2.5" stroke-linejoin="round"/>`
+      : st.id === 's15' ? `<path d="M52 46 Q50 26 68 26 Q86 26 84 46 Z" fill="#c77dff" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round"/><path d="M50 28 L86 28 L74 4 Z" fill="#7b2cbf" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round"/><circle cx="62" cy="36" r="2.5" fill="#2b2b2b"/><circle cx="74" cy="36" r="2.5" fill="#2b2b2b"/>`
+      : `<path d="M54 46 Q52 26 67 26 Q82 26 80 46 Z" fill="${BLOB_PIC[st.id] || '#7bd389'}" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round"/>`;
     return `<svg viewBox="0 0 96 54"><rect width="96" height="54" rx="8" fill="${T.sky[0]}"/><path d="M0 34 Q24 14 48 34 Q72 20 96 34 V54 H0 Z" fill="${T.far}"/><rect y="40" width="96" height="14" fill="${T.path}"/><path d="M0 40 H96" stroke="#2b2b2b" stroke-width="2.5"/>` +
       `<circle cx="24" cy="26" r="9" fill="#ffd6a5" stroke="#2b2b2b" stroke-width="3"/><rect x="17" y="34" width="14" height="13" rx="5" fill="#4c8dff" stroke="#2b2b2b" stroke-width="3"/>${foe}</svg>`;
   }
