@@ -526,10 +526,12 @@
       g.store();
     }
     const i = A.PLACES.indexOf(S.place);
+    // (Dec 17, playtester: the results scrolled on sideways phones and tablets: a smaller pins row with the counts
+    //  beside it (the kit's chipsBeside, as in Snowy Slopes), so everything fits)
     g.finish({
       win: true, stars, score: S.score,
       title: S.strikes ? 'Strike star!' : stars === 3 ? 'Super bowling!' : 'Nice bowling!',
-      rows: [{ t: 'pics', items: S.place.pins.map(k => A.pinSVG(k)).concat([A.ballSVG(g.looks.paint(0) || S.place.ball)]), size: 80 }],
+      rows: [{ t: 'pics', items: S.place.pins.map(k => A.pinSVG(k)).concat([A.ballSVG(g.looks.paint(0) || S.place.ball)]), size: 60 }], chipsBeside: true,
       lines: [{ icon: A.pinSVG(S.place.pins[0]), text: S.pinsDown + ' / ' + most }],
       next: i < A.PLACES.length - 1, delay: 300,
     });
