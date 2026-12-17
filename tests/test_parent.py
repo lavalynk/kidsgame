@@ -26,6 +26,22 @@ import cmenu as cm
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'tests' / 'out'; OUT.mkdir(exist_ok=True)
 fails, errors = [], []
+def tap_shown(pg, what, touch=False):
+    """Scroll `what` well into sight, then tap it for real. (Dec 17: lists with more below now show a round 'more'
+    arrow at the bottom middle, and a tap there glides the list down. cm.tap_shown stops as soon as a button peeks in
+    at the bottom, where the arrow can sit on top of it, so this scrolls on until the button is clear of the bottom
+    strip, like a grown-up would.)"""
+    cm.scroll_to(pg, what)
+    for _ in range(12):
+        it = cm.find(pg, what)
+        v = pg.evaluate("(() => { const b = ArcadeMenus.scroller.getBounds(), r = window.devicePixelRatio > 1 ? Math.min(2, devicePixelRatio) : 1; return { top: b.top / r, bottom: b.bottom / r, x: b.centerX / r }; })()")
+        if it['y'] + it['h'] <= v['bottom'] - 70 or it['y'] < v['top'] + 30: break
+        pg.mouse.move(v['x'], (v['top'] + v['bottom']) / 2)
+        pg.mouse.wheel(0, 80)
+        pg.wait_for_timeout(150)
+    pg.wait_for_timeout(250)
+    cm.tap(pg, what, touch)
+
 def check(ok, what):
     print(('PASS ' if ok else 'FAIL ') + what)
     if not ok: fails.append(what)
@@ -165,31 +181,31 @@ with sync_playwright() as pw:
 
     # ---- settings (tapped for real: scrolled into sight first) ----
     cm.tap(pg, 'kid-p1'); pg.wait_for_timeout(300)
-    cm.tap_shown(pg, 'limit-15'); pg.wait_for_timeout(300)
+    tap_shown(pg, 'limit-15'); pg.wait_for_timeout(300)
     check(PS(pg)['limit'] == {'p1': 15} and '9 min left' in pg.evaluate("__parentView('p1')")['text'] and cm.find(pg, 'limit-15') is not None,
           'time limit: 15 minutes for Sam, 9 left today')
     pg.screenshot(path=str(OUT / 'parent_corner_limit.png'))
     cm.tap(pg, 'kid-p2'); pg.wait_for_timeout(300)
-    cm.tap_shown(pg, 'music'); pg.wait_for_timeout(300)
+    tap_shown(pg, 'music'); pg.wait_for_timeout(300)
     m = pg.evaluate("[JSON.parse(localStorage.getItem('kidsArcade.v1') || '{}'), JSON.parse(localStorage.getItem('kidsArcade.v1.p2') || '{}')].map(s => (s.settings || {}).musicOn)")
     check(m[1] is False and m[0] is not False, f'music off for Ava only ({m})')
     check(cm.find(pg, 'music')['label'] == 'Music: off', 'the button now says Music: off')
     cm.tap(pg, 'device'); pg.wait_for_timeout(300)
-    cm.tap_shown(pg, 'mute'); pg.wait_for_timeout(300)
+    tap_shown(pg, 'mute'); pg.wait_for_timeout(300)
     check(pg.evaluate("JSON.parse(localStorage.getItem('kidsArcade.sound')).muted") is True, 'all sound off is saved for the device')
-    cm.tap_shown(pg, 'mute'); pg.wait_for_timeout(300)
-    cm.tap_shown(pg, 'gfx-fast'); pg.wait_for_timeout(300)
+    tap_shown(pg, 'mute'); pg.wait_for_timeout(300)
+    tap_shown(pg, 'gfx-fast'); pg.wait_for_timeout(300)
     check(PS(pg)['gfx'] == 'fast' and cm.find(pg, 'gfx-fast')['label'] == 'Always fast', 'drawing quality: Always fast is saved')
-    cm.tap_shown(pg, 'gfx-auto'); pg.wait_for_timeout(300)
+    tap_shown(pg, 'gfx-auto'); pg.wait_for_timeout(300)
     pg.screenshot(path=str(OUT / 'parent_corner_device.png'))
     cm.tap(pg, 'help'); pg.wait_for_timeout(300)
     href = urllib.parse.unquote(pg.evaluate('__parentReport()'))
     check(href.startswith('mailto:') and 'Arcade version' in href and 'Browser:' in href and 'Sam' not in href and 'Ava' not in href, 'Report a problem: an email with technical details, no names')
     check(cm.find(pg, 'report') is not None, 'Help: a Report a problem button')
     pg.evaluate("Arcade.parent.add(60, 'rc', 'p1')")
-    cm.tap_shown(pg, 'clear'); pg.wait_for_timeout(300)
+    tap_shown(pg, 'clear'); pg.wait_for_timeout(300)
     check(PS(pg)['time'] != {} and cm.find(pg, 'clear')['label'] == 'Tap again to clear it', 'clearing the history asks for a second tap')
-    cm.tap_shown(pg, 'clear'); pg.wait_for_timeout(300)
+    tap_shown(pg, 'clear'); pg.wait_for_timeout(300)
     check(PS(pg)['time'] == {} and PS(pg)['limit'] == {'p1': 15}, 'the second tap clears the play time (the limit stays)')
     pg.screenshot(path=str(OUT / 'parent_corner_help.png'))
     cm.tap(pg, 'home'); pg.wait_for_url('**/kidsgame/index.html', timeout=5000)
@@ -270,13 +286,13 @@ with sync_playwright() as pw:
     T(pg, '18:00'); pg.evaluate("sessionStorage.setItem('kidsArcade.parentOK', '1')")
     pg.goto(url('parent/index.html')); cm.wait_screen(pg, 'parent')
     check(cm.find(pg, 'bed-1170')['picked'] or cm.find(pg, 'bed-1170')['label'] == '7:30 pm', 'Parent corner: a Bedtime row (7:30 pm)')
-    cm.tap_shown(pg, 'bed-1200'); pg.wait_for_timeout(300)
+    tap_shown(pg, 'bed-1200'); pg.wait_for_timeout(300)
     v = pg.evaluate("__parentView('p1')")
     check(PS(pg)['bed'] == {'p1': 1200} and 'Bedtime tonight: 8:00 pm' in v['text'], 'tapping 8 pm sets it (and says so)')
-    cm.tap_shown(pg, 'late'); pg.wait_for_timeout(300)
+    tap_shown(pg, 'late'); pg.wait_for_timeout(300)
     check(pg.evaluate("Arcade.parent.bedtime('p1')") == 1215 and '15 minutes later than usual' in pg.evaluate("__parentView('p1')")['text'], '"15 more minutes tonight" moves tonight\'s bedtime to 8:15 pm')
     pg.screenshot(path=str(OUT / 'parent_corner_bedtime.png'))
-    cm.tap_shown(pg, 'bed-0'); pg.wait_for_timeout(300)
+    tap_shown(pg, 'bed-0'); pg.wait_for_timeout(300)
     check('p1' not in PS(pg)['bed'] and cm.find(pg, 'late') is None, 'Off takes the bedtime away')
     pg.evaluate("localStorage.removeItem('kidsArcade.testTime')")
 
@@ -316,7 +332,7 @@ with sync_playwright() as pw:
     tabs = [i for i in cm.items(ph) if i['attr'] in ('kid-p1', 'kid-p2', 'device', 'help', 'home')]
     check(len(tabs) == 5 and all(i['w'] >= 48 and i['h'] >= 48 for i in tabs), 'phone: tabs + home are big enough to tap')
     ph.screenshot(path=str(OUT / 'parent_phone.png'))
-    cm.tap_shown(ph, 'limit-30', touch=True)
+    tap_shown(ph, 'limit-30', touch=True)
     check(ph.evaluate("Arcade.parent.load().limit.p1") == 30, 'phone: a finger sets the time limit')
     ph.evaluate("(() => { const d = Arcade.parent.load(); d.limit = {}; Arcade.parent.save(d); })()")
     ph.evaluate("(() => { const d = Arcade.parent.load(); d.limit.p1 = 15; Arcade.parent.save(d); })()")
