@@ -1051,9 +1051,9 @@
       let up = 0, out = 0;
       if (front && arm) { up = arm; out = 1; }                                   // cheering: both front arms go up and out
       if (front && wave && side > 0) { up = 1.2; out = 0.6 + (v.waveA || 0) * 0.35; }  // waving hello (his right arm)
-      if (front && chin && side > 0) { up = 0.9; out = -0.4; }                    // "hmm": a tip on his chin
+      if (front && chin && side > 0) { up = 0.55; out = -0.9; }                   // "hmm": a tip on his chin
       const ph = t * sp + k * 0.9, a = Math.sin(ph) * 12 * legs * calmK, b = Math.sin(ph - 1.3) * 10 * legs * calmK;
-      const x0 = lx * 0.85, y0 = 14;
+      const x0 = front ? side * 34 : lx * 0.85, y0 = front ? 22 : 14;
       const x2 = lx + side * (out * 34) + b, y2 = 60 - up * 82;
       const x1 = lx + a + side * out * 12, y1 = 38 - up * 30;
       const cx = x2 + side * (6 + Math.sin(ph - 2) * 4) * (up ? -1 : 1), cy = y2 + (up ? -8 : 6);
@@ -1067,7 +1067,7 @@
         ctx.beginPath(); ctx.arc(px, py, 2.4, 0, Math.PI * 2); ctx.fill();
       }
     };
-    for (const k of [0, 5, 1, 4]) leg(k, false);
+    for (const k of [1, 4, 2, 3]) leg(k, false);
     // head (with a soft light on top and a few darker spots)
     ctx.beginPath(); ctx.ellipse(0, -8, 46, 42, 0, 0, Math.PI * 2); ctx.fillStyle = '#c77dff'; ctx.fill();
     ctx.save(); ctx.clip();
@@ -1106,7 +1106,7 @@
     else if (o.mood === 'happy') { ctx.moveTo(-13, 4); ctx.quadraticCurveTo(0, 26, 13, 4); ctx.closePath(); ctx.fillStyle = '#6b2737'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke(); }
     else { ctx.arc(0, 6, 12, 0.2, Math.PI - 0.2); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke(); }
     // the two front tentacles last (so a cheer, a wave or a chin-tap shows in front of him)
-    for (const k of [2, 3]) leg(k, true);
+    for (const k of [0, 5]) leg(k, true);
     ctx.restore();
   }
 
