@@ -1638,6 +1638,12 @@
     return s;
   }
   // a row of things that wraps onto more lines when it doesn't fit
+  // (Dec 17) a picture wider than its row (a long how-to strip on a phone held upright) shrinks to fit,
+  //  instead of stretching the whole panel off the screen
+  function fitIn(im, width) {
+    if (im && im.displayWidth > U(width)) im.setScale(im.scaleX * U(width) / im.displayWidth);
+    return im;
+  }
   function wrapRow(width, children, gap) {
     const r = scene.rexUI.add.fixWidthSizer({ width: U(width), space: { item: U(gap), line: U(gap) }, align: 'center' });
     for (const c of children) r.add(c);
@@ -1848,8 +1854,8 @@
       const sp = typeof it === 'string' && logoSpec(it);
       if (sp) return scene.add.image(0, 0, logoStill(sp, U(row.size || 70)));   // (the hub's logo, in the new style)
       if (it && it.stage) return stage(it, row.size || 70);          // (Nov 23: "this is yours", on a gold stand)
-      if (typeof it === 'string') return pic(it, row.size || 70);
-      const p = pic(it.svg, row.size || 70, it.img);
+      if (typeof it === 'string') return fitIn(pic(it, row.size || 70), width);
+      const p = fitIn(pic(it.svg, row.size || 70, it.img), width - (it.frame ? 24 : 0));
       return it.frame ? framed(p) : p;                               // (Nov 23, part 2b: a chart in a gold-rimmed frame)
     }), 10);
     if (row.t === 'stars') {

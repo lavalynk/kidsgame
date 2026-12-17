@@ -10,6 +10,8 @@ Newest first. Written for humans.
 - **The car just ahead hears it**: a little "!" pops up over it and it moves over to the other side of the road to let
   your child by. In Heart Battle the cars close by swerve away for a moment.
 - It is not a boost: nobody goes any faster. One honk every second and a half, so it can't be spammed.
+- **Coin Rush and Follow the Leader fit on a phone held upright again.** The row of pictures at the top was too wide
+  and pushed the menu off the sides of the screen. A picture wider than its menu now shrinks to fit, in every game.
 - The How to play pictures show it ("Tap to honk!").
 
 ## 2026-12-17 (Thursday, evening) — Mini RC Racers: wheel colors
