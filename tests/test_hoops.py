@@ -29,6 +29,14 @@ with sync_playwright() as pw:
         else: pg.keyboard.press('Enter')
         pg.wait_for_timeout(500)
     pg.wait_for_function('window.__hoopsState && __hoopsState().ready', timeout=8000)
+    # (Dec 17: make sure a round is really going: the ball says "ready" on the menus too, and a throw there
+    # does nothing; on a slow test computer the 5 tries above could end before the game had started)
+    for _ in range(10):
+        if pg.evaluate("__game.state") == 'play': break
+        if pg.evaluate('ArcadeMenus.isOpen') and cm.find(pg, 'ok'): cm.tap(pg, 'ok')
+        else: pg.keyboard.press('Enter')
+        pg.wait_for_timeout(500 * cm.SLOW)
+    print('  (game:', pg.evaluate("__game.state"), ')')
     # Keith, Nov 21: the ball sat on the bottom edge, no room to pull back on a PC. Now it's higher, and a real
     # mouse pull-back of a sensible length scores (the waiting ball's middle is in the top 3/4 of the game picture)
     pg.wait_for_function('__hoopsState().ready', timeout=8000); pg.wait_for_timeout(300)
@@ -44,7 +52,7 @@ with sync_playwright() as pw:
     for tries in range(1, 4):
         # (Dec 17: and after GO!: the game ignores a throw during the 3-2-1, and on the slow test computers the
         # countdown could still be on, so all 3 pulls went nowhere)
-        pg.wait_for_function('__hoopsState().ready && __hoopsState().countdown <= 0', timeout=8000 * cm.SLOW)
+        pg.wait_for_function("__game.state === 'play' && __hoopsState().ready && __hoopsState().countdown <= 0", timeout=8000 * cm.SLOW)
         pg.mouse.move(sx, sy); pg.mouse.down()
         for i in range(1, 11): pg.mouse.move(sx, sy + pull * k * i / 10); pg.wait_for_timeout(16)
         pg.mouse.up()

@@ -175,7 +175,10 @@ with sync_playwright() as pw:
                         # pull the lure right up (the Up key still works), let go: it goes back down to the fish by itself
                         pg.keyboard.down('ArrowUp'); pg.wait_for_timeout(1500); pg.keyboard.up('ArrowUp')
                         t0 = pg.evaluate("__fishingState().bobber.lureTarget")
-                        pg.wait_for_timeout(1500)
+                        # (Dec 17: the lure sinks 70 dots a second of game time, and on the slow test computers the
+                        # game's clock runs slower than real time: give it up to 3x as long, done as soon as it has gone)
+                        try: pg.wait_for_function(f"(() => {{ const s = __fishingState(); return s.phase !== 'waiting' || !s.bobber || s.bobber.lureTarget > {t0} + 40; }})()", timeout=1500 * cm.SLOW)
+                        except Exception: pass
                         st2 = pg.evaluate("__fishingState()")
                         t1 = st2['bobber'] and st2['bobber']['lureTarget']
                         # where the helper wants it: the depth of the fish nearest the bobber (a fish may already be close by)
