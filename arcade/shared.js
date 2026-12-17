@@ -33,6 +33,53 @@
     setTimeout(() => document.documentElement.classList.remove('ar-boot', 'ar-booted'), 420);
   }, 0));
 
+  // ---- Turning the phone (Dec 17, Keith: "If you go horizontal from vertical and then go back vertical, the games
+  // don't stretch back") ----
+  // Real phones (iPhones above all, and the arcade added to the home screen) often fire the "resize" event while
+  // innerWidth / innerHeight still give the OLD size, and change them a moment later with no second event. Everything
+  // that sized itself in that event (the game picture, the canvas menus, the hub, RC's panels...) stayed the old size.
+  // So: after any sign that the screen may be changing (resize, orientationchange, the screen's orientation, the visual
+  // viewport, the html element's own size), we look again every frame for a while (1.5 s; up to 5 s while the numbers
+  // still disagree with which way the phone is held) and, when the size changed after the last event, send one more
+  // "resize" ourselves. Every page's own resize handlers then fit again: no page needs its own fix.
+  // Arcade.viewSettle.sent = how many extra resizes we sent (tests). Test: tests/test_rotate.py.
+  const viewSettle = (() => {
+    const S = { sent: 0 };
+    let seen = '', until = 0, cap = 0, raf = 0, sending = false;
+    const sizeNow = () => innerWidth + 'x' + innerHeight;
+    const portrait = window.matchMedia ? matchMedia('(orientation: portrait)') : null;
+    const disagrees = () => !!portrait && innerWidth !== innerHeight && portrait.matches !== (innerHeight > innerWidth);
+    function look() {
+      raf = 0;
+      const now = performance.now(), s = sizeNow();
+      if (s !== seen) {
+        seen = s; S.sent++;
+        sending = true;
+        try { dispatchEvent(new Event('resize')); } finally { sending = false; }
+        until = Math.max(until, now + 600);                       // (it moved again: keep watching a little longer)
+      }
+      if (disagrees()) until = Math.max(until, Math.min(now + 200, cap));
+      if (now < until) raf = requestAnimationFrame(look);
+    }
+    function wake(ms) {
+      const now = performance.now();
+      until = Math.max(until, now + (ms || 1500)); cap = Math.max(cap, now + 5000);
+      if (!raf) raf = requestAnimationFrame(look);
+    }
+    addEventListener('resize', () => { if (sending) return; seen = sizeNow(); wake(); });
+    addEventListener('orientationchange', () => wake(3000));
+    if (portrait && portrait.addEventListener) portrait.addEventListener('change', () => wake(3000));
+    if (window.screen && screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', () => wake(3000));
+    if (window.visualViewport) visualViewport.addEventListener('resize', () => wake());
+    if (window.ResizeObserver) {
+      const watch = () => new ResizeObserver(() => wake()).observe(document.documentElement);
+      if (document.documentElement) watch(); else addEventListener('DOMContentLoaded', watch);
+    }
+    addEventListener('pageshow', () => wake());                   // (back from another page: the phone may have turned meanwhile)
+    seen = sizeNow();
+    return S;
+  })();
+
   // Phones (Keith, Nov 5): everything uses only 90% of the screen, leaving a
   // 5% border all round, so nothing hides under rounded corners, the notch or
   // the edge of a phone case. CSS reads the 'ar-phone' class (see shared.css).
@@ -4198,5 +4245,5 @@
     setTimeout(() => { location.href = url; }, ms);
   }
 
-  window.Arcade = { start, goTo, setZoom, popIn, guardTaps, store, profiles, escapeHTML, audio, sfx: (n, o) => audio.sfx(n, o), Particles, draw, icons, math, toast, confetti, summary, starsHTML, h, logo, titleScreen, mixWhite, pageMusic, calm, shakeK, juice: makeJuice, svgGloss, looks, perf, season, winter };
+  window.Arcade = { start, goTo, setZoom, popIn, guardTaps, store, profiles, escapeHTML, audio, sfx: (n, o) => audio.sfx(n, o), Particles, draw, icons, math, toast, confetti, summary, starsHTML, h, logo, titleScreen, mixWhite, pageMusic, calm, shakeK, juice: makeJuice, svgGloss, looks, perf, season, winter, viewSettle };
 })();

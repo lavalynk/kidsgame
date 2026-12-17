@@ -24,6 +24,7 @@ body.ar-game {
   display: grid;
   place-items: center;
   touch-action: none;
+  overflow: hidden;            /* (a picture still sized for the other way round never makes the page wider, Dec 17) */
 }
 .ar-stage canvas {
   display: block;

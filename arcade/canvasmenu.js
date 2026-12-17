@@ -183,7 +183,9 @@
     dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
     game.scale.resize(w, h);
-    game.canvas.style.width = innerWidth + 'px'; game.canvas.style.height = innerHeight + 'px';
+    // (100% of the fixed holder, not innerWidth px: right after a turn the canvas then follows the screen at once and
+    //  can never be wider than it, which on an iPhone kept the page wide after turning back upright, Dec 17)
+    game.canvas.style.width = '100%'; game.canvas.style.height = '100%';
     // (Phaser must measure the canvas again now that its on-screen size is set, or a finger lands in the wrong spot:
     //  it would think the canvas is as big on the screen as it has pixels, and every tap hits half-way up and left)
     game.scale.refresh();
