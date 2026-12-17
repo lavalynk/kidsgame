@@ -13,6 +13,7 @@ Newest first. Written for humans.
 
 - When a tablet is busy (say, while the game first loads), the arcade draws with fewer pixels so play stays smooth. Before, it stayed that way for good. Now it turns sharp again once the device keeps up for a few seconds, and stops trying if it slows right back down.
 - A device marked "slow" once is no longer marked slow forever: after a good while of sharp play it is trusted again.
+- On a really slow tablet, games now move at a steady 30 pictures a second instead of stuttering between fast and slow. Steady looks much smoother to the eye. If the tablet gets its breath back, it tries full speed again.
 
 ## 2026-12-17 (Thursday) — A real kalimba in the calm songs
 - The coloring, maze and feeding-menu songs now twinkle on a real kalimba (a thumb piano), soft and plinky, in place

@@ -85,6 +85,23 @@ with sync_playwright() as pw:
         check(r['down']['lite'] == 1 and r['down']['upLock'] and r['stay'] == 1, f"slow again right after: lite again, and it stays lite on this page ({r['down']})")
         check(r['up2'] == 0 and r['slow'] is False, 'sharp for a good while: the device is not marked slow any more')
         check(r['busy'] == 1, 'frames on time but the game is busy (no room): stays lite')
+        # ---- 2c (Dec 17). Still slow at the lowest lite level: an even 30 a second instead of a wobbly ~40 ----
+        r = pg.evaluate('''() => { const T = __game.liteTest, feed = (sec, ms, work) => { for (let t = 0; t < sec * 1000; t += ms) { Arcade.perf.work = work; T.watch(ms); } };
+          T.set(2); feed(1.5, 25, 20); feed(3.5, 25, 20); const on = __game.liteInfo().half;
+          feed(9, 33, 5); const off = __game.liteInfo().half;
+          feed(4, 25, 20); const back = __game.liteInfo(); feed(12, 33, 3); const kept = __game.liteInfo().half;
+          T.set(1); feed(1.5, 25, 20); feed(5, 25, 20); const lite1 = __game.liteInfo().half;
+          return { on, off, back, kept, lite1 }; }''')
+        check(r['on'] is True and r['off'] is False, f"slow at lite 2: even 30; room again: full speed ({r})")
+        check(r['back']['half'] and r['back']['halfLock'] and r['kept'] is True, 'slow again after that: stays at an even 30')
+        check(r['lite1'] is False, 'not at the lowest lite level yet: no 30 (lite goes down first)')
+        def draws(on):
+            return pg.evaluate('''(on) => new Promise(ok => { __game.liteTest.half(on); const d0 = Arcade.perf.draws, t0 = performance.now();
+              setTimeout(() => ok((Arcade.perf.draws - d0) / ((performance.now() - t0) / 1000)), 1500); })''', on)
+        full, half = draws(False), draws(True)
+        pg.evaluate('__game.liteTest.half(false); __game.setLite(0)')
+        print(f'   (pictures a second: full {full:.0f}, even-30 {half:.0f})')
+        check(half <= 34 and half >= 18 and half < full * 0.75, f'the even 30 really draws every other refresh ({full:.0f} -> {half:.0f})')
         pg.screenshot(path=str(OUT / 'frames-hoops-sharp.png'))
 
         # ---- 3. Arcade.draw.layer: only the painted rows, the same picture ----
