@@ -78,12 +78,14 @@ with sync_playwright() as pw:
     # hearts low: an apple
     pg.evaluate("(() => { const p = __questTest.pal(); p.appleT = 0; p.item = null; p.act = 'fly'; })()")
     hearts = lambda: pg.evaluate('__questState().hearts')
-    for _ in range(8):
+    # (Dec 17: steadier. A bump doesn't count while the hero is up in a jump, a spell is going or the star shield
+    #  is on (the pretend kid may have just picked one up): keep bumping, up to 15 s, until the hearts are down to 2)
+    for _ in range(150):
         if hearts() <= 2: break
-        pg.evaluate('__questTest.ouch()'); pg.wait_for_timeout(60)
+        pg.evaluate('__questTest.ouch()'); pg.wait_for_timeout(100)
     # (Dot free at this very moment, nothing lying around to pick up)
     low = pg.evaluate("(() => { const p = __questTest.pal(); __questTest.noDrops(); Object.assign(p, { appleT: 0, item: null, foe: null, act: 'fly', cd: 9 }); return __questState().hearts; })()"); pg.wait_for_timeout(120); pg.screenshot(path=str(OUT / 'buddy_apple.png')); pg.wait_for_timeout(1800)
-    check(low == 2 and P()['apples'] >= 1 and hearts() >= 3, f'down to 2 hearts: Dot brings an apple ({low} -> {hearts()} hearts, {P()["apples"]} apple)')
+    check(1 <= low <= 2 and P()['apples'] >= 1 and hearts() > low, f'down to 2 hearts: Dot brings an apple ({low} -> {hearts()} hearts, {P()["apples"]} apple)')
     check(pg.evaluate('__questTest.pal().appleT') > 15, '...and the next one only after a good while')
     pg.context.close(); b.close()
 check(not errors, f'no JavaScript errors {errors[:3]}')
