@@ -2,6 +2,10 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, afternoon) — One more title button for games that want it
+
+- Games can now put one extra round picture button on their title screen, next to Levels. Turbo Bike will use it for its Bikes button. Every other game looks the same as before.
+
 ## 2026-12-17 (Thursday, afternoon) — Mini RC Racers: no boosts in Heart Battle
 - **Heart Battle has no boosts at all now** (Keith's rule). No boost or Turbo Trio in the gift boxes, a drift gives a cheer instead of a zoom, and the Star, Spring and Swap items no longer speed you up there.
 - New battle item, the **Bumper Car**: your car gets a big pink bouncy ring for 5 seconds, and bumping another car with it knocks one heart off. That's how you knock hearts off now, instead of boosting into someone.

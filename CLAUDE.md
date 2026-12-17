@@ -996,6 +996,8 @@ them alone unless Keith asks to bring traced art back.
   **Title menu = Play + at most 3** (Keith, Nov 29: "less crowded"): `levels`, `more` (the Prizes box, `boxScreen()` /
   `boxItems()` in shared.js: unlocks, looks, trophies, a game's `menuExtras`, help, new + the chips) and `friends`. No Arcade
   button (the corner home does it). `tests/cmenu.py` `find`/`tap` open the box by themselves for those attrs (`BOX`).
+  Dec 17: a game may add ONE more round button right after Levels with `config.titleExtras(g) = [{ icon, label, attr, onClick(g), say }]`
+  (only the first item is used; HTML fallback gets `data-<attr>`; games without it are unchanged). See arcade/README.md.
 - **Forgiving taps** (Nov 29, Keith: "had to hit the home button 5 times"): top of shared.js; buttons have `touch-action: none`
   (css/style.css) and never move when pressed; the home button is z 46 (above the "turn me" picture). Test `tests/test_taps.py`.
 - **Hoops' aim dots** = `flightPath()` (the real flight via `helped()`, the same numbers `shoot()` uses); hook `__hoopsGuide`.

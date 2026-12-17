@@ -3493,6 +3493,10 @@
         const box = boxItems(pg, played, list);
         const fresh = config.looks && lookSave().fresh.length;
         const small = [{ icon: icons.menu, label: config.levelsWord || 'Levels', attr: 'levels', onTap: pg(() => levelGrid(shellMenu)) }];
+        // config.titleExtras(g) = [{ icon, label, attr, onClick }] (Dec 17, for Turbo Bike's Bikes button): ONE more round
+        // picture button on the title, right after Levels (only the first item is used, so the title stays uncrowded)
+        const extra = config.titleExtras ? (config.titleExtras(g) || [])[0] : null;
+        if (extra) small.push({ icon: extra.icon, label: extra.label, attr: extra.attr, say: extra.say, onTap: pg(() => extra.onClick(g)) });
         if (box.length) small.push({ icon: icons.gift, label: 'Prizes', attr: 'more', badge: fresh ? looks.NEW : null, onTap: pg(() => boxScreen(played, list)) });
         if (config.friends && Arcade.net && Arcade.net.ready()) small.push({ icon: Arcade.net.FRIENDS_PIC, label: 'Friends', attr: 'friends', onTap: pg(() => config.friends(g)) });
         const rows = [{ t: 'round', items: [{ icon: icons.play, label: 'Play', big: true, attr: 'start', onTap: go }] }, { t: 'round', items: small }];
@@ -3527,6 +3531,7 @@
       const addSmall = (...a) => { const b = add(...a); small.appendChild(b); return b; };
       if (played) addSmall(icons.again, 'New', () => { audio.sfx('click'); leave(); newGamePanel(list[0]); }, 'data-new');
       addSmall(icons.menu, config.levelsWord || 'Levels', page(() => levelGrid(shellMenu)), 'data-levels');
+      if (config.titleExtras) for (const x of (config.titleExtras(g) || []).slice(0, 1)) addSmall(x.icon, x.label, page(() => x.onClick(g)), x.attr ? 'data-' + x.attr : null);
       // optional game-made picture buttons (e.g. Fishing: Fish Book, Aquarium, Shop):
       // config.menuExtras(g) returns [{ icon, label, attr, onClick }]
       if (config.menuExtras) for (const x of config.menuExtras(g)) addSmall(x.icon, x.label, page(x.onClick), x.attr);
