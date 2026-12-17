@@ -270,10 +270,8 @@ with sync_playwright() as pw:
         if pp.evaluate("__coloringMenus().group") != 'gallery': tap(pp, 'tab-gallery', touch)
         tap(pp, 'remove', touch); tap(pp, arts[0], touch)
         check(pp.evaluate("__coloringMenus().gallery") == 1 and find(pp, arts[0])['picked'], f'{size}: the first tap only marks it')
-        pp.screenshot(path=str(OUT / f'coloring_remove_{size}.png'))
-        # (Dec 17: steadier. The first tap redraws the picker, and on a slow computer the new one is still popping in
-        #  300 ms later, when a tap doesn't land yet: wait for it to stand still, then give the removal a moment)
-        settled(pp); pp.wait_for_timeout(500)
+        # (Dec 17: steadier. The mark only lasts 2.5 s (then the picture is safe again), and on a slow computer the
+        #  screenshot that used to sit here took long enough for it to run out: the second tap comes right away now)
         tap(pp, arts[0], touch)
         try: pp.wait_for_function("__coloringMenus().gallery === 0", timeout=2000)
         except Exception: pass
