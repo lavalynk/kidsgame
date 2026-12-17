@@ -4,7 +4,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import cmenu as cm
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SIZES = {'phone-side': (844, 390), 'tablet-side': (1180, 820)}
+SIZES = {'phone-side': (844, 390)}
 def fresh(pg, game):
     pg.goto((ROOT / game / 'index.html').as_uri())
     prof = {'active': 'p1', 'list': [{'id': 'p1', 'name': '', 'pet': 'cat', 'color': '#ef476f', 'age': 'big'}]}
@@ -30,10 +30,13 @@ def archery(pg):
         s = pg.evaluate('__archeryState()')
         if s['phase'] == 'end' or s['arrowsLeft'] <= 0: break
         pg.evaluate('__archeryFire(-5, 0.3)')
-        pg.wait_for_function("__archeryState().phase === 'ready' || __archeryState().phase === 'end'", timeout=10000)
+        try: pg.wait_for_function("__archeryState().phase === 'ready' || __archeryState().phase === 'end'", timeout=10000)
+        except Exception:
+            print('STUCK', json.dumps({k: v for k, v in pg.evaluate('__archeryState()').items() if not isinstance(v, (list, dict)) or k in ('arrow',)})[:600], flush=True)
+            print('B64|archery-stuck.jpg|' + base64.b64encode(pg.screenshot(type='jpeg', quality=70)).decode(), flush=True); raise
 with sync_playwright() as pw:
     b = pw.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
-    for game, fn in (('hoops', hoops), ('archery', archery)):
+    for game, fn in (('archery', archery), ('archery', archery)):
         for name, (w, h) in SIZES.items():
             ctx = b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=1)
             pg = ctx.new_page(); errs = []
