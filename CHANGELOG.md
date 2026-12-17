@@ -2,9 +2,19 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday) — Snowy Slopes: a skier who moves
+
+- The skier has real arms now, with blue mittens holding the poles, and they bob along as they ski.
+- Holding Down they crouch into a low racing tuck with the poles tucked under their arms. Holding Up they push their hands out to slow down.
+- When a turn swaps sides, the pole on the inside taps the snow, like a real skier.
+- Over a jump their arms go out wide for balance, and their knees bend when they land.
+- At the finish line both arms go up and wave. When Fluff catches them, they open their arms for the hug.
+- Only how it looks: the skiing and the controls are the same.
+
 ## 2026-12-17 (Thursday) — Archery Meadow: the music cheers you on
 - A bullseye now gets a little sparkle of bells on top of the song.
 - For your last arrow the music lifts (all the drums come in) while you aim, then settles again at the results.
+
 ## 2026-12-17 (Thursday) — Turbo Bike: a rider who moves
 
 - Before the start the rider waits with one foot down on the ground, looking about.

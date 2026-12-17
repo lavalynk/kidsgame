@@ -149,7 +149,45 @@
       if (S.fluff.on) { const f = S.fluff; f.t += dt; f.y = Math.min(f.y + 140 * dt, y.y - 130); }
       if (S.finT > 2) endRun(g);
     }
+    skierTick(dt);
     moveCamera(dt);
+  }
+
+  // ---------------------------------------------------------------
+  // The skier moves (visual plan, Dec 17): the body + arms + poles get their pose from the kit's Animator
+  // (arcade/motion.js). Only how it LOOKS: the rules above never read these numbers.
+  //   c = how crouched (0 up .. 1 deep), dc = an extra dip from a shot, bob = up/down (px),
+  //   hx / hy = where the hands are (mirrored left/right, from the boots), tx / ty = the pole tip from the hand,
+  //   pl / pr = a pole plant on the left / right (0..1), sway = extra lean, wv = waving
+  // ---------------------------------------------------------------
+  const SKIER = {
+    ride: (t, s) => { const k = s.fast, sw = Math.sin(t * 3.2) * 0.35 * k;
+      return { c: 0.18 + 0.06 * k, dc: 0, bob: Math.sin(t * 6.4) * 1.2 * k, hx: 30, hy: -34 + sw * 3, tx: 8, ty: 33, pl: 0, pr: 0, sway: 0, wv: 0 }; },
+    tuck: (t, s) => ({ c: 1, dc: 0, bob: Math.sin(t * 9) * 0.5, hx: 17, hy: -36, tx: 15, ty: -24, pl: 0, pr: 0, sway: 0, wv: 0 }),
+    brake: (t, s) => ({ c: 0.4, dc: 0, bob: 0, hx: 34, hy: -40, tx: 14, ty: 34, pl: 0, pr: 0, sway: 0, wv: 0 }),
+    air: (t, s) => ({ c: 0.35, dc: 0, bob: 0, hx: 40, hy: -52, tx: 20, ty: 24, pl: 0, pr: 0, sway: Math.sin(t * 5) * 0.05, wv: 0 }),
+    hug: (t, s) => ({ c: 0.05, dc: 0, bob: Math.sin(t * 8) * 1.5, hx: 36, hy: -70, tx: 10, ty: -26, pl: 0, pr: 0, sway: 0, wv: 0 }),
+  };
+  const SKIER_SHOTS = {
+    land:   { secs: 0.4, in: 0.03, out: 0.26, pose: (p) => ({ dc: 0.75 * Math.sin(Math.min(1, p * 1.5) * Math.PI) }) },
+    plantL: { secs: 0.38, in: 0.06, out: 0.2, pose: (p) => ({ pl: Math.sin(p * Math.PI) }) },
+    plantR: { secs: 0.38, in: 0.06, out: 0.2, pose: (p) => ({ pr: Math.sin(p * Math.PI) }) },
+    cheer:  { secs: 2.2, in: 0.15, pose: (p, t) => ({ c: 0, hx: 24, hy: -86, tx: 6, ty: -30, wv: Math.sin(t * 10) }) },
+  };
+  const skierShots = { land: 0, plantL: 0, plantR: 0, cheer: 0 };
+  function skierTick(dt) {
+    const y = S.you;
+    const an = y.anim || (y.anim = new Arcade.motion.Animator({ clips: SKIER, shots: SKIER_SHOTS, start: "ride", blend: 0.14 }));
+    an.play(S.state === 'hug' ? 'hug' : y.air ? 'air' : y.tuck && S.state === 'ski' ? 'tuck' : y.brake && S.state === 'ski' ? 'brake' : 'ride');
+    if (y.animAir && !y.air && y.fall <= 0) { an.shot('land'); skierShots.land++; }          // just landed: knees bend
+    y.animAir = y.air;
+    // a pole plant: when the turn swaps sides, the pole on the new inside taps the snow
+    if (!y.air && y.fall <= 0 && S.state === 'ski' && Math.abs(y.h) > 0.3) {
+      const side = Math.sign(y.h);
+      if (y.turnSide && side !== y.turnSide && !an.shotOn) { const k = side > 0 ? 'plantR' : 'plantL'; an.shot(k); skierShots[k]++; }
+      y.turnSide = side;
+    }
+    y.pose = an.step(dt, { fast: Math.min(1, y.v / Math.max(1, SPEED[S.md])) });
   }
 
   // which way you want to go: keys, a finger, or the helpers
@@ -382,6 +420,7 @@
     S.finished = true; S.state = 'finish'; S.finT = 0;
     S.banner = { text: S.fluff.on ? 'You beat Fluff!' : 'Finish!', t: 0, color: '#ffd166', big: true };
     g.sfx('win'); g.music.stinger('treasure'); g.juice.flash('#ffffff', 0.2);
+    if (S.you.anim) { S.you.anim.shot('cheer'); skierShots.cheer++; }          // both arms up
     for (let i = 0; i < 3; i++) g.particles.burst(W / 2 + (i - 1) * 200, 140, { count: Arcade.calm() ? 6 : 24, shape: i === 1 ? 'star' : 'circle', speed: 300, gravity: 260, life: 1.3 });
   }
   function endRun(g) {
@@ -761,22 +800,46 @@
       ctx.fillStyle = g.looks.paint ? (g.looks.paint(S.clock) || '#ef476f') : '#ef476f'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
     }
     ctx.restore();
-    // poles
+    // the pose from the Animator (skierTick); crouching = the body squashed down from the boots
+    const P = y.pose || {};
+    const lean = clamp(ang, -1, 1) * 0.22 + (P.sway || 0);
+    const k = clamp(1 - 0.17 * ((P.c || 0) + (P.dc || 0)), 0.74, 1.04);
+    const bob = P.bob || 0;
+    ctx.rotate(lean);
+    const shY = -58 * k - bob;                      // the shoulders
+    const hand = (s) => {                           // where a hand + its pole tip are (s = -1 left, 1 right)
+      const pl = s < 0 ? (P.pl || 0) : (P.pr || 0), wave = (P.wv || 0) * 6 * s;
+      const hx = s * ((P.hx || 30) - pl * 3), hy = (P.hy || -34) * (0.5 + 0.5 * k) - bob + pl * 9 + wave;
+      return [hx, hy, hx + s * (P.tx || 8) - s * pl * 6, hy + (P.ty || 33) + pl * 12];
+    };
+    // poles first (behind the arms), then the body, then the sleeves + mittens in front
     ctx.strokeStyle = INK; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
-    const lean = clamp(ang, -1, 1);
-    ctx.beginPath(); ctx.moveTo(-24 + lean * 4, -48); ctx.lineTo(-30 + lean * 10, -4); ctx.moveTo(24 + lean * 4, -48); ctx.lineTo(30 + lean * 10, -4); ctx.stroke();
-    // the body leans into the turn and squashes on landings
-    ctx.rotate(lean * 0.22);
-    ctx.scale(sq.sx || 1, (sq.sy || 1) * (y.tuck ? 0.88 : 1));
+    ctx.beginPath();
+    for (const s of [-1, 1]) { const H = hand(s); ctx.moveTo(H[0], H[1]); ctx.lineTo(H[2], H[3]); }
+    ctx.stroke();
+    for (const s of [-1, 1]) { const H = hand(s); ctx.beginPath(); ctx.arc(H[2], H[3] - 6, 4, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.5; ctx.stroke(); }  // the little snow baskets
+    ctx.save();
+    ctx.translate(0, -bob);
+    ctx.scale(sq.sx || 1, (sq.sy || 1) * k);
     if (body) ctx.drawImage(body, -A.SKIER.foot[0], -A.SKIER.foot[1], A.SKIER.w, A.SKIER.h);
+    ctx.restore();
+    for (const s of [-1, 1]) {
+      const H = hand(s), sx0 = s * 18;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(sx0, shY + 4); ctx.lineTo(H[0], H[1]);
+      ctx.strokeStyle = INK; ctx.lineWidth = 14; ctx.stroke();
+      ctx.strokeStyle = '#ef476f'; ctx.lineWidth = 8; ctx.stroke();
+      ctx.beginPath(); ctx.arc(H[0], H[1], 6.5, 0, Math.PI * 2); ctx.fillStyle = '#3a86ff'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
+    }
     // the ski tips again, in front of the boots (they stick out towards you)
-    ctx.save(); ctx.scale(1 / (sq.sx || 1), 1 / ((sq.sy || 1) * (y.tuck ? 0.88 : 1))); ctx.rotate(-lean * 0.22 - ang);
+    ctx.save(); ctx.rotate(-lean - ang);
     for (const s of [-1, 1]) {
       ctx.beginPath(); Arcade.draw.rr(ctx, s * 11 - 5, 2, 10, 40, 5);
       ctx.fillStyle = '#ef476f'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
       ctx.beginPath(); ctx.moveTo(s * 11 - 2, 34); ctx.lineTo(s * 11 + 2, 34); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
     }
     ctx.restore();
+    ctx.translate(0, -bob - 92 * (1 - k));          // (the hat sits on the crouched head)
     if (g.looks.hat) Arcade.looks.drawHat(ctx, g.looks.hat, 0, -A.SKIER.foot[1] + 6, 34, 0);
     ctx.restore();
   }
@@ -970,6 +1033,7 @@
     fluff: { on: S.fluff.on, x: S.fluff.x, y: S.fluff.y, puff: S.fluff.puff, puffs: S.fluff.puffs }, chaseAt: S.chaseAt, tagged: S.tagged, finished: S.finished, done: S.done,
     things: S.course.things.length, tracks: S.tracks.length, sprays, glints, tiles: Object.keys(tiles),
     scene: Object.assign({ wind: S.wind.k, gusts: S.wind.gusts, strips: Object.keys(banks) }, scene),
+    skier: S.you.anim ? Object.assign({ shotsSeen: Object.assign({}, skierShots) }, S.you.anim.info ? S.you.anim.info() : { now: S.you.anim.now }, { pose: Object.assign({}, S.you.pose) }) : null,
   });
   window.__skiTest = {
     // run the rules for a while at once (no drawing)

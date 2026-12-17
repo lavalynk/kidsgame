@@ -88,6 +88,28 @@ with sync_playwright() as pw:
     st = S(pg); check(st['you']['air'] and st['hops'] == 1, 'Space = a hop')
     pg.screenshot(path=str(OUT / 'ski_play.png'))
 
+    # ---- the skier moves (visual plan, Dec 17): Animator poses ----
+    K = lambda: S(pg)['skier']
+    pg.wait_for_timeout(700)
+    sk = K(); check(sk and sk['shotsSeen']['land'] >= 1, f"landing the hop bends the knees ({sk and sk['shotsSeen']})")
+    pg.keyboard.down('ArrowDown'); pg.wait_for_timeout(500); sk = K(); pg.screenshot(path=str(OUT / 'ski_tuck.png')); pg.keyboard.up('ArrowDown')
+    check(sk['now'] == 'tuck' and sk['pose']['c'] > 0.7, f"Down = a tuck, crouched low ({sk['now']}, c {sk['pose'].get('c', 0):.2f})")
+    pg.wait_for_timeout(400); check(K()['now'] == 'ride' and K()['pose']['c'] < 0.4, 'let go = standing up again')
+    pg.keyboard.down('ArrowUp'); pg.wait_for_timeout(400); sk = K(); pg.keyboard.up('ArrowUp')
+    check(sk['now'] == 'brake', f"Up = slowing down, hands out ({sk['now']})")
+    p0 = sum(v for k, v in K()['shotsSeen'].items() if k.startswith('plant'))
+    pg.keyboard.down('ArrowLeft'); pg.wait_for_timeout(450); pg.keyboard.up('ArrowLeft')
+    pg.keyboard.down('ArrowRight'); pg.wait_for_timeout(650); sk = K(); pg.screenshot(path=str(OUT / 'ski_plant.png')); pg.keyboard.up('ArrowRight')
+    p1 = sum(v for k, v in sk['shotsSeen'].items() if k.startswith('plant'))
+    check(p1 > p0 and sk['shotsSeen']['plantR'] >= 1, f"swapping turns plants the inside pole ({sk['shotsSeen']})")
+    pg.wait_for_timeout(900)
+    pg.keyboard.press('Space'); pg.wait_for_timeout(150); sk = K()
+    check(sk['now'] == 'air' and sk['pose']['hx'] > 34, f"in the air: arms out wide ({sk['now']})")
+    pg.wait_for_timeout(700)
+    pg.evaluate("__skiTest.goTo(__skiState().len - 300, 0)"); pg.evaluate("__skiTest.step(0.5)"); pg.wait_for_timeout(250)
+    sk = K(); pg.screenshot(path=str(OUT / 'ski_cheer.png'))
+    check(S(pg)['finished'] and sk['shotsSeen']['cheer'] == 1 and sk['pose']['hy'] < -60, f"over the finish line: both arms up ({sk['shot']}, hy {sk['pose'].get('hy', 0):.0f})")
+
     # ---- Easy: the helper steers you round a tree straight ahead ----
     start(pg, 'bunny')
     t = next(t for t in pg.evaluate("__skiTest.things('tree')") if not t['edge'] and t['y'] > 1500)
