@@ -2,6 +2,17 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — The home screen after turning, and the basketball replay
+
+- **The home screen now lays itself out again after every turn**, upright or sideways, however many times the phone
+  or tablet is turned. Before, an iPad (and sometimes a phone) that told the page its new size a little late kept the
+  home screen laid out for the other way round: Bop's row, the game tiles and the buttons at the bottom were the wrong
+  size, or partly off the screen. The screen now also checks itself once a second while it's showing, so a size the
+  device reports very late is put right within a second instead of waiting for the next tap.
+- **Hoop Heroes: the slow-motion replay at the end only plays for a real buzzer beater**, a basket thrown in the last
+  second (or one that drops in after the buzzer). Before, it replayed the round's best basket even if it was thrown
+  long before the end. No last-second basket: straight to the results.
+
 ## 2026-12-17 (Thursday, night) — Mini RC Racers: a horn
 
 - **Tap anywhere on the race picture (or press H) and your car honks.** Each car has its own horn: the duck quacks,
