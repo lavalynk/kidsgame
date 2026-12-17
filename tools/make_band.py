@@ -19,6 +19,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 I = 'Idiophones/Struck Idiophones/'
 M = 'Membranophones/Struck Membranophones/'
 # (name in band.js, VCSL file, keep seconds, pitched?[, sounding midi note when the file name doesn't say it])
+# The ocarina is held (a breath), so its notes are cut to the steady part and made to loop (LOOPED): a held note
+# plays the middle over and over, with a cross-fade so the jump can't be heard. Its files sound an octave above
+# their names, like the mallets.
 # The kalimba's tines are hand-tuned and sit between our notes (each measured once, close enough for the search below).
 SAMPLES = [
   ('marimba', I + 'Marimba/Marimba_hit_Outrigger_G2_med_01.wav', 1.5, True),
@@ -55,6 +58,11 @@ SAMPLES = [
   ('kalimba', 'Idiophones/Plucked Idiophones/Kalimba, Tanzania/MBira3_pluck_Main_A#4_k2_50_100_rr2.wav', 1.0, True, 82.5),
   ('kalimba', 'Idiophones/Plucked Idiophones/Kalimba, Tanzania/MBira3_pluck_Main_E5_k25_50_100_rr2.wav', 0.9, True, 87.8),
   ('kalimba', 'Idiophones/Plucked Idiophones/Kalimba, Tanzania/MBira3_pluck_Main_G#5_k26_50_100_rr2.wav', 0.8, True, 92.1),
+  ('ocarina', 'Aerophones/Edge-blown Aerophones/Ocarina, Typical/Sustains/Sus/StdOcarina_Sus_A3.wav', 1.6, True, 69),
+  ('ocarina', 'Aerophones/Edge-blown Aerophones/Ocarina, Typical/Sustains/Sus/StdOcarina_Sus_C#4.wav', 1.6, True, 73),
+  ('ocarina', 'Aerophones/Edge-blown Aerophones/Ocarina, Typical/Sustains/Sus/StdOcarina_Sus_F#4.wav', 1.6, True, 78),
+  ('ocarina', 'Aerophones/Edge-blown Aerophones/Ocarina, Typical/Sustains/Sus/StdOcarina_Sus_A4.wav', 1.6, True, 81),
+  ('ocarina', 'Aerophones/Edge-blown Aerophones/Ocarina, Typical/Sustains/Sus/StdOcarina_Sus_C#5.wav', 1.6, True, 85),
   ('snare', M + 'Snare Drum, Modern 1/Snare2_HitSN_v7_rr1_Mid.wav', 0.45, False),
   ('snare', M + 'Snare Drum, Modern 1/Snare2_HitSN_v7_rr2_Mid.wav', 0.45, False),
   ('clap', I + 'Claps/Clap_rr1.wav', 0.3, False),
@@ -103,6 +111,27 @@ def below(y, hz):
     S *= np.clip((f - 0.7 * hz) / (0.2 * hz), 0, 1) ** 2
     return np.fft.irfft(S, n)
 
+LOOPED = {'ocarina'}
+LOOP_A, XF, TAIL = 0.5, 0.1, 0.05     # loop from 0.5 s to (end - TAIL), cross-faded over XF seconds
+
+def steady_start(x):
+    """Where a held note reaches its full sound (an ocarina can take a quarter second to speak): the first 20 ms
+    that are at least half as loud as the steady middle."""
+    w = int(0.02 * SR)
+    mid = np.sqrt(np.mean(x[int(0.4 * SR):int(1.6 * SR)] ** 2))
+    for i in range(0, int(1.0 * SR), w // 2):
+        if np.sqrt(np.mean(x[i:i + w] ** 2)) >= 0.5 * mid: return i
+    return 0
+
+def make_loop(y):
+    """Blend the last XF seconds before the loop's end into what comes just before its start, so going back from the
+    end to the start continues the sound without a click."""
+    a, b, L = int(LOOP_A * SR), len(y) - int(TAIL * SR), int(XF * SR)
+    w = np.linspace(0, np.pi / 2, L)
+    y[b - L:b] = y[b - L:b] * np.cos(w) + y[a - L:a] * np.sin(w)
+    y[b:] = y[a:a + (len(y) - b)] * np.linspace(1, 0, len(y) - b) ** 2   # (past the loop: a soft end)
+    return round(a / SR, 4), round(b / SR, 4)
+
 def main(vcsl):
     out, table, t = [], [], 0.0
     for name, rel, keep, pitched, *want in SAMPLES:
@@ -110,10 +139,15 @@ def main(vcsl):
         pk = np.max(np.abs(x))
         on = int(np.argmax(np.abs(x) > pk * 0.03))
         on = max(0, on - int(0.002 * SR))                        # 2 ms before the hit
+        if name in LOOPED: on = steady_start(x)
         y = x[on:on + int(keep * SR)].copy()
-        fade = min(len(y), int(min(0.25, keep * 0.35) * SR))
-        y[-fade:] *= np.linspace(1, 0, fade) ** 2                 # a soft end
-        y[:int(0.0015 * SR)] *= np.linspace(0, 1, int(0.0015 * SR))
+        loop = None
+        if name in LOOPED:
+            y[:int(0.01 * SR)] *= np.linspace(0, 1, int(0.01 * SR))
+        else:
+            fade = min(len(y), int(min(0.25, keep * 0.35) * SR))
+            y[-fade:] *= np.linspace(1, 0, fade) ** 2                 # a soft end
+            y[:int(0.0015 * SR)] *= np.linspace(0, 1, int(0.0015 * SR))
         if pitched:   # same loudness for every note: the first 150 ms at the same level
             rms = np.sqrt(np.mean(y[:int(0.15 * SR)] ** 2)); y *= 0.25 / rms
         else:
@@ -123,7 +157,8 @@ def main(vcsl):
         if name == 'kalimba':
             y = below(y, hz); y *= 0.25 / np.sqrt(np.mean(y[:int(0.15 * SR)] ** 2))
             if np.max(np.abs(y)) > 0.95: y *= 0.95 / np.max(np.abs(y))
-        table.append([name, round(t + GAP, 4), round(len(y) / SR, 4), hz])
+        if name in LOOPED: loop = make_loop(y)
+        table.append([name, round(t + GAP, 4), round(len(y) / SR, 4), hz] + (list(loop) if loop else []))
         out.append(np.zeros(int(GAP * SR))); out.append(y); t += GAP + len(y) / SR
         print(f'{name:8s} {os.path.basename(rel):44s} {len(y)/SR:5.2f}s  {hz:8.2f} Hz  ' +
               (f'(midi {69 + 12 * math.log2(hz / 440):6.2f})' if hz else ''), file=sys.stderr)
@@ -136,7 +171,7 @@ def main(vcsl):
     with open(dst, 'w') as f:
         f.write('// The music\'s real instruments (made by tools/make_band.py: never edit by hand).\n')
         f.write('// Recordings from the Versilian Community Sample Library (VCSL), CC0 / public domain. See arcade/LIBRARIES.md.\n')
-        f.write('// index: [name, start second in the mp3, length in seconds, pitch in Hz (0 = a drum)]\n')
+        f.write('// index: [name, start second in the mp3, length in seconds, pitch in Hz (0 = a drum)[, loop start, loop end (held notes)]]\n')
         f.write('window.ARCADE_BAND = {\n  index: [\n    ' + ',\n    '.join(json.dumps(r) for r in table) + '\n  ],\n')
         f.write("  mp3: '" + base64.b64encode(mp3).decode() + "'\n};\n")
     print(f'{dst}: {os.path.getsize(dst) // 1024} KB ({len(mp3) // 1024} KB mp3), {t:.1f} s of sound', file=sys.stderr)

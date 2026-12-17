@@ -903,7 +903,7 @@
       if (kind.startsWith('arp-')) kind = 'lead-' + kind.slice(4);
       // a real recorded instrument for this kind, once arcade/band.js has loaded (see loadBand)
       if (this.band && this.BAND_KINDS[kind] && this.bandOn() && this.bandNote(kind, freq, t, len, vol, g)) return;
-      kind = { 'lead-glock': 'lead-bell', 'lead-xylo': 'lead-marimba', 'lead-vibes': 'lead-pluck', 'lead-kalimba': 'lead-pluck', 'lead-harp': 'lead-pluck' }[kind] || kind;   // (their home-made stand-ins)
+      kind = { 'lead-glock': 'lead-bell', 'lead-xylo': 'lead-marimba', 'lead-vibes': 'lead-pluck', 'lead-kalimba': 'lead-pluck', 'lead-harp': 'lead-pluck', 'lead-ocarina': 'lead-flute' }[kind] || kind;   // (their home-made stand-ins)
       // struck and plucked instruments fade fast, so they play a bit louder to match the others
       vol *= { 'lead-marimba': 2.2, 'lead-steel': 1.7, 'lead-uke': 1.3 }[kind] || 1;
       let end;
@@ -1119,14 +1119,14 @@
     // recordings instead of the home-made beeps for the kinds in BAND_KINDS. Until it has loaded, if it can't load,
     // or with the Parent corner's "Classic sounds", the home-made sounds play, so the music never waits.
     band: null, _bandP: null,
-    BAND_KINDS: { 'lead-marimba': 'marimba', 'lead-bell': 'glock', 'lead-glock': 'glock', 'lead-xylo': 'xylo', 'lead-vibes': 'vibes', 'lead-kalimba': 'kalimba', 'lead-harp': 'harp',
+    BAND_KINDS: { 'lead-marimba': 'marimba', 'lead-bell': 'glock', 'lead-glock': 'glock', 'lead-xylo': 'xylo', 'lead-vibes': 'vibes', 'lead-kalimba': 'kalimba', 'lead-harp': 'harp', 'lead-flute': 'ocarina', 'lead-ocarina': 'ocarina',
       pluck: 'vibes', 'lead-pluck': 'vibes', snare: 'snare', clap: 'clap', hat: 'hat', open: 'open', shaker: 'shaker',
       bells: 'bells', tamb: 'tamb', tom: 'tom', crash: 'crash' },
     // how loud each recording plays next to the old sound at the same vol (measured by tests/test_band.py)
-    BAND_GAIN: { marimba: 3.4, kalimba: 1.5, harp: 1.4, glock: 2.5, xylo: 2.3, vibes: 1.55, snare: 0.6, clap: 0.75, hat: 0.7, open: 0.9, shaker: 0.7,
+    BAND_GAIN: { marimba: 3.4, kalimba: 1.5, harp: 1.4, ocarina: 1.6, glock: 2.5, xylo: 2.3, vibes: 1.55, snare: 0.6, clap: 0.75, hat: 0.7, open: 0.9, shaker: 0.7,
       bells: 0.8, tamb: 0.6, tom: 0.95, crash: 4.5 },
     // how long a tuned note may ring past its written length (seconds); real bars ring on, but not forever
-    BAND_RING: { marimba: 0.45, kalimba: 0.5, harp: 0.6, glock: 0.7, xylo: 0.3, vibes: 0.35, tom: 0.5 },
+    BAND_RING: { marimba: 0.45, kalimba: 0.5, harp: 0.6, ocarina: 0.12, glock: 0.7, xylo: 0.3, vibes: 0.35, tom: 0.5 },
     loadBand() {
       if (this._bandP) return this._bandP;
       this._bandP = new Promise((done) => {
@@ -1143,14 +1143,14 @@
             const got = (buf) => {
               try {
                 const d = buf.getChannelData(0), sr = buf.sampleRate, sets = {};
-                for (const [name, at, dur, hz] of B.index) {
+                for (const [name, at, dur, hz, la, lb] of B.index) {
                   // find where the note really starts (decoders may shift the mp3 by a few milliseconds)
                   let i = Math.max(0, Math.floor((at - 0.06) * sr)); const stop = Math.min(d.length, Math.floor((at + 0.09) * sr));
                   while (i < stop && Math.abs(d[i]) < 0.01) i++;
                   i = Math.max(0, i - Math.floor(0.003 * sr));
                   const n = Math.min(Math.floor(dur * sr), d.length - i); if (n <= 0) continue;
                   const nb = dc.createBuffer(1, n, sr); nb.getChannelData(0).set(d.subarray(i, i + n));
-                  (sets[name] = sets[name] || []).push({ buf: nb, hz, dur: n / sr });
+                  (sets[name] = sets[name] || []).push({ buf: nb, hz, dur: n / sr, loop: la != null ? [la, lb] : null });
                 }
                 sets.rr = {};
                 this.band = sets; done(sets);
@@ -1182,6 +1182,7 @@
         let f = freq || set[0].hz;
         if (name === 'glock' && f < 620) f *= 2;               // a glockenspiel plays an octave up (like a music box)
         if (name === 'kalimba' && f < 400) f *= 2;             // so does a thumb piano (its lowest tine is about 480 Hz)
+        if (name === 'ocarina') { if (f < 400) f *= 2; else if (f > 1500) f /= 2; }   // (its notes: 440 to 1110 Hz)
         if (name === 'tom') { s = set[0]; rate = Math.pow(f / s.hz, 0.7); }
         else {
           s = set[0];
@@ -1199,7 +1200,19 @@
       src.connect(g);
       const full = s.dur / rate;
       let end;
-      if (set[0].hz) {
+      if (s.loop) {
+        // a held note (the ocarina, Dec 17): the recording's steady middle plays round and round for as long as the
+        // note lasts, with a gentle vibrato that comes in after a moment (like the home-made flute's)
+        const hold = Math.max(0.08, len), rel = this.BAND_RING[name] || 0.12;
+        src.loop = true; src.loopStart = s.loop[0]; src.loopEnd = s.loop[1];
+        end = hold + rel;
+        g.gain.setValueAtTime(v, t); g.gain.setValueAtTime(v, t + hold); g.gain.setTargetAtTime(0.0001, t + hold, rel / 4);
+        if (hold > 0.3 && !this.isLite()) {
+          const vib = c.createOscillator(), vg = c.createGain();
+          vib.frequency.value = 5; vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(rate * 0.007, t + 0.35);
+          vib.connect(vg).connect(src.playbackRate); vib.start(t); vib.stop(t + end + 0.02);
+        }
+      } else if (set[0].hz) {
         const hold = Math.max(0.12, len), rel = this.BAND_RING[name] || 0.4;
         end = Math.min(full, hold + rel);
         g.gain.setValueAtTime(v, t);
