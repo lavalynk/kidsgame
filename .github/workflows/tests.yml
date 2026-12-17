@@ -2,6 +2,15 @@
 # (and for pull requests). Each test file gets its own little computer, so they
 # all run at the same time and one slow test doesn't hold up the others.
 # A red X next to a commit on GitHub = a test failed: click it to see which check.
+#
+# Run it by hand (Actions page -> Tests -> Run workflow, or the command line):
+#   gh workflow run tests.yml --ref main                                  every test once
+#   gh workflow run tests.yml --ref main -f tests="pet hoops" -f repeat=5 just these, 5 times each
+#     (`tests` takes names with or without "test_", and * patterns like "rc_*"; repeat goes up to 10)
+#
+# Scratch picture runs (Dec 17): a file named tests/test_shots*.py only takes screenshots
+# for a helper and may end with an error on purpose, so it never turns the run red.
+# Keep those on a scratch branch (like `shots`); on main they are skipped.
 name: Tests
 
 on:
@@ -9,13 +18,26 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:        # a "Run workflow" button on the Actions page
+    inputs:
+      tests:
+        description: 'Only these tests (space separated, "test_" optional, * allowed). Empty = all'
+        required: false
+        default: ''
+      repeat:
+        description: 'Run each one this many times (1-10), to catch a test that only fails sometimes'
+        required: false
+        default: '1'
 
 permissions:
   contents: read
 
-concurrency:                # a newer push cancels the run of an older one
-  group: tests-${{ github.ref }}
-  cancel-in-progress: true
+# On main every run finishes (Dec 17: five helpers push every few minutes, and cancelling the
+# older run meant main was almost never tested to the end). GitHub keeps one run going and the
+# newest push waiting; a push that arrives while another waits replaces the waiting one.
+# Everywhere else (scratch branches, pull requests, runs by hand) a newer run cancels the older one.
+concurrency:
+  group: tests-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' || github.event_name != 'push' }}
 
 jobs:
   # 1. make the list of test files (so a new tests/test_*.py is picked up by itself)
@@ -24,16 +46,20 @@ jobs:
     outputs:
       tests: ${{ steps.find.outputs.tests }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - id: find
-        run: echo "tests=$(ls tests/test_*.py | xargs -n1 basename | sed 's/\.py$//' | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
+        env:
+          ONLY: ${{ inputs.tests }}
+          REPEAT: ${{ inputs.repeat }}
+          ON_MAIN: ${{ github.ref == 'refs/heads/main' }}
+        run: python3 tests/ci_list.py >> "$GITHUB_OUTPUT"
 
   # 2. the JavaScript must at least be readable (catches a typo in seconds)
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
       - name: Check every .js file for syntax errors
@@ -50,26 +76,35 @@ jobs:
     strategy:
       fail-fast: false       # one failing test doesn't stop the others
       matrix:
-        test: ${{ fromJson(needs.list.outputs.tests) }}
-    name: ${{ matrix.test }}
+        include: ${{ fromJson(needs.list.outputs.tests) }}
+    name: ${{ matrix.name }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@v4      # (test_friends starts a local switchboard with npx wrangler)
+      - uses: actions/setup-node@v6      # (test_friends starts a local switchboard with npx wrangler)
         with:
           node-version: 22
       - name: Install the test browser
         run: |
           pip install playwright pillow      # (pillow: test_calm reads the screenshots' colors)
           python -m playwright install --with-deps chromium
-      - name: Run ${{ matrix.test }}
-        run: python tests/${{ matrix.test }}.py
-      - name: Keep the screenshots when a test fails
-        if: failure()
-        uses: actions/upload-artifact@v4
+      - name: Run ${{ matrix.name }}
+        env:
+          TEST: ${{ matrix.test }}
+          SHOTS: ${{ matrix.shots }}
+        run: |
+          if [ "$SHOTS" = true ]; then
+            python "tests/$TEST.py" || echo "(screenshots only: this script's own exit code doesn't count)"
+          else
+            python "tests/$TEST.py"
+          fi
+      - name: Keep the screenshots (when a test fails, or a screenshots-only run)
+        if: failure() || matrix.shots
+        uses: actions/upload-artifact@v6
         with:
-          name: screenshots-${{ matrix.test }}
+          name: screenshots-${{ matrix.test }}-${{ matrix.run }}
           path: tests/out/
           retention-days: 7
+          if-no-files-found: ignore
