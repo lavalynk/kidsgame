@@ -122,6 +122,8 @@ with sync_playwright() as pw:
     cr = pg.evaluate('__bikeState().crowd')
     print('   crowd after a flip:', cr, ' flips', st.get('flips'))
     check((st.get('flips') or 0) >= 1 and cr['on'] and cr['up'] >= 10, f"a landed flip makes the fans jump up ({cr})")
+    rs = pg.evaluate('__bikeState().rider')
+    check(rs and rs['shotsSeen']['pump'] >= 1, f"the rider punches the air after a landed trick ({rs and rs['shotsSeen']})")
     pg.screenshot(path=str(OUT / 'bike-crowd.png'))
     pg.wait_for_timeout(2600)
     check(not pg.evaluate('__bikeState().crowd.on'), 'the fans sit down again after a moment')
@@ -140,7 +142,30 @@ with sync_playwright() as pw:
     check(s2['film']['push'] >= 1, 'the camera leans in at the finish')
     pg.wait_for_timeout(200)
     check(pg.evaluate('__bikeState().crowd.on'), 'the crowd is still cheering at the finish')
+    check(pg.evaluate('__bikeState().rider.shotsSeen.cheer') >= 1, 'the rider throws both arms up at the finish')
     cmenu.wait_screen(pg, 'results')
+
+    # ---- the rider on the Animator (Dec 17): a foot down at the start, sits and bobs, tucks low on Turbo, stands in the air ----
+    pg.evaluate(f"document.activeElement && document.activeElement.blur(); __game.play(__bikeTrack('t1'))")
+    pg.wait_for_function("__bikeState().level === 't1' && __game.state === 'play'")
+    pg.wait_for_function("__bikeState().rider !== null")
+    check(pg.evaluate("__bikeState().rider.now") == 'wait', 'before the start the rider waits with a foot down')
+    pg.wait_for_function('__bikeState().countdown <= 0', timeout=6000 * cmenu.SLOW)
+    pg.keyboard.down('ArrowRight'); pg.wait_for_timeout(900)
+    now1 = pg.evaluate("__bikeState().rider.now")
+    pg.keyboard.down('Space'); pg.wait_for_timeout(350)
+    now2 = pg.evaluate("__bikeState().rider.now")
+    pg.keyboard.up('Space')
+    seen_air, lands0 = False, pg.evaluate("__bikeState().rider.shotsSeen.land")
+    for _ in range(500 * cmenu.SLOW):
+        r = pg.evaluate("(() => { const s = __bikeState(); return [s.bike.air, s.rider.now, s.rider.shotsSeen.land, s.bike.crash]; })()")
+        if r[0] and r[1] == 'air': seen_air = True
+        if seen_air and r[2] > lands0: break
+        pg.wait_for_timeout(16)
+    pg.keyboard.up('ArrowRight')
+    check(now1 == 'ride' and now2 == 'tuck', f"the rider sits up to ride and tucks low on Turbo ({now1}, {now2})")
+    check(seen_air, 'the rider stands up on the pegs in the air')
+    check(pg.evaluate("__bikeState().rider.shotsSeen.land") > lands0, 'the knees soak up a landing')
 
     # ---- mud that sticks and flies (Dec 17): ride through a mud patch, the bike gets muddy, water washes it off ----
     play(pg, 't1', 'easy')

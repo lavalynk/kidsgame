@@ -2,6 +2,14 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday) — Turbo Bike: a rider who moves
+
+- Before the start the rider waits with one foot down on the ground, looking about.
+- Riding along they sit and bob with the bumps. Holding Turbo they tuck down low over the tank.
+- Over a jump they stand up on the pegs, and their knees soak up the landing.
+- Land a flip or a spin and they punch the air. At the finish line both arms go up.
+- Only how it looks: the riding and the controls are the same.
+
 ## 2026-12-17 (Thursday) — The music plays real instruments
 Keith: "can we upgrade the music somehow?"
 - The songs now use recordings of real instruments instead of computer beeps: a wooden marimba, a glockenspiel (the

@@ -565,7 +565,7 @@
         perfect: stats.perfect, tricks: stats.tricks || 0, coins: coinsGot, diff: g.difficulty, where: stats.where || [] };
     };
     // peek hook for automated tests
-    window.__bikeState = () => ({ hints: tapHints, wheelies, wh: bike.wh || 0, dirt: bike.dirt || 0, mud: { splats: stats.splats || 0, washes: stats.washes || 0, patches: T.feats.filter(f => f.kind === 'mud').map(f => [f.lane, f.x, f.end]), water: T.feats.filter(f => f.kind === 'splash').map(f => [f.x, f.end]) }, trick: bike.trick ? { kind: bike.trick.kind, p: bike.trick.p, done: bike.trick.done } : null, drifts: stats.drifts || 0, level: def.id, pieces: def.pieces, theme: def.theme, ride: { top: bikeDef.top, heat: bikeDef.heat, land: bikeDef.land, mud: bikeDef.mud, color: bikeDef.color, flames: !!bikeDef.flames, sticker: bikeDef.sticker }, wallet: shopData(g).wallet, cup: def.cup ? { key: def.cup, track: def.track, race: def.raceNo, state: (g.save.data.cups || {})[def.cup], best: (g.save.data.cupBest || {})[def.cup] || null } : null, diff: g.difficulty, par: def.par || null, dark: !!theme.dark && countdown <= 0 && bike.x > 1200,
+    window.__bikeState = () => ({ hints: tapHints, wheelies, wh: bike.wh || 0, rider: bike.anim ? Object.assign(bike.anim.info(), { shotsSeen: Object.assign({}, riderShots) }) : null, dirt: bike.dirt || 0, mud: { splats: stats.splats || 0, washes: stats.washes || 0, patches: T.feats.filter(f => f.kind === 'mud').map(f => [f.lane, f.x, f.end]), water: T.feats.filter(f => f.kind === 'splash').map(f => [f.x, f.end]) }, trick: bike.trick ? { kind: bike.trick.kind, p: bike.trick.p, done: bike.trick.done } : null, drifts: stats.drifts || 0, level: def.id, pieces: def.pieces, theme: def.theme, ride: { top: bikeDef.top, heat: bikeDef.heat, land: bikeDef.land, mud: bikeDef.mud, color: bikeDef.color, flames: !!bikeDef.flames, sticker: bikeDef.sticker }, wallet: shopData(g).wallet, cup: def.cup ? { key: def.cup, track: def.track, race: def.raceNo, state: (g.save.data.cups || {})[def.cup], best: (g.save.data.cupBest || {})[def.cup] || null } : null, diff: g.difficulty, par: def.par || null, dark: !!theme.dark && countdown <= 0 && bike.x > 1200,
       lift: !bike.air && T.feats.some(f => f.move && bike.x > f.pts[1][0] && bike.x < f.pts[2][0]), bike, raceTime, finished, stats, crowd: { up: fansUp, on: nowS() < hype.at + hype.len, x: Math.round(hype.x) }, slowmo: !!finSlow, film: g.film.info(), finishX: T.finish, countdown, coins: coinsGot, coinCount: T.coins.length, ais: ais.map(a => ({ x: Math.round(a.x), lane: a.lane, done: a.done })), wisp: wisp ? { t: wisp.t, target: wisp.target, x: Math.round(wispAt(raceTime).x) } : null, friends: Object.keys(riders).map(k => ({ x: Math.round(riders[k].x), fin: riders[k].fin })) });
   }
 
@@ -657,6 +657,7 @@
       if (n !== g.beeped && n >= 1 && n <= 3) { g.beeped = n; g.sfx('beep'); }
       if (countdown <= 0) g.sfx('go');
       camX = 0;
+      riderTick(g, bike, dt, false);           // (the rider waits with a foot down, looking about)
       return;
     }
     if (!finished) raceTime += dt;
@@ -980,7 +981,7 @@
             popup('+' + coins, sx + 60, sy - 64, '#ffd166');
             g.particles.burst(sx, sy - 40, { count: 4 + coins * 2, colors: ['#ffc93c', '#ffe066'], speed: 240, gravity: 500, size: 11, life: 0.7, angle: -Math.PI / 2, spread: 1.4 });
             g.sfx('star'); cheer(g); if (flips + spins) setTimeout(() => g.sfx('coin'), 120);
-            hypeCrowd(flips + spins >= 2 ? 2.4 : 1.6, sx);          // (the fans jump up: the wave starts by the bike)
+            hypeCrowd(flips + spins >= 2 ? 2.4 : 1.6, sx); b.pumpNext = true;   // (and the rider punches the air)          // (the fans jump up: the wave starts by the bike)
             if (flips + spins >= 2) cheer(g);                       // (a combo: the crowd cheers twice)
             if (flips + spins) { const d = g.save.data; d.bigTricks = (d.bigTricks || 0) + flips + spins; }
             if (flips) g.achieve('flipper'); if (spins) g.achieve('spinner');
@@ -1007,6 +1008,7 @@
     b.lean += (((b.air ? ((gas || turbo ? 1 : 0) - (brake ? 1 : 0)) : (turbo ? 0.6 : 0))) - b.lean) * Math.min(1, dt * 10);
     suspension(b, dt);
     wheelie(g, b, dt, turbo);
+    riderTick(g, b, dt, turbo);
 
     follow(dt);
 
@@ -1020,12 +1022,14 @@
       g.film.slow(0.32, 0.95);
       g.film.push(b.x - camX, laneY(b.laneF) - b.h - 50, 1.1, 1.0);    // (ends about when the bike reaches the line)
       hypeCrowd(9, b.x - camX);                                      // (and they keep cheering while the results come up)
+      if (b.anim) { b.anim.shot('cheer'); riderShots.cheer++; }      // (the rider throws both arms up)
     }
 
     // ---- finish line ----
     if (!finished && b.x >= T.finish) {
       if (!finSlow) hypeCrowd(9, b.x - camX);
       finished = true;
+      if (b.anim && !finSlow) { b.anim.shot('cheer'); riderShots.cheer++; }
       const time = Math.round(raceTime * 100) / 100;
       const slack = g.pick(1.25, 1.0, 0.9);
       const par = (g.level && g.level.par) || estimatePar();
@@ -2239,6 +2243,44 @@
     sus.step(dt, b.air || b.crash > 0 ? 0 : math.clamp(acc / 900, -0.7, 0.7), 0, bump);
   }
 
+  // ---- The rider on the Animator (visual plan): the rider's body moves by itself ----
+  // Only how it LOOKS (Arcade.motion.Animator in arcade/motion.js). A pose = where the hip, shoulder, head, knee and foot
+  // are (drawBike's own coordinates). The rider blends smoothly between:
+  //   wait = before the start / stopped: one foot down on the ground, looking about     ride = sitting, bobbing with the bumps
+  //   tuck = holding Turbo: low over the tank, head forward                              air  = standing up on the pegs
+  // and on top, once: land = knees soak up a landing, pump = punches the air after a trick, cheer = both arms up at the
+  // finish. Tricks (Superman, flips...) still blend in on top of all this in drawBike.
+  const RIDER = {
+    wait: (t, s) => ({ hx: -8, hy: -32, sx: -3, sy: -47, kx: 1 + s.look * 1.6, ky: -59, nx: 8, ny: -17, fx: 10, fy: 0, cy: 0, arm: 0 }),
+    ride: (t, s) => { const bob = Math.sin(s.ph * 2) * 0.7 * s.fast;
+      return { hx: -8, hy: -32, sx: 0, sy: -46 + bob, kx: 4, ky: -58 + bob * 1.3, nx: 2, ny: -22, fx: 0, fy: -16, cy: 0, arm: 0 }; },
+    tuck: (t, s) => ({ hx: -6, hy: -31, sx: 7, sy: -42, kx: 15, ky: -51, nx: 3, ny: -21, fx: 0, fy: -16, cy: 0, arm: 0 }),
+    air:  (t, s) => ({ hx: -5, hy: -37, sx: 3, sy: -50, kx: 7, ky: -62, nx: 5, ny: -26, fx: 0, fy: -16, cy: 0, arm: 0 }),
+  };
+  const RIDER_SHOTS = {
+    land:  { secs: 0.42, in: 0.04, out: 0.3, pose: (p) => ({ cy: Math.sin(Math.min(1, p * 1.6) * Math.PI) }) },
+    pump:  { secs: 0.95, in: 0.08, pose: (p, t) => ({ cy: Math.max(0, 1 - p * 4), arm: 1, aw: Math.sin(t * 22) * 0.35 }) },
+    cheer: { secs: 2.4, in: 0.15, pose: (p, t) => ({ arm: 2, aw: Math.sin(t * 9) * 0.5, sy: -50, ky: -63, kx: 2, sx: -2 }) },
+  };
+  const riderShots = { land: 0, pump: 0, cheer: 0 };
+  function riderTick(g, b, dt, turbo) {
+    const A = b.anim || (b.anim = new Arcade.motion.Animator({ clips: RIDER, shots: RIDER_SHOTS, start: 'wait', blend: 0.16 }));
+    const clip = b.air || b.loop ? 'air' : (countdown > 0 || b.v < 40) && b.crash <= 0 ? 'wait' : turbo && b.crash <= 0 ? 'tuck' : 'ride';
+    A.play(clip);
+    if (b.riderAir && !b.air && !b.loop && b.crash <= 0) {        // just landed
+      const k = b.pumpNext ? 'pump' : 'land'; A.shot(k); riderShots[k]++;
+    }
+    b.pumpNext = false; b.riderAir = b.air || b.loop;
+    b.rider = A.step(dt, { ph: b.wheel || 0, fast: Math.min(1, (b.v || 0) / 500), look: A.life.lookX });
+    b.animT = performance.now();
+  }
+  // after the finish line the game stops stepping, but the cheer goes on: render() moves the rider on with the real clock
+  function riderAfter(b) {
+    if (!b.anim || !b.animT) return;
+    const now = performance.now(), dt = Math.min(0.05, (now - b.animT) / 1000); b.animT = now;
+    b.rider = b.anim.step(dt, { ph: b.wheel || 0, fast: 0, look: b.anim.life.lookX });
+  }
+
   // ---- Wheelies (visual plan): pressing Turbo on the ground pops the front wheel up ----
   // Only how it LOOKS: b.wh = how far the bike is tipped back round its back wheel (radians), a little spring.
   // A fresh Turbo press kicks it up, a held Turbo keeps the nose a little high, letting go lets it drop back
@@ -2338,8 +2380,20 @@
     //   No hands = sits up tall with both arms in the air
     const lean = opts.lean || 0;
     const rd = hv * 4;                         // (the rider's body sinks a little more than the bike: he rides the bumps too)
-    const ride = { hip: [-8, -32], sh: [lean * 7, -46 + Math.abs(lean) * 3 + rd], head: [4 + lean * 7, -58 + Math.abs(lean) * 3 + rd * 1.3],
+    let ride = { hip: [-8, -32], sh: [lean * 7, -46 + Math.abs(lean) * 3 + rd], head: [4 + lean * 7, -58 + Math.abs(lean) * 3 + rd * 1.3],
       hand: [16, -37], hand2: [16, -37], knee: [2, -22], foot: [0, -16] };
+    const R = opts.rider;                      // the rider's own pose from the Animator (riderTick): only the player's bike
+    if (R && R.hx != null) {
+      const c = R.cy || 0, al = Math.abs(lean) * 3;          // cy = crouch (soaking up a landing)
+      ride = { hip: [R.hx + c, R.hy + c * 4], sh: [R.sx + lean * 7 + c * 3, R.sy + al + rd + c * 7], head: [R.kx + lean * 7 + c * 3, R.ky + al + rd * 1.3 + c * 8],
+        hand: [16, -37], hand2: [16, -37], knee: [R.nx + c * 4, R.ny + c * 2], foot: [R.fx, R.fy] };
+      const arm = R.arm || 0;                  // arm 1 = one fist up, 2 = both arms up (the hand on the bars comes off too)
+      if (arm > 0.05) {
+        const up = Math.min(1, arm), w = R.aw || 0, [sx, sy] = ride.sh;
+        ride.hand2 = [16 + (sx + 17 + w * 5 - 16) * up, -37 + (sy - 19 + Math.abs(w) * 3 + 37) * up];   // (up and forward: never hidden behind the helmet)
+        if (arm > 1.05) { const u2 = Math.min(1, arm - 1); ride.hand = [16 + (sx - 13 - w * 5 - 16) * u2, -37 + (sy - 19 + Math.abs(w) * 3 + 37) * u2]; }
+      }
+    }
     const POSES = {
       superman: { hip: [-34, -46], sh: [2, -44], head: [14, -48], hand: [16, -37], hand2: [16, -37], knee: [-50, -48], foot: [-66, -50] },
       nohands:  { hip: [-8, -32], sh: [-4, -50], head: [-2, -64], hand: [-18, -80], hand2: [12, -80], knee: [2, -22], foot: [0, -16] },
@@ -2352,7 +2406,11 @@
     const line = (pts, w, col) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(...pts[0]); for (const q of pts.slice(1)) ctx.lineTo(...q); ctx.stroke(); };
     line([P.hip, P.sh], 7, '#2b2b2b'); line([P.hip, P.sh], 5, color);           // body
     line([P.sh, P.hand], 4, '#2b2b2b');                                          // arm
-    if (k > 0.05) line([P.sh, P.hand2], 4, '#2b2b2b');                           // (the other arm, for No hands)
+    if (k > 0.05 || (R && R.arm > 0.05)) line([P.sh, P.hand2], 4, '#2b2b2b');    // (the other arm, for No hands / a fist pump)
+    if (R && R.arm > 0.3 && k < 0.05) {        // gloved fists in the air (so the arms read at a glance)
+      ctx.fillStyle = '#2b2b2b'; ctx.beginPath(); ctx.arc(P.hand2[0], P.hand2[1], 3.4, 0, 7); ctx.fill();
+      if (R.arm > 1.3) { ctx.beginPath(); ctx.arc(P.hand[0], P.hand[1], 3.4, 0, 7); ctx.fill(); }
+    }
     line([P.hip, P.knee, P.foot], 4, '#2b2b2b');                                 // leg
     if (dirt > 0) drawMud(ctx, 'rider', dirt, 0, P);
     if (opts.ghost) {                          // Wisp (the Daily Ghost Race): a round ghost head with a happy face
@@ -2442,6 +2500,7 @@
   function render(g, ctx) {
     W = g.W;
     if (!T) { ctx.fillStyle = '#8fd3ff'; ctx.fillRect(0, 0, W, H); return; }
+    if (g.state !== 'play' && finished) riderAfter(bike);
     // a gentle camera shake at top speed (a tumble shakes with the kit's g.juice.shake)
     ctx.save();
     const sk = shake * Arcade.shakeK();      // (calm motion: no shake, see Arcade.calm)
@@ -2483,7 +2542,7 @@
     const hop = b.hop > 0 ? Math.sin(Math.PI * b.hop / 0.35) * 22 : 0;
     ctx.save();
     g.juice.squash('bike').apply(ctx, b.x - camX, laneY(b.laneF) - b.h - hop);   // (game feel: squash + stretch round the wheels)
-    drawBike(ctx, b.x - camX, laneY(b.laneF) - b.h - hop, b.angle, g.looks.paint() || bikeDef.color, { flames: bikeDef.flames, sticker: bikeDef.sticker, wheel: b.wheel, lean: b.lean, spin: b.crash > 0 ? b.crashSpin : 0, trick: b.trick, hat: g.looks.hat, sus: b.crash > 0 ? null : b.sus, wheelie: b.wh || 0, mud: b.dirt || 0 });
+    drawBike(ctx, b.x - camX, laneY(b.laneF) - b.h - hop, b.angle, g.looks.paint() || bikeDef.color, { flames: bikeDef.flames, sticker: bikeDef.sticker, wheel: b.wheel, lean: b.lean, spin: b.crash > 0 ? b.crashSpin : 0, trick: b.trick, hat: g.looks.hat, sus: b.crash > 0 ? null : b.sus, wheelie: b.wh || 0, mud: b.dirt || 0, rider: b.crash > 0 ? null : b.rider });
     // "tap!" hint (Dec 9): high in the air with no trick going, a pulsing finger-tap picture over the bike
     // shows a new rider they can tap for a flip (until they've landed 3 flips / spins)
     if (b.air && !b.loop && !b.bounce && !b.trick && b.crash <= 0 && !finished && (g.save.data.bigTricks || 0) < 3 && b.airTime > 0.08 &&
