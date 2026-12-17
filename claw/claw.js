@@ -54,6 +54,16 @@
     im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(P.svg(id).replace('<svg ', '<svg width="256" height="256" '));
     return (imgs[id] = im);
   }
+  // the bits drawn before a toy's round body (ears, horns, antennae...): their own picture, drawn on top of the pile
+  const tops = {};
+  function topImg(id) {
+    if (id in tops) return tops[id];
+    const svg = P.svg(id), head = svg.indexOf('>') + 1, at = svg.indexOf('<circle cx="50" cy="56"');
+    if (at < 0 || !svg.slice(head, at).trim()) return (tops[id] = null);
+    const im = new Image();
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent((svg.slice(0, at) + '</svg>').replace('<svg ', '<svg width="256" height="256" '));
+    return (tops[id] = im);
+  }
   // a toy's body circle (r 34 in its 100 x 100 picture) is the toy's ball: the picture is this many radii wide
   const PIC = 100 / 34;
 
@@ -759,6 +769,9 @@
     }
     // the toys (the pile, then the chute)
     for (const t of S.toys) if (!t.held) drawToy(ctx, t);
+    // (Dec 17, Keith spotted it: a neighbor could cover a bunny's ear, so it looked one-eared. The bits that stick out
+    // over the top of a toy, like ears, horns and antennae, are drawn again after the whole pile, so they always show.)
+    for (const t of S.toys) if (!t.held && topImg(t.id)) drawToy(ctx, t, true);
     // the chute: a see-through box with a little wall
     ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(CH0, CH_TOP, CH1 - CH0, FLOOR - CH_TOP);
     D.box(ctx, WALL - 8, CH_TOP, 12, FLOOR - CH_TOP + 4, 4, m.dark, 4);
@@ -845,12 +858,19 @@
     if (S.phase === 'aim' && Math.abs(dx) < t.r) a += Math.sin(S.glow * 9 + t.x) * 0.05;
     return a * k;
   }
-  function drawToy(ctx, t) {
-    const im = toyImg(t.id), s = t.r * PIC, foot = t.r * BODY;
+  function drawToy(ctx, t, top) {
+    const im = top ? topImg(t.id) : toyImg(t.id), s = t.r * PIC, foot = t.r * BODY;
     // the squish (plush!): squashed from its bottom, wider + lower when it lands, narrower + taller when squeezed
     // (Dec 17: resting toys breathe a little, each in its own time, so the pile feels soft and alive; not in calm motion)
     const br = t.held || (Arcade.calm && Arcade.calm()) ? 0 : Math.sin(S.glow * 2.2 + t.x * 0.05 + t.y * 0.03) * 0.022;
     ctx.save(); ctx.translate(t.x, t.y + foot); ctx.scale(1 + t.sq + br, 1 - t.sq - br); ctx.translate(0, -foot + t.r * 0.08); ctx.rotate(t.rot + lookLean(t));
+    if (top) {                 // just the bits outside its own round body (so its head still covers where an ear starts)
+      if (im.complete && im.naturalWidth) {
+        ctx.beginPath(); ctx.rect(-s, -s * 1.2, s * 2, s * 2.4); ctx.arc(0, 0, s * 0.34, 0, Math.PI * 2); ctx.clip('evenodd');
+        ctx.drawImage(im, -s / 2, -s * 0.56, s, s);
+      }
+      ctx.restore(); return;
+    }
     if (P.byId(t.id).rare) {   // a soft golden glow round the rare toy
       ctx.fillStyle = `rgba(255,209,102,${0.35 + 0.15 * Math.sin(S.glow * 4)})`;
       ctx.beginPath(); ctx.arc(0, 0, t.r * 1.3, 0, Math.PI * 2); ctx.fill();
