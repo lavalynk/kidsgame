@@ -125,6 +125,7 @@
   let sector, theme, ship, shipDesign;
   let shots, enemies, groups, ebullets, powerups, capsules, floaters, hearts, popups, rings, bolts, drones;
   let stars, planets, warp = 0;   // (warp: 0..1, space rushing past while a boss arrives)
+  let startFilm = { t: 0, dur: 0, on: false };   // (Dec 17) the sector start: film bars while "Get ready!" shows (`Arcade.draw.filmIntro`)
   let intro = null, intros = 0;  // (Dec 17) a boss's entrance like a film: black bars + its name on a plate (see drawIntro)
   let lives, startLives, score, combo, comboT, bestCombo, hitsTaken, defeated, potential, sinceDrop;
   let part, waveIdx, waveT, waveLen, waveList, spawnQueue, phase, phaseT, banner, boss, chim, finished, clock, endlessLoop, checkpoint, pulseT, zapT;
@@ -195,6 +196,7 @@
     checkpoint = 0; pulseT = 0; zapT = 0; fireCD = 0; beamOn = false; shake = 0;
     song = SONGS[sector.song] || sector.song || 'space';
     phase = 'intro'; phaseT = g.demo ? 0.6 : 2.2;      // ("Show me": straight in)
+    startFilm = { t: 0, dur: g.demo ? 0 : phaseT, on: false };
     banner = { text: sector.name, sub: sector.endless ? 'How far can you go?' : sector.final ? 'The final battle!' : sector.starter ? 'Easy flying!' : 'Get ready!', t: 2.2 };
 
     // carrying on from a checkpoint?
@@ -209,7 +211,7 @@
 
     // peek hooks for automated tests
     window.__spaceState = () => ({
-      scene: { dust: !!dust, planets: planets.map(p => Math.round(p.r)), bank: ship.tilt, rings: ringsMade, trails: trailsDrawn, warp, entrances, intro: intro ? +(intro.t / intro.dur).toFixed(2) : null, intros, film: g.film.info(), enter: boss && boss.enter ? +(boss.enter.t / boss.enter.dur).toFixed(2) : null },   // (Dec 17, deeper space)
+      scene: { dust: !!dust, planets: planets.map(p => Math.round(p.r)), bank: ship.tilt, rings: ringsMade, trails: trailsDrawn, warp, entrances, intro: intro ? +(intro.t / intro.dur).toFixed(2) : null, intros, startFilm: startFilm.on, film: g.film.info(), enter: boss && boss.enter ? +(boss.enter.t / boss.enter.dur).toFixed(2) : null },   // (Dec 17, deeper space)
       sector: sector.id, x: ship.x, y: ship.y, lives, score, combo, mult: mult(), part, wave: waveIdx + 1, waves: waveList.length, phase,
       enemies: enemies.length, boss: boss ? { kind: boss.kind, id: boss.id, hp: Math.max(0, Math.ceil(boss.hp)), max: boss.max } : null,
       bossHp: boss ? Math.max(0, Math.ceil(boss.hp)) : null, bossMax: boss ? boss.max : null,
@@ -438,6 +440,7 @@
 
     if (banner) { banner.t -= dt; if (banner.t <= 0) banner = null; }
     if (intro) { intro.t += dt; if (intro.t >= intro.dur) intro = null; }
+    startFilm.t += dt;
     for (const p of popups) { p.t += dt; p.y -= 40 * dt; }
     popups = popups.filter(p => p.t < 1.0);
 
@@ -2196,6 +2199,7 @@
     ctx.globalAlpha = 1;
     ctx.restore();
 
+    startFilm.on = startFilm.dur > 0 && startFilm.t < startFilm.dur + 0.5 && D.filmIntro(ctx, W, H, startFilm.t, Math.max(0, startFilm.t - startFilm.dur));
     g.film.hud(ctx);          // (the score + the film bars stay put while the camera leans in)
     if (intro) drawIntro(ctx);
     drawHUD(g, ctx);

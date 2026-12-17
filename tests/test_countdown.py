@@ -72,6 +72,23 @@ with sync_playwright() as pw:
         seen = watch(pg, game, False)
         check([s for s in seen if s in ['3', '2', '1', 'GO!']] == ['3', '2', '1', 'GO!'], f'{game}: Calm motion still counts ({seen})')
         pg.close()
+    # Snowy Slopes + Space Defender: the same film bars at the start (ski: + the hill's name on a new hill)
+    for game, hook in [('ski', "__skiState().film"), ('space', "({ on: __spaceState().scene.startFilm })")]:
+        pg = b.new_page(viewport={'width': 1280, 'height': 720})
+        errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.goto((ROOT / game / 'index.html').as_uri()); pg.wait_for_timeout(800)
+        pg.evaluate("__game.play(__game.config.levels(__game)[0])")
+        ons, names, off = False, set(), False
+        for i in range(int(40 * cm.SLOW)):
+            f = pg.evaluate(f"(() => {{ try {{ return {hook}; }} catch (e) {{ return {{}}; }} }})()") or {}
+            if f.get('on'): ons = True
+            if f.get('name'): names.add(f['name'])
+            if ons and not f.get('on'): off = True; break
+            pg.wait_for_timeout(100)
+        check(ons and off, f'{game}: film bars at the start, gone once playing')
+        if game == 'ski': check(len(names) == 1, f'ski: the hill name shows ({names})')
+        check(not errs, f'{game}: no JavaScript errors {errs}')
+        pg.close()
     b.close()
 
 print('\n' + ('ALL PASSED' if not fails else f'{len(fails)} failed'))

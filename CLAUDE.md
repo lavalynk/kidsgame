@@ -433,7 +433,7 @@ them alone unless Keith asks to bring traced art back.
   (`lastCount` in `__bikeState()`) and rc (under the traffic light, `__rcState().lastCount`). `Arcade.draw.filmIntro(ctx, W, H, t, after,
   { name, until })` = the bars + a name plate around it (drawn under the HUD; `intro: { on, name }` in both hooks; the name only when the
   level id differs from the last race, `introLast`). Bike's computer riders start `START_STAGGER` px behind per lane away from yours.
-  Test `tests/test_countdown.py`.
+  Test `tests/test_countdown.py`. Also ski (`S.film`, `FILM_T` 1.8 s from the hill's start, name only on a new hill; `__skiState().film`) and space (`startFilm`, bars during the intro, no name: the banner shows it; `__spaceState().scene.startFilm`); checked in tests/test_countdown.py.
 - **New best moment** (Dec 17, visual plan): shared.js after `finish()`: `bestMoment(result, newBest, before)` (only on canvas-menu
   games, not in Calm, not when `config.bestMoment === false`; a time needs a win and an old time, a score an old score > 0; headless
   tests only with localStorage `kidsArcade.testBest`) sets `bestMo`, `drawBest()` draws it over the game (from `drawFrame()`), and
