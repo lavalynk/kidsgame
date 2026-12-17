@@ -4,6 +4,10 @@ Newest first. Written for humans.
 
 - Bowling Buddies: the results screen fits on sideways phones and tablets with no scrolling (a smaller pins row with your counts beside it).
 - Hoop Heroes: a pull-back always counts now, even when the game was busy on the frame your finger first touched (on slow phones and in tests the first throw was sometimes lost).
+## 2026-12-17 (Thursday, morning) — a shelf of trophies
+- **Trophies (every game):** a little shelf of cups along the top, one for each trophy, gold for each one won, so a
+  child who can't read "3/12" still sees how many they have. The ones won come first, on gold tiles with a pink star.
+
 ## Claw Catch: the prize screen fits on every screen
 - The results no longer scroll on a sideways phone or tablet: the prizes you won now sit beside the star count (up to 5 pictures, then a "+3" chip for the rest).
 
