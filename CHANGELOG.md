@@ -2,6 +2,11 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Hoop Heroes: the first-throw tip moves off the net
+- **Hoop Heroes:** "Pull back and let go!" used to sit in big white letters right over the hoop's net. It now sits
+  on a soft white card beside the ball, with a little ball that slides down and springs up to show the move, so the
+  hoop stays clear. It is the same card look as the Fishing Frenzy tip.
+
 ## 2026-12-17 (Thursday, night) — Potion Quest: a bow and a sword, power shots, bigger magic
 - **The Ranger** now shoots arrows at baddies that are far away, and swings a little leafy sword when one is close.
 - **Hold the Attack button, then let go** for a power shot: the Knight throws a star wave, the Ranger a glowing power

@@ -285,4 +285,5 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 | Dec 17 | Bowling Buddies: view.flex (up to 1300 wide), camera aspect follows the width; test_bowl's page math uses the height (sports helper) | `bowl/bowl.js`, `tests/test_bowl.py` | `test_bowl` |
 | Dec 17 | Fishing Frenzy: first-cast hint is a white card with a hold-to-fill button (no more blinking to 20%) (sports helper) | `fishing/fishing.js` | `test_fishing` |
 | Dec 17 | Bullseye Adventure: view.flex (up to 1300); the 960 world sits in the middle (OX), painted layers and weather reach the edges; particles, film push, pointer and Show me hand shift by OX (sports helper) | `archery/archery.js` | `test_archery`, `test_canvas_menus` |
+| Dec 17 | Hoop Heroes: first-throw tip is a white card beside the ball (drawPullHint), off the net (sports helper) | `hoops/hoops.js` | `test_hoops` |
 Pictures: `docs/visual/potion-quest.jpg`, `docs/visual/baseline-2026-12-16.jpg` (every game before), `docs/visual/2026-12-16.jpg` (before / after), `docs/visual/hero-poses.jpg`.

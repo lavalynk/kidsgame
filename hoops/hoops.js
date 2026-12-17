@@ -710,7 +710,29 @@
       // big 3, 2, 1 in the middle (with a little bounce on each number)
       const n = Math.max(1, Math.ceil(countdown - 0.2)), f = (countdown - 0.2) % 1;
       D.text(ctx, String(n), W / 2, 300, { size: 130 * (0.85 + 0.25 * f), color: '#ffd166' });
-    } else if (!started && !over) D.text(ctx, 'Pull back and let go!', W / 2, 335, { size: 34, color: '#ffffff' });
+    } else if (!started && !over) drawPullHint(ctx, t);
+  }
+
+  // The first-throw tip (Dec 17): a soft white card beside the ball instead of white words over the net, with a
+  // little ball that slides down (pull back) and springs up (let go). The same card look as Fishing Frenzy's tip.
+  function drawPullHint(ctx, t) {
+    const calm = calmNow(), b = proj(START.x, START.h, START.z), r = BALL_R * b.s;
+    const msg = 'Pull back and let go!';
+    ctx.save();
+    ctx.font = '700 24px "Fredoka", "Comic Sans MS", "Chalkboard SE", "Trebuchet MS", sans-serif';
+    const tw = ctx.measureText(msg).width, w = tw + 84, h = 52;
+    const x = Math.min(W - 20 - w, b.x + r + 28), y = b.y - h / 2 + (calm ? 0 : Math.sin(t * 2.2) * 3);
+    ctx.fillStyle = 'rgba(20,16,50,0.35)'; D.rr(ctx, x + 3, y + 5, w, h, h / 2); ctx.fill();
+    D.box(ctx, x, y, w, h, h / 2, '#fffdf7', 4);
+    // the little ball: down for most of a second, then a quick spring up
+    const c = calm ? 0.5 : (t * 0.8) % 1, cx = x + 28, top = y + 14, bot = y + h - 14;
+    const by = c < 0.75 ? top + (bot - top) * Math.sin(c / 0.75 * Math.PI / 2) : bot - (bot - top) * Math.min(1, (c - 0.75) / 0.12);
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(43,43,43,0.25)'; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx, top - 2); ctx.lineTo(cx, bot + 2); ctx.stroke();
+    D.circle(ctx, cx, by, 9, '#ff8c42', 3);
+    ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(cx - 9, by); ctx.lineTo(cx + 9, by); ctx.moveTo(cx, by - 9); ctx.lineTo(cx, by + 9); ctx.stroke();
+    D.text(ctx, msg, x + 50 + tw / 2, y + h / 2 + 1, { size: 24, color: '#2b2b2b', stroke: false });
+    ctx.restore();
   }
 
   // ---- little helpers for glowing neon ----
