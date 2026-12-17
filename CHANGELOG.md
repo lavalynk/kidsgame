@@ -2,6 +2,13 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday) — A "NEW BEST!" moment in every game
+- When a child beats their own best score or time, the game pauses for under two seconds before the results: a big
+  gold star pops up with soft rays behind it, "NEW BEST!" in pink, and the old number counts up to the new one,
+  with a twinkle and a happy sound. The very first score doesn't count as a new best. Calm motion skips it.
+- Checked the "New sticker" message on 7 screen sizes in 5 games: once it slides away, nothing of it shows at the edge.
+- Fixed a Daily Surprise test that missed the "Surprise! +2" message (the message was there; the test read it too early).
+
 ## 2026-12-17 (Thursday, night) — The voice waits until the pictures can be seen
 - **Phone held upright:** the big "turn the phone" picture covers the how-to pictures, so the voice used to read
   them while a child couldn't see them. Now it waits, and reads them as soon as the phone is turned (or a grown-up

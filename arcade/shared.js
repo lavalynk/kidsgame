@@ -3042,6 +3042,7 @@
         perf.workStep = performance.now() - t0;     // (this frame's steps, for the lite watcher's "is there room?")
       } else if (g.state === 'over') {
         g.particles.update(dt); // let the last sparkles finish
+        if (bestMo) { bestMo.t += dt; redrawNow = true; }   // (the new-best moment moves every frame)
       }
       // Less work, less battery (Nov 24, point 9): while the game is PAUSED nothing in it moves, so its picture is
       // drawn once a second (and at once after a resize or when the state changes); behind a menu ('menu' / 'over')
@@ -3070,6 +3071,7 @@
       if (g.state === 'play') g.juice.drawRush(ctx, g.W, g.H);
       ctx.restore();
       g.juice.drawFlash(ctx);
+      if (bestMo) drawBest(ctx);
       if (g.state === 'play') {                          // (only the playing picture counts: that's the one that must keep up)
         // (perf.flush, tools only: wait until the pixels are really painted, so the time includes the painting;
         //  otherwise the browser paints later and the time only counts the drawing orders)
@@ -4000,6 +4002,7 @@
       audio.end(!!result.win);              // a last big chord (win) or a gentle fade
       const levelId = currentLevel ? currentLevel.id : 'main';
       const rec = save.levels[levelId] = save.levels[levelId] || {};
+      const before = { score: rec.score, time: rec.time };   // (for the new-best moment: only a record that was BEATEN counts)
       let newBest = false;
       if (result.score != null && (rec.score == null || result.score > rec.score)) { rec.score = result.score; newBest = !result.time && result.score > 0; }
       if (result.time != null && result.win && (rec.time == null || result.time < rec.time)) { rec.time = result.time; newBest = true; }
@@ -4011,6 +4014,7 @@
       if (Arcade.stickers) Arcade.stickers.check();        // new stickers for the sticker book?
       if (Arcade.daily) Arcade.daily.report(config.id, result);   // today's surprise (see arcade/daily.js)
       const freshLooks = checkLooks(true);                  // (the Star Road: did these stars reach a new look?)
+      const moment = bestMoment(result, newBest, before);  // (Dec 17: beat your own best = a short golden moment first)
 
       setTimeout(() => {
         audio.sfx(result.win ? 'win' : 'aww');
@@ -4083,7 +4087,68 @@
         p.appendChild(btns);
         show(p);
         if (config.onFinish) config.onFinish(g, result);
-      }, result.delay != null ? result.delay : 900);
+      }, (result.delay != null ? result.delay : 900) + (moment ? BEST_MS : 0));
+    }
+
+    // ---- The new-best moment (Dec 17, visual plan: "Trophy and personal-best moment") ----
+    // Beating your OWN earlier record (a higher score, or a faster time) holds the finished game picture for a moment:
+    // it dims, golden light turns behind a big star, NEW BEST! pops in and the old record counts up to the new one,
+    // with a sparkle; then the results come as usual (their plaque still says NEW BEST!). A first ever score isn't a
+    // "beaten" record, so it gets no moment. Not in Calm motion, not without canvas menus; headless tests only see it
+    // with localStorage 'kidsArcade.testBest' (like the controls card), so older tests keep their timing.
+    // g.bestInfo() = { shown, last } for tests.
+    const BEST_MS = 1700;
+    let bestMo = null, bestShown = 0;
+    function bestMoment(result, newBest, before) {
+      if (!newBest || !CM || Arcade.calm() || config.bestMoment === false) return null;
+      if (navigator.webdriver && !localStorage.getItem('kidsArcade.testBest')) return null;
+      const time = result.time != null && result.win && before.time != null;
+      if (!time && !(result.score != null && before.score > 0)) return null;
+      bestMo = time ? { t: 0, from: before.time, to: result.time, time: true } : { t: 0, from: before.score, to: result.score, time: false };
+      bestShown++;
+      setTimeout(() => { audio.sfx('star'); g.juice.sparkle(g.W / 2, g.H * 0.42, { count: 18, size: 26 }); }, 150);
+      return bestMo;
+    }
+    g.bestInfo = () => ({ shown: bestShown, last: bestMo && { from: bestMo.from, to: bestMo.to, time: bestMo.time, t: +bestMo.t.toFixed(2) } });
+    function drawBest(ctx) {
+      const B = bestMo, t = B.t, W = g.W, H = g.H, end = BEST_MS / 1000;
+      if (t >= end || g.state !== 'over') { bestMo = null; return; }
+      const fade = Math.min(1, t / 0.25, (end - t) / 0.3);
+      const pop = (u) => { u = Math.min(1, Math.max(0, u)); const c = 1.7; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
+      const S = Math.min(W, H), cx = W / 2, cy = H * 0.42;
+      ctx.save();
+      ctx.globalAlpha = 0.5 * fade; ctx.fillStyle = '#140c33'; ctx.fillRect(0, 0, W, H);
+      // golden light turning behind the star
+      ctx.save();
+      ctx.globalAlpha = 0.2 * fade; ctx.translate(cx, cy); ctx.rotate(t * 0.5); ctx.fillStyle = '#ffd166';
+      for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-S * 0.06, -S * 0.75); ctx.lineTo(S * 0.06, -S * 0.75); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+      const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, S * 0.35);
+      glow.addColorStop(0, 'rgba(255, 220, 120, 0.55)'); glow.addColorStop(1, 'rgba(255, 220, 120, 0)');
+      ctx.globalAlpha = fade; ctx.fillStyle = glow; ctx.fillRect(cx - S * 0.35, cy - S * 0.35, S * 0.7, S * 0.7);
+      // the star pops in and bobs
+      const k = pop(t / 0.45) * (1 + Math.sin(t * 5) * 0.03);
+      if (k > 0.01) {
+        ctx.save();
+        ctx.translate(cx, cy - S * 0.06); ctx.scale(k, k); ctx.rotate(Math.sin(t * 3) * 0.06);
+        draw.star(ctx, 0, 0, S * 0.13, '#ffd166', 6);
+        draw.star(ctx, -S * 0.03, -S * 0.035, S * 0.025, '#fff7d6', 0);
+        ctx.restore();
+      }
+      // NEW BEST! then the old record counting up (or down, for a time) to the new one
+      const tk = pop((t - 0.2) / 0.4);
+      if (tk > 0.01) {
+        ctx.save();
+        ctx.translate(cx, cy + S * 0.15); ctx.scale(tk, tk);
+        draw.text(ctx, 'NEW BEST!', 0, 0, { size: Math.round(S * 0.1), color: '#ff8fab', lineWidth: Math.max(6, S * 0.016) });
+        ctx.restore();
+      }
+      if (t > 0.45) {
+        const u = Math.min(1, (t - 0.55) / 0.6), e = u <= 0 ? 0 : 1 - Math.pow(1 - u, 3);
+        const v = B.from + (B.to - B.from) * e;
+        draw.text(ctx, B.time ? v.toFixed(1) + 's' : String(Math.round(v)), cx, cy + S * 0.27, { size: Math.round(S * 0.075), color: u >= 1 ? '#ffd166' : '#ffffff' });
+      }
+      ctx.restore();
     }
 
     // the results as a canvas screen
