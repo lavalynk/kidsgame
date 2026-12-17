@@ -2,6 +2,12 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday) — Turbo Bike + Snowy Slopes: wind lines when really fast
+
+- When the bike flies along at top speed or on Turbo, soft wind lines now rush past the edges of the picture, the same ones Mini RC Racers has. They replaced the bike's old plain speed streaks.
+- On the ski hill, tucking down fast (or flying off a big ramp) makes the wind lines rush up the sides, going the way you ski.
+- They are switched off in Calm motion.
+
 ## 2026-12-17 (Thursday, night) — Bullseye Adventure: a slow-motion replay of the level's best arrow
 Visual plan, Phase 5 (cinematic moments).
 - **Bullseye Adventure:** after the last arrow of a level, the best shot (a bullseye, or one that popped balloons on the

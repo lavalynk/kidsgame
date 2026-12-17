@@ -148,7 +148,7 @@ Checked on Dec 16, 2026 (versions and sizes from npm; licenses from the projects
 | **Replays** (records positions, plays them back in slow motion) | `arcade/motion.js` `Recorder` | [x] Bowling. [x] Hoops (Dec 17, its own per-ball path). [x] Golf (Dec 17, `record`/`startReplay`/`stepReplay` in golf.js). [x] Archery (Dec 17, `noteBest`/`startReplay`/`stepReplay` in archery.js) |
 | **Slow motion + camera push-in** | `g.film.slow()`, `g.film.push()`, `g.film.hud()` | [x] built, tested. [~] used: fishing's leap, Quest's boss, the archery bullseye (Dec 16) |
 | **Particles:** reused instead of thrown away, at most 360 (180 on slow devices) | `Particles` in `arcade/shared.js` | [x] all games |
-| **Wind lines** when really fast | `g.juice.rush()` | [x] RC. [ ] bike (replace its own), ski |
+| **Wind lines** when really fast | `g.juice.rush()` | [x] RC. [x] bike (its own lines replaced) + ski (Dec 17) |
 | **Phone vibration** on big hits (Android; iPhones don't allow it). Switch in the Parent corner | `g.juice.buzz()` | [x] every game, automatic with hit-stop and shake |
 | **Diagnostics screen** with switches | `arcade/devtools.js`, only with `?debug` | [x] |
 | **Shared camera** | `g.cam` | [ ] |

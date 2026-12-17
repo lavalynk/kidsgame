@@ -100,7 +100,7 @@
   // ---------------------------------------------------------------
   // Setting up
   // ---------------------------------------------------------------
-  let G = null, S = null, fx = null, sprays = 0;
+  let G = null, S = null, fx = null, sprays = 0, rushes = 0;
   const placeOf = (lv) => A.PLACES.find(p => p.id === (lv && lv.id)) || A.PLACES[0];
   function setup(g, level) {
     G = g;
@@ -288,6 +288,13 @@
       }
     }
     g.looks.trail(y.x, y.y - 8 - y.z, { to: fx, on: y.fall <= 0 });
+    // wind lines (visual plan, Dec 17: the kit's g.juice.rush): tucked and flying down the hill, or high off a ramp.
+    // They rush up the sides of the picture, the other way from where you're going.
+    const fast = y.v / SPEED[S.md];
+    if (S.state === 'ski' && (fast > 1.04 || (y.air && y.big))) {
+      g.juice.rush(y.air && y.big ? 0.6 : Math.min(0.7, (fast - 1.04) / 0.12), Math.atan2(Math.cos(ang), Math.sin(ang)));
+      rushes++;
+    }
   }
   function jump(g, big) {
     const y = S.you;
@@ -1031,7 +1038,7 @@
     you: { x: S.you.x, y: S.you.y, z: S.you.z, h: S.you.h, v: S.you.v, air: S.you.air, fall: S.you.fall, spinT: S.you.spinT },
     flakes: S.flakes, allFlakes: S.course.flakes, gates: S.gates, allGates: S.course.gates.length, spins: S.spins, falls: S.falls, hops: S.hops,
     fluff: { on: S.fluff.on, x: S.fluff.x, y: S.fluff.y, puff: S.fluff.puff, puffs: S.fluff.puffs }, chaseAt: S.chaseAt, tagged: S.tagged, finished: S.finished, done: S.done,
-    things: S.course.things.length, tracks: S.tracks.length, sprays, glints, tiles: Object.keys(tiles),
+    things: S.course.things.length, tracks: S.tracks.length, sprays, rushes, rushing: G.juice.info().rushing, glints, tiles: Object.keys(tiles),
     scene: Object.assign({ wind: S.wind.k, gusts: S.wind.gusts, strips: Object.keys(banks) }, scene),
     skier: S.you.anim ? Object.assign({ shotsSeen: Object.assign({}, skierShots) }, S.you.anim.info ? S.you.anim.info() : { now: S.you.anim.now }, { pose: Object.assign({}, S.you.pose) }) : null,
   });

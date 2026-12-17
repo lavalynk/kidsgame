@@ -250,7 +250,7 @@
   // Game state
   // ---------------------------------------------------------------
   let T, theme, bike, bikeDef, ghost, ghostRun, countdown, raceTime, finished, popups, stats, camX;
-  let coinsGot = 0, shake = 0, wasTurbo = false, lines = [], ais = [];   // coins this race, camera shake, speed lines, computer riders
+  let coinsGot = 0, shake = 0, wasTurbo = false, rushes = 0, ais = [];   // coins this race, camera shake, wind-line steps (tests), computer riders
 
   // ---- tricks (Keith's bike plan #1): in the air, Up = Superman, Down = No-hands ----
   // Made gentler after Keith tried them (Nov 6):
@@ -524,7 +524,7 @@
     W = g.W;
     const def = level || { id: 't1', ...TRACKS[0] };
     riders = {}; sendT = 0;
-    coinsGot = 0; shake = 0; wasTurbo = false; lines = [];
+    coinsGot = 0; shake = 0; wasTurbo = false;
     // (Friends: each phone starts in its own lane, by seat, so the bikes don't sit on top of each other)
     const myLane = def.friends && party() && party().room ? [1, 2, 0, 3][(party().room.seat || 0) % 4] : 1;
     T = build(def.pieces);
@@ -565,7 +565,7 @@
         perfect: stats.perfect, tricks: stats.tricks || 0, coins: coinsGot, diff: g.difficulty, where: stats.where || [] };
     };
     // peek hook for automated tests
-    window.__bikeState = () => ({ hints: tapHints, wheelies, wh: bike.wh || 0, rider: bike.anim ? Object.assign(bike.anim.info(), { shotsSeen: Object.assign({}, riderShots) }) : null, dirt: bike.dirt || 0, mud: { splats: stats.splats || 0, washes: stats.washes || 0, patches: T.feats.filter(f => f.kind === 'mud').map(f => [f.lane, f.x, f.end]), water: T.feats.filter(f => f.kind === 'splash').map(f => [f.x, f.end]) }, trick: bike.trick ? { kind: bike.trick.kind, p: bike.trick.p, done: bike.trick.done } : null, drifts: stats.drifts || 0, level: def.id, pieces: def.pieces, theme: def.theme, ride: { top: bikeDef.top, heat: bikeDef.heat, land: bikeDef.land, mud: bikeDef.mud, color: bikeDef.color, flames: !!bikeDef.flames, sticker: bikeDef.sticker }, wallet: shopData(g).wallet, cup: def.cup ? { key: def.cup, track: def.track, race: def.raceNo, state: (g.save.data.cups || {})[def.cup], best: (g.save.data.cupBest || {})[def.cup] || null } : null, diff: g.difficulty, par: def.par || null, dark: !!theme.dark && countdown <= 0 && bike.x > 1200,
+    window.__bikeState = () => ({ hints: tapHints, wheelies, rushes, rushing: g.juice.info().rushing, wh: bike.wh || 0, rider: bike.anim ? Object.assign(bike.anim.info(), { shotsSeen: Object.assign({}, riderShots) }) : null, dirt: bike.dirt || 0, mud: { splats: stats.splats || 0, washes: stats.washes || 0, patches: T.feats.filter(f => f.kind === 'mud').map(f => [f.lane, f.x, f.end]), water: T.feats.filter(f => f.kind === 'splash').map(f => [f.x, f.end]) }, trick: bike.trick ? { kind: bike.trick.kind, p: bike.trick.p, done: bike.trick.done } : null, drifts: stats.drifts || 0, level: def.id, pieces: def.pieces, theme: def.theme, ride: { top: bikeDef.top, heat: bikeDef.heat, land: bikeDef.land, mud: bikeDef.mud, color: bikeDef.color, flames: !!bikeDef.flames, sticker: bikeDef.sticker }, wallet: shopData(g).wallet, cup: def.cup ? { key: def.cup, track: def.track, race: def.raceNo, state: (g.save.data.cups || {})[def.cup], best: (g.save.data.cupBest || {})[def.cup] || null } : null, diff: g.difficulty, par: def.par || null, dark: !!theme.dark && countdown <= 0 && bike.x > 1200,
       lift: !bike.air && T.feats.some(f => f.move && bike.x > f.pts[1][0] && bike.x < f.pts[2][0]), bike, raceTime, finished, stats, crowd: { up: fansUp, on: nowS() < hype.at + hype.len, x: Math.round(hype.x) }, slowmo: !!finSlow, film: g.film.info(), finishX: T.finish, countdown, coins: coinsGot, coinCount: T.coins.length, ais: ais.map(a => ({ x: Math.round(a.x), lane: a.lane, done: a.done })), wisp: wisp ? { t: wisp.t, target: wisp.target, x: Math.round(wispAt(raceTime).x) } : null, friends: Object.keys(riders).map(k => ({ x: Math.round(riders[k].x), fin: riders[k].fin })) });
   }
 
@@ -708,9 +708,9 @@
       { always: true, on: !finished && b.v > 80 && b.crash <= 0, angle: Math.PI, speed: 140 });
     // speed lines + a tiny camera shake when you're really flying along
     shake = Math.max(0, shake - dt * 3);
-    if (b.v > 520 && !finished) { shake = Math.max(shake, 0.25 * (b.v - 520) / 240); if (Math.random() < dt * 30) lines.push({ x: W + 20, y: 90 + Math.random() * 260, len: 60 + Math.random() * 90, t: 0 }); }
-    for (const l of lines) { l.x -= 1500 * dt; l.t += dt; }
-    lines = lines.filter(l => l.x + l.len > -20);
+    // (Dec 17, visual plan: the kit's wind lines, g.juice.rush, instead of our own: they stay at the top + bottom edges, off the bike)
+    if (b.v > 520 && !finished) shake = Math.max(shake, 0.25 * (b.v - 520) / 240);
+    if (!finished && b.crash <= 0 && (b.v > 520 || b.zoom > 0)) { g.juice.rush(b.zoom > 0 ? 0.85 : Math.min(0.7, (b.v - 520) / 240), 0); rushes++; }
 
     // ---- crashed: tumble, then pop back up after the ramp ----
     if (b.crash > 0) {
@@ -2548,9 +2548,6 @@
     if (b.air && !b.loop && !b.bounce && !b.trick && b.crash <= 0 && !finished && (g.save.data.bigTricks || 0) < 3 && b.airTime > 0.08 &&
         b.h - groundH(T, b.x, b.lane) > 34) tapHints++, drawTapHint(ctx, b.x - camX + 46, laneY(b.laneF) - b.h - 104, clock);
     ctx.restore();
-    // speed lines
-    ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-    for (const l of lines) { ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(l.x + l.len, l.y); ctx.stroke(); }
     ctx.restore();
     if (theme.dark) drawNight(ctx);
     if (b.crash > 0) { // dizzy stars
