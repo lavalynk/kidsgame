@@ -9,6 +9,7 @@
 //   animalSVG(id, face) - one animal as an SVG (200 x 200 box) with a face:
 //               'idle' (eyes open, smile), 'blink', 'want' (big eyes, mouth wide open), 'chew' (happy eyes,
 //               chewing), 'no' (eyes open, a wobbly "mm-mm" mouth), 'happy' (happy eyes, a big open smile: My House's pet)
+//   layerSVG(id, part, face, noEyes) - one layer of an animal: 'tail' | 'body' | 'head' (Dec 17: the game moves them apart)
 //   foodSVG(id, gray)  - one food (100 x 100); gray = a gray shape (not used yet)
 //   placeSVG(id)       - the level picker's picture of a place (its 3 animals)
 //
@@ -102,7 +103,7 @@
       head: '#f4f1ee', body: '#f4f1ee', belly: '#ffffff',
       face: `${NOSE('#ff8fab', 102, 7, 5)}`, mouth: [100, 116], top: 40 },
     { id: 'puppy', name: 'Puppy', color: '#e0a96d', foods: ['bone', 'cheese'], voice: { f: 520, type: 'square', slide: 1.25 },
-      back: `<path d="M138 150 Q170 130 164 112" fill="none" stroke="${INK}" stroke-width="16" stroke-linecap="round"/><path d="M138 150 Q170 130 164 112" fill="none" stroke="#e0a96d" stroke-width="7" stroke-linecap="round"/>`,
+      tail: `<path d="M138 150 Q170 130 164 112" fill="none" stroke="${INK}" stroke-width="16" stroke-linecap="round"/><path d="M138 150 Q170 130 164 112" fill="none" stroke="#e0a96d" stroke-width="7" stroke-linecap="round"/>`, tailAt: [136, 152],
       head: '#e0a96d', body: '#e0a96d', belly: '#f7dcb4',
       front: `<ellipse cx="46" cy="96" rx="17" ry="34" fill="#8d5524" ${I} transform="rotate(18 46 96)"/><ellipse cx="154" cy="96" rx="17" ry="34" fill="#8d5524" ${I} transform="rotate(-18 154 96)"/>
 <ellipse cx="134" cy="60" rx="13" ry="10" fill="#c98a4b" ${NO}/>`,
@@ -112,8 +113,8 @@
       head: '#ffb3c6', body: '#ffb3c6', belly: '#ffc8d6',
       face: `<ellipse cx="100" cy="106" rx="22" ry="15" fill="#ff8fab" ${I4}/><ellipse cx="92" cy="106" rx="4" ry="6" fill="#b5476a"/><ellipse cx="108" cy="106" rx="4" ry="6" fill="#b5476a"/>`, mouth: [100, 130], top: 40 },
     { id: 'monkey', name: 'Monkey', color: '#a0613a', foods: ['banana', 'melon'], voice: { f: 700, type: 'square', slide: 1.6 },
-      back: `<path d="M140 166 Q182 160 178 128 Q176 112 162 116" fill="none" stroke="${INK}" stroke-width="15" stroke-linecap="round"/><path d="M140 166 Q182 160 178 128 Q176 112 162 116" fill="none" stroke="#a0613a" stroke-width="6" stroke-linecap="round"/>
-${ROUND_EAR(42, 92, 18, '#a0613a', '#f2c9a0')}${ROUND_EAR(158, 92, 18, '#a0613a', '#f2c9a0')}`,
+      tail: `<path d="M140 166 Q182 160 178 128 Q176 112 162 116" fill="none" stroke="${INK}" stroke-width="15" stroke-linecap="round"/><path d="M140 166 Q182 160 178 128 Q176 112 162 116" fill="none" stroke="#a0613a" stroke-width="6" stroke-linecap="round"/>`, tailAt: [138, 166],
+      back: `${ROUND_EAR(42, 92, 18, '#a0613a', '#f2c9a0')}${ROUND_EAR(158, 92, 18, '#a0613a', '#f2c9a0')}`,
       head: '#a0613a', body: '#a0613a', belly: '#f2c9a0',
       front: `<path d="M100 66 Q78 50 64 66 Q52 84 64 100 Q70 132 100 134 Q130 132 136 100 Q148 84 136 66 Q122 50 100 66 Z" fill="#f2c9a0" ${I4}/>`,
       face: `<ellipse cx="94" cy="104" rx="3" ry="2.4" fill="${INK}"/><ellipse cx="106" cy="104" rx="3" ry="2.4" fill="${INK}"/>`, mouth: [100, 118], top: 40 },
@@ -130,42 +131,42 @@ ${ROUND_EAR(42, 92, 18, '#a0613a', '#f2c9a0')}${ROUND_EAR(158, 92, 18, '#a0613a'
 <ellipse cx="46" cy="70" rx="20" ry="10" fill="#ffd166" ${I} transform="rotate(-24 46 70)"/><ellipse cx="154" cy="70" rx="20" ry="10" fill="#ffd166" ${I} transform="rotate(24 154 70)"/>`,
       head: '#ffd166', body: '#ffd166', belly: '#ffe9a8',
       front: `<g fill="#e09a3e"><ellipse cx="66" cy="62" rx="9" ry="7"/><ellipse cx="134" cy="60" rx="8" ry="6"/><ellipse cx="146" cy="88" rx="6" ry="8"/><ellipse cx="54" cy="92" rx="5" ry="7"/></g>
-<g fill="#e09a3e"><ellipse cx="78" cy="160" rx="9" ry="7"/><ellipse cx="120" cy="156" rx="8" ry="6"/></g>`,
+`, bodyFront: `<g fill="#e09a3e"><ellipse cx="78" cy="160" rx="9" ry="7"/><ellipse cx="120" cy="156" rx="8" ry="6"/></g>`,
       face: `${MUZZLE('#ffe9a8', 114, 32, 21)}<ellipse cx="90" cy="108" rx="3.5" ry="3" fill="${INK}"/><ellipse cx="110" cy="108" rx="3.5" ry="3" fill="${INK}"/>`, mouth: [100, 122], top: 44 },
     { id: 'squirrel', name: 'Squirrel', color: '#e8833a', foods: ['acorn', 'peanut'], voice: { f: 980, type: 'square', slide: 1.2 },
-      back: `<path d="M136 176 Q190 170 186 110 Q184 70 156 70 Q136 76 150 100 Q166 130 136 150 Z" fill="#e8833a" ${I}/><path d="M160 84 Q176 96 172 122" fill="none" stroke="#f6b26b" stroke-width="8" stroke-linecap="round"/>
-${POINT_EAR(64, -14, '#e8833a', '#ffc8a8')}${POINT_EAR(136, 14, '#e8833a', '#ffc8a8')}`,
+      tail: `<path d="M136 176 Q190 170 186 110 Q184 70 156 70 Q136 76 150 100 Q166 130 136 150 Z" fill="#e8833a" ${I}/><path d="M160 84 Q176 96 172 122" fill="none" stroke="#f6b26b" stroke-width="8" stroke-linecap="round"/>`, tailAt: [136, 166],
+      back: `${POINT_EAR(64, -14, '#e8833a', '#ffc8a8')}${POINT_EAR(136, 14, '#e8833a', '#ffc8a8')}`,
       head: '#e8833a', body: '#e8833a', belly: '#ffe3c4',
       face: `${MUZZLE('#ffe3c4', 112, 26, 18)}${NOSE('#8d3b1c', 104, 7, 5)}`, mouth: [100, 120], top: 40 },
     { id: 'hedgehog', name: 'Hedgehog', color: '#f3d9b1', foods: ['apple', 'strawberry'], voice: { f: 760, type: 'triangle', slide: 0.8 },
       // spikes: a zigzag crown round the head
       back: `<path d="M34 120 L22 98 L40 92 L30 66 L52 68 L50 42 L70 52 L78 26 L94 44 L106 22 L116 44 L132 28 L136 54 L156 46 L152 70 L174 70 L162 92 L180 100 L166 122 Z" fill="#8d5524" ${I}/>
-<path d="M134 150 L160 142 L150 160 L166 168 L140 172 Z" fill="#8d5524" ${I}/>`,
+`, tail: `<path d="M134 150 L160 142 L150 160 L166 168 L140 172 Z" fill="#8d5524" ${I}/>`, tailAt: [136, 162],
       head: '#f3d9b1', body: '#f3d9b1', belly: '#fbecd6', hx: 50, hy: 48,
       face: `${NOSE(INK, 108, 9, 7)}`, mouth: [100, 120], top: 46 },
     { id: 'raccoon', name: 'Raccoon', color: '#a3a9b0', foods: ['corn', 'cheese'], voice: { f: 640, type: 'square', slide: 0.85 },
-      back: `<path d="M140 168 Q186 164 180 124" fill="none" stroke="${INK}" stroke-width="26" stroke-linecap="round"/><path d="M140 168 Q186 164 180 124" fill="none" stroke="#a3a9b0" stroke-width="16" stroke-linecap="round"/>
-<path d="M166 160 L176 150 M174 142 L184 138" stroke="${INK}" stroke-width="8" stroke-linecap="round"/>
-${POINT_EAR(62, -18, '#a3a9b0', '#5a6068')}${POINT_EAR(138, 18, '#a3a9b0', '#5a6068')}`,
+      tail: `<path d="M140 168 Q186 164 180 124" fill="none" stroke="${INK}" stroke-width="26" stroke-linecap="round"/><path d="M140 168 Q186 164 180 124" fill="none" stroke="#a3a9b0" stroke-width="16" stroke-linecap="round"/>
+<path d="M166 160 L176 150 M174 142 L184 138" stroke="${INK}" stroke-width="8" stroke-linecap="round"/>`, tailAt: [138, 168],
+      back: `${POINT_EAR(62, -18, '#a3a9b0', '#5a6068')}${POINT_EAR(138, 18, '#a3a9b0', '#5a6068')}`,
       head: '#a3a9b0', body: '#a3a9b0', belly: '#e9ecef',
       // the mask: two dark patches round the eyes (the eyes get a white ring so they still show)
       front: `<path d="M48 88 Q56 66 82 70 Q100 74 100 86 Q100 74 118 70 Q144 66 152 88 Q140 104 118 100 Q100 98 100 92 Q100 98 82 100 Q60 104 48 88 Z" fill="#4a4f57" ${I4}/>
 <circle cx="80" cy="84" r="13" fill="#fff" ${NO}/><circle cx="120" cy="84" r="13" fill="#fff" ${NO}/>`,
       face: `${MUZZLE('#e9ecef', 114, 24, 16)}${NOSE(INK, 106, 8, 6)}`, mouth: [100, 122], top: 40 },
     { id: 'duck', name: 'Duck', color: '#ffe066', foods: ['corn', 'bread'], voice: { f: 420, type: 'square', slide: 0.6 }, duck: true,
-      back: `<path d="M136 160 L164 144 L156 170 Z" fill="#ffe066" ${I}/>`,
+      tail: `<path d="M136 160 L164 144 L156 170 Z" fill="#ffe066" ${I}/>`, tailAt: [138, 162],
       head: '#ffe066', body: '#ffe066', belly: '#fff3b0',
       front: `<path d="M98 40 Q92 24 102 20 Q100 30 110 34" fill="none" ${I}/>`,
       face: '', mouth: [100, 114], top: 42 },
     { id: 'kitty', name: 'Kitty', color: '#ffb347', foods: ['fish', 'cheese'], voice: { f: 820, type: 'triangle', slide: 0.75 },
-      back: `<path d="M140 164 Q180 166 174 130 Q172 116 160 120" fill="none" stroke="${INK}" stroke-width="15" stroke-linecap="round"/><path d="M140 164 Q180 166 174 130 Q172 116 160 120" fill="none" stroke="#ffb347" stroke-width="6" stroke-linecap="round"/>
-${POINT_EAR(60, -16, '#ffb347', '#ffc8dd')}${POINT_EAR(140, 16, '#ffb347', '#ffc8dd')}`,
+      tail: `<path d="M140 164 Q180 166 174 130 Q172 116 160 120" fill="none" stroke="${INK}" stroke-width="15" stroke-linecap="round"/><path d="M140 164 Q180 166 174 130 Q172 116 160 120" fill="none" stroke="#ffb347" stroke-width="6" stroke-linecap="round"/>`, tailAt: [138, 164],
+      back: `${POINT_EAR(60, -16, '#ffb347', '#ffc8dd')}${POINT_EAR(140, 16, '#ffb347', '#ffc8dd')}`,
       head: '#ffb347', body: '#ffb347', belly: '#ffe3c4',
       front: `<path d="M100 40 V54 M88 42 L92 54 M112 42 L108 54" fill="none" stroke="#e8833a" stroke-width="6" stroke-linecap="round"/>`,
       face: `${NOSE('#ff8fab', 104, 7, 5)}<path d="M66 104 H38 M66 112 L40 120 M134 104 H162 M134 112 L160 120" fill="none" ${I4}/>`, mouth: [100, 116], top: 42 },
     { id: 'turtle', name: 'Turtle', color: '#7bd389', foods: ['leaf', 'strawberry'], voice: { f: 300, type: 'triangle', slide: 1.15 },
       // the shell sits behind, the head pokes out in front
-      back: `<path d="M30 190 Q30 120 100 118 Q170 120 170 190 Z" fill="#6a994e" ${I}/><path d="M70 136 L100 126 L130 136 L130 166 L100 176 L70 166 Z M70 136 L46 156 M130 136 L154 156 M100 176 V190 M70 166 L52 186 M130 166 L148 186" fill="#86b862" ${I4}/>`,
+      shell: `<path d="M30 190 Q30 120 100 118 Q170 120 170 190 Z" fill="#6a994e" ${I}/><path d="M70 136 L100 126 L130 136 L130 166 L100 176 L70 166 Z M70 136 L46 156 M130 136 L154 156 M100 176 V190 M70 166 L52 186 M130 166 L148 186" fill="#86b862" ${I4}/>`,
       head: '#7bd389', body: null, hx: 50, hy: 46,
       face: `<circle cx="92" cy="104" r="2.4" fill="${INK}"/><circle cx="108" cy="104" r="2.4" fill="${INK}"/>`, mouth: [100, 118], top: 46 },
   ];
@@ -207,11 +208,23 @@ ${POINT_EAR(60, -16, '#ffb347', '#ffc8dd')}${POINT_EAR(140, 16, '#ffb347', '#ffc
   // one whole animal, with a face
   function animalSVG(id, face = 'idle') {
     const a = animalById[id] || ANIMALS[0];
-    const body = a.body ? BODY(a.body, a.belly) : '';
-    const inner = (a.back || '') + body + HEAD(a.head, a.hx || 56, a.hy || 54) + (a.front || '') + (a.face || '') +
-      cheeks(face) + eyes(face) + mouth(a, face);
+    const inner = (a.tail || '') + layerInner(a, 'body') + layerInner(a, 'head', face);
     return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
   }
+  // (Dec 17, visual polish) the same animal in 3 layers, so the game can move them apart (same 200 x 200 box):
+  //   'tail' (wags round a.tailAt), 'body' (breathes), 'head' (ears, head, face: tips round the neck at 100,140).
+  //   noEyes = the head without its open eyes (the game draws eyes that look at the food); only for 'idle' + 'want'.
+  function layerInner(a, part, face = 'idle', noEyes) {
+    if (part === 'tail') return a.tail || '';
+    if (part === 'body') return (a.shell || '') + (a.body ? BODY(a.body, a.belly) : '') + (a.bodyFront || '');
+    return (a.back || '') + HEAD(a.head, a.hx || 56, a.hy || 54) + (a.front || '') + (a.face || '') +
+      cheeks(face) + (noEyes ? '' : eyes(face)) + mouth(a, face);
+  }
+  function layerSVG(id, part, face, noEyes) {
+    const a = animalById[id] || ANIMALS[0];
+    return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">${layerInner(a, part, face, noEyes)}</svg>`;
+  }
+  const NECK = [100, 140], EYES = [[80, 84], [120, 84]];
   const inner = (svg) => svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
   function foodSVG(id) {
     const f = foodById[id] || FOODS[0];
@@ -239,5 +252,5 @@ ${POINT_EAR(60, -16, '#ffb347', '#ffc8dd')}${POINT_EAR(140, 16, '#ffb347', '#ffc
       `<path d="M0 84 Q80 66 160 84 V120 H0 Z" fill="${p.ground}" ${NO}/>` + (p.water ? `<ellipse cx="80" cy="104" rx="70" ry="12" fill="#4cc9f0"/>` : '') + an + `</svg>`;
   }
 
-  window.FeedArt = { ANIMALS, FOODS, PLACES, animalById, foodById, animalSVG, foodSVG, placeSVG, inner };
+  window.FeedArt = { ANIMALS, FOODS, PLACES, animalById, foodById, animalSVG, layerSVG, NECK, EYES, INK, foodSVG, placeSVG, inner };
 })();

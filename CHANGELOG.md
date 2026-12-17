@@ -2,6 +2,43 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Putt-Putt Park: grass with depth; Hoop Heroes: a real round ball
+Visual plan, Phase 4 (Putt-Putt Park, Hoop Heroes).
+- **Putt-Putt Park:** the course now looks raised off the ground. It throws a soft shadow on the grass around it, the
+  wooden rail has a lit top edge and a darker side, and the rail casts a soft shadow just inside the green. The grass is a
+  little brighter on the sunny side, with fine blades you can see up close. Wooden blocks cast shadows too. On the snowy
+  course the grass has frost sparkles instead of blades. The course is painted once per hole, so it's no slower.
+- **Hoop Heroes:** the ball's lines now sit on a real round ball. When you shoot, the backspin rolls them over the top,
+  the way a real basketball spins, instead of turning flat like a wheel. The far side of the ball is a little shaded.
+- Nothing about how either game plays has changed. `tests/test_hoops.py` checks the lines move as the ball spins.
+
+## 2026-12-17 (Thursday, early) — Snowy Slopes: snow that looks like snow
+Visual plan, Phase 4 (Snowy Slopes).
+- Turning now throws an arc of snow off the edges of the skis, more when you turn hard and fast. Landings throw snow to both sides.
+- The ski tracks are little grooves now (a blue shadow with a white edge), and the older end fades away.
+- The hill has soft snow drifts and wind streaks, and little glints twinkle in the snow. Each hill is painted once, so it stays fast.
+- Calm motion and slower tablets get less spray and no twinkles.
+
+## 2026-12-17 (Thursday, early) — Turbo Bike: wheelies
+Visual plan, Phase 4 (Turbo Bike).
+- Pressing Turbo on the ground now pops the front wheel up with a puff of dust. Keep holding it and the nose stays a little high.
+  Let go and the front wheel drops back down with a small bounce on the springs.
+- Only how it looks: the riding, speed and jumps are the same as before. Calm motion makes the pop smaller.
+## 2026-12-17 (Thursday) — Feed the Animals: the animals come alive
+Visual plan, Phase 4 (Feed the Animals).
+- Every animal breathes, blinks and wags its tail. Their eyes follow the food you drag, and their heads lean toward it.
+- When they're hungry they wiggle and look at you; when they chew, their heads bob; a "no thank you" is a little head shake.
+- Puffy clouds drift slowly by, grass and flowers sway in front of the animals, and two butterflies flutter around and
+  sometimes land on a calm animal's head.
+- With Calm motion on, everything moves much less. The rules and the food are the same as before.
+
+## 2026-12-17 (Thursday, morning) — Space Defender: bosses make an entrance
+Visual plan, Phase 4 (Space Defender).
+- A boss no longer just slides in. A big boss swoops down from the top on a curve, a mini boss swoops up from the bottom.
+  Each one overshoots a little, settles in place and lands with a thump, a squish and a ring of light.
+- While it comes, the stars stretch into lines and space rushes past, then everything calms down again.
+- With Calm motion on, space doesn't rush and the screen doesn't shake.
+
 ## 2026-12-17 (Thursday, morning) — Space Defender: shots with tails, pops with rings
 Visual plan, Phase 4 (Space Defender).
 - Every shot now leaves a soft little tail of fading dots behind it, in its own color, so you can see where it's going.

@@ -56,6 +56,9 @@
     return (imgs[key] = im);
   }
   const animalImg = (id, face) => pic('a-' + id + '-' + face, A.animalSVG(id, face), 400);
+  // (Dec 17) the animal in layers: tail, body, head (per face; 'idle' / 'want' heads without their eyes: drawn live)
+  const layerImg = (id, part, face) => pic('l-' + id + '-' + part + '-' + (face || ''), A.layerSVG(id, part, face || 'idle', face === 'idle' || face === 'want'), 400);
+  const LAYER_FACES = ['idle', 'blink', 'want', 'chew', 'no'];
   const foodImg = (id) => pic('f-' + id, A.foodSVG(id), 200);
   const ready = (im) => im && im.complete && im.naturalWidth > 0;
 
@@ -81,13 +84,20 @@
     S.animals = ids.map((id, i) => ({
       id, a: A.animalById[id], x: xs[i], wish: null, wishT: 0.5 + i * 0.45, pop: 0, chew: 0, dance: 0, no: 0,
       blink: 0, blinkT: 1.5 + rnd() * 3, tickle: 0, near: 0, tilt: 0, sq: g.juice.squash('an' + i),
+      anim: animator(i), head: 0, wag: 0, eyeX: 0, eyeY: 0,
     }));
     // the blanket's foods, evenly spaced
     const k = SLOTS[md], x0 = 480 - (k - 1) * 66, step = 132;
     for (let i = 0; i < k; i++) S.slots.push({ food: null, x: x0 + i * step, y: SLOT_Y, pop: 1, out: false, gone: 0, glow: 0 });
     for (const s of S.slots) { s.food = spareFood(); s.pop = 0.2 + rnd() * 0.3; }
     // the pictures this place needs (they load while the "get ready" jingle plays)
-    for (const an of S.animals) for (const f of ['idle', 'blink', 'want', 'chew', 'no']) animalImg(an.id, f);
+    for (const an of S.animals) {
+      for (const f of ['idle', 'blink', 'want', 'chew', 'no']) animalImg(an.id, f);
+      for (const f of LAYER_FACES) layerImg(an.id, 'head', f);
+      layerImg(an.id, 'body'); if (an.a.tail) layerImg(an.id, 'tail');
+    }
+    S.bugs = [bug(0), bug(1)];
+    S.clouds = [0, 1, 2, 3].map(i => ({ x: (i * 290 + 60) % 1100 - 80, y: 34 + (i % 3) * 30 + (i === 3 ? 12 : 0), k: [1, 0.7, 0.85, 0.55][i], v: [7, 4.5, 6, 3.5][i] }));
     for (const f of A.FOODS) foodImg(f.id);
   }
 
@@ -141,6 +151,71 @@
     return best;
   }
   const slotAt = (x, y) => S.slots.find(s => !s.out && !s.gone && s.food && Math.abs(x - s.x) < 58 && Math.abs(y - s.y) < 56);
+
+  // ---------------------------------------------------------------
+  // (Dec 17, visual polish) the animals come alive: each one is an Animator (arcade/motion.js).
+  // Its pose = how fast + far the tail wags, how the head tips and bobs; the springs make the head swing over to the food.
+  // ---------------------------------------------------------------
+  const ANIM_CLIPS = {
+    idle: (t) => ({ wag: Math.sin(t * 2.6) * 0.1, tip: Math.sin(t * 0.8) * 0.025, bob: 0 }),
+    hungry: (t) => ({ wag: Math.sin(t * 6.5) * 0.2, tip: Math.sin(t * 1.7) * 0.035, bob: Math.abs(Math.sin(t * 3.2)) * -2.5 }),
+    chew: (t) => ({ wag: Math.sin(t * 13) * 0.34, tip: Math.sin(t * 2.4) * 0.05, bob: Math.max(0, Math.sin(t * 15)) * 4.5 }),
+    no: (t) => ({ wag: 0, tip: Math.sin(t * 21) * 0.16, bob: 0 }),
+  };
+  const ANIM_SHOTS = {
+    // tips the head to one side, as if asking "hm?"
+    wonder: { secs: 1.6, in: 0.25, out: 0.35, pose: () => ({ tip: 0.17 }) },
+    // a big happy stretch up, the tail going
+    stretch: { secs: 1.3, in: 0.3, out: 0.3, pose: (p) => ({ bob: -7 * Math.sin(Math.PI * p), wag: Math.sin(p * 30) * 0.25 }) },
+  };
+  function animator(i) {
+    return Arcade.motion && Arcade.motion.Animator ? new Arcade.motion.Animator({ clips: ANIM_CLIPS, shots: ANIM_SHOTS, idle: ['wonder', 'stretch'], seed: 3 + i * 5, blend: 0.18 }) : null;
+  }
+  function animate(g, an, dt) {
+    const A_ = an.anim; if (!A_) return;
+    A_.play(an.no > 0 ? 'no' : an.chew > 0 || an.tickle > 0 || an.dance > 0 ? 'chew' : an.wish ? 'hungry' : 'idle');
+    const v = A_.step(dt);
+    an.pose = v;
+    // the head swings over to a food that comes near (a spring: it overshoots a little, then settles)
+    const food = S.drag || S.fly.find(f => f.an === an);
+    const want = food ? clamp((food.x - an.x) / 420, -1, 1) * (0.12 + 0.12 * an.near) : 0;
+    an.head = A_.follow('head', want, 120, 9);
+    // the eyes: on the food when there is one, else looking about
+    const m = mouthOf(an);
+    let ex = A_.life.lookX, ey = A_.life.lookY;
+    if (food) { const dx = food.x - m.x, dy = food.y - (m.y - 34), d = Math.hypot(dx, dy) || 1; ex = dx / Math.max(d, 60); ey = dy / Math.max(d, 60); }
+    const k = Math.min(1, dt * 16);
+    an.eyeX += (clamp(ex, -1, 1) - an.eyeX) * k; an.eyeY += (clamp(ey, -1, 1) - an.eyeY) * k;
+  }
+  // a butterfly (or two) that flutters about and now and then rests on a head
+  function bug(i) {
+    return { i, x: i ? 760 : 160, y: i ? 140 : 190, t: i * 2.3, rest: null, restT: 3 + i * 4, wing: 0, hue: i ? ['#4cc9f0', '#90e0ef'] : ['#ff8fab', '#ffd166'] };
+  }
+  function stepBugs(dt) {
+    for (const b of S.bugs) {
+      b.t += dt; b.wing += dt * (b.rest ? 3 : 16);
+      if (b.rest) {
+        const an = b.rest, top = headTop(an);
+        b.x += (top.x + (b.i ? 18 : -16) - b.x) * Math.min(1, dt * 6); b.y += (top.y - 4 - b.y) * Math.min(1, dt * 6);
+        if ((b.restT -= dt) <= 0 || an.dance > 0 || an.no > 0 || an.tickle > 0) { b.rest = null; b.restT = 4 + Math.random() * 5; }
+        continue;
+      }
+      // a lazy figure-of-eight over the meadow
+      const cx = b.i ? 640 : 300, tx = cx + Math.sin(b.t * 0.37) * 260, ty = 170 + Math.sin(b.t * 0.74) * 70 + Math.sin(b.t * 3.1) * 10;
+      b.x += (tx - b.x) * Math.min(1, dt * 1.6); b.y += (ty - b.y) * Math.min(1, dt * 1.6);
+      if ((b.restT -= dt) <= 0) {
+        const calmOnes = S.animals.filter(an => an.chew <= 0 && an.dance <= 0 && an.no <= 0 && !S.bugs.some(o => o.rest === an));
+        if (calmOnes.length && !S.drag) { b.rest = calmOnes[Math.floor(Math.random() * calmOnes.length)]; b.restT = 2.5 + Math.random() * 2; }
+        else b.restT = 2;
+      }
+    }
+  }
+  // the top of an animal's head, in view px (where a butterfly lands)
+  function headTop(an) {
+    const v = an.pose || {}, x = an.x + shakeX(an), y = FOOT + danceHop(an) + (v.bob || 0);
+    const ang = an.tilt + (an.head || 0) + (v.tip || 0), hx = 0, hy = -SZ + an.a.top + 6 - (-60);
+    return { x: x + Math.cos(ang) * hx - Math.sin(ang) * hy, y: y - 60 + Math.sin(ang) * hx + Math.cos(ang) * hy };
+  }
 
   function update(g, dt) {
     if (!S) return;
@@ -208,7 +283,9 @@
       an.near = near;
       const lean = S.drag ? clamp((S.drag.x - an.x) / 500, -1, 1) * 0.07 * (0.3 + near) : 0;
       an.tilt += (lean - an.tilt) * Math.min(1, dt * 8);
+      animate(g, an, dt);
     }
+    if (S.bugs) stepBugs(dt);
     // ---- the hint: the right food glows after a while ----
     if (!S.drag && !S.fly.length && waiting && !S.over) S.idle += dt;
     const hintAfter = g.little ? 3 : HINT[mode(g)];
@@ -446,16 +523,17 @@
     if (!S) setup(g, null);           // (behind the first menus: the farm to look at)
     ctx.drawImage(paintBg(ctx), 0, 0, W, H);
     const t = Arcade.calm && Arcade.calm() ? 0 : S.clock;
-    // drifting clouds
-    ctx.fillStyle = 'rgba(255,255,255,0.9)';
-    for (let i = 0; i < 3; i++) {
-      const x = ((i * 360 + t * (8 + i * 3)) % 1160) - 100, y = 40 + i * 34;
-      ctx.beginPath(); ctx.ellipse(x, y, 46, 16, 0, 0, Math.PI * 2); ctx.ellipse(x + 30, y - 10, 28, 16, 0, 0, Math.PI * 2); ctx.fill();
+    // drifting clouds (puffy, painted once; the small far ones drift slower)
+    if (S.clouds) for (const c of S.clouds) {
+      const x = ((c.x + t * c.v) % 1180 + 1180) % 1180 - 110;
+      ctx.drawImage(cloudPic(), x - 80 * c.k, c.y - 40 * c.k, 160 * c.k, 80 * c.k);
     }
     // the hearts at the top: one per snack, filled as they're eaten
     drawHearts(g, ctx);
     // the animals (+ their bubbles)
     for (const an of S.animals) drawAnimal(g, ctx, an);
+    drawGrass(ctx, t);
+    if (S.bugs) for (const b of S.bugs) drawBug(ctx, b);
     for (const an of S.animals) if (an.wish) drawBubble(g, ctx, an);
     // the foods on the blanket
     for (let i = 0; i < S.slots.length; i++) {
@@ -491,20 +569,111 @@
   }
   function drawAnimal(g, ctx, an) {
     const face = an.no > 0 ? 'no' : an.chew > 0 || an.tickle > 0 ? 'chew' : an.near > 0.35 && an.wish && (S.drag || S.fly.length) && foodNearIs(an) ? 'want' : an.blink > 0 ? 'blink' : 'idle';
-    const im = animalImg(an.id, face), base = animalImg(an.id, 'idle');
-    const pic = ready(im) ? im : ready(base) ? base : null;
-    const hop = danceHop(an), x = an.x + shakeX(an);
+    const hop = danceHop(an), x = an.x + shakeX(an) * 0.4;
     const wig = an.dance > 0 ? Math.sin(an.dance * 9) * 0.07 : 0;
-    // the shadow
+    // the shadow (smaller while it hops)
     ctx.fillStyle = 'rgba(0,0,0,0.14)';
-    ctx.beginPath(); ctx.ellipse(an.x, FOOT, 62 * (1 + hop / 120), 12, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(an.x, FOOT, 62 * (1 + hop / 120), 12 * (1 + hop / 160), 0, 0, Math.PI * 2); ctx.fill();
     ctx.save();
     ctx.translate(x, FOOT + hop);
     ctx.rotate(an.tilt + wig);
     ctx.scale(an.sq.sx, an.sq.sy);
-    if (pic) ctx.drawImage(pic, -SZ / 2, -SZ, SZ, SZ);
-    // the worn hat (the Star Road)
+    const head = layerImg(an.id, 'head', face), body = layerImg(an.id, 'body'), tail = an.a.tail ? layerImg(an.id, 'tail') : null;
+    if (!ready(head) || !ready(body) || (tail && !ready(tail))) {
+      // (the layers are still loading: the whole animal in one piece, as before)
+      const im = animalImg(an.id, face), base = animalImg(an.id, 'idle'), pic = ready(im) ? im : ready(base) ? base : null;
+      if (pic) ctx.drawImage(pic, -SZ / 2, -SZ, SZ, SZ);
+      if (g.looks.hat) Arcade.looks.drawHat(ctx, g.looks.hat, 0, -SZ + an.a.top + 6, 96, 0);
+      ctx.restore(); return;
+    }
+    const v = an.pose || {}, calmK = Arcade.calm && Arcade.calm() ? 0.35 : 1;
+    const breath = an.anim ? an.anim.life.breath : 0;
+    // the tail wags round where it joins the body
+    if (tail) {
+      const [tx, ty] = an.a.tailAt;
+      ctx.save(); ctx.translate(tx - 100, ty - 200); ctx.rotate((v.wag || 0) * calmK); ctx.translate(-(tx - 100), -(ty - 200));
+      ctx.drawImage(tail, -SZ / 2, -SZ, SZ, SZ); ctx.restore();
+    }
+    // the body breathes (a little taller, then back)
+    ctx.save(); ctx.scale(1 - breath * 0.008 * calmK, 1 + breath * 0.016 * calmK);
+    ctx.drawImage(body, -SZ / 2, -SZ, SZ, SZ); ctx.restore();
+    // the head tips round the neck (and bobs while chewing), the hat goes with it
+    const [nx, ny] = A.NECK;
+    ctx.save();
+    ctx.translate(nx - 100, ny - 200 + ((v.bob || 0) - breath * 1.2) * calmK);
+    ctx.rotate(((v.tip || 0) + (an.head || 0)) * calmK);
+    ctx.translate(-(nx - 100), -(ny - 200));
+    ctx.drawImage(head, -SZ / 2, -SZ, SZ, SZ);
+    if (face === 'idle' || face === 'want') drawEyes(ctx, an, face === 'want');
     if (g.looks.hat) Arcade.looks.drawHat(ctx, g.looks.hat, 0, -SZ + an.a.top + 6, 96, 0);
+    ctx.restore();
+    ctx.restore();
+  }
+  // the open eyes, drawn live so they can look at the food (in the art box, feet at 0,0)
+  function drawEyes(ctx, an, big) {
+    const r = big ? 11.5 : 9, ox = an.eyeX * 3.4, oy = an.eyeY * 2.6;
+    for (const [ex0, ey0] of A.EYES) {
+      const ex = ex0 - 100 + ox, ey = ey0 - 200 + oy;
+      ctx.fillStyle = A.INK; ctx.beginPath(); ctx.arc(ex, ey, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(ex + (big ? 3.5 : 3), ey - (big ? 3.5 : 3), big ? 4.4 : 3.4, 0, Math.PI * 2); ctx.fill();
+      if (big) { ctx.beginPath(); ctx.arc(ex - 3.5, ey + 4, 1.9, 0, Math.PI * 2); ctx.fill(); }
+    }
+  }
+  // a puffy cloud, painted once
+  let cloudCv = null;
+  function cloudPic() {
+    if (cloudCv) return cloudCv;
+    const cv = document.createElement('canvas'); cv.width = 320; cv.height = 160;
+    const c = cv.getContext('2d'); c.scale(2, 2);
+    const puffs = [[44, 50, 26], [74, 36, 30], [108, 46, 24], [124, 56, 16], [28, 58, 16]];
+    // the shaded underside first, then the bright top slightly higher
+    c.fillStyle = '#dcecff';
+    for (const [x, y, r] of puffs) { c.beginPath(); c.arc(x, y + 4, r, 0, Math.PI * 2); c.fill(); }
+    c.beginPath(); D.rr(c, 20, 52, 116, 22, 11); c.fill();
+    c.fillStyle = '#ffffff';
+    for (const [x, y, r] of puffs) { c.beginPath(); c.arc(x, y - 1, r - 2, 0, Math.PI * 2); c.fill(); }
+    c.fillStyle = 'rgba(255,255,255,0.8)'; c.beginPath(); c.arc(68, 28, 10, 0, Math.PI * 2); c.fill();
+    return (cloudCv = cv);
+  }
+  // little tufts of grass in front of the feet that sway in the breeze
+  const TUFTS = [[70, 0], [205, 1], [338, 0], [420, 2], [548, 1], [612, 0], [745, 2], [892, 1], [130, 2], [828, 0]];
+  function drawGrass(ctx, t) {
+    const P = S.place, y0 = FOOT + 26;
+    ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = INK;
+    for (const [x, kind] of TUFTS) {
+      const sway = Math.sin(t * 1.6 + x * 0.05) * 5;
+      ctx.fillStyle = kind === 2 ? P.ground : P.ground2;
+      ctx.beginPath(); ctx.moveTo(x - 16, y0);
+      ctx.quadraticCurveTo(x - 12, y0 - 14, x - 14 + sway * 0.7, y0 - 24);
+      ctx.quadraticCurveTo(x - 6, y0 - 12, x - 3, y0 - 8);
+      ctx.quadraticCurveTo(x - 2, y0 - 22, x + sway, y0 - 34);
+      ctx.quadraticCurveTo(x + 4, y0 - 18, x + 5, y0 - 9);
+      ctx.quadraticCurveTo(x + 10, y0 - 16, x + 15 + sway * 0.8, y0 - 22);
+      ctx.quadraticCurveTo(x + 13, y0 - 10, x + 16, y0);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      if (kind === 1) {
+        // a little flower on a stalk
+        const fx = x + 8 + sway * 1.1, fy = y0 - 38;
+        ctx.beginPath(); ctx.moveTo(x + 6, y0 - 6); ctx.quadraticCurveTo(x + 9, y0 - 22, fx, fy); ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = (x * 7) % 3 < 1 ? '#fff' : (x * 7) % 3 < 2 ? '#ffd166' : '#ff8fab';
+        for (let k = 0; k < 5; k++) { const a = k * 1.2566 + t * 0.2; ctx.beginPath(); ctx.arc(fx + Math.cos(a) * 5.5, fy + Math.sin(a) * 5.5, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+        ctx.fillStyle = '#f4a93a'; ctx.beginPath(); ctx.arc(fx, fy, 3.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    }
+  }
+  function drawBug(ctx, b) {
+    const flap = Math.abs(Math.sin(b.wing)), calmW = Arcade.calm && Arcade.calm() ? 0.6 : 1;
+    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.sin(b.t * 2) * 0.15);
+    ctx.lineWidth = 2.5; ctx.strokeStyle = INK;
+    for (const s of [-1, 1]) {
+      ctx.save(); ctx.scale(s * (0.25 + 0.75 * (b.rest ? 0.8 : flap * calmW + (1 - calmW) * 0.8)), 1);
+      ctx.fillStyle = b.hue[0]; ctx.beginPath(); ctx.ellipse(8, -6, 9, 7, -0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = b.hue[1]; ctx.beginPath(); ctx.ellipse(6, 5, 6, 5, 0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(0, 0, 2.6, 8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-1, -7); ctx.quadraticCurveTo(-4, -13, -6, -14); ctx.moveTo(1, -7); ctx.quadraticCurveTo(4, -13, 6, -14); ctx.lineWidth = 1.6; ctx.stroke();
     ctx.restore();
   }
   // is the food coming near this animal the one it wants?
@@ -629,7 +798,9 @@
   // ---- test hooks ----
   window.__feedState = () => S && ({
     place: S.place.id, fed: S.fed, goal: S.goal, oops: S.oops, over: S.over, done: !!S.done, sel: S.sel, hint: S.hint,
-    animals: S.animals.map(an => ({ id: an.id, x: an.x, wish: an.wish && { ...an.wish }, chew: an.chew > 0, no: an.no > 0, dance: an.dance > 0, mouth: mouthOf(an) })),
+    animals: S.animals.map(an => ({ id: an.id, x: an.x, wish: an.wish && { ...an.wish }, chew: an.chew > 0, no: an.no > 0, dance: an.dance > 0, mouth: mouthOf(an),
+      clip: an.anim && an.anim.now, head: an.head, eyes: [an.eyeX, an.eyeY], wag: an.pose ? an.pose.wag || 0 : 0 })),
+    bugs: (S.bugs || []).map(b => ({ x: b.x, y: b.y, rest: b.rest ? b.rest.id : null })),
     slots: S.slots.map(s => ({ food: s.food, x: s.x, y: s.y, out: s.out, gone: s.gone > 0, glow: s.glow })),
     drag: S.drag && { food: S.drag.food, x: S.drag.x, y: S.drag.y }, flying: S.fly.length,
   });

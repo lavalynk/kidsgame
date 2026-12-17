@@ -564,7 +564,7 @@
         perfect: stats.perfect, tricks: stats.tricks || 0, coins: coinsGot, diff: g.difficulty, where: stats.where || [] };
     };
     // peek hook for automated tests
-    window.__bikeState = () => ({ hints: tapHints, trick: bike.trick ? { kind: bike.trick.kind, p: bike.trick.p, done: bike.trick.done } : null, drifts: stats.drifts || 0, level: def.id, pieces: def.pieces, theme: def.theme, ride: { top: bikeDef.top, heat: bikeDef.heat, land: bikeDef.land, mud: bikeDef.mud, color: bikeDef.color, flames: !!bikeDef.flames, sticker: bikeDef.sticker }, wallet: shopData(g).wallet, cup: def.cup ? { key: def.cup, track: def.track, race: def.raceNo, state: (g.save.data.cups || {})[def.cup], best: (g.save.data.cupBest || {})[def.cup] || null } : null, diff: g.difficulty, par: def.par || null, dark: !!theme.dark && countdown <= 0 && bike.x > 1200,
+    window.__bikeState = () => ({ hints: tapHints, wheelies, wh: bike.wh || 0, trick: bike.trick ? { kind: bike.trick.kind, p: bike.trick.p, done: bike.trick.done } : null, drifts: stats.drifts || 0, level: def.id, pieces: def.pieces, theme: def.theme, ride: { top: bikeDef.top, heat: bikeDef.heat, land: bikeDef.land, mud: bikeDef.mud, color: bikeDef.color, flames: !!bikeDef.flames, sticker: bikeDef.sticker }, wallet: shopData(g).wallet, cup: def.cup ? { key: def.cup, track: def.track, race: def.raceNo, state: (g.save.data.cups || {})[def.cup], best: (g.save.data.cupBest || {})[def.cup] || null } : null, diff: g.difficulty, par: def.par || null, dark: !!theme.dark && countdown <= 0 && bike.x > 1200,
       lift: !bike.air && T.feats.some(f => f.move && bike.x > f.pts[1][0] && bike.x < f.pts[2][0]), bike, raceTime, finished, stats, finishX: T.finish, countdown, coins: coinsGot, coinCount: T.coins.length, ais: ais.map(a => ({ x: Math.round(a.x), lane: a.lane, done: a.done })), wisp: wisp ? { t: wisp.t, target: wisp.target, x: Math.round(wispAt(raceTime).x) } : null, friends: Object.keys(riders).map(k => ({ x: Math.round(riders[k].x), fin: riders[k].fin })) });
   }
 
@@ -1001,6 +1001,7 @@
     b.wheel += b.v * dt / 14;
     b.lean += (((b.air ? ((gas || turbo ? 1 : 0) - (brake ? 1 : 0)) : (turbo ? 0.6 : 0))) - b.lean) * Math.min(1, dt * 10);
     suspension(b, dt);
+    wheelie(g, b, dt, turbo);
 
     follow(dt);
 
@@ -2116,12 +2117,33 @@
     sus.step(dt, b.air || b.crash > 0 ? 0 : math.clamp(acc / 900, -0.7, 0.7), 0, bump);
   }
 
+  // ---- Wheelies (visual plan): pressing Turbo on the ground pops the front wheel up ----
+  // Only how it LOOKS: b.wh = how far the bike is tipped back round its back wheel (radians), a little spring.
+  // A fresh Turbo press kicks it up, a held Turbo keeps the nose a little high, letting go lets it drop back
+  // (with a small bounce). In the air, in a loop or tumbling it's flat. wheelies = how many were popped (tests).
+  let wheelies = 0;
+  function wheelie(g, b, dt, turbo) {
+    const ground = !b.air && !b.loop && b.crash <= 0 && !finished;
+    if (!ground) { b.wh = 0; b.whV = 0; b.wasTurbo = turbo; return; }
+    if (turbo && !b.wasTurbo && b.v > 120) {               // a fresh press: pop!
+      b.whV = (b.whV || 0) + (Arcade.calm() ? 1.6 : 3.4); wheelies++;
+      if (!Arcade.calm()) g.juice.dust(b.x - camX - 26, laneY(b.laneF) - b.h, { count: 5, colors: [theme.dirt2, '#e6c39a'] });
+    }
+    b.wasTurbo = turbo;
+    const want = turbo ? 0.1 : 0;
+    b.whV = ((b.whV || 0) + ((want - (b.wh || 0)) * 70 - (b.whV || 0) * 7) * dt);
+    b.wh = (b.wh || 0) + b.whV * dt;
+    if (b.wh < 0) { b.wh = 0; if (b.whV < -0.6) { b.whV *= -0.25; b.susKick = (b.susKick || 0) + 0.8; } else b.whV = 0; }   // the front wheel lands: a little bounce
+    if (b.wh > 0.42) { b.wh = 0.42; b.whV = Math.min(0, b.whV); }
+  }
+
   function drawBike(ctx, x, y, angle, color, opts = {}) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(-angle + (opts.spin || 0));
     if (opts.alpha != null) ctx.globalAlpha = opts.alpha;
     ctx.scale(1.25, 1.25);
+    if (opts.wheelie) { ctx.translate(-21, 0); ctx.rotate(-opts.wheelie); ctx.translate(21, 0); }   // tipped back on the back wheel
     // a flip (Dec 9): the whole bike goes round backwards (nose up first) round its middle;
     // a spin: it turns round to face the other way and back (squeezed sideways = seen turning)
     const tk = opts.trick;
@@ -2334,7 +2356,7 @@
     const hop = b.hop > 0 ? Math.sin(Math.PI * b.hop / 0.35) * 22 : 0;
     ctx.save();
     g.juice.squash('bike').apply(ctx, b.x - camX, laneY(b.laneF) - b.h - hop);   // (game feel: squash + stretch round the wheels)
-    drawBike(ctx, b.x - camX, laneY(b.laneF) - b.h - hop, b.angle, g.looks.paint() || bikeDef.color, { flames: bikeDef.flames, sticker: bikeDef.sticker, wheel: b.wheel, lean: b.lean, spin: b.crash > 0 ? b.crashSpin : 0, trick: b.trick, hat: g.looks.hat, sus: b.crash > 0 ? null : b.sus });
+    drawBike(ctx, b.x - camX, laneY(b.laneF) - b.h - hop, b.angle, g.looks.paint() || bikeDef.color, { flames: bikeDef.flames, sticker: bikeDef.sticker, wheel: b.wheel, lean: b.lean, spin: b.crash > 0 ? b.crashSpin : 0, trick: b.trick, hat: g.looks.hat, sus: b.crash > 0 ? null : b.sus, wheelie: b.wh || 0 });
     // "tap!" hint (Dec 9): high in the air with no trick going, a pulsing finger-tap picture over the bike
     // shows a new rider they can tap for a flip (until they've landed 3 flips / spins)
     if (b.air && !b.loop && !b.bounce && !b.trick && b.crash <= 0 && !finished && (g.save.data.bigTricks || 0) < 3 && b.airTime > 0.08 &&

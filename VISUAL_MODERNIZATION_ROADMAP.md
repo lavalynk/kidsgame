@@ -181,15 +181,15 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 ### Snowy Slopes `ski/`  [ ]
 - Has: ski tracks, spins, Fluff. Very empty.
-- [ ] Skier on the Animator (lean, tuck, arms, landing). [ ] Snow spray from the edges, deeper tracks. [ ] Slope shading, drifts, a mountain edge, ski-lift, flags that flap. [ ] Wind.
+- [ ] Skier on the Animator (lean, tuck, arms, landing). [x] Snow spray from the edges, deeper tracks (Dec 17: an arc of snow to the outside of each turn and on landings; tracks are a groove with a white edge, fading at the old end). [~] Slope shading, drifts (Dec 17: soft drifts + wind streaks painted once per hill, glints that twinkle), [ ] a mountain edge, ski-lift, flags that flap. [ ] Wind.
 
 ### Turbo Bike `bike/`  [ ]
 - Has: flips, rider poses, crowd, living backgrounds, dust.
-- [x] `Suspension` on both wheels (Dec 17: the frame tips and sinks, a yellow back shock squeezes, the rider dips). [ ] Rider on the Animator. [ ] Wheelies. [ ] Mud that sticks and flies. [ ] Crowd that jumps when you land a trick. [ ] Finish-line slow motion.
+- [x] `Suspension` on both wheels (Dec 17: the frame tips and sinks, a yellow back shock squeezes, the rider dips). [ ] Rider on the Animator. [x] Wheelies (Dec 17: a fresh Turbo press pops the front wheel up, held Turbo keeps the nose a little high, it drops back with a bounce). [ ] Mud that sticks and flies. [ ] Crowd that jumps when you land a trick. [ ] Finish-line slow motion.
 
 ### Space Defender `space/`  [ ]
 - Has: 6 ships with flames, bosses, poofs.
-- [x] Three star layers, planets with shading, nebulas (Dec 17: a far dust layer painted once per place, planets with a glow, a shadow side and a bright rim, the nearest stars streak). [x] Ship banks when moving (Dec 17). [x] Shot trails, ring explosions (Dec 17: a soft tail of fading dots behind every shot, not in lite; two rings when something pops, a big one when a boss pops; none in Calm). [ ] Boss entrance.
+- [x] Three star layers, planets with shading, nebulas (Dec 17: a far dust layer painted once per place, planets with a glow, a shadow side and a bright rim, the nearest stars streak). [x] Ship banks when moving (Dec 17). [x] Shot trails, ring explosions (Dec 17: a soft tail of fading dots behind every shot, not in lite; two rings when something pops, a big one when a boss pops; none in Calm). [x] Boss entrance (Dec 17: swoops in on a curve with an overshoot, space rushes past, lands with a thump + ring).
 
 ### Potion Quest `quest/`  [x] (Dec 16, Keith asked for it next)
 - Has: Phaser physics, spells, springs on hits.
@@ -198,7 +198,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 ### Hoop Heroes `hoops/`  [ ]
 - Has: net, on-fire glow, hall with lights.
-- [x] Net as a little cloth of springs. [x] Backboard shakes (Dec 17: `netCloth`/`stepNet` in hoops.js, `tests/test_hoops.py`). [ ] Ball spin with seams. [ ] Crowd. [ ] Replay of the last basket.
+- [x] Net as a little cloth of springs. [x] Backboard shakes (Dec 17: `netCloth`/`stepNet` in hoops.js, `tests/test_hoops.py`). [x] Ball spin with seams (Dec 17: `SEAMS` + `drawSeams()`: 4 rings on a sphere, turned by the backspin, only the near half drawn, a soft shadow on the far side; `__hoopsBallBands()`, `__hoopsSeams()`). [ ] Crowd. [ ] Replay of the last basket.
 
 ### Fishing Frenzy `fishing/`  [ ]
 - Has: bobbing boat, ripples, light rays.
@@ -210,7 +210,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 ### Putt-Putt Park `golf/`  [ ]
 - Has: sand, ice, water, living scenery.
-- [x] Ball that visibly rolls, contact shadow (Dec 16: `rollBall()` turns `S.spin` by distance / radius, `drawBall()` draws the dimples that face up, round shading and a soft shadow; `__golfState().rolled / .spin`). [x] Hole-in-one close-up (Dec 17: `aceLook()` above `update()` plays the first putt ahead; when it will drop in about half a second, slow motion + the camera leans in on the cup; `__golfState().aceSlows`). [x] Water shimmer, flags in the wind (Dec 17: `drawWaterShine()` = a deep middle, a darker band inside the edge, twinkling glints; `drawFlagCloth()` = a wave running down the cloth, light + dark folds, the pole's shadow; both still in Calm motion). [ ] Grass with depth.
+- [x] Ball that visibly rolls, contact shadow (Dec 16: `rollBall()` turns `S.spin` by distance / radius, `drawBall()` draws the dimples that face up, round shading and a soft shadow; `__golfState().rolled / .spin`). [x] Hole-in-one close-up (Dec 17: `aceLook()` above `update()` plays the first putt ahead; when it will drop in about half a second, slow motion + the camera leans in on the cup; `__golfState().aceSlows`). [x] Water shimmer, flags in the wind (Dec 17: `drawWaterShine()` = a deep middle, a darker band inside the edge, twinkling glints; `drawFlagCloth()` = a wave running down the cloth, light + dark folds, the pole's shadow; both still in Calm motion). [x] Grass with depth (Dec 17: `courseBase()` paints the greens once per hole: the course's shadow on the ground, a rail with a lit top + dark side, a sunny-to-shady grass gradient with fine blades (frost on the snow course), the rail's shadow inside the edge, block shadows).
 
 ### Treasure Trail `trail/`  [ ]
 - Has: living backgrounds, rafts, mushrooms.
@@ -222,7 +222,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 ### Feed the Animals `feed/`  [ ]
 - Has: 5 faces, dancing, gulping.
-- [ ] Animals on the Animator (ears, tails, chewing, leaning towards food). [ ] Swaying grass, clouds, a picnic with more to see.
+- [x] Animals on the Animator (Dec 17: tails wag, breathing, heads lean to the food, eyes follow it, chewing bob, a head-shake no; `feed/art.js` draws each animal in layers). [x] Swaying grass, clouds, a picnic with more to see (Dec 17: puffy clouds painted once, grass + flowers sway in front, two butterflies that land on calm animals).
 
 ### Bubble School `abc/`, Piano Star `piano/`  [ ]
 - [ ] Ollie the octopus on the Animator; he reacts to each answer. [ ] Seaweed and light that move. [ ] Piano: keys with depth, a dancing mascot on the beat.
@@ -272,5 +272,6 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 | Dec 16 | Keith live: the loading cover (no peek at the game while a page loads) | `css/style.css`, `arcade/canvasmenu.js`, every page's `<head>` | `test_boot` (new) |
 | Dec 16 | Found by the tests: Bubble School's "Show me" hand gave up after missing a drifting bubble | `abc/abc.js` | `test_showme` |
 | Dec 16 | Potion Quest: brawler moves + 4-way pad, new heroes, places, baddies in motion. Draw 6.2 ms (was 6.2 on the same machine) | `quest/*`, `arcade/shared.js`, `arcade/shared.css` | `test_quest`, `test_touch` + everything that plays quest |
+| Dec 17 | Golf grass with depth (painted once per hole), Hoops seams on a round ball with backspin (sports helper) | `golf/golf.js`, `hoops/hoops.js` | `test_golf`, `test_hoops` (new seam checks), `test_living_scenery`, `test_frames` |
 
 Pictures: `docs/visual/potion-quest.jpg`, `docs/visual/baseline-2026-12-16.jpg` (every game before), `docs/visual/2026-12-16.jpg` (before / after), `docs/visual/hero-poses.jpg`.
