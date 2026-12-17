@@ -2,6 +2,12 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, morning) — A check that the racing games stay smooth over long play
+
+- A new test lets the pretend children play Turbo Bike, Mini RC Racers, Space Defender and Snowy Slopes round after round,
+  and checks the games don't slowly fill up the tablet's memory (which makes an older tablet stutter the longer a child plays).
+  All four stay steady: over 3 to 12 rounds each, memory grew only 5 to 7 MB and nothing piled up.
+
 ## 2026-12-17 (Thursday, early morning) — the "more" button no longer gets in the way
 
 - The round gold "more" button now sits on the scroll bar at the bottom right instead of over the middle of the bottom row, and a tap on a game or Jukebox song under it opens or plays that one. Only a tap on the button itself, with nothing under it, glides the list down.

@@ -246,7 +246,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 - [ ] Parent corner: Auto / Low / Medium / High / Ultra (now: Auto / Fast / Sharp; old choices must carry over).
       Low = fewest pixels, no reflections, half the sparkles. Ultra = sharpest, all extras, only ever chosen by hand.
 - [x] Auto can go back UP after a hot or busy moment (now it only goes down). (Dec 17: `watchSpeed()` in shared.js) [x] 30 a second on purpose on weak devices, evenly, instead of a wobbly 40. (Dec 17: `half` in shared.js)
-- [ ] Split `arcade/shared.js` (280 KB) so a page loads only what it uses. [ ] Long-play memory test (10 minutes per game).
+- [ ] Split `arcade/shared.js` (280 KB) so a page loads only what it uses. [x] Long-play memory test (Dec 17: `tests/test_longplay.py`, the robots play Turbo Bike, Mini RC Racers, Space Defender and Snowy Slopes round after round for a minute each, sped up; memory grew 5 to 7 MB at most and no canvases or page elements piled up. The other helpers' games can join its `GAMES` list.)
 - [ ] Real devices: Keith's phone and tablet with `?debug`; write the numbers here. The test computer can't tell us heat or battery.
 
 ## 8. Full check (Phase 7)
