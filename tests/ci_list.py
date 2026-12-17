@@ -74,7 +74,7 @@ if len(names) * repeat > 256:                 # (GitHub's most jobs in one run)
 # "test_golf · sports". From /mnt/project-files/kids-arcade-menus/who-owns-which-game.md; a test not listed says "tests".
 OWNER_PREFIX = [   # (first match wins: the longer names first)
     ('test_piano_sound', 'music'), ('test_music', 'music'), ('test_sfx', 'music'), ('test_band', 'music'), ('test_tunes', 'music'),
-    ('test_jukebox', 'music'), ('test_page_music', 'music'), ('test_rc_music', 'music'),
+    ('test_jukebox', 'music'), ('test_boss_music', 'music'), ('test_page_music', 'music'), ('test_rc_music', 'music'),
     ('test_bike_garage', 'bike'), ('test_space', 'original'), ('test_bike', 'original'), ('test_rc', 'original'), ('test_ski', 'original'),
     ('test_juice', 'original'), ('test_motion', 'original'), ('test_popup', 'original'), ('test_stickers', 'original'),
     ('test_golf', 'sports'), ('test_archery', 'sports'), ('test_fishing', 'sports'), ('test_hoops', 'sports'), ('test_bowl', 'sports'),

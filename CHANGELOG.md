@@ -2,6 +2,11 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, afternoon) — Potion Quest: boss music
+- **The 5 big bosses have their own song now.** When one shows up, a bouncy brass march with a silly kazoo answering
+  takes over, fun rather than scary. Beat the boss and the song ends with a big happy chord.
+- The smaller crowned "Big Boss" baddies keep the level's song, so the big bosses still feel special.
+
 ## 2026-12-17 (Thursday, afternoon) — Mini RC Racers: Sandy Bay, a 4th Heart Battle arena
 
 - Heart Battle has a new place to play: **Sandy Bay**, a sandy island with seashells all round the edge.
