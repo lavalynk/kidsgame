@@ -888,6 +888,8 @@ them alone unless Keith asks to bring traced art back.
   the rest = `tumble()` unless high enough (`tall` needs z > 70), flags just wobble; gates counted when you pass their y.
   Fluff (`chase()`): wakes at `chaseAt` (55% / Easy 62%), runs at `SPEED x FLUFF_K[md]` straight at you, hurries back when off
   the top, hops over things; < 34 px = `hugged()` -> `endRun()` (win: true, "Tag! Nice try!"); `crossFinish()` at len - 260.
+  Results (Dec 17): a small pics row (84) + `chipsBeside: true` (a kit result option: the game's last `pics` row and the chips
+  share one `cols` line, stacked on an upright phone) so a sideways phone / tablet shows it all.
   Stars: 1 + half the flakes (gates on Flag Run) + finished. Camera: you at `YOU_Y` 205 from the top. Looks hat + trail (world
   `fx`). Hooks `__skiState()`, `__skiTest` (step, goTo(y, x), things(kind), gates, jump, danger, clear, makeCourse). Test
   `tests/test_ski.py`; (Dec 17) `endAt` = when the finish / hug began, the film bars close in on the real clock in render (the game stops stepping after `g.finish()`), `__skiState().endFilm`. Before any run, render draws `drawMenuSlope()` (snow, pines, a snowman) as the picture behind the menus. Visual (Dec 17): snow spray in `move()` (`sprays`), `slopeTile(P)` (a 480 tile painted once per hill: drifts + streaks, `tiles`) + `drawSlope()` (glints, not in Calm / lite), `drawTracks()` = a groove that fades; `__skiState().sprays / .glints / .tiles`.
