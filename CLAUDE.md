@@ -498,7 +498,7 @@ them alone unless Keith asks to bring traced art back.
   `SECTORS` (so nothing that counts the 10 sectors changes); `levels()` puts it first, never locked, `noStart` for big kids (Play
   skips it once they've played). `setup()` softens `K` for it; a bump in `updateEnemies()` pops the robot instead of a bonk. Its
   bosses `MINIS.babyBob` (acc `propeller`) + `BIGS.cloudy` (`ART.BIG.cloudy`) use the gentle ATTACKS `lazy` + `drizzle` (bullet
-  kind `drop`); Endless skips them. Trophy `cloud`. Hook `__spaceTest.bobber()`. Test `tests/test_space_starter.py`. (Dec 17) A won sector closes with film bars: `endAt` (set in `winSector()`, the Chimera's a second early), drawn on the real clock in render, `__spaceState().scene.endFilm`.
+  kind `drop`); Endless skips them. Trophy `cloud`. Hook `__spaceTest.bobber()`. Test `tests/test_space_starter.py`. Menu backdrop (Dec 17): with no sector, render calls `drawMenuSpace()` (real clock, still in Calm); hook `__spaceMenuBg()`. (Dec 17) A won sector closes with film bars: `endAt` (set in `winSector()`, the Chimera's a second early), drawn on the real clock in render, `__spaceState().scene.endFilm`.
 - **Tests on GitHub's slow machines**: `cmenu.SLOW` (3 when the `CI` variable is set) stretches waits; speed budgets x2 there. Run a test
   like GitHub does with `CI=1 python3 tests/test_x.py`. Check the Actions page each run: a test that's red every time is a real one.
 - **The big check** (Dec 15, 20-point plan #20): `tests/test_big_check.py` = every new thing (`SCENES`) on 5 screens + Calm + lite, contact sheets in

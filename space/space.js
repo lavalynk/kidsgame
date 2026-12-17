@@ -2110,8 +2110,45 @@
     }
   }
 
+  // Behind the menus (no sector yet, Dec 17): the first sector's sky with twinkling stars drifting by, a soft
+  // colored glow and a ringed planet, instead of one flat color. Uses the real clock (no game is running);
+  // in Calm motion everything stands still.
+  let menuSpace = false;                             // (tests: the starry sky was drawn behind the menus)
+  function drawMenuSpace(ctx) {
+    const t = Arcade.calm() ? 0 : performance.now() / 1000;
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, THEMES.moon.sky[0]); sky.addColorStop(1, THEMES.moon.sky[1]);
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 3; i++) {                    // soft glows of space dust
+      const x = ((i * 420 + 160 - t * 4) % (W + 500) + W + 500) % (W + 500) - 250, y = 120 + i * 150;
+      const gr = ctx.createRadialGradient(x, y, 10, x, y, 240);
+      gr.addColorStop(0, ['rgba(199,125,255,0.22)', 'rgba(76,201,240,0.18)', 'rgba(247,37,133,0.16)'][i]); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gr; ctx.fillRect(x - 240, y - 240, 480, 480);
+    }
+    for (let i = 0; i < 70; i++) {                   // stars: three speeds, the near ones bigger
+      const sp = 6 + (i % 3) * 8, sz = 1 + (i % 3);
+      const x = (((i * 197) % (W + 40)) - t * sp) % (W + 40), sx = (x + W + 40) % (W + 40) - 20, sy = (i * 113) % H;
+      ctx.globalAlpha = 0.55 + 0.45 * Math.sin(t * 2.4 + i);
+      ctx.fillStyle = sz > 2 ? '#fff6c7' : '#ffffff';
+      ctx.fillRect(sx, sy, sz, sz);
+    }
+    ctx.globalAlpha = 1;
+    const px = W * 0.82, py = H * 0.3 + Math.sin(t * 0.4) * 6;   // a ringed planet, gently bobbing
+    ctx.save(); ctx.translate(px, py); ctx.rotate(-0.35);
+    ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(255,214,102,0.75)';
+    ctx.beginPath(); ctx.ellipse(0, 0, 92, 24, 0, Math.PI, Math.PI * 2); ctx.stroke();      // back of the ring
+    const pg = ctx.createRadialGradient(-18, -18, 6, 0, 0, 56);
+    pg.addColorStop(0, '#ffb3d9'); pg.addColorStop(1, '#9b5de5');
+    ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(0, 0, 54, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = '#2b2b2b'; ctx.stroke();
+    ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(255,214,102,0.9)';
+    ctx.beginPath(); ctx.ellipse(0, 0, 92, 24, 0, 0, Math.PI); ctx.stroke();                // front of the ring
+    ctx.restore();
+    menuSpace = true;
+  }
+  window.__spaceMenuBg = () => menuSpace;
   function render(g, ctx) {
-    if (!sector) { ctx.fillStyle = THEMES.moon.sky[0]; ctx.fillRect(0, 0, W, H); return; }
+    if (!sector) { drawMenuSpace(ctx); return; }     // (the menus: a quiet starry sky behind them, Dec 17)
     ART.tick(clock);
     ctx.save();
     const sk = shake * Arcade.shakeK();      // (calm motion: no shake, see Arcade.calm)
