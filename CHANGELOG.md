@@ -2,6 +2,13 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, evening) — The home screen after turning back upright
+
+- **Turned sideways and back upright, the home screen fills the screen again.** Before, the big purple panel kept the
+  short height it had sideways: on a phone the game tiles were cut off at the bottom of a squat panel, with a big
+  empty band under it, until the page was reloaded. The panel now remembers its size only while the screen keeps the
+  same shape. The turning test checks the panel's height after every turn.
+
 ## 2026-12-17 (Thursday, night) — The home screen after turning, and the basketball replay
 
 - **The home screen now lays itself out again after every turn**, upright or sideways, however many times the phone
