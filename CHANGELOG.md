@@ -48,6 +48,7 @@ Treasure Trail was the last game that hadn't had anything from the big looks pla
 - Hoop Heroes: a pull-back always counts now, even when the game was busy on the frame your finger first touched (on slow phones and in tests the first throw was sometimes lost).
 ## 2026-12-17 (Thursday, afternoon) — Potion Quest saves your place
 
+- **Gentler Big Boss Blob (level 13):** a little smaller, fewer hits to poof, and it wobbles longer before it bumps. A pretend kid playing the Ranger lost to it in 6 of 8 tries before, 2 of 8 now. Levels 10 to 15 were all checked with all 3 heroes, and the rest were fine.
 - **Start fresh (for grown-ups):** a small button under the heroes. After the Parent corner's number check, Potion Quest starts over on this device (places, waves, heroes and treasures). Trophies stay.
 - **Rainbow drops:** a row of 5 drops at the top shows how many big bosses you've beaten. A new one lights up in its color with a pop.
 - **Saves:** Potion Quest keeps the wave you got to and the next place on this device, so closing the browser or an update doesn't lose them.
