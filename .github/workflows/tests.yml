@@ -108,6 +108,9 @@ jobs:
       - name: Install the test browser
         run: |
           pip install playwright pillow      # (pillow: test_calm reads the screenshots' colors)
+          # (Dec 17: the runner's Microsoft package list now and then answers 403 Forbidden, and then apt-get stops with
+          #  exit code 100 and the browser can't install, 5 tries in a row. The tests need nothing from Microsoft's list.)
+          sudo find /etc/apt/sources.list.d -iname '*microsoft*' -print -delete || true
           # (the Ubuntu package download now and then fails for a moment, exit code 100: try up to 5 times,
           #  with a fresh package list between tries, since a stale list is what usually breaks it)
           for try in 1 2 3 4 5; do
