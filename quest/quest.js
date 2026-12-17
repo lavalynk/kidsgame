@@ -309,12 +309,18 @@
   function setup(g, level) {
     G = g; W = g.W;
     const st = STAGES.find(s => s.id === level.id) || STAGES[0];
+    // (Dec 17, Keith: "saves so you don't have to start the game all over") the next place and the wave you got to
+    // are kept on this device (g.save, so they're still there after closing the browser or an update)
+    const kept = g.demo ? {} : g.save.data;
+    if (!carry && kept.carry && kept.carry.next === st.id) carry = kept.carry;
     const back = resume && resume.level === st.id ? resume : null;
     const on = !back && !level.fresh && carry && carry.next === st.id ? carry : null;      // carrying on from the stage before
     resume = null; carry = null;
+    if (kept.carry) { kept.carry = null; g.store(); }
+    const spot = !back && !g.demo && !level.fresh && kept.spot && kept.spot.level === st.id && kept.spot.wave > 0 && kept.spot.wave < st.waves.length ? kept.spot : null;
     S = {
       // ("Show me" skips "Pick your hero")
-      t: 0, shards: [], hits: 0, hitT: 0, flew: 0, jumps: 0, kicks: 0, boings: 0, st, phase: back || on || g.demo ? 'play' : 'pick', pick: Math.max(0, HEROES.indexOf(pickedHero(g))),
+      t: 0, shards: [], hits: 0, hitT: 0, flew: 0, jumps: 0, kicks: 0, boings: 0, st, phase: back || on || g.demo ? 'play' : spot ? 'back' : 'pick', spot, level, pick: Math.max(0, HEROES.indexOf(pickedHero(g))),
       cam: 0, wave: back ? back.wave : 0, locked: false, spawns: [], foes: [], bolts: [], puffs: [], rings: [], drops: [], poofs: [], texts: [], balls: [],
       jars: st.jars.map(([x, kind], i) => ({ x, y: Y0 + 18 + (i % 3) * 38, kind, wob: 0 })),
       shots: [], friend: null, boost: null, arrows: 0, charged: 0, friendHits: 0,
@@ -346,6 +352,7 @@
     });
     // test helpers: pick hero number i, let a bot play, play n times faster, jump to wave n, give potions
     window.__questPick = (i) => choose(i);
+    window.__questBack = (i) => goBack(i);        // (tests: on "Welcome back!", 0 = keep going, 1 = start over)
     window.__questBot = (on, fast) => { S.bot = on; S.fast = fast || 1; };      // on = true (the good bot) or 'kid' (a pretend child, kidControls)
     window.__questWave = (n) => { S.wave = n; S.locked = false; S.foes = []; S.spawns = []; S.balls = []; S.hero.x = S.st.waves[n].at - 420; S.cam = Math.max(0, S.hero.x - W * 0.4); };
     window.__questGive = (n) => { S.potions = Math.min(MAX_POTIONS, n); };
@@ -363,6 +370,52 @@
       spots: () => S.foes.filter(onGround).map(f => ({ x: f.x, y: f.y, type: f.type })) };
     bootPhaser();
   }
+  // ---------------------------------------------------------------
+  // Saves (Dec 17): "Welcome back!" = keep going from the wave you got to, or start this place over
+  // ---------------------------------------------------------------
+  function keepSpot() {
+    if (G.demo || S.wave <= 0 || S.wave >= S.st.waves.length) return;
+    G.save.data.spot = { level: S.st.id, wave: S.wave, hero: S.hero.def.id, potions: S.potions }; G.store();
+  }
+  function goBack(i) {
+    if (S.phase !== 'back') return;
+    G.sfx(i === 0 ? 'go' : 'click');
+    if (i === 0) { resume = Object.assign({}, S.spot); setup(G, S.level); S.story = 'Welcome back!'; S.storyT = 0; G.showControls(); return; }
+    G.save.data.spot = null; G.store(); S.phase = 'pick';
+  }
+  const BACK = { w: 290, h: 320, y: 150, get xs() { return [W / 2 - 310, W / 2 + 20]; } };
+  function backScreen(g) {
+    const p = g.input.pointer;
+    if (g.input.hit('ArrowRight', 'KeyD', 'ArrowLeft', 'KeyA')) { S.backPick = S.backPick ? 0 : 1; g.sfx('click'); }
+    if (g.input.hit('Space', 'Enter')) { goBack(S.backPick || 0); return; }
+    if (p.justUp) BACK.xs.forEach((x, i) => { if (p.x > x && p.x < x + BACK.w && p.y > BACK.y && p.y < BACK.y + BACK.h) goBack(i); });
+  }
+  function drawBack(g, ctx) {
+    Art.background(ctx, S.st.theme, S.t * 24, S.t, W, H, TOP);
+    ctx.fillStyle = 'rgba(30,20,70,0.45)'; ctx.fillRect(0, 0, W, H);
+    draw.text(ctx, 'Welcome back!', W / 2, 96, { size: 44, color: '#ffd166' });
+    const n = S.st.waves.length, done = S.spot.wave, hd = HEROES.find(q => q.id === S.spot.hero) || HEROES[0];
+    BACK.xs.forEach((x, i) => {
+      const on = i === (S.backPick || 0), lift = on ? Math.sin(S.t * 5) * 4 - 6 : 0, cx = x + BACK.w / 2, y = BACK.y + lift;
+      draw.box(ctx, x, y, BACK.w, BACK.h, 28, on ? '#fff8e6' : 'rgba(255,255,255,0.82)', on ? 7 : 4);
+      if (on) { ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 6; draw.rr(ctx, x - 7, y - 7, BACK.w + 14, BACK.h + 14, 34); ctx.stroke(); }
+      if (i === 0) {          // keep going: your hero, a big green "play" arrow
+        ctx.save(); ctx.translate(cx - 50, y + 190); ctx.scale(1.1, 1.1); Art.hero(ctx, hd.id, 0, 0, S.t, pickShow(on, S.t)); ctx.restore();
+        ctx.beginPath(); ctx.moveTo(cx + 30, y + 90); ctx.lineTo(cx + 100, y + 130); ctx.lineTo(cx + 30, y + 170); ctx.closePath();
+        ctx.fillStyle = '#06d6a0'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = draw.INK; ctx.lineJoin = 'round'; ctx.stroke();
+      } else {                // start over: a round arrow going back to the start
+        ctx.lineWidth = 16; ctx.lineCap = 'round'; ctx.strokeStyle = draw.INK; ctx.beginPath(); ctx.arc(cx, y + 125, 58, -0.35 * Math.PI, 1.35 * Math.PI); ctx.stroke();
+        ctx.lineWidth = 9; ctx.strokeStyle = '#4cc9f0'; ctx.stroke();
+        const ax = cx + Math.cos(-0.35 * Math.PI) * 58, ay = y + 125 + Math.sin(-0.35 * Math.PI) * 58;
+        ctx.beginPath(); ctx.moveTo(ax - 4, ay - 30); ctx.lineTo(ax + 30, ay + 2); ctx.lineTo(ax - 10, ay + 18); ctx.closePath();
+        ctx.fillStyle = '#4cc9f0'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = draw.INK; ctx.stroke();
+      }
+      // a row of dots: how far through this place (filled = done)
+      const k = Math.min(n, 8), gap = Math.min(30, (BACK.w - 60) / Math.max(1, k - 1));
+      for (let d = 0; d < k; d++) draw.circle(ctx, cx - gap * (k - 1) / 2 + d * gap, y + 232, 10, i === 0 && d < Math.round(done * k / n) ? '#ffd166' : 'rgba(0,0,0,0.12)', 3);
+      draw.text(ctx, i === 0 ? 'Keep going' : 'Start over', cx, y + 282, { size: 30, color: i === 0 ? '#06a77d' : '#3a86ff' });
+    });
+  }
   function makeHero(def) {
     const max = maxHearts(G, def);
     return { def, x: 140, y: 440, face: 1, walk: 0, bonk: -1, cool: 0, hurt: 0, hearts: max, max, target: null, hitDone: false,
@@ -373,6 +426,7 @@
       push: 0, ph: 0, moving: false, anim: Art.animator(HEROES.indexOf(def) * 5 + 3) };
   }
   function choose(i) {
+    if (S.phase === 'back') goBack(1);        // (tests that pick a hero straight away: start the place over)
     if (S.phase !== 'pick') return;
     S.pick = i; G.save.data.hero = HEROES[i].id; G.store();
     S.hero = makeHero(HEROES[i]); S.phase = 'play';
@@ -1223,6 +1277,7 @@
     for (const q of S.poofs) q.t += dt; S.poofs = S.poofs.filter(q => q.t < 0.5);
     for (const q of S.rings) q.t += dt; S.rings = S.rings.filter(q => q.t < 0.5);
     if (S.phase === 'pick') { pickScreen(g); return; }
+    if (S.phase === 'back') { backScreen(g); return; }
     if (S.phase === 'treasure') { treasureScreen(g, dt); return; }
     S.storyT += dt;
     animateHero(dt);
@@ -1268,7 +1323,7 @@
     else pushApart(dt);
     S.foes = S.foes.filter(f => !(f.state === 'poof' && f.t > 0.4));
     if (S.locked && !S.spawns.length && !S.foes.length && !S.balls.some(b => b.wait > 0)) {          // wave cleared!
-      S.locked = false; S.wave++; S.go = 3;
+      S.locked = false; S.wave++; S.go = 3; keepSpot();
       g.sfx('star'); if (wave.boss) g.music.mood({ energy: 1, tempo: 1 });
     }
     if (S.go > 0) S.go -= dt;
@@ -1317,6 +1372,7 @@
     S.score += h.hearts * 50;
     const nextSt = STAGES[STAGES.indexOf(S.st) + 1];
     if (nextSt) carry = { next: nextSt.id, hero: h.def.id, potions: S.potions };      // "Next" keeps your hero and your potions
+    if (!g.demo) { g.save.data.carry = carry; if ((g.save.data.spot || {}).level === S.st.id) g.save.data.spot = null; g.store(); }      // (saved: still there tomorrow)
     g.achieve('first');
     const won = g.save.data.won = g.save.data.won || {};
     won[h.def.id] = true; g.store();
@@ -1453,6 +1509,7 @@
     if (!S) return;
     W = g.W;
     if (S.phase === 'pick') { drawPick(g, ctx); return; }
+    if (S.phase === 'back') { drawBack(g, ctx); return; }
     if (S.phase === 'treasure') { drawTreasure(g, ctx); return; }
     const st = S.st, h = S.hero, t = S.t;
     ctx.save();

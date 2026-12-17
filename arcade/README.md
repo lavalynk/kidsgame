@@ -44,6 +44,7 @@ Arcade.start({
   extraMenu: (g) => domElement, // optional extra stuff under the level grid (shop, bikes...)
   menuExtras: (g) => [ { icon: '<svg>', label: 'Shop', attr: 'data-shop', onClick() {} } ],
                                 // optional: more round picture buttons on the title menu (Fishing: Book, Tank, Shop)
+  titleExtras: (g) => [ { icon: '<svg>', label: 'Bikes', attr: 'garage', onClick(g) {} } ],  // ONE more round button on the title, after Levels (Dec 17)
   logo: Arcade.logo({ title, title2, art, colors, bg }),   // title screen + the video-game menu (big START that
                                 // continues, small Levels / Unlocks / Trophies / Help buttons)
   trophies: [{ id, name, how, secret }],   // trophy room; award with g.achieve(id)

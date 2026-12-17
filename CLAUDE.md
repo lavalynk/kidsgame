@@ -621,7 +621,10 @@ them alone unless Keith asks to bring traced art back.
   **Heart Battle** (Nov 19, Keith: a battle royale with hearts, NOT Mario Kart balloons) = `mode === 'battle'`, levels `hb-<arena>`
   (`ARENAS`: yard / snow / candy). The arena is a "track" whose centerline is a small circle with a huge `hw`, so the road is
   one disc and `drawWorld` just works (no start line). Everything else is in the "Heart Battle" section above `update()`:
-  `battleStart()` (4 cars round the middle, `BATTLE` numbers, `BATTLE_ODDS`, only `BATTLE_PERKS` keep their power),
+  **No boosts in battle (Dec 17, Keith):** `BATTLE_ODDS` has no `boost` / `trio`, `battleTick()` zeroes `c.boost` every step, a drift in the
+  arena only cheers (`driftTick()`), star / spring / swap give no speed there; heart knocks come from the battle-only item `bash` (Bumper Car,
+  `c.bash` 5 s, pink ring in drawCar, not in BOOK_ITEMS): `battleBump()` knocks a heart when the bumper has `bash`, `star` or `mega`.
+  `battleStart()` (4 cars round the middle, `BATTLE` numbers, `BATTLE_ODDS`, only `BATTLE_PERKS` (speed, tank, grass) keep their power),
   `battleTick()` (its own loop after the countdown), `hurt()` / `knockOut()` (blinking = `c.ghost`), `battleAI()`,
   `battleBubbles()`, `battleItem()` (bubble / honey / popper), `battleBump()` (called from `collide()`: a boosting car
   knocks a heart off), the shrinking `ring`, `bumpers`, `heartPick`. Results = `battleOrder()` + `raceHTML`. First win per
@@ -993,6 +996,8 @@ them alone unless Keith asks to bring traced art back.
   **Title menu = Play + at most 3** (Keith, Nov 29: "less crowded"): `levels`, `more` (the Prizes box, `boxScreen()` /
   `boxItems()` in shared.js: unlocks, looks, trophies, a game's `menuExtras`, help, new + the chips) and `friends`. No Arcade
   button (the corner home does it). `tests/cmenu.py` `find`/`tap` open the box by themselves for those attrs (`BOX`).
+  Dec 17: a game may add ONE more round button right after Levels with `config.titleExtras(g) = [{ icon, label, attr, onClick(g), say }]`
+  (only the first item is used; HTML fallback gets `data-<attr>`; games without it are unchanged). See arcade/README.md.
 - **Forgiving taps** (Nov 29, Keith: "had to hit the home button 5 times"): top of shared.js; buttons have `touch-action: none`
   (css/style.css) and never move when pressed; the home button is z 46 (above the "turn me" picture). Test `tests/test_taps.py`.
 - **Hoops' aim dots** = `flightPath()` (the real flight via `helped()`, the same numbers `shoot()` uses); hook `__hoopsGuide`.

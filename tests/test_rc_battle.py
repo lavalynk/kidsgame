@@ -5,7 +5,7 @@ Checks:
   * the main menu has a Heart Battle tile -> 3 arenas
   * a battle starts with 4 cars, 4 hearts each, 4 bumpers, gift boxes; car powers that would make
     a car unbeatable (Ghost Car) are switched off in the arena
-  * a boosting car that bumps another knocks off a heart; a plain bump doesn't; a shield blocks it
+  * no boosts in battle (Dec 17); a Bumper Car that bumps another knocks off a heart; a plain bump doesn't; a shield blocks it
   * a bubble aimed at a car pops one heart; a blinking car can't lose another one straight away
   * the ring of flowers closes in and keeps every car inside
   * a lost heart -> a heart to pick up appears; driving over it gives the heart back
@@ -45,7 +45,7 @@ def battle(pg, arena='hb-yard', go=True):
 # put two cars somewhere: a = [x, y, angle, speed], b likewise (offsets from the arena's middle)
 PLACE = """([na, a, nb, b]) => { const [mx, my] = __rcBattle.mid, cs = __rcCars();
   for (const [n, p] of [[na, a], [nb, b]]) { const c = cs.find(o => o.name === n); c.x = mx + p[0]; c.y = my + p[1]; c.a = p[2]; c.vx = Math.cos(p[2]) * p[3]; c.vy = Math.sin(p[2]) * p[3];
-    c.boost = 0; c.shield = 0; c.ghost = 0; c.star = 0; c.item = null; c.ai && (c.ai.t = 99); }
+    c.boost = 0; c.bash = 0; c.shield = 0; c.ghost = 0; c.star = 0; c.item = null; c.ai && (c.ai.t = 99); }
   for (const c of cs) if (c.name !== na && c.name !== nb) { c.x = mx - 700; c.y = my + (cs.indexOf(c) * 120 - 200); c.vx = c.vy = 0; } }"""
 HEARTS = lambda pg, n: pg.evaluate(f"__rcState().battle.hearts[{json.dumps(n)}]")
 
@@ -77,9 +77,15 @@ with sync_playwright() as pw:
     pg.evaluate(PLACE, ['You', [0, 0, 0, 380], 'Grape', [70, 0, 0, 0]])
     pg.evaluate("__rcCars().find(c => c.isPlayer).boost = 1")
     pg.evaluate('__rcStep(0.3)')
-    check(HEARTS(pg, 'Grape') == 3 and HEARTS(pg, 'You') == 4, 'a boosting car bumps another: one heart off')
+    check(HEARTS(pg, 'Grape') == 4 and pg.evaluate("__rcCars().find(c => c.isPlayer).boost") == 0,
+          'no boosts in Heart Battle (Keith, Dec 17): a boost is wiped at once and bumps nobody')
     pg.evaluate(PLACE, ['You', [0, 0, 0, 380], 'Grape', [70, 0, 0, 0]])
-    pg.evaluate("__rcCars().find(c => c.isPlayer).boost = 1; __rcCars().find(c => c.name === 'Grape').shield = 5")
+    pg.evaluate("__rcGive('bash'); __rcBattle.use()")
+    check(pg.evaluate("__rcCars().find(c => c.isPlayer).bash") > 4, 'the Bumper Car item puts the rubber ring on')
+    pg.evaluate('__rcStep(0.3)')
+    check(HEARTS(pg, 'Grape') == 3 and HEARTS(pg, 'You') == 4, 'a Bumper Car bumps another: one heart off')
+    pg.evaluate(PLACE, ['You', [0, 0, 0, 380], 'Grape', [70, 0, 0, 0]])
+    pg.evaluate("__rcCars().find(c => c.isPlayer).bash = 3; __rcCars().find(c => c.name === 'Grape').shield = 5")
     pg.evaluate('__rcStep(0.3)')
     check(HEARTS(pg, 'Grape') == 3 and pg.evaluate("__rcCars().find(c => c.name === 'Grape').shield") == 0, 'a shield blocks the hit (and is used up)')
 

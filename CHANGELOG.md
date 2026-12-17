@@ -2,10 +2,26 @@
 
 Newest first. Written for humans.
 
+- Hoop Heroes: new challenge court, Rack Attack. The balls come in racks of 5 and the last one is a red, white and blue star ball worth 4; make all 5 and it's a full rack, worth 5 more. A little rack on the scoreboard shows which balls went in.
+- Hoop Heroes: the "on fire" trophy is now called "You're on fire!", so it fits every child. The star marks on Around the World were set from the playtest robot.
+## 2026-12-17 (Thursday, afternoon) — One more title button for games that want it
+
+- Games can now put one extra round picture button on their title screen, next to Levels. Turbo Bike will use it for its Bikes button. Every other game looks the same as before.
+
+## 2026-12-17 (Thursday, afternoon) — Mini RC Racers: no boosts in Heart Battle
+- **Heart Battle has no boosts at all now** (Keith's rule). No boost or Turbo Trio in the gift boxes, a drift gives a cheer instead of a zoom, and the Star, Spring and Swap items no longer speed you up there.
+- New battle item, the **Bumper Car**: your car gets a big pink bouncy ring for 5 seconds, and bumping another car with it knocks one heart off. That's how you knock hearts off now, instead of boosting into someone.
+
 - Hoop Heroes: a friendly announcer calls out the big moments (first basket, on fire, golden ball, a new best, buzzer beaters) with the how-to voice. Grown-ups can turn it off with "Read how-to out loud" in the Parent corner.
 - Hoop Heroes: new challenge court, Around the World. The hoop stands at 5 spots; make 2 (little kids: 1) to move it on, and all the way across is a lap worth 10 more.
 - Bowling Buddies: the results screen fits on sideways phones and tablets with no scrolling (a smaller pins row with your counts beside it).
 - Hoop Heroes: a pull-back always counts now, even when the game was busy on the frame your finger first touched (on slow phones and in tests the first throw was sometimes lost).
+## 2026-12-17 (Thursday, afternoon) — Potion Quest saves your place
+
+- **Saves:** Potion Quest keeps the wave you got to and the next place on this device, so closing the browser or an update doesn't lose them.
+- **Welcome back!:** coming back to a place you left halfway shows two big cards: Keep going (same hero, same wave) or Start over.
+- After a win, the next place still starts with your hero and your potions, even the next day.
+
 ## 2026-12-17 (Thursday, morning) — a shelf of trophies
 - **Trophies (every game):** a little shelf of cups along the top, one for each trophy, gold for each one won, so a
   child who can't read "3/12" still sees how many they have. The ones won come first, on gold tiles with a pink star.

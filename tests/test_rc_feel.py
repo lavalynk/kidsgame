@@ -66,9 +66,9 @@ with sync_playwright() as pw:
     check(r['fast'] > 250, f"up to speed first ({r['fast']:.0f})")
     check(r['on'], 'holding a full turn at speed starts a drift')
     check(r['maxLv'] == 3 and r['colors'] == [1, 2, 3], f"the sparks go blue -> orange -> pink ({r['colors']})")
-    check(not r['after']['on'] and r['boost'] > 0.5, f"straightening up = a boost ({r['boost']:.2f})")
-    check(r['after']['boosts'] == 1, 'one drift boost counted')
-    check(r['trail'] > 0, f"the boost leaves a motion trail behind the car ({r['trail']} spots)")
+    # (Keith, Dec 17: "You shouldn't have any boost types in the battle mode": the arena drift is just for fun now)
+    check(not r['after']['on'] and r['boost'] == 0, f"straightening up in Heart Battle = a cheer, never a boost ({r['boost']:.2f})")
+    check(r['after']['boosts'] == 1, 'one drift counted')
     check(not r['rivalsDrift'], 'computer cars never drift')
     pg.screenshot(path=str(OUT / 'rc-drift.png'))
 
@@ -97,7 +97,7 @@ with sync_playwright() as pw:
     play(pg, 'hb-yard', 'battle')
     pg.evaluate("for (const o of __rcCars()) o.hearts = 99")
     r = pg.evaluate(DRIFT, 2.0)
-    check(r['on'] and r['maxLv'] >= 2 and r['boost'] > 0.3, f"little kids can drift too (lv {r['maxLv']}, boost {r['boost']:.2f})")
+    check(r['on'] and r['maxLv'] >= 2 and r['boost'] == 0, f"little kids can drift too, still no boost in battle (lv {r['maxLv']}, boost {r['boost']:.2f})")
 
     # ---- the camera looks into the bend, and glides ----
     # (Dec 17: 20 s of driving, not 10: in 10 s the auto-driver sometimes met only gentle bends, 0.24 against 0.25)
