@@ -2,6 +2,12 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, early morning) — Jukebox: very fast tapping stays calm
+- **Jukebox:** a playtester saw the Jukebox stop answering when a tablet was tapped very fast. Now each drum pad
+  plays once per beat step however fast it's tapped (the dancer still moves on every tap), a Ta-da waits for the
+  last one to finish, and when songs are tapped one after another very fast only the last one starts. Fast tapping
+  makes about 40% fewer sounds than before.
+
 ## 2026-12-17 (Thursday, night) — The Sticker Book and Parent corner fit wide screens
 - **Sticker Book:** on a phone held sideways (and on computers and tablets) the second game page of each spread was
   half hidden behind the arrow and home buttons. Now the little page dots sit under the sticker count, the stickers
