@@ -112,7 +112,7 @@ const FILES = [
   ['piano/sound.js', '8e271975703de2dc'],
   ['quest/art.js', '81018a6c299daf6f'],
   ['quest/heroes.js', '91397609f7cacbdb'],
-  ['quest/quest.js', '448b41959680bcca'],
+  ['quest/quest.js', '25c04af8eeffa0a8'],
   ['quest/scenery.js', '4f0d562a7ca004b9'],
   ['rc/builder.js', '0e9850c9102fe037'],
   ['rc/rc.js', '59679544b4b8d130'],
