@@ -904,7 +904,10 @@
       // the bar at the bottom: who's playing, the surprise, sticker book, my house, jukebox
       const me = P.active(), nav = navInfo();
       const go = (url) => sel(() => { Arcade.sfx('coin'); Arcade.goTo(url); });
-      const bar = { t: 'round', size: wide ? 78 : 74, gap: wide ? 14 : 8, cascade: firstLook && !hearting, items: [
+      // (Dec 17: on a phone held sideways the board shrinks and the bar's buttons came out about 43 px, too small for
+      //  little fingers; there they're drawn a bit bigger)
+      const shortWide = wide && innerHeight <= 440;
+      const bar = { t: 'round', size: shortWide ? 94 : wide ? 78 : 74, gap: wide ? 14 : 8, cascade: firstLook && !hearting, items: [
         { icon: P.avatar(me), label: '', attr: 'who', onTap: sel(() => { Arcade.sfx('click'); hearting = false; showPlayers(false); }) },
         // the Daily Surprise's present (a "!" until it's done): opens the surprise screen
         ...(D ? [{ icon: withBubble(D.gift(today.done), today.done && !D.card().fresh && !D.card().full ? '' : '!', '#ff5fa2'), label: '', attr: 'daily', onTap: sel(() => { Arcade.sfx('pop'); dailyScreen(); }) }] : []),
