@@ -161,6 +161,22 @@ with sync_playwright() as pw:
     check(parts['notes'] == 11, f"the win fanfare: 11 harp notes ({parts['notes']})")
     check(3 < gap < 15, f'the harp is under the fanfare but you can hear it ({gap:.1f} dB quieter)')
 
+    # ---- talking over the music: duck(k) turns down only the music, then back up (arcade/voice.js uses it) ----
+    dk = pg.evaluate("""async () => { const a = Arcade.audio;
+      const keep = { ctx: a.ctx, bus: a.bus, master: a.master, sfxGain: a.sfxGain, musicGain: a.musicGain, limiter: a.limiter,
+        verb: a.verb, sfxVerb: a.sfxVerb, verbOut: a.verbOut, noiseBuf: a.noiseBuf, strings: a._strings, band: a.band, k: a._duckK };
+      const run = async (k1, k2) => { const oc = new OfflineAudioContext(2, 44100, 44100);
+        a.bus = null; a.noiseBuf = null; a._strings = null; a.build(oc); a.musicBus(); a.duck(k1);
+        const o = oc.createOscillator(); o.connect(a.bus.comp); o.start();
+        if (k2 != null) oc.suspend(0.5).then(() => { a.duck(k2); oc.resume(); });
+        const sfx0 = a.sfxGain.gain.value;
+        await oc.startRendering(); return { music: a.bus.talk[0].gain.value, echo: a.bus.talk[1].gain.value, sfx: a.sfxGain.gain.value - sfx0 }; };
+      const down = await run(0.65), back = await run(0.65, 0);
+      Object.assign(a, keep); a._strings = keep.strings; a._duckK = keep.k; return { down, back }; }""")
+    check(abs(dk['down']['music'] - 0.48) < 0.03 and abs(dk['down']['echo'] - 0.48) < 0.03 and dk['down']['sfx'] == 0,
+          f"duck(0.65) turns the music down to about half, sound effects untouched ({dk['down']})")
+    check(dk['back']['music'] > 0.97, f"duck(0) brings the music back up ({dk['back']['music']:.2f})")
+
     # ---- the old sounds come back with "Classic sounds", and if it never loads ----
     classic = pg.evaluate("""() => { const a = Arcade.audio; const P = Arcade.parent, keep = P && P.soundsStyle;
       if (!P) return null; P.soundsStyle = () => 'classic'; const off = a.bandOn(); P.soundsStyle = keep; return { off, on: a.bandOn() }; }""")

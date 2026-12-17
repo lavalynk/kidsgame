@@ -788,7 +788,9 @@
       const eq = (type, f, gain, q) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; if (gain != null) b.gain.value = gain; if (q) b.Q.value = q; return b; };
       const rumble = eq('highpass', 38, null, 0.7), boom = eq('lowshelf', 140, -2.5), warm = eq('peaking', 320, 1.5, 0.9),
         presence = eq('peaking', 2600, 2, 0.8), fizz = eq('highshelf', 7500, -3.5);
-      comp.connect(rumble).connect(boom).connect(warm).connect(presence).connect(fizz).connect(lp).connect(duck).connect(this.musicGain);
+      // (+ "talk over": duck(k) turns only the music down while a voice speaks, see below)
+      const talk = c.createGain(), talkV = c.createGain(); talk.gain.value = talkV.gain.value = this.duckLevel(this._duckK);
+      comp.connect(rumble).connect(boom).connect(warm).connect(presence).connect(fizz).connect(lp).connect(duck).connect(talk).connect(this.musicGain);
       // Stereo chorus ("wide"): pads, leads and the arpeggio send a copy here. Two short echoes that
       // gently wobble, one on the left and one on the right, make a single synth sound like a few
       // players spread out on a stage instead of one beep in the middle.
@@ -805,10 +807,21 @@
       const echo = c.createDelay(1); const fb = c.createGain(); const tone = c.createBiquadFilter(); const wet = c.createGain();
       tone.type = 'lowpass'; tone.frequency.value = 2400; fb.gain.value = 0.32; wet.gain.value = 0.35;
       echo.connect(tone).connect(fb).connect(echo); tone.connect(wet).connect(comp);
-      const verb = c.createGain(); verb.gain.value = 0.6; verb.connect(this.verb);   // music shares the room reverb
+      const verb = c.createGain(); verb.gain.value = 0.6; verb.connect(talkV).connect(this.verb);   // music shares the room reverb
       const sting = c.createGain(); sting.connect(comp);                            // stingers (little jingles) play here
-      this.bus = { comp, echo, verb, lp, duck, sting, wide };
+      this.bus = { comp, echo, verb, lp, duck, sting, wide, talk: [talk, talkV] };
       return this.bus;
+    },
+    // Turn the music down while someone talks (Dec 17: arcade/voice.js reads a game's instructions aloud and calls
+    // duck(0.65) when it starts, duck(0) when it stops). k = 0 normal .. 1 quietest. Only the music (songs, stingers
+    // and their echo), never the sound effects, and on top of the Parent corner's music volume. Glides over ~0.2 s.
+    _duckK: 0,
+    duckLevel(k) { return 1 - 0.8 * Math.max(0, Math.min(1, +k || 0)); },
+    duck(k) {
+      this._duckK = Math.max(0, Math.min(1, +k || 0));
+      const b = this.bus, c = this.ctx; if (!b || !b.talk || !c) return;
+      const v = this.duckLevel(this._duckK), now = c.currentTime;
+      for (const g of b.talk) { g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(g.gain.value, now); g.gain.setTargetAtTime(v, now, 0.07); }
     },
 
     // One instrument note. kind decides the sound; send = how much echo;
