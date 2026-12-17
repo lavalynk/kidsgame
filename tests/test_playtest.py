@@ -256,13 +256,17 @@ with sync_playwright() as pw:
     fresh(pg, 'fishing')
     pg.evaluate("__game.save.data.rod = 'super'; __game.save.unlocked.push('rod-super')")
     def fish_go(lid, seed):
+        # (Dec 17: the pretend kid has its own seed, but the fish swim by Math.random, so the same round gave 1 to 6
+        # early taps from run to run. Each round now gets the same fish too: Math.random is seeded for the round.)
+        pg.evaluate(f"""() => {{ if (!window.__realRandom) window.__realRandom = Math.random; let s = {seed} % 2147483646 || 1;
+            Math.random = () => (s = s * 16807 % 2147483647, (s - 1) / 2147483646); }}""")
         pg.evaluate(f"__game.play({{ id: '{lid}', loc: '{lid.split('-')[0]}', mode: '{lid.split('-')[1]}' }})")
         pg.wait_for_function(f"__game.level && __game.level.id === '{lid}' && typeof __fishingKid === 'function'")
         # (one evaluate for the whole round: between separate calls the game's own frames run on real time,
         # which on a slow CI machine changes when the pretend kid taps and made the early-tap count wobble)
         return pg.evaluate(f"""() => {{ __fishingKid(true, {seed});
             for (let i = 0; i < 36; i++) {{ __fishingStep(5); if (__fishingKidReport().ended) break; }}
-            const r = __fishingKidReport(); __fishingKid(false); return r; }}""")
+            const r = __fishingKidReport(); __fishingKid(false); Math.random = window.__realRandom; return r; }}""")
     rs = [fish_go('night-timed', s * 7919 + 13) for s in range(4)]
     check(rs[0]['diff'] == 'challenge' and sum(r['stars'] >= 1 for r in rs) >= 3,
           f"fishing Moonlight Bay Frenzy (Challenge): a pretend big kid gets a star in {sum(r['stars'] >= 1 for r in rs)} of 4 rounds {[(r['caught'], r['score']) for r in rs]}")
