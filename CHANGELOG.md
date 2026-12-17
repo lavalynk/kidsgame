@@ -2,6 +2,14 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Potion Quest: a bow and a sword, power shots, bigger magic
+- **The Ranger** now shoots arrows at baddies that are far away, and swings a little leafy sword when one is close.
+- **Hold the Attack button, then let go** for a power shot: the Knight throws a star wave, the Ranger a glowing power
+  arrow that flies through every baddie, the Wizard a big comet that goes boom. The hero glows when it's ready.
+- **Bigger magic:** after the spell, the Knight gets a star shield (bumps do nothing for a while), the Ranger gets quick
+  feet (and shoots 3 arrows at once), the Wizard freezes whoever is left in ice. Big spells also give back a heart, and
+  the MEGA spell brings a friend for a few seconds (a lion, an owl or a little dragon) who bonks baddies too.
+
 ## 2026-12-17 (Thursday, night) — My House, coloring and the ? button, after a playtest
 - **My House:** the way back to the arcade is the round corner button, like in every game, not the first tile in the
   row of room tabs (random taps kept leaving the game). Sideways, the room's spot tiles are a little smaller, so the

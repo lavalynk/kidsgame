@@ -16,6 +16,9 @@ Checks:
   * Nov 20: the game runs on Phaser 3 (the hero, the baddies and the pickups are Phaser bodies), the menus are drawn by Phaser
   * Dec 16 (the brawler moves): the arrows walk 4 ways + diagonally, C jumps (a snowball rolls by underneath), jump + attack =
     the flying kick, landing on a head = boing, 3 taps = a combo whose last swing sends a baddie flying into the others
+  * Dec 17: the Ranger shoots arrows at baddies far away and swings a sword at close ones; holding Attack and letting go =
+    a power shot (Knight star wave, Ranger power arrow, Wizard big comet); the spells: Knight star shield, Ranger quick
+    feet, Wizard ice, MEGA magic brings a friend (lion / owl / dragon) who bonks baddies
 Screenshots land in tests/out/ (quest-*.png).
 """
 import sys, json, pathlib
@@ -144,6 +147,44 @@ with sync_playwright() as pw:
     after = ST(pg)
     check(after['potions'] == 0 and after['spell'] == 3, f"magic: 5 potions = the biggest spell, and they are all used ({after['spell']})")
     check(after['poofed'] >= before['poofed'] + 2, f"magic: the baddies on the screen poof ({before['foes']} -> {after['foes']})")
+    check(after['friend'] == 'owl' and after['boost'] == 'haste', f"MEGA magic with the Ranger: an owl friend comes to help + quick feet ({after['friend']}, {after['boost']})")
+    pg.wait_for_timeout(2500)
+    check(ST(pg)['friendHits'] >= 1 or ST(pg)['foes'] == 0, f"the owl friend bonks baddies ({ST(pg)['friendHits']})")
+
+    # ---- Dec 17: the Ranger's bow (far) + sword (close), held Attack = a power shot, the spells' after-effects ----
+    play(pg, 's1'); pg.evaluate('__questPick(1); __questWave(1)'); pg.wait_for_timeout(300)
+    s0 = ST(pg); pg.evaluate(f"__questTest.foe('rocky', {s0['x'] + 420}, {s0['y']})")
+    pg.keyboard.press('Space'); pg.wait_for_timeout(60)
+    s1 = ST(pg)
+    check(s1['arrows'] == 1 and s1['tool'] == 'bow' and s1['swing'] == -1, f"Ranger, baddie far away: Attack shoots an arrow ({s1['arrows']} arrows, {s1['tool']})")
+    pg.wait_for_timeout(700)
+    check(ST(pg)['hits'] >= 1, 'the arrow flies over and hits')
+    pg.evaluate('__questWave(1)'); pg.wait_for_timeout(200)
+    s0 = ST(pg); pg.evaluate(f"__questTest.foe('rocky', {s0['x'] + 60}, {s0['y']})")
+    pg.evaluate("window.__sw = new Set(); clearInterval(window.__zi); window.__zi = setInterval(() => __sw.add(__questState().swing + ':' + __questState().tool), 10)")
+    pg.keyboard.press('Space'); pg.wait_for_timeout(250)
+    sw = pg.evaluate('[...__sw]')
+    check('0:sword' in sw and ST(pg)['arrows'] == s1['arrows'], f"Ranger, baddie close: Attack swings the sword ({sw})")
+    pg.screenshot(path=str(OUT / 'quest-ranger-sword.png'))
+    for hero, kind in [(0, 'wave'), (1, 'power'), (2, 'comet')]:
+        play(pg, 's1'); pg.evaluate(f'__questPick({hero}); __questWave(1)'); pg.wait_for_timeout(300)
+        s0 = ST(pg); pg.evaluate(f"__questTest.foe('rocky', {s0['x'] + 330}, {s0['y']})")
+        pg.keyboard.down('Space'); pg.wait_for_timeout(1400)
+        full = ST(pg)['charge']
+        if hero == 1: pg.screenshot(path=str(OUT / 'quest-bow-aim.png'))
+        pg.keyboard.up('Space'); pg.wait_for_timeout(50)
+        s1 = ST(pg); pg.wait_for_timeout(900)
+        check(full >= 0.7 and s1['charged'] == 1 and kind in s1['shots'] and ST(pg)['hits'] >= 1, f"{['Knight', 'Ranger', 'Wizard'][hero]}: hold Attack, let go = a power shot ({kind}) that hits (charge {full}, {s1['shots']})")
+    play(pg, 's1'); pg.evaluate('__questPick(0); __questWave(1); __questGive(2)'); pg.wait_for_timeout(300)
+    pg.keyboard.press('KeyX'); pg.wait_for_timeout(1300)
+    k = ST(pg); pg.evaluate('__questTest.ouch()'); pg.wait_for_timeout(100)
+    check(k['boost'] == 'shield' and ST(pg)['hearts'] == k['hearts'], f"the Knight's magic: a star shield, a bump does nothing ({k['boost']}, {k['hearts']} -> {ST(pg)['hearts']} hearts)")
+    play(pg, 's1'); pg.evaluate('__questPick(2); __questWave(1); __questGive(2)'); pg.wait_for_timeout(300)
+    s0 = ST(pg); pg.evaluate(f"__questTest.foe('king', {s0['x'] + 300}, {s0['y']})")
+    pg.keyboard.press('KeyX'); pg.wait_for_timeout(1150)
+    check(ST(pg)['frozen'] >= 1, f"the Wizard's magic freezes whoever is left ({ST(pg)['frozen']} frozen)")
+    pg.screenshot(path=str(OUT / 'quest-frozen.png'))
+    pg.evaluate('clearInterval(window.__zi)')
 
     # ---- the bot wins every stage, one hero each ----
     for sid, hero, name in [('s1', 0, 'Knight'), ('s2', 1, 'Ranger'), ('s3', 2, 'Wizard'), ('s4', 0, 'Knight')]:

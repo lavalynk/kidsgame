@@ -910,6 +910,11 @@ them alone unless Keith asks to bring traced art back.
   `JUMP`, `startJump()` / `updateJump()` (head boing), `launch()` / `updateFlying()` (foe state `fly`, `ko` = poofs on landing), `shatter()`,
   `animateHero()`. `hurtHero()` does nothing while `h.z > JUMP.clear`. Keys: arrows / WASD, Space / Z / J attack, C / K / Shift jump, X / L magic.
   Hooks `__questState().z/.swing/.hits/.flew/.kicks/.boings/.pose`, `__questTest.foe(type, x, y)`. Preview `tools/preview_quest.py`.
+  Dec 17 (Keith): Ranger `bow: true` = `shootArrow()` when nothing is in reach (`heroTool()` 'bow' / 'sword', heroes.js draws `o.tool`/`o.pull`);
+  held Attack (`controls().hold`, `h.charge` >= `CHARGE`) = `powerShot()` (wave / power / comet, `S.shots`, `updateShots()`, `boom()`);
+  `SPELLS` + `afterSpell()`: `S.boost` shield / haste, wizard `f.frozen`, level 3 `S.friend` (`updateFriend()`, `Art.friend`). Hooks
+  `.arrows/.charged/.charge/.shots/.tool/.friend/.friendHits/.boost/.frozen`. Plan for 15 levels / 100 monsters / boss upgrades: the
+  Potion Quest helper's notes in /mnt/project-files/.task-notes/.
 - **Buttons never on the game** (Dec 16, Keith): `config.padsClear: true` in all 6 button games (a new one must set it): shared.js `padRoom()` gives
   the buttons room beside (`g.padSide` 'side', body.ar-padside) or below ('below') the picture, sets `--b`. Beside, pads are `lr` / `col` / `tri` / `solo`
   (classes from makePads, CSS at the end of shared.css). `view.flex` + `maxW: 960` (bike, rc, jungle, quest): `W` is a `let` = `g.W` (800-960), so place
