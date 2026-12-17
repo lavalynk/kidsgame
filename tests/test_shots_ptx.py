@@ -1,3 +1,3 @@
 import os, runpy, pathlib
-os.environ["PAGES"] = "ski,jungle,trail,index"
+os.environ["PAGES"] = "space,rc,quest"
 runpy.run_path(str(pathlib.Path(__file__).resolve().parent / "kidplay.py"), run_name="__main__")
