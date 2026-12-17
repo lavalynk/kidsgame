@@ -12,6 +12,7 @@ Newest first. Written for humans.
 - When your hero comes near, they give a tiny jump of surprise and watch you with their eyes.
 - They breathe while they walk, and when you bounce on one it wobbles like jelly before it settles.
 - Soft sunbeams now shine down through the trees in the Treetop Trail levels, golden in the evening one.
+- The grass on those levels sways a little and bends out of the way as your hero and the critters walk through it.
 - Nothing about how the game plays changed, only how they look.
 
 ## 2026-12-17 (Thursday, morning) — A check that the racing games stay smooth over long play

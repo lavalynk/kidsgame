@@ -2530,6 +2530,47 @@
     ctx.stroke();
   }
 
+  // Grass that bends (Dec 17, visual plan): the treetop world's little grass tufts are drawn live each picture
+  // (not painted into the strips), so they sway a little in the breeze and lean away from feet: the hero's and the
+  // critters'. Under a foot they also get squashed shorter. Each tuft = a dark blade, a light blade, a dark blade,
+  // at the same spot the old painted tufts had (hash of the tile). Two strokes a picture in all, so it stays cheap.
+  const grassInfo = { blades: 0, bent: 0 };
+  function drawGrass(ctx, c0, c1, r0, r1) {
+    grassInfo.blades = 0; grassInfo.bent = 0;
+    if (world.def.world !== 'forest') return;
+    const g = (c, r) => tileAt(world, c, r), t = sceneClock();
+    const feet = [];
+    if (!finished && p.dead <= 0) feet.push([p.x + PW / 2, p.y + p.h, p.onGround ? 1 : 0.6]);
+    for (const cr of world.critters) if (cr.alive && Math.abs(cr.x - cam.x - W / 2) < W) feet.push([cr.x + cr.w / 2, cr.y + cr.h, 0.8]);
+    const dark = new Path2D(), light = new Path2D();
+    const blade = (path, bx, by, len, lean) => {
+      const tx = bx + Math.sin(lean) * len, ty = by - Math.cos(lean) * len;
+      path.moveTo(bx, by); path.quadraticCurveTo(bx + (tx - bx) * 0.2, by - len * 0.55, tx, ty);
+    };
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+      if (g(c, r) !== '#' || groundLike(g(c, r - 1))) continue;
+      const x = c * T, y = r * T, bx = x + 8 + (hash(c, r) % 26);
+      let push = 0, squash = 0;
+      for (const [fx0, fy, k] of feet) {
+        if (Math.abs(fy - y) > 26) continue;
+        const d = bx + 3 - fx0, near = Math.max(0, 1 - Math.abs(d) / 40);
+        if (near > 0) { push += Math.sign(d || 1) * near * 1.0 * k; squash = Math.max(squash, near * k); }
+      }
+      push = Math.max(-1.2, Math.min(1.2, push));
+      if (push) grassInfo.bent++;
+      const sway = Math.sin(t * 1.6 + c * 0.7) * 0.12, l = 1 - squash * 0.35;
+      blade(dark, bx, y - 2, 10 * l, -0.42 + sway + push);
+      blade(dark, bx + 6, y - 2, 9 * l, 0.32 + sway + push);
+      blade(light, bx + 3, y - 2, 11.5 * l, sway * 1.3 + push);
+      grassInfo.blades += 3;
+    }
+    if (!grassInfo.blades) return;
+    ctx.save(); ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.strokeStyle = theme.topDark; ctx.stroke(dark);
+    ctx.strokeStyle = tint(theme.top, 0.35); ctx.stroke(light);
+    ctx.restore();
+  }
+
   // The colorful top of the ground: grass, moss, snow or pink frosting.
   function topCap(ctx, c, r, leftEnd, rightEnd) {
     const x = c * T, y = r * T, kind = world.def.world;
@@ -2562,11 +2603,7 @@
     // little grass blades / sprinkles
     const hsh = hash(c, r);
     if (kind === 'forest') {
-      // grass tufts: a dark blade and a light blade
-      const bx = x + 8 + (hsh % 26);
-      ctx.lineWidth = 3; ctx.lineCap = 'round';
-      ctx.strokeStyle = theme.topDark; ctx.beginPath(); ctx.moveTo(bx, y - 2); ctx.lineTo(bx - 4, y - 11); ctx.moveTo(bx + 6, y - 2); ctx.lineTo(bx + 9, y - 10); ctx.stroke();
-      ctx.strokeStyle = tint(theme.top, 0.35); ctx.beginPath(); ctx.moveTo(bx + 3, y - 2); ctx.lineTo(bx + 3, y - 13); ctx.stroke();
+      // (the grass tufts are drawn live by drawGrass(), so they can sway and bend under feet: Dec 17)
       if (hsh % 7 === 0) { D.circle(ctx, x + 36, y - 6, 3.5, ['#ffd166', '#ff8fc8', '#ffffff'][hsh % 3], 1.5); }
     } else if (kind === 'snow') {
       if (hsh % 3 === 0) D.star(ctx, x + 10 + (hsh % 28), y + 3, 2.5 + (hsh % 2), '#ffffff', 0);
@@ -3581,6 +3618,7 @@
     if (visible(world.goal.x)) drawFlag(ctx, world.goal, t, true);
     (window.__jungleNoStrips ? drawTiles : drawTilesFast)(ctx, Math.max(0, c0), Math.min(world.cols - 1, c1), r0, r1);
     drawWind(ctx, Math.max(0, c0), Math.min(world.cols - 1, c1), r0, r1, t);
+    drawGrass(ctx, Math.max(0, c0), Math.min(world.cols - 1, c1), r0, r1);
     for (const pl of world.plats) if (visible(pl.x, 300)) drawPlatform(ctx, pl);
     for (const s of world.springs) if (visible(s.x)) drawSpring(ctx, s);
     for (const c of world.chests) if (visible(c.x)) drawChest(ctx, c, t);
@@ -3855,7 +3893,8 @@
     levels: LEVELS.map(l => ({ id: l.id, world: l.world, time: l.time || '' })),
     draw(ctx, level, camX, t, n) { const was = floatN; floatN = n || 12; drawBackground(ctx, { level, camX, t }); floatN = was; },
     cached: () => Object.keys(layerCache), canvas: (k) => layerCache[k],
-    beams: () => beamsDrawn,                                                         // (sunbeams drawn so far, Dec 17)
+    beams: () => beamsDrawn,
+    grass: () => Object.assign({}, grassInfo),                                       // (live grass tufts in the last picture, Dec 17)                                                         // (sunbeams drawn so far, Dec 17)
   };
   window.__jungleDebug = { T, PW, PH, PLAT_W, PHYS, MAPS, LEVELS, buildWorld, newPlayer, stepPlayer, updatePlats, thornHit, overlap };
 })();

@@ -5,7 +5,7 @@ Run:  python3 tests/test_motion.py   (~2 min)
     they mention, blinking + looking happen by themselves, an idle hero does something, Calm motion = no idle moves
   * Suspension settles, Recorder gives smooth in-between values, film slows the game clock and comes back
   * sparkles are reused and never more than the cap; the phone buzz goes off on big hits, not when switched off
-  * Jungle Jump: run / jump / land / wave through the real game; the hero turns round smoothly; critters notice him + turn smoothly
+  * Jungle Jump: run / jump / land / wave through the real game; the hero turns round smoothly; critters notice him + turn smoothly; grass bends
   * Turbo Bike: the body sinks on its springs when it lands and tips when it speeds up
   * Mini RC Racers: bodies lean, tires roll, skid marks, wind lines on a boost; the driving itself is untouched by it
   * Bowling Buddies: a strike gives a replay (once a game), a tap skips it, none in Calm motion; changing place frees memory
@@ -105,6 +105,8 @@ with sync_playwright() as pw:
     check({'jump', 'fall', 'land'} <= seen, f'a jump goes jump, fall, land {seen}')
     pg.evaluate("__heroShot('wave')"); pg.wait_for_timeout(500); w = pg.evaluate(J)
     check(w['shot'] == 'wave' and w['v']['af'] > 1.5, 'he waves'); pg.screenshot(path=str(OUT / 'motion_jungle.png'))
+    gr = pg.evaluate('__jungleScene.grass()')
+    check(gr['blades'] > 30 and gr['bent'] >= 1, f'Jungle: the grass is drawn live and bends where the hero stands {gr}')
     # critters (Dec 17): they notice the hero (a little jump, eyes on him) and turn round with a squeeze, not a flip
     r = pg.evaluate("""async () => { const T = __jungleTest, w = T.world(), P = T.player(), wait = (ms) => new Promise(r => setTimeout(r, ms));
       const cr = w.critters.filter(c => c.alive).sort((a, b) => a.x - b.x)[0];
