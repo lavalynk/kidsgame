@@ -151,7 +151,8 @@ with sync_playwright() as pw:
             r['last'] = last
             print('   fast taps:', r)
             check(r['padVoices'] < 180, f"80 fast pad taps don't pile up sounds ({r['padVoices']} notes; before Dec 17 it was about 240)")
-            check(r['worst'] < 30 and r['lag'] < 100, f"the page keeps answering while tapped fast (slowest tap {r['worst']:.0f} ms, then {r['lag']:.0f} ms)")
+            # (the lag is one setTimeout(0) after the taps; a busy CI machine reads 100 ms there, a frozen page reads seconds)
+            check(r['worst'] < 30 and r['lag'] < 300, f"the page keeps answering while tapped fast (slowest tap {r['worst']:.0f} ms, then {r['lag']:.0f} ms)")
             check(r['plays'] <= 6, f"12 songs tapped fast start only a few of them ({r['plays']})")
             check(r['track'] and 'song-' + str(r['playing']) == r['last'], f"after the fast taps the last song tapped plays ({r['playing']}, tapped {r['last']})")
         pg.context.close()
