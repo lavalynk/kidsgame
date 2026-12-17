@@ -125,6 +125,7 @@
   let sector, theme, ship, shipDesign;
   let shots, enemies, groups, ebullets, powerups, capsules, floaters, hearts, popups, rings, bolts, drones;
   let stars, planets, warp = 0;   // (warp: 0..1, space rushing past while a boss arrives)
+  let intro = null, intros = 0;  // (Dec 17) a boss's entrance like a film: black bars + its name on a plate (see drawIntro)
   let lives, startLives, score, combo, comboT, bestCombo, hitsTaken, defeated, potential, sinceDrop;
   let part, waveIdx, waveT, waveLen, waveList, spawnQueue, phase, phaseT, banner, boss, chim, finished, clock, endlessLoop, checkpoint, pulseT, zapT;
   let fireCD, beamOn, song, shake;
@@ -190,7 +191,7 @@
     rings = []; bolts = []; drones = []; newPal(g);
     lives = startLives = K.lives;
     score = 0; combo = 0; comboT = 0; bestCombo = 0; hitsTaken = 0; defeated = 0; potential = 0; sinceDrop = 0;
-    part = 1; waveIdx = -1; waveT = 0; waveList = []; spawnQueue = []; boss = null; chim = null; finished = false; clock = 0; endlessLoop = 0;
+    part = 1; waveIdx = -1; waveT = 0; waveList = []; spawnQueue = []; boss = null; chim = null; finished = false; clock = 0; endlessLoop = 0; intro = null;
     checkpoint = 0; pulseT = 0; zapT = 0; fireCD = 0; beamOn = false; shake = 0;
     song = SONGS[sector.song] || sector.song || 'space';
     phase = 'intro'; phaseT = g.demo ? 0.6 : 2.2;      // ("Show me": straight in)
@@ -208,7 +209,7 @@
 
     // peek hooks for automated tests
     window.__spaceState = () => ({
-      scene: { dust: !!dust, planets: planets.map(p => Math.round(p.r)), bank: ship.tilt, rings: ringsMade, trails: trailsDrawn, warp, entrances, enter: boss && boss.enter ? +(boss.enter.t / boss.enter.dur).toFixed(2) : null },   // (Dec 17, deeper space)
+      scene: { dust: !!dust, planets: planets.map(p => Math.round(p.r)), bank: ship.tilt, rings: ringsMade, trails: trailsDrawn, warp, entrances, intro: intro ? +(intro.t / intro.dur).toFixed(2) : null, intros, film: g.film.info(), enter: boss && boss.enter ? +(boss.enter.t / boss.enter.dur).toFixed(2) : null },   // (Dec 17, deeper space)
       sector: sector.id, x: ship.x, y: ship.y, lives, score, combo, mult: mult(), part, wave: waveIdx + 1, waves: waveList.length, phase,
       enemies: enemies.length, boss: boss ? { kind: boss.kind, id: boss.id, hp: Math.max(0, Math.ceil(boss.hp)), max: boss.max } : null,
       bossHp: boss ? Math.max(0, Math.ceil(boss.hp)) : null, bossMax: boss ? boss.max : null,
@@ -436,6 +437,7 @@
     if (shake > 0) shake = Math.max(0, shake - dt);
 
     if (banner) { banner.t -= dt; if (banner.t <= 0) banner = null; }
+    if (intro) { intro.t += dt; if (intro.t >= intro.dur) intro = null; }
     for (const p of popups) { p.t += dt; p.y -= 40 * dt; }
     popups = popups.filter(p => p.t < 1.0);
 
@@ -1269,6 +1271,10 @@
     if (!Arcade.calm() && !g.demo) warp = kind === 'mini' ? 0.55 : 1;
     phase = 'bossWarn'; phaseT = 2.0;
     banner = { text: kind === 'mini' ? 'Mini boss!' : 'Boss!', sub: def.name, t: 2.4 };
+    // (Dec 17, visual plan: boss introductions) the film version: thin black bars slide in, the boss's name comes in on
+    // a plate at the bottom, and the camera leans in a little as it lands. The game goes on underneath (nothing to wait
+    // for or skip). Calm motion and "Show me" keep the plain words in the middle.
+    if (!Arcade.calm() && !g.demo) { intro = { t: 0, dur: boss.enter.dur + 1.3, kind, name: def.name }; banner = null; intros++; }
     potential += kind === 'mini' ? POINTS.mini : POINTS.boss;
     g.sfx('power');
     if (kind === 'mini') { g.music.stinger('boss'); g.music.mood({ energy: 2 }); }
@@ -1350,6 +1356,7 @@
         b.sq = g.juice.squash(b).hit(b.kind === 'mini' ? 0.3 : 0.45);
         ringBurst(g, b.x, b.y, b.r * 1.3, '#ffffff');
         if (b.kind === 'big') g.juice.shake(7);
+        if (intro) g.film.push(b.x, b.y, b.kind === 'big' ? 1.08 : 1.05, 0.8);   // (the camera leans in as it lands; nothing in Calm)
         g.sfx('thud');
         entrances++;
       }
@@ -2189,6 +2196,8 @@
     ctx.globalAlpha = 1;
     ctx.restore();
 
+    g.film.hud(ctx);          // (the score + the film bars stay put while the camera leans in)
+    if (intro) drawIntro(ctx);
     drawHUD(g, ctx);
 
     if (banner) {
@@ -2204,6 +2213,40 @@
       }
       ctx.globalAlpha = 1;
     }
+  }
+  // A boss's entrance (Dec 17): black bars ease in from the top + bottom edges (thin, under the score), and a plate with
+  // a pink BOSS tag and its name swoops in from the left, waits, and slides off to the right. `intro.t` runs 0..dur.
+  function drawIntro(ctx) {
+    const I = intro, t = I.t, out = I.dur - t;
+    const ease = (u) => 1 - Math.pow(1 - Math.min(1, Math.max(0, u)), 3);
+    const bar = 34 * ease(Math.min(t / 0.45, out / 0.45));
+    ctx.save();
+    ctx.fillStyle = '#0b0820';
+    ctx.globalAlpha = 0.85;
+    ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
+    ctx.globalAlpha = 1;
+    // the plate: in from the left with a little overshoot, out to the right
+    const back = (u) => { u = Math.min(1, Math.max(0, u)); const c = 1.5; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
+    const inK = back((t - 0.25) / 0.6), outK = ease((t - (I.dur - 0.55)) / 0.55);
+    const pw = 380, ph = 92, cx = -pw + (W / 2 + pw) * inK + (W / 2 + pw) * outK, cy = H - 34 - 66;
+    if (inK > 0 && outK < 1) {
+      ctx.translate(cx, cy);
+      ctx.rotate(-0.03);
+      ctx.fillStyle = 'rgba(0,0,0,0.35)'; D.rr(ctx, -pw / 2 + 6, -ph / 2 + 8, pw, ph, 22); ctx.fill();   // shadow
+      const gr = ctx.createLinearGradient(0, -ph / 2, 0, ph / 2);
+      gr.addColorStop(0, '#5a3fc0'); gr.addColorStop(1, '#2a1e66');
+      ctx.fillStyle = gr; D.rr(ctx, -pw / 2, -ph / 2, pw, ph, 22); ctx.fill();
+      ctx.lineWidth = 5; ctx.strokeStyle = '#ffd166'; ctx.stroke();
+      ctx.globalAlpha = 0.18; ctx.fillStyle = '#fff'; D.rr(ctx, -pw / 2 + 8, -ph / 2 + 6, pw - 16, ph * 0.36, 16); ctx.fill(); ctx.globalAlpha = 1;   // shine
+      const tag = I.kind === 'mini' ? 'MINI BOSS' : 'BOSS', tw = I.kind === 'mini' ? 150 : 96;
+      D.box(ctx, -tw / 2, -ph / 2 - 18, tw, 36, 18, '#ff4d8d', 4);
+      D.text(ctx, tag, 0, -ph / 2, { size: 22 });
+      let size = 44;
+      ctx.font = `700 ${size}px "Fredoka", sans-serif`;
+      while (size > 24 && ctx.measureText(I.name).width > pw - 40) { size -= 2; ctx.font = `700 ${size}px "Fredoka", sans-serif`; }
+      D.text(ctx, I.name, 0, 10, { size, color: '#fff' });
+    }
+    ctx.restore();
   }
   function drawChimera(ctx) {
     const c = chim;

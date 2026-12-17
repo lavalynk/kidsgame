@@ -95,8 +95,14 @@ with sync_playwright() as pw:
         # (Dec 17) a boss's entrance: it swoops in while space rushes past, then lands with a thump
         page.evaluate("(() => { const T = __spaceTest; T.clear(); T.boss('big'); T.step(0.5); })()")
         mid = page.evaluate('__spaceState().scene')
-        page.evaluate("(() => { for (let i = 0; i < 25; i++) __spaceTest.step(0.1); })()")
+        page.evaluate("__spaceTest.step(0.7)"); page.wait_for_timeout(150)
+        page.screenshot(path=str(OUT / 'space-boss-intro.png'))
+        page.evaluate("(() => { for (let i = 0; i < 18; i++) __spaceTest.step(0.1); })()")
         end = page.evaluate('({ sc: __spaceState().scene, b: __spaceState().boss })')
+        check(0 < mid['intro'] < 1 and end['sc']['intros'] >= 1 and end['sc']['film']['push'] >= 1,
+              f'a boss arrives like a film: black bars + its name on a plate, the camera leans in as it lands ({mid["intro"]}, {end["sc"]["film"]})')
+        page.evaluate("(() => { for (let i = 0; i < 20; i++) __spaceTest.step(0.1); })()")
+        check(page.evaluate('__spaceState().scene.intro') is None, 'the film bars and the name plate go away again')
         check(mid['warp'] > 0.5 and 0 < mid['enter'] < 1 and end['sc']['entrances'] >= 1 and end['sc']['enter'] is not None,
               f'a boss swoops in with space rushing past, then lands (warp {mid["warp"]:.2f} at {mid["enter"]}, entrances {end["sc"]["entrances"]})')
         check(sc['trails'] > 0 and sc['rings'] > 0, f'shots leave a soft tail and a popped enemy sends out rings ({sc["trails"]} tails, {sc["rings"]} rings)')

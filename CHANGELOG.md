@@ -2,6 +2,11 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday) — Space Defender's bosses arrive like a movie
+- When a boss flies in, thin black bars slide in at the top and bottom of the screen, a shiny plate with a pink
+  BOSS tag and the boss's name swoops in at the bottom, and the camera leans in a little as the boss lands. You
+  can keep flying the whole time; nothing to wait for. Calm motion and "Show me" keep the plain words.
+
 ## 2026-12-17 (Thursday, night) — A parent lock that little kids can't get past
 - **The Parent corner** used to open when you held the Grown-ups button for 3 seconds. Kids aged 3 to 5 worked that
   out. Now a small card asks a grown-up to tap three numbers that are written as words, like "seven, two, nine", on a

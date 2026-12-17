@@ -120,7 +120,7 @@ const FILES = [
   ['ski/ski.js', '4ed64fc7756d7794'],
   ['space/art.js', '78e907e5af6660f2'],
   ['space/data.js', 'a47b0dd342cfcd97'],
-  ['space/space.js', '7b80a29c9d81d6ee'],
+  ['space/space.js', '5dd50c3f6dbf1b2b'],
   ['stickers/alive.js', 'aa6eac8700f0abe0'],
   ['stickers/book.js', '9fa9c4b99a64de34'],
   ['trail/trail.js', 'e057d15aed56a51e'],
