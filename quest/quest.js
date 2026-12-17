@@ -1318,7 +1318,8 @@
     if (wave && !S.locked && S.cam >= camMax - 2) {
       S.locked = true; S.cam = camMax; S.go = 0; S.wavePotions = S.potions;
       S.spawns = wave.foes.map(([type, at, side]) => ({ type, at: S.t + at, left: side === 'L' }));
-      if (wave.boss) { g.music.stinger('boss'); g.music.mood({ energy: 2, tempo: 1.06 }); say(FOES[wave.foes[0][0]].boss, S.cam + W / 2, 170, '#ffd166', 46); }
+      // (Dec 17, Keith: "Add boss music") the 5 big bosses get their own song (g.music.boss); sub-bosses keep the level's song
+      if (wave.boss) { g.music.stinger('boss'); if (wave.boss === true && g.music.boss) g.music.boss(true); g.music.mood({ energy: 2, tempo: 1.06 }); say(FOES[wave.foes[0][0]].boss, S.cam + W / 2, 170, '#ffd166', 46); }
     }
     for (const s of S.spawns.slice()) if (S.t >= s.at) { spawn(s.type, s.left); S.spawns.splice(S.spawns.indexOf(s), 1); }
     for (const f of S.foes) updateFoe(g, f, dt);
@@ -1329,7 +1330,7 @@
     S.foes = S.foes.filter(f => !(f.state === 'poof' && f.t > 0.4));
     if (S.locked && !S.spawns.length && !S.foes.length && !S.balls.some(b => b.wait > 0)) {          // wave cleared!
       S.locked = false; S.wave++; S.go = 3; keepSpot();
-      g.sfx('star'); if (wave.boss) g.music.mood({ energy: 1, tempo: 1 });
+      g.sfx('star'); if (wave.boss) { g.music.mood({ energy: 1, tempo: 1 }); if (g.music.boss && S.wave < st.waves.length) g.music.boss(false); }   // (back to the level's song if there's more to walk; a boss at the end ends on its own song)
     }
     if (S.go > 0) S.go -= dt;
 
