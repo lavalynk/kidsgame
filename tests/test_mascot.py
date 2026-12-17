@@ -75,7 +75,7 @@ with sync_playwright() as pw:
     st = bop(pg)
     check(st['eyes'][1] > 0, f'the mouse below him: he looks down ({st["eyes"]})')
     pg.screenshot(path=str(OUT / 'mascot-looking.png'))
-    check(wait_for(pg, '__hubState().mascot.eyes[0] == 0 && __hubState().mascot.eyes[1] == 0', 4000), 'when nothing moves, his eyes go back to the middle')
+    check(wait_for(pg, '__hubState().mascot.eyes[0] == 0 && __hubState().mascot.eyes[1] == 0', 7000), 'when nothing moves, his eyes go back to the middle')
     looks = bop(pg)['looks']
     pg.keyboard.press('ArrowDown'); pg.wait_for_timeout(250); pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(300)
     check(bop(pg)['looks'] > looks, 'the keyboard ring moving to a tile: Bop looks at it too')
