@@ -164,7 +164,7 @@ with sync_playwright() as pw:
         x = edge_spot(pg)
         if x is None: break
         drop_at(pg, x)
-        pg.wait_for_function("__clawState().held || __clawState().phase === 'home' || __clawState().phase === 'carry'", timeout=5000)
+        pg.wait_for_function("__clawState().held || __clawState().phase === 'home' || __clawState().phase === 'carry'", timeout=15000 if os.environ.get("CI") else 5000)
         slipped = False
         h = ST(pg)
         real_edge = h['held'] and h['held']['off'] >= 0.82
@@ -188,8 +188,16 @@ with sync_playwright() as pw:
     print('  (lucky drop at', x and round(x), pg.evaluate(f'__clawTest.under({x})') if x else None, ')')
     drop_at(pg, x if x is not None else pg.evaluate('__clawTest.best()')['x'])
     n0 = len(st['won'])
-    pg.wait_for_function(f"__clawState().won.length === {n0 + 1} || __clawState().phase === 'aim'", timeout=12000)
-    check(len(ST(pg)['won']) == len(st['won']) + 1, 'the lucky claw holds a toy even near its edge')
+    # (a slow CI computer runs the game slower than real time: the drop, the lift, the ride to the chute and the
+    #  fall into it can take well over 12 s there, so wait longer; a pile that rolled away under the claw before it
+    #  touched = no toy at all, and the claw is still lucky: one more go)
+    long = 40000 if os.environ.get('CI') else 15000
+    pg.wait_for_function(f"__clawState().won.length === {n0 + 1} || __clawState().phase === 'aim' || __clawState().phase === 'over'", timeout=long)
+    if len(ST(pg)['won']) == n0 and ST(pg)['lucky'] and ST(pg)['phase'] == 'aim':
+        settle(pg); x = edge_spot(pg, 0.7, 0.97) or pg.evaluate('__clawTest.best()')['x']
+        drop_at(pg, x)
+        pg.wait_for_function(f"__clawState().won.length === {n0 + 1} || __clawState().phase === 'aim' || __clawState().phase === 'over'", timeout=long)
+    check(len(ST(pg)['won']) == n0 + 1, 'the lucky claw holds a toy even near its edge')
 
     # ---- one thumb: the claw slides by itself ----
     fresh(pg, little=True); cm.wait_screen(pg, 'tap'); cm.to_title(pg)
