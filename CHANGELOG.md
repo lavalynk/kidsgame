@@ -2,6 +2,12 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — How to play: once, then a ? button
+
+- Keith: the how-to pictures only need to show once. In all 16 games they now pop up by themselves only the first time a player plays that game (saved per player). After that a big ? button under the pause button brings them back over the frozen game; one tap and the game goes on.
+- The ? shows only while a round plays (not over menus, the pause screen, the Show me demo or Friends races).
+- tests/test_help.py checks it in every game.
+
 ## 2026-12-17 (Thursday, night) — Hoop Heroes: a slow-motion replay of your best basket
 Visual plan, Phase 5 (cinematic moments).
 - **Hoop Heroes:** when the buzzer goes, the best basket of the round plays again in slow motion before the results:
