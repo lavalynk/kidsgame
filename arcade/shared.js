@@ -2980,6 +2980,8 @@
       perf.frames++;
       const helpOn = g.state === 'play' && !helpOff && !demo;          // (the ? stands there only while a round plays,
       if (helpBtn.hidden === helpOn) helpBtn.hidden = !helpOn;          //  so the menus never make room for it)
+      const pauseVis = g.state === 'play' || g.state === 'paused' ? '' : 'hidden';   // (Dec 17: no gray, dead pause button over a menu)
+      if (pauseBtn.style.visibility !== pauseVis) pauseBtn.style.visibility = pauseVis;
       if (g.state === 'play') watchSpeed(now - last); else warm = 0;
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;

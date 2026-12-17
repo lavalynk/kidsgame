@@ -2,6 +2,12 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday) — Two small tidy-ups from the playtester
+- On a phone held sideways, a little half circle of the "New sticker!" message used to peek in at the left edge
+  after it slid away. Now it slides fully out and hides.
+- The pause button no longer sits gray in the corner on menus (Mini RC Racers showed it most). It only shows while
+  you play or while the game is paused.
+
 ## 2026-12-17 (Thursday, night) — Fishing Frenzy: a clear first-cast hint
 - **Fishing Frenzy:** the "Hold, then let go to cast!" tip used to blink down to almost nothing, so on a phone it
   was hard to read. It now sits on a soft white card with a little button that fills up while held and pops when it
