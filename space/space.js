@@ -125,6 +125,7 @@
   let sector, theme, ship, shipDesign;
   let shots, enemies, groups, ebullets, powerups, capsules, floaters, hearts, popups, rings, bolts, drones;
   let stars, planets, warp = 0;   // (warp: 0..1, space rushing past while a boss arrives)
+  let startFilm = { t: 0, dur: 0, on: false };   // (Dec 17) the sector start: film bars while "Get ready!" shows (`Arcade.draw.filmIntro`)
   let intro = null, intros = 0;  // (Dec 17) a boss's entrance like a film: black bars + its name on a plate (see drawIntro)
   let lives, startLives, score, combo, comboT, bestCombo, hitsTaken, defeated, potential, sinceDrop;
   let part, waveIdx, waveT, waveLen, waveList, spawnQueue, phase, phaseT, banner, boss, chim, finished, clock, endlessLoop, checkpoint, pulseT, zapT;
@@ -195,6 +196,7 @@
     checkpoint = 0; pulseT = 0; zapT = 0; fireCD = 0; beamOn = false; shake = 0;
     song = SONGS[sector.song] || sector.song || 'space';
     phase = 'intro'; phaseT = g.demo ? 0.6 : 2.2;      // ("Show me": straight in)
+    startFilm = { t: 0, dur: g.demo ? 0 : phaseT, on: false };
     banner = { text: sector.name, sub: sector.endless ? 'How far can you go?' : sector.final ? 'The final battle!' : sector.starter ? 'Easy flying!' : 'Get ready!', t: 2.2 };
 
     // carrying on from a checkpoint?
@@ -209,7 +211,7 @@
 
     // peek hooks for automated tests
     window.__spaceState = () => ({
-      scene: { dust: !!dust, planets: planets.map(p => Math.round(p.r)), bank: ship.tilt, rings: ringsMade, trails: trailsDrawn, warp, entrances, intro: intro ? +(intro.t / intro.dur).toFixed(2) : null, intros, film: g.film.info(), enter: boss && boss.enter ? +(boss.enter.t / boss.enter.dur).toFixed(2) : null },   // (Dec 17, deeper space)
+      scene: { dust: !!dust, planets: planets.map(p => Math.round(p.r)), bank: ship.tilt, rings: ringsMade, trails: trailsDrawn, warp, entrances, intro: intro ? +(intro.t / intro.dur).toFixed(2) : null, intros, startFilm: startFilm.on, film: g.film.info(), enter: boss && boss.enter ? +(boss.enter.t / boss.enter.dur).toFixed(2) : null },   // (Dec 17, deeper space)
       sector: sector.id, x: ship.x, y: ship.y, lives, score, combo, mult: mult(), part, wave: waveIdx + 1, waves: waveList.length, phase,
       enemies: enemies.length, boss: boss ? { kind: boss.kind, id: boss.id, hp: Math.max(0, Math.ceil(boss.hp)), max: boss.max } : null,
       bossHp: boss ? Math.max(0, Math.ceil(boss.hp)) : null, bossMax: boss ? boss.max : null,
@@ -438,6 +440,7 @@
 
     if (banner) { banner.t -= dt; if (banner.t <= 0) banner = null; }
     if (intro) { intro.t += dt; if (intro.t >= intro.dur) intro = null; }
+    startFilm.t += dt;
     for (const p of popups) { p.t += dt; p.y -= 40 * dt; }
     popups = popups.filter(p => p.t < 1.0);
 
@@ -2196,6 +2199,7 @@
     ctx.globalAlpha = 1;
     ctx.restore();
 
+    startFilm.on = startFilm.dur > 0 && startFilm.t < startFilm.dur + 0.5 && D.filmIntro(ctx, W, H, startFilm.t, Math.max(0, startFilm.t - startFilm.dur));
     g.film.hud(ctx);          // (the score + the film bars stay put while the camera leans in)
     if (intro) drawIntro(ctx);
     drawHUD(g, ctx);
@@ -2449,7 +2453,7 @@
       { pic: S(`${howShip}<path d="M64 14 V30 M56 22 H72" stroke="#ffd166" stroke-width="5" stroke-linecap="round"/><path d="M64 50 V66 M56 58 H72" stroke="#ffd166" stroke-width="5" stroke-linecap="round" opacity="0.6"/>`), text: 'Fly your ship', keys: 'Arrows / WASD or drag' },
       { pic: S(`${howShip.replace('translate(6 22)', 'translate(0 22)')}<circle cx="62" cy="40" r="7" fill="#9be7ff" stroke="#2b2b2b" stroke-width="3"/><circle cx="74" cy="40" r="5" fill="#ffafcc" stroke="#2b2b2b" stroke-width="3"/>`), text: 'Bubble the silly robots', keys: 'Space (auto on Easy & touch)' },
       { pic: S(`<rect x="12" y="20" width="56" height="44" rx="20" fill="#fff" stroke="#2b2b2b" stroke-width="4"/><circle cx="40" cy="42" r="15" fill="#ff5fa2" stroke="#2b2b2b" stroke-width="3"/><path d="M40 52 C30 46 30 38 35 36 C38 35 40 37 40 39 C40 37 42 35 45 36 C50 38 50 46 40 52 Z" fill="#fff"/><path d="M8 12 L14 16 M72 12 L66 16 M40 4 V12" stroke="#ffd166" stroke-width="4" stroke-linecap="round"/>`), text: 'Grab presents: new weapons!' },
-      { pic: S(`<circle cx="40" cy="40" r="26" fill="#ff5fa2" stroke="#2b2b2b" stroke-width="4"/><circle cx="31" cy="31" r="7" fill="#fff"/><path d="M8 70 L20 58 M72 70 L60 58" stroke="#ffd166" stroke-width="5" stroke-linecap="round"/>`), text: 'Dodge the bubbles. Watch for the !' },
+      { pic: S(`<circle cx="34" cy="46" r="24" fill="#ff5fa2" stroke="#2b2b2b" stroke-width="4"/><circle cx="26" cy="38" r="6" fill="#fff"/><path d="M6 74 L16 64 M64 76 L54 66" stroke="#ffd166" stroke-width="5" stroke-linecap="round"/><path d="M62 4 L78 32 H46 Z" fill="#ffd166" stroke="#2b2b2b" stroke-width="3.5" stroke-linejoin="round"/><path d="M62 13 V22" stroke="#2b2b2b" stroke-width="4" stroke-linecap="round"/><circle cx="62" cy="27.5" r="2.4" fill="#2b2b2b"/>`), text: 'Dodge the bubbles. Watch for the warning sign!' },   // (Dec 17, playtester: the sign is in the picture now)
       { pic: S(`<ellipse cx="40" cy="38" rx="28" ry="30" fill="#ff8fab" stroke="#2b2b2b" stroke-width="4"/><rect x="22" y="28" width="36" height="24" rx="8" fill="#2e2a72" stroke="#2b2b2b" stroke-width="3"/><circle cx="32" cy="38" r="5" fill="#fff"/><circle cx="48" cy="38" r="5" fill="#fff"/>`), text: 'Mini boss, then big boss!' },
     ],
     // "Show me" (Nov 24, plan point 6 part 3): one finger slides to fly (and fire); demoThink above

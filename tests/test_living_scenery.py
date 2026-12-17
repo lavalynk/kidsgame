@@ -103,6 +103,18 @@ with sync_playwright() as pw:
       for (let i = 0; i < 120; i++) __jungleScene.draw(x, 'forest2', i * 9, i / 30);
       return (performance.now() - t0) / 120; }''')
     check(ms < 10 * SLOW, f'jungle: drawing the background is quick ({ms:.2f} ms a frame)')
+    # sunbeams through the leaves (Dec 17): in the treetop world only, and they make it a little brighter at the top
+    r = pg.evaluate('''() => { const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const x = c.getContext('2d'), n = () => __jungleScene.beams();
+      const out = {}; for (const id of ['forest', 'forest2', 'cave', 'snow']) { const a = n(); __jungleScene.draw(x, id, 0, 1); out[id] = n() - a; } return out; }''')
+    check(r['forest'] == 1 and r['forest2'] == 1 and r['cave'] == 0 and r['snow'] == 0, f'jungle: sunbeams through the leaves in the treetops only {r}')
+    # a far waterfall (Dec 17): in the treetop world, and its water moves
+    r = pg.evaluate('''() => { const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const x = c.getContext('2d');
+      const px = () => Array.from(x.getImageData(428, 168, 44, 60).data);
+      __jungleScene.draw(x, 'forest', 0, 1); const on = __jungleScene.fall().drawn, a = px();
+      __jungleScene.draw(x, 'forest', 0, 1.4); const b = px(); let diff = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) > 30) diff++;
+      const blue = a.filter((v, i) => i % 4 === 2 && v > 200).length;
+      return { on, diff, blue }; }''')
+    check(r['on'] == 1 and r['diff'] > 40 and r['blue'] > 900, f'jungle: a waterfall in the treetop world, and the water slides down {r}')
 
     # ---------------- Treasure Trail ----------------
     fresh(pg, 'trail')

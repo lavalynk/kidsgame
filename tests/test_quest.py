@@ -2,7 +2,7 @@
 
 Run:  python3 tests/test_quest.py
 Checks:
-  * title = a picture; 4 places in the picker (only the Meadow open); "Pick your hero" shows 3 heroes
+  * title = a picture; 15 places in the picker (only the Meadow open); "Pick your hero" shows 3 heroes
   * tapping a hero card picks it; touching the ground walks the hero there; Space bonks; a jar gives a potion
   * the magic button uses every potion for one spell (more potions = a bigger spell) and hits the baddies
   * the game's own bot wins the Meadow with the Knight, the Woods with the Ranger and the Castle (with the
@@ -69,7 +69,7 @@ with sync_playwright() as pw:
     pg.screenshot(path=str(OUT / 'quest-title.png'))
     cm.to_title(pg); cm.tap(pg, 'levels'); cm.wait_screen(pg, 'levels')
     tiles = [i for i in cm.items(pg) if i['attr'].startswith('level-')]
-    check(len(tiles) == 4 and sum(1 for t in tiles if t['locked']) == 3, 'picker: 4 places, only the Meadow open')
+    check(len(tiles) == 15 and sum(1 for t in tiles if t['locked']) == 14, f'picker: 15 places, only the Meadow open ({len(tiles)})')
     pg.screenshot(path=str(OUT / 'quest-menu.png'))
     play(pg, 's1')
     check(ST(pg)['phase'] == 'pick', 'a stage starts with "Pick your hero"')
@@ -152,7 +152,7 @@ with sync_playwright() as pw:
     check(ST(pg)['friendHits'] >= 1 or ST(pg)['foes'] == 0, f"the owl friend bonks baddies ({ST(pg)['friendHits']})")
 
     # ---- Dec 17: the Ranger's bow (far) + sword (close), held Attack = a power shot, the spells' after-effects ----
-    play(pg, 's1'); pg.evaluate('__questPick(1); __questWave(1)'); pg.wait_for_timeout(300)
+    play(pg, 's1'); pg.evaluate('__questPick(1); __questWave(1); __questTest.noJars()'); pg.wait_for_timeout(300)
     s0 = ST(pg); pg.evaluate(f"__questTest.foe('rocky', {s0['x'] + 420}, {s0['y']})")
     pg.keyboard.press('Space'); pg.wait_for_timeout(60)
     s1 = ST(pg)
@@ -167,7 +167,7 @@ with sync_playwright() as pw:
     check('0:sword' in sw and ST(pg)['arrows'] == s1['arrows'], f"Ranger, baddie close: Attack swings the sword ({sw})")
     pg.screenshot(path=str(OUT / 'quest-ranger-sword.png'))
     for hero, kind in [(0, 'wave'), (1, 'power'), (2, 'comet')]:
-        play(pg, 's1'); pg.evaluate(f'__questPick({hero}); __questWave(1)'); pg.wait_for_timeout(300)
+        play(pg, 's1'); pg.evaluate(f'__questPick({hero}); __questWave(1); __questTest.noJars()'); pg.wait_for_timeout(300)
         s0 = ST(pg); pg.evaluate(f"__questTest.foe('rocky', {s0['x'] + 330}, {s0['y']})")
         pg.keyboard.down('Space'); pg.wait_for_timeout(1400)
         full = ST(pg)['charge']
@@ -185,6 +185,48 @@ with sync_playwright() as pw:
     check(ST(pg)['frozen'] >= 1, f"the Wizard's magic freezes whoever is left ({ST(pg)['frozen']} frozen)")
     pg.screenshot(path=str(OUT / 'quest-frozen.png'))
     pg.evaluate('clearInterval(window.__zi)')
+
+    # ---- Dec 17: after a boss, pick a treasure (it stays with that hero) ----
+    play(pg, 's3'); pg.evaluate('__questPick(0); __questTest.win()'); pg.wait_for_timeout(3000)
+    t = ST(pg)
+    check(t['phase'] == 'treasure' and t['offer'] == ['goldsword', 'boots', 'heart'], f"after a boss: pick 1 of 3 treasures ({t['phase']}, {t['offer']})")
+    pg.screenshot(path=str(OUT / 'quest-treasure.png'))
+    pg.keyboard.press('Space'); pg.wait_for_timeout(400)
+    t = ST(pg)
+    check('goldsword' in t['gear'] and t['got'] == 'goldsword', f"Space takes the treasure: the Golden Sword of Destruction ({t['gear']})")
+    cm.wait_screen(pg, 'results')
+    play(pg, 's1'); pg.evaluate('__questPick(0); __questWave(1)'); pg.wait_for_timeout(300)
+    s0 = ST(pg); base = s0['maxHearts']; pg.evaluate(f"__questTest.foe('rocky', {s0['x'] + 300}, {s0['y']})")
+    seen = []
+    for _ in range(3): pg.keyboard.press('Space'); pg.wait_for_timeout(260); seen += ST(pg)['shots']
+    for _ in range(10):                                                  # (the big 3rd swing lands a moment later on a slow computer)
+        if 'wave' in seen: break
+        pg.wait_for_timeout(120); seen += ST(pg)['shots']
+    check('wave' in seen, f"the Golden Sword: the third swing shoots a star wave ({seen})")
+    play(pg, 's3'); pg.evaluate('__questPick(0); __questTest.win()'); pg.wait_for_timeout(3000)
+    check(ST(pg)['offer'] == ['boots', 'heart', 'bigsword'], f"the next boss offers the next 3 ({ST(pg)['offer']})")
+    pg.keyboard.press('ArrowRight'); pg.keyboard.press('Space'); pg.wait_for_timeout(400)
+    cm.wait_screen(pg, 'results')
+    play(pg, 's1'); pg.evaluate('__questPick(0)'); pg.wait_for_timeout(200)
+    t = ST(pg)
+    check(t['gear'] == ['goldsword', 'heart'] and t['maxHearts'] == base + 1, f"the Crystal Heart: one more heart for the Knight ({t['gear']}, {t['maxHearts']} hearts)")
+
+    # ---- Dec 17: 100 kinds of baddies (10 baddies x 10 looks) ----
+    play(pg, 's1'); pg.evaluate('__questPick(0); __questWave(1); __questTest.noJars()'); pg.wait_for_timeout(300)
+    f0 = ST(pg)['found']; s0 = ST(pg)
+    for base, kind in enumerate(['blob', 'mini', 'bigblob', 'hopper', 'roller', 'shroom', 'flutter', 'shell', 'rocky', 'snowpal']):
+        pg.evaluate(f"__questTest.foe('{kind}', {s0['x'] + 120 + (base % 5) * 120}, {400 + (base // 5) * 70}, {base % 10})")
+    pg.wait_for_timeout(250)
+    k = ST(pg)
+    check(sorted(k['kinds']) == [b * 10 + b for b in range(10)], f"every baddie comes in looks: 10 kinds on the screen ({sorted(k['kinds'])})")
+    seen = pg.evaluate("JSON.parse(localStorage.getItem('kidsArcade.v1')).games.quest.data.seen || []")
+    check(all(n in seen for n in range(0, 100, 11)) and k['found'] > f0, f"meeting a new kind counts it as found ({f0} -> {k['found']} of 100)")
+    pg.screenshot(path=str(OUT / 'quest-kinds.png'))
+    play(pg, 's1'); pg.evaluate('__questPick(0); __questWave(0); __questBot(true, 2)')
+    pg.wait_for_function('__questState().foes >= 3', timeout=20000)
+    looks = {q % 10 for q in ST(pg)['kinds']}
+    check(max(looks) <= 2, f"the first place only shows the first looks ({sorted(looks)})")
+    pg.evaluate('__questBot(false)')
 
     # ---- the bot wins every stage, one hero each ----
     for sid, hero, name in [('s1', 0, 'Knight'), ('s2', 1, 'Ranger'), ('s3', 2, 'Wizard'), ('s4', 0, 'Knight')]:
@@ -206,12 +248,17 @@ with sync_playwright() as pw:
     # ---- Frosty Peak: snowballs + the Frosty King ----
     play(pg, 's4'); pg.evaluate('__questPick(0); __questWave(0); __questBot(true, 1)')
     pg.wait_for_function('__questState().balls.length > 0', timeout=75000)   # (the bot sometimes poofs the first snowmen before they throw)
-    pg.evaluate('__questBot(false)')
+    pg.evaluate("__questBot(false); __questTest.only('snowpal')")      # (only the snowmen stay, so other bumps don't end the stage first)
     b0 = ST(pg)['balls'][0]
     check(not b0['rolling'], f"a snowman's snowball waits first (its blue lane shows where it will roll)")
     pg.screenshot(path=str(OUT / 'quest-snow.png'))
     # just stand there: the snowman lines up with the hero's row and its snowball rolls in and bumps the hero
-    pg.wait_for_function('__questState().ballHits >= 1 || __questState().lost', timeout=45000)
+    hit = "__questState().ballHits >= 1 || __questState().lost"
+    try: pg.wait_for_function(hit, timeout=45000)
+    except Exception:                                                    # (now and then every snowman wanders off screen: bring one back on the hero's row)
+        s1 = ST(pg); pg.evaluate(f"__questTest.foe('snowpal', {s1['x'] + 260}, {s1['y']})")
+        try: pg.wait_for_function(hit, timeout=40000)
+        except Exception: pass
     check(ST(pg)['ballHits'] >= 1, 'standing in the lane: the snowball rolls in and bumps the hero (one heart)')
     pg.evaluate('__game.restart()'); pg.wait_for_timeout(2400); pg.evaluate('__questPick(0)')
     # the bot steps out of the lanes and bonks the snowballs: a whole wave with balls, try 3 times
@@ -226,6 +273,45 @@ with sync_playwright() as pw:
     pg.evaluate('__questTest.hurtBoss(__questState().boss - 6)'); pg.wait_for_timeout(300); k.append(ST(pg)['bossBalls'])
     check(k == [3, 2, 1], f"the Frosty King gets shorter: 3 -> 2 -> 1 snowballs ({k})")
     pg.screenshot(path=str(OUT / 'quest-frosty-king.png'))
+
+    # ---- Dec 17: levels 4 to 15, the story line, sub-bosses and the 3 new bosses ----
+    order = pg.evaluate('__questTest.order()')
+    check(order[:6] == ['s1', 's2', 's3', 's5', 's6', 's4'] and len(order) == 15, f'15 places in order, Frosty Peak 6th ({order})')
+    play(pg, 's5'); pg.evaluate('__questPick(1)'); pg.wait_for_timeout(600)
+    s = ST(pg)
+    check(s['story'].startswith('Brr') and s['jars'] >= 8, f"a new place starts with its story line and has jars ({s['story']!r}, {s['jars']} jars)")
+    pg.screenshot(path=str(OUT / 'quest-story.png'))
+    for sid, boss, big in [('s5', 'bigroller', False), ('s9', 'stomper', True), ('s12', 'cloudking', True), ('s15', 'grumbo', True)]:
+        play(pg, sid); pg.evaluate(f'__questPick(0); __questWave(__questState().waves - 1); __questBot(true, 1)')
+        pg.wait_for_function(f"__questState().bossType == '{boss}'", timeout=30000)
+        pg.wait_for_timeout(1500); pg.screenshot(path=str(OUT / f'quest-{boss}.png'))
+        pg.evaluate('__questTest.hurtBoss(Math.max(0, __questState().boss - 3))')
+        pg.wait_for_function("__questState().won || __questState().lost || __questState().phase == 'treasure'", timeout=90000)
+        s = ST(pg)
+        check(s['won'] or s['phase'] == 'treasure', f"{sid}: the bot beats {boss} ({s['hearts']} hearts left)")
+        pg.wait_for_timeout(4000)                                        # (the bot takes the first treasure by itself)
+        if big and not ST(pg)['got']:                                    # (Grumbo's Tower waits a little longer: the happy ending)
+            try: pg.wait_for_function('__questState().got', timeout=8000)
+            except Exception: pass
+        check(bool(ST(pg)['got']) == big, f"{sid}: {'a treasure to pick' if big else 'no treasure'} after {boss} ({ST(pg)['got']})")
+        cm.wait_screen(pg, 'results')
+    res = {'lines': ST(pg)['endLines']}
+    check(ST(pg)['happy'], "Grumbo's Tower: at the end of the story Grumbo is happy again")
+    ach = pg.evaluate("JSON.parse(localStorage.getItem('kidsArcade.v1')).games.quest.achievements")
+    check(all(a in ach for a in ['sub', 'stomp', 'cloud', 'grumbo']), f'trophies for a Big Boss, Chief Thunderstomp, the Cloud King and Grumbo ({ach})')
+    check('Rainbow Potion' in ' '.join(res.get('lines') or []), f"Grumbo's Tower: the Rainbow Potion is back ({res.get('lines')})")
+
+    # ---- older Safari (no canvas color filter): the new monster colors still show ----
+    tint = pg.evaluate('''(() => {
+      const paint = (hue) => { const c = document.createElement('canvas'); c.width = c.height = 160; const x = c.getContext('2d');
+        QuestArt.foe(x, { x: 80, y: 140, r: 36, type: 'blob', state: 'chase', face: 1, t: 0, hue }, 0);
+        return x.getImageData(0, 0, 160, 160).data; };
+      QuestArt.noFilter = true; const plain = paint(0), turned = paint(140); QuestArt.noFilter = false;
+      let diff = 0; for (let i = 0; i < plain.length; i += 4) diff += Math.abs(plain[i] - turned[i]) + Math.abs(plain[i + 1] - turned[i + 1]) + Math.abs(plain[i + 2] - turned[i + 2]);
+      const after = (() => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = '#ff0000'; return c.fillStyle; })();
+      return { diff, red: QuestArt.hueTurn('#ff0000', 120), after };
+    })()''')
+    check(tint['diff'] > 100000 and tint['red'].startswith('rgb(0,'), f"without the canvas color filter a new kind still gets its own color ({tint})")
 
     # ---- out of hearts: "Nice try!", and Again starts at the same wave ----
     play(pg, 's2'); pg.evaluate('__questPick(0); __questWave(2)')

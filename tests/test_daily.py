@@ -88,11 +88,13 @@ with sync_playwright() as pw:
     cm.click(pg, '[data-kind=drive]'); pg.wait_for_timeout(200)
     cm.click(pg, '[data-track]')
     pg.wait_for_function('typeof __rcStep === "function" && __rcState().track')
-    # (every toast that shows: a "New sticker!" toast may come right after the Surprise one and replace it)
-    pg.evaluate("window.__toasts = []; new MutationObserver(() => document.querySelectorAll('.ar-toast').forEach(t => __toasts.push(t.innerText))).observe(document.body, { childList: true, subtree: true, characterData: true })")
+    # (every toast that shows: a "New sticker!" toast may come right after the Surprise one and replace it; textContent, as a toast is hidden (visibility) until it slides in, and innerText skips hidden text)
+    pg.evaluate("window.__toasts = []; new MutationObserver(() => document.querySelectorAll('.ar-toast').forEach(t => __toasts.push(t.textContent))).observe(document.body, { childList: true, subtree: true, characterData: true })")
     pg.evaluate('''(() => { __rcStep(3.4); const p = __rcCars().find(c => c.isPlayer);
       for (const s of __rcStars()) { p.x = s.x; p.y = s.y; p.vx = p.vy = 0; __rcStep(0.02); } __rcStep(3); })()''')
-    pg.wait_for_timeout(500)
+    # (Dec 17, the test helper: the results and their toasts come a moment after the race; slow machines take longer)
+    try: pg.wait_for_function("__toasts.some(t => t.includes('Surprise'))", timeout=5000 * cm.SLOW)
+    except Exception: pass
     d = pg.evaluate("JSON.parse(localStorage.getItem('kidsArcade.v1'))")
     check(d['daily']['done'] and d['daily']['total'] == 1, f"RC: winning finished the surprise ({d['daily']})")
     check(d.get('houseBonus') == 2, f"RC: +2 house coins ({d.get('houseBonus')})")

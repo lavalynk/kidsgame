@@ -28,7 +28,7 @@ def check(ok, what):
 
 def tap(page, x, y):
     """click a point of the 960 x 540 game picture"""
-    box = page.locator('canvas:not(.ar-confetti):not(.ar-cmenu canvas)').bounding_box()
+    box = page.locator('canvas:not(.ar-confetti):not(.ar-band):not(.ar-cmenu canvas)').bounding_box()
     page.mouse.click(box['x'] + x * box['width'] / 960, box['y'] + y * box['height'] / 540)
 
 # how loud the sound effects are right after a note (an analyser on the sound-effects knob; the long window

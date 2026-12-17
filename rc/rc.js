@@ -539,7 +539,26 @@
   let ghost = null, ghostRec = [], bestLapThisRun = 0, trialRecord = false, ghostAtStart = 0;
   let boo = null;   // Daily Ghost Race: Boo's whole race, worked out at the start (see makeBoo)   // Time Trial   // race mode, whose coins/upgrades, coin-bag coins this race
   let camLook = { x: 0, y: 0 };     // where the camera looks, ahead of you (glides, see follow())
-  let countdown, raceTime, laps, camX, camY, endTimer, finishOrder, autopilot, sawShortcut;
+  let countdown, raceTime, laps, camX, camY, endTimer, finishOrder, autopilot, sawShortcut, lastCount = '';
+  let cdStart = 3.2, introName = '', introLast = '', introOn = false;   // the race-start film look (bars + the track's name, see render)
+  // A short look round the place (Dec 17, visual plan "film" style): on a new track the countdown starts with the
+  // camera PEEK px further along the road, holds a moment, then glides back to you by about "2" (like Turbo Bike).
+  // Not in Heart Battle (one round arena), Calm motion or the demo.
+  const PEEK = 700, PEEK_HOLD = 0.35, PEEK_BACK = 1.5;
+  let introPeek = false;
+  function peekBack(t) {             // 1 = looking ahead, 0 = back at you (smoothstep)
+    const k = Math.min(1, Math.max(0, (t - PEEK_HOLD) / PEEK_BACK));
+    return 1 - k * k * (3 - 2 * k);
+  }
+  function peekCam() {
+    const f = peekBack(cdStart - countdown);
+    if (f <= 0 || !T.main) return;
+    const a = pointAt(T.main, player.s + PEEK * f);
+    const x = player.x + (a.x - player.x) * f, y = player.y + (a.y - player.y) * f;
+    const hw = W / zoom / 2, hh = H / zoom / 2;
+    camX = math.clamp(x, T.box.x0 + hw, T.box.x1 - hw) - W / 2;
+    camY = math.clamp(y, T.box.y0 + hh, T.box.y1 - hh) - H / 2;
+  }
   let party = null;          // the finish-line party when you come in 1st-3rd (see partyTick)
   let zoom = 1, slowmo = 0, slowmoDone = false, movers = [], cupKey = 'cup';   // camera zoom, photo-finish slow motion, moving obstacles, which cup
   // Free Drive (no race): stars to find all round the track
@@ -813,6 +832,10 @@
     placeFx = null; friendCars = {}; sendT = 0;
     const ti = TRACKS.findIndex(t => t.id === T.def.id);
     countdown = g.demo ? 1.4 : 3.2; raceTime = 0; endTimer = -1;      // ("Show me": a short countdown)
+    cdStart = countdown;
+    // the track's name on a plate only when it's a new place since last time (never twice in a row), not in "Show me"
+    introName = !g.demo && T.def.name && T.def.id !== introLast ? T.def.name : ''; introLast = T.def.id;
+    introPeek = !!introName && mode !== 'battle' && !Arcade.calm();
     slowmo = 0; slowmoDone = false; zoom = 1; party = null;
     popups = []; bubbles = []; skids = []; finishOrder = []; bumpers = []; shots = []; traps = [];
     rush = null; lead = null;                    // (Coin Rush / Follow the Leader: set up below)
@@ -972,7 +995,7 @@
     }   // (end of "not Heart Battle")
 
     for (const c of cars) locate(c, true);
-    camX = player.x - W / 2; camY = player.y - H / 2; camLook = { x: 0, y: 0 }; crowdUntil = 0; crowdBig = 0;
+    camX = player.x - W / 2; camY = player.y - H / 2; camLook = { x: 0, y: 0 }; if (introPeek && countdown > 0) peekCam(); crowdUntil = 0; crowdBig = 0;
     rankCars();
 
     // ---- peek hooks for automated tests ----
@@ -981,7 +1004,7 @@
       road: T ? { worn: !!T.wornPath, patches: (T.patches || []).length } : null,
       crowd: { fans: T ? T.crowd.length : 0, drawn: crowdInfo.drawn, cheering: crowdInfo.cheering, hypes: crowdInfo.hypes, joy: T && T.main ? crowdJoy() : 0 },
       cars: cars.map(c => c.live && { pitch: c.live.sus.pitch, roll: c.live.sus.roll, heave: c.live.sus.heave, steer: c.live.steer, spun: c.live.roll }), skids: skids.length,
-      track: T.def.id, laps, L: T.L, hw: T.hw, countdown, raceTime, finished: player.finished, over: g.state === 'over',
+      track: T.def.id, laps, L: T.L, hw: T.hw, countdown, lastCount, intro: { on: introOn, name: introName, peek: introPeek, off: Math.round(Math.hypot(camX + W / 2 - player.x, camY + H / 2 - player.y)) }, raceTime, finished: player.finished, over: g.state === 'over',
       player: snap(player),
       racers: cars.map(snap),
       finishOrder: finishOrder.map(c => c.name),
@@ -3254,6 +3277,7 @@
       // little engine puffs while we wait
       if (Math.random() < dt * 8) { const c = cars[(Math.random() * cars.length) | 0]; fx.burst(c.x - Math.cos(c.a) * 26, c.y - Math.sin(c.a) * 26, { count: 1, colors: ['#ffffff', '#dddddd'], speed: 40, gravity: 0, size: 10, life: 0.5 }); }
       follow(dt);
+      if (introPeek) peekCam();             // (a new track: a quick look along the road first)
       return;
     }
     raceTime += dt;
@@ -5860,6 +5884,8 @@
     if (W !== g.W) { camX += (W - g.W) / 2; W = g.W; }        // (the screen was turned: keep looking at the same spot)
     if (!T) { ctx.fillStyle = '#4f9d4a'; ctx.fillRect(0, 0, W, H); return; }
     drawWorld(g, ctx);
+    // race start: film bars + the track's name (the shared look; under the score so that stays readable)
+    introOn = (countdown > 0 || raceTime < 0.8) && D.filmIntro(ctx, W, H, cdStart - countdown, countdown > 0 ? 0 : raceTime, { name: introName, until: cdStart - 1.3 });
     drawHUD(g, ctx);
     if (party) drawParty(ctx, g.time);
     if (countdown > 0) {
@@ -5871,9 +5897,9 @@
         const on = n >= 1 ? 3 - n >= i : true;
         D.circle(ctx, lx + 34 + i * 56, ly + 32, 20, on ? (n >= 1 ? '#ef476f' : '#06d6a0') : '#666', 4);
       }
-      D.text(ctx, n >= 1 ? String(n) : 'GO!', W / 2, H / 2 + 10, { size: 100, color: n >= 1 ? '#ffd166' : '#06d6a0' });
+      lastCount = D.countdown(ctx, W / 2, H / 2 + 10, countdown, { size: 100 });   // (the shared look: pops + rings)
     } else if (raceTime < 0.8) {
-      D.text(ctx, 'GO!', W / 2, H / 2 + 10, { size: 100 + raceTime * 40, color: '#06d6a0' });
+      lastCount = D.countdown(ctx, W / 2, H / 2 + 10, 0, { size: 100, after: raceTime });
     }
   }
 

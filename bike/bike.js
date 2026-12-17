@@ -24,6 +24,7 @@
   // ---- lanes: 0 = back, 3 = front. y of the ground line for each lane ----
   const LANE0 = 396, LANE_GAP = 32;
   const laneY = l => LANE0 + l * LANE_GAP;
+  const START_STAGGER = 48;     // how far back (px) each lane further from yours starts on the grid
   const TRACK_TOP = LANE0 - 22, TRACK_BOT = laneY(3) + 22;
 
   // ---------------------------------------------------------------
@@ -249,7 +250,16 @@
   // ---------------------------------------------------------------
   // Game state
   // ---------------------------------------------------------------
-  let T, theme, bike, bikeDef, ghost, ghostRun, countdown, raceTime, finished, popups, stats, camX;
+  let T, theme, bike, bikeDef, ghost, ghostRun, countdown, raceTime, finished, popups, stats, camX, lastCount = '';
+  let cdStart = 3.2, introName = '', introLast = '', introOn = false;
+  // A short look round the place (Dec 17, visual plan "film" style): on a new track the countdown starts with the
+  // camera PEEK px down the road, holds a moment, then glides back to you by about "2". Not in Calm motion or the demo.
+  const PEEK = 900, PEEK_HOLD = 0.35, PEEK_BACK = 1.5;
+  let introPeek = false;
+  function peekAt(t) {
+    const k = Math.min(1, Math.max(0, (t - PEEK_HOLD) / PEEK_BACK));
+    return Math.round(PEEK * (1 - k * k * (3 - 2 * k)));   // (smoothstep: eases out and eases in)
+  }   // the race-start film look (bars + the track's name, see render)
   let coinsGot = 0, shake = 0, wasTurbo = false, rushes = 0, ais = [];   // coins this race, camera shake, wind-line steps (tests), computer riders
 
   // ---- tricks (Keith's bike plan #1): in the air, Up = Superman, Down = No-hands ----
@@ -539,9 +549,16 @@
     };
     // computer riders: in the lanes you're not in (not in Friends races)
     const lanes = [0, 1, 2, 3].filter(l => l !== myLane);
-    ais = def.friends || def.daily ? [] : AI_RIDERS.map((r, i) => ({ ...r, lane: lanes[i], laneF: lanes[i], x: 300, h: 0, vy: 0, v: 0, angle: 0, air: false, wheel: 0, done: 0,
+    // (a staggered start grid: you're at the front, the others a little behind, further the further their lane is from yours,
+    //  so the four bikes don't stand in one tower at the line; the rubber band evens out the half a bike length)
+    ais = def.friends || def.daily ? [] : AI_RIDERS.map((r, i) => ({ ...r, lane: lanes[i], laneF: lanes[i], x: 300 - START_STAGGER * Math.abs(lanes[i] - myLane), h: 0, vy: 0, v: 0, angle: 0, air: false, wheel: 0, done: 0,
       skill: r.skill * g.pick(0.86, 0.95, 1.02) * (g.little ? 0.9 : 1) }));
     countdown = g.demo ? 1.2 : 3.2;   // ("Show me" doesn't wait so long)
+    cdStart = countdown;
+    // the track's name on a plate only when it's a new track since last time (never twice in a row), not in "Show me"
+    const tname = def.name || (def.track && (TRACKS.find(t => t.id === def.track) || {}).name) || '';
+    introName = !g.demo && tname && def.id !== introLast ? tname : ''; introLast = def.id;
+    introPeek = !!introName && !Arcade.calm(); if (introPeek) camX = PEEK;
     demoLane = 1.6; demoFlip = false;
     raceTime = 0; clock = 0;
     finished = false; finSlow = false; hype = { at: -99, len: 0, x: 0 };
@@ -566,7 +583,7 @@
     };
     // peek hook for automated tests
     window.__bikeState = () => ({ hints: tapHints, wheelies, rushes, rushing: g.juice.info().rushing, wh: bike.wh || 0, rider: bike.anim ? Object.assign(bike.anim.info(), { shotsSeen: Object.assign({}, riderShots) }) : null, dirt: bike.dirt || 0, mud: { splats: stats.splats || 0, washes: stats.washes || 0, patches: T.feats.filter(f => f.kind === 'mud').map(f => [f.lane, f.x, f.end]), water: T.feats.filter(f => f.kind === 'splash').map(f => [f.x, f.end]) }, trick: bike.trick ? { kind: bike.trick.kind, p: bike.trick.p, done: bike.trick.done } : null, drifts: stats.drifts || 0, level: def.id, pieces: def.pieces, theme: def.theme, ride: { top: bikeDef.top, heat: bikeDef.heat, land: bikeDef.land, mud: bikeDef.mud, color: bikeDef.color, flames: !!bikeDef.flames, sticker: bikeDef.sticker }, wallet: shopData(g).wallet, cup: def.cup ? { key: def.cup, track: def.track, race: def.raceNo, state: (g.save.data.cups || {})[def.cup], best: (g.save.data.cupBest || {})[def.cup] || null } : null, diff: g.difficulty, par: def.par || null, dark: !!theme.dark && countdown <= 0 && bike.x > 1200,
-      lift: !bike.air && T.feats.some(f => f.move && bike.x > f.pts[1][0] && bike.x < f.pts[2][0]), bike, camX, raceTime, finished, stats, crowd: { up: fansUp, on: nowS() < hype.at + hype.len, x: Math.round(hype.x) }, slowmo: !!finSlow, film: g.film.info(), finishX: T.finish, countdown, coins: coinsGot, coinCount: T.coins.length, ais: ais.map(a => ({ x: Math.round(a.x), lane: a.lane, done: a.done })), wisp: wisp ? { t: wisp.t, target: wisp.target, x: Math.round(wispAt(raceTime).x) } : null, friends: Object.keys(riders).map(k => ({ x: Math.round(riders[k].x), fin: riders[k].fin })) });
+      lift: !bike.air && T.feats.some(f => f.move && bike.x > f.pts[1][0] && bike.x < f.pts[2][0]), bike, camX, raceTime, finished, stats, crowd: { up: fansUp, on: nowS() < hype.at + hype.len, x: Math.round(hype.x) }, slowmo: !!finSlow, film: g.film.info(), lastCount, intro: { on: introOn, name: introName, peek: introPeek }, finishX: T.finish, countdown, coins: coinsGot, coinCount: T.coins.length, ais: ais.map(a => ({ x: Math.round(a.x), lane: a.lane, done: a.done })), wisp: wisp ? { t: wisp.t, target: wisp.target, x: Math.round(wispAt(raceTime).x) } : null, friends: Object.keys(riders).map(k => ({ x: Math.round(riders[k].x), fin: riders[k].fin })) });
   }
 
   // ---------------------------------------------------------------
@@ -657,6 +674,7 @@
       if (n !== g.beeped && n >= 1 && n <= 3) { g.beeped = n; g.sfx('beep'); }
       if (countdown <= 0) g.sfx('go');
       camX = 0; g.cam.reset(0, 0);
+      if (introPeek) camX = peekAt(cdStart - countdown);   // (a new track: a quick look down the road first)
       riderTick(g, bike, dt, false);           // (the rider waits with a foot down, looking about)
       return;
     }
@@ -2563,13 +2581,12 @@
     }
 
     if (g.state === 'play') g.film.hud(ctx);       // (the score + buttons stay put while the camera leans in at the finish)
+    // race start: film bars + the track's name (the shared look; under the score so that stays readable)
+    introOn = (countdown > 0 || raceTime < 0.8) && D.filmIntro(ctx, W, H, cdStart - countdown, countdown > 0 ? 0 : raceTime, { name: introName, until: cdStart - 1.3 });
     for (const p of popups) D.popup(ctx, p, { life: 1.2, size: 30 });
     drawHUD(g, ctx);
 
-    if (countdown > 0) {
-      const n = Math.ceil(countdown - 0.2);
-      D.text(ctx, n >= 1 ? String(n) : 'GO!', W / 2, H / 2 - 60, { size: 110, color: n >= 1 ? '#ffd166' : '#06d6a0' });
-    }
+    if (countdown > 0 || raceTime < 0.8) lastCount = D.countdown(ctx, W / 2, H / 2 - 60, countdown, { size: 110, after: raceTime });   // (the shared look: pops + rings)
   }
 
   // ---------------------------------------------------------------

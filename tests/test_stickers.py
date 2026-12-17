@@ -40,7 +40,7 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(1400)
     have = SAVE(pg).get('stickers', {}).get('have', [])
     check({'rc-0', 'rc-1', 'rc-2'} <= set(have), f'RC Free Drive earned the RC stickers ({have})')
-    check('New sticker' in pg.locator('.ar-toast').inner_text(), 'a "New sticker!" toast pops up')
+    check('New sticker' in (pg.locator('.ar-toast').text_content() or ''), 'a "New sticker!" toast pops up')
     pg.screenshot(path=str(OUT / 'stickers-toast.png'))
     # Dec 17: in a game the toast slides in at the left, under the home button (never over the game's words in the top
     # middle) and taps go through it
@@ -49,7 +49,13 @@ with sync_playwright() as pw:
       return { x: r.left, r: r.right, y: r.top, homeB: h.bottom, pe: getComputedStyle(t).pointerEvents }; })()''')
     check(box['x'] >= 0 and box['r'] < 1280 * 0.42 and box['y'] >= box['homeB'] + 40 and box['pe'] == 'none',
           f'the toast sits at the left below the home button and the score rows, out of the top middle, and lets taps through ({box})')
-    pg.wait_for_function("!document.querySelector('.ar-toast.show')", timeout=8000); pg.wait_for_timeout(600)
+    # (RC can send a second toast (a trophy, the next sticker) right after the first: wait until none has shown for 1.5 s)
+    pg.wait_for_function("""(() => { const t = document.querySelector('.ar-toast'), now = performance.now();
+      if (t.classList.contains('show')) window.__toastSeen = now;
+      return now - (window.__toastSeen || 0) > 1500; })()""", timeout=15000, polling=100)
+    # (Dec 17, the test helper: wait for the slide to end. On GitHub's slow machines it was still part way out after 0.6 s)
+    try: pg.wait_for_function("(() => { const t = document.querySelector('.ar-toast'); return t.getBoundingClientRect().right <= 0 && getComputedStyle(t).visibility === 'hidden'; })()", timeout=3000 * cm.SLOW)
+    except Exception: pass
     gone = pg.evaluate("(() => { const t = document.querySelector('.ar-toast'); return { r: t.getBoundingClientRect().right, v: getComputedStyle(t).visibility }; })()")
     check(gone['r'] <= 0 and gone['v'] == 'hidden', f'once it slides away nothing of it peeks in at the left edge ({gone})')
 

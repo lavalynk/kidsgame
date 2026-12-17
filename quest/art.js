@@ -19,6 +19,47 @@ window.QuestArt = (function () {
   const INK = '#2b2b2b';
   const TAU = Math.PI * 2;
 
+  // (Dec 17) the new monster colors use the canvas color filter (hue-rotate). Older iPads and
+  // Safaris ignore canvas filters, so there every baddie would look the same. There we turn the
+  // colors ourselves instead: while a tinted baddie is painted, each fill and line color is turned
+  // round the color wheel with the same math as the CSS hue-rotate filter.
+  const FILTER_OK = (() => {
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = 2;
+      const x = c.getContext('2d'); x.filter = 'hue-rotate(120deg)'; x.fillStyle = '#ff0000'; x.fillRect(0, 0, 2, 2);
+      const p = x.getImageData(0, 0, 1, 1).data; return !(p[0] > 200 && p[1] < 60);       // still red: no filter
+    } catch (e) { return false; }
+  })();
+  let tintDeg = 0;
+  const tinted = new Map();
+  function hueTurn(col, deg) {
+    if (typeof col !== 'string') return col;
+    const key = col + '|' + deg; if (tinted.has(key)) return tinted.get(key);
+    let r, g, b, a = null, m;
+    if ((m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(col))) {
+      let h = m[1]; if (h.length === 3) h = h.split('').map(c => c + c).join('');
+      r = parseInt(h.slice(0, 2), 16); g = parseInt(h.slice(2, 4), 16); b = parseInt(h.slice(4, 6), 16);
+    } else if ((m = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/i.exec(col))) {
+      r = +m[1]; g = +m[2]; b = +m[3]; a = m[4] == null ? null : +m[4];
+    } else { tinted.set(key, col); return col; }
+    const t = deg * Math.PI / 180, c = Math.cos(t), s = Math.sin(t);       // the filter's own color matrix
+    const k = (v) => Math.max(0, Math.min(255, Math.round(v)));
+    const R2 = k(r * (0.213 + c * 0.787 - s * 0.213) + g * (0.715 - c * 0.715 - s * 0.715) + b * (0.072 - c * 0.072 + s * 0.928));
+    const G2 = k(r * (0.213 - c * 0.213 + s * 0.143) + g * (0.715 + c * 0.285 + s * 0.140) + b * (0.072 - c * 0.072 - s * 0.283));
+    const B2 = k(r * (0.213 - c * 0.213 - s * 0.787) + g * (0.715 - c * 0.715 + s * 0.715) + b * (0.072 + c * 0.928 + s * 0.072));
+    const out = a == null ? `rgb(${R2},${G2},${B2})` : `rgba(${R2},${G2},${B2},${a})`;
+    tinted.set(key, out); return out;
+  }
+  const hooked = new WeakSet();
+  function hookColors(ctx) {          // this canvas: fill and line colors go through hueTurn while tintDeg is set
+    if (hooked.has(ctx)) return; hooked.add(ctx);
+    const P = Object.getPrototypeOf(ctx);
+    for (const prop of ['fillStyle', 'strokeStyle']) {
+      const d = Object.getOwnPropertyDescriptor(P, prop); if (!d || !d.set) continue;
+      Object.defineProperty(ctx, prop, { configurable: true, get() { return d.get.call(this); }, set(v) { d.set.call(this, tintDeg ? hueTurn(v, tintDeg) : v); } });
+    }
+  }
+
   function line(ctx, w = 4) { ctx.lineWidth = w; ctx.strokeStyle = INK; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke(); }
   function blob(ctx, fill, w = 4) { ctx.fillStyle = fill; ctx.fill(); line(ctx, w); }
   function paint(ctx, fill) { ctx.fillStyle = fill; ctx.fill(); }                 // a shape with no outline (shading, shine)
@@ -54,7 +95,33 @@ window.QuestArt = (function () {
   //   rocky: a walking boulder
   // ---------------------------------------------------------------
   const JELLY = { blob: ['#7bd389', '#55b56b'], mini: ['#5fd4e8', '#3aa9c4'], bigblob: ['#ffb347', '#e8912a'], king: ['#c77dff', '#a45ee0'] };
-  const type0 = (f) => JELLY[f.type] || f.type === 'hopper' || f.type === 'shroom' || f.type === 'snowpal';        // (these hop along)
+  const look = (f) => f.art || f.act || f.type;          // (Dec 17: a new boss is drawn like one of the others)
+  const type0 = (f) => JELLY[look(f)] || look(f) === 'hopper' || look(f) === 'shroom' || look(f) === 'snowpal';        // (these hop along)
+  // (Dec 17) the 100 kinds of baddies: the same 10 baddies in new colors (f.hue) with a little something on top (f.acc)
+  const HEAD_TOP = { blob: [0.1, 1.5], mini: [0.1, 1.45], bigblob: [0.1, 1.5], hopper: [0.15, 1.95], roller: [0.1, 1.85], shroom: [0, 2.28], flutter: [0.1, 1.95], shell: [-0.15, 2.0], rocky: [0.1, 1.82], king: [0.1, 1.5] };
+  function dressUp(ctx, f, R, t) {
+    const at = look(f) === 'snowpal' ? [0.05, (snowTop.snowpal(f) - 6) / R] : HEAD_TOP[look(f)];
+    if (!at) return;
+    const u = Math.max(0.7, R / 28);
+    ctx.save(); ctx.translate(R * at[0], -R * at[1]); ctx.scale(u, u);
+    const a = f.acc;
+    if (a === 'sprout') { ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(0, -12); line(ctx, 3.5); for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(s * 7, -14, 7, 4, s * -0.5, 0, Math.PI * 2); blob(ctx, '#6cc04a', 3); } }
+    else if (a === 'bow') { for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(s * 14, -12); ctx.lineTo(s * 14, 4); ctx.closePath(); blob(ctx, '#ff5fa2', 3); } draw.circle(ctx, 0, -4, 4.5, '#ff8fc0', 3); }
+    else if (a === 'flower') { for (let i = 0; i < 5; i++) { const q = i * Math.PI * 2 / 5 + t * 0.6; draw.circle(ctx, Math.cos(q) * 7, -8 + Math.sin(q) * 7, 5.5, '#fff', 2.5); } draw.circle(ctx, 0, -8, 5, '#ffd166', 2.5); }
+    else if (a === 'tophat') { ctx.beginPath(); ctx.ellipse(0, 0, 17, 4.5, 0, 0, Math.PI * 2); blob(ctx, '#3d3a5c', 3); ctx.beginPath(); ctx.roundRect(-10, -24, 20, 24, 3); blob(ctx, '#3d3a5c', 3); ctx.beginPath(); ctx.rect(-10, -8, 20, 5); ctx.fillStyle = '#ef476f'; ctx.fill(); }
+    else if (a === 'party') { ctx.beginPath(); ctx.moveTo(-11, 2); ctx.lineTo(0, -28); ctx.lineTo(11, 2); ctx.closePath(); blob(ctx, '#4cc9f0', 3); ctx.beginPath(); ctx.moveTo(-6, -10); ctx.lineTo(6, -14); ctx.moveTo(-8, -3); ctx.lineTo(9, -7); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3; ctx.stroke(); draw.circle(ctx, 0, -29, 4.5, '#ff5fa2', 2.5); }
+    else if (a === 'antennae') { for (const s of [-1, 1]) { const w = Math.sin(t * 7 + s) * 3; ctx.beginPath(); ctx.moveTo(s * 5, 2); ctx.quadraticCurveTo(s * 8, -10, s * 12 + w, -20); line(ctx, 3); draw.circle(ctx, s * 12 + w, -20, 4.5, '#ffd166', 2.5); } }
+    else if (a === 'beanie') { ctx.beginPath(); ctx.moveTo(-15, 4); ctx.quadraticCurveTo(-15, -18, 0, -18); ctx.quadraticCurveTo(15, -18, 15, 4); ctx.closePath(); blob(ctx, '#ef476f', 3); ctx.beginPath(); ctx.roundRect(-16, -2, 32, 7, 3); blob(ctx, '#fff3d6', 3); draw.circle(ctx, 0, -20, 5.5, '#fff3d6', 2.5); }
+    else if (a === 'horns') { for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 6, 4); ctx.quadraticCurveTo(s * 10, -10, s * 20, -14); ctx.quadraticCurveTo(s * 16, -2, s * 16, 6); ctx.closePath(); blob(ctx, '#fff3d6', 3); } }
+    else if (a === 'star') draw.star(ctx, 0, -12 + Math.sin(t * 4) * 2, 10, '#ffd166', 3);
+    else if (a === 'crown') { ctx.beginPath(); ctx.moveTo(-14, 2); ctx.lineTo(-16, -16); ctx.lineTo(-7, -8); ctx.lineTo(0, -20); ctx.lineTo(7, -8); ctx.lineTo(16, -16); ctx.lineTo(14, 2); ctx.closePath(); blob(ctx, '#ffc93c', 3); draw.circle(ctx, 0, -5, 3.2, '#ef476f', 2); }
+    else if (a === 'wizard') {          // Grumbo's tall droopy hat with stars
+      ctx.beginPath(); ctx.ellipse(0, 0, 24, 6, 0, 0, Math.PI * 2); blob(ctx, '#3d2a6e', 3);
+      ctx.beginPath(); ctx.moveTo(-16, -2); ctx.quadraticCurveTo(-8, -30, 4, -44); ctx.quadraticCurveTo(18, -52, 26, -40); ctx.quadraticCurveTo(14, -38, 12, -30); ctx.quadraticCurveTo(14, -14, 16, -2); ctx.closePath(); blob(ctx, '#5a3d9a', 3);
+      for (const [px, py] of [[-4, -14], [6, -26], [8, -8]]) draw.star(ctx, px, py, 4.5, '#ffd166', 1.5);
+    }
+    ctx.restore();
+  }
   function foe(ctx, f, t) {
     const dizzy = f.state === 'stun' || f.state === 'dizzy' || f.state === 'fly', wind = f.state === 'windup';
     const mood = dizzy ? 'dizzy' : 'grumpy';
@@ -69,7 +136,9 @@ window.QuestArt = (function () {
     if (going && gait > 0) ctx.translate(0, -gait * R * 0.22);
     if (f.state === 'lunge' || f.state === 'swoop' || f.state === 'slide') ctx.transform(1, 0, -f.face * 0.22, 1, 0, 0);      // leaning into it
     ctx.scale(f.face * (2 - sq) * pop, sq * pop);
-    const type = f.type;
+    if (f.hue && (FILTER_OK && !api.noFilter)) ctx.filter = 'hue-rotate(' + f.hue + 'deg)';           // (Dec 17: one of the 100 kinds = a new color)
+    else if (f.hue) { hookColors(ctx); tintDeg = f.hue; }                // (older Safari: turn the colors ourselves)
+    const type = look(f);
     if (JELLY[type]) {
       const [c, dark] = JELLY[type], king = type === 'king';
       if (king) {          // a little royal cape behind
@@ -86,9 +155,11 @@ window.QuestArt = (function () {
       if (type === 'mini') { ctx.beginPath(); ctx.moveTo(0, -R * 1.5); ctx.quadraticCurveTo(R * 0.3, -R * 2.1, R * 0.7, -R * 1.9); line(ctx, 3); draw.circle(ctx, R * 0.7, -R * 1.9, R * 0.2, '#ffd166', 2.5); }   // a wobbly feeler
       if (king) {
         ctx.beginPath(); ctx.moveTo(-R * 0.2, -R * 0.36); ctx.quadraticCurveTo(-R * 0.5, -R * 0.2, -R * 0.62, -R * 0.42); ctx.moveTo(R * 0.5, -R * 0.36); ctx.quadraticCurveTo(R * 0.8, -R * 0.2, R * 0.92, -R * 0.42); line(ctx, 4);   // a curly moustache
+        if (!f.acc) {        // (a boss with its own hat has no crown)
         ctx.beginPath(); ctx.moveTo(-R * 0.5, -R * 1.45); ctx.lineTo(-R * 0.55, -R * 2.0); ctx.lineTo(-R * 0.25, -R * 1.72); ctx.lineTo(0, -R * 2.1); ctx.lineTo(R * 0.25, -R * 1.72); ctx.lineTo(R * 0.55, -R * 2.0); ctx.lineTo(R * 0.5, -R * 1.45); ctx.closePath(); blob(ctx, '#ffc93c', 4);
         draw.circle(ctx, 0, -R * 1.62, R * 0.09, '#ef476f', 3); draw.circle(ctx, -R * 0.32, -R * 1.58, R * 0.06, '#4cc9f0', 2); draw.circle(ctx, R * 0.32, -R * 1.58, R * 0.06, '#4cc9f0', 2);
         for (const cx of [-R * 0.55, 0, R * 0.55]) draw.circle(ctx, cx, cx ? -R * 2.0 : -R * 2.1, R * 0.07, '#fff', 2);
+        }
       }
     } else if (type === 'hopper') {
       for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(s * R * 0.6, -2, R * 0.46, R * 0.2, 0, 0, TAU); blob(ctx, '#e07a1f', 3.5); ctx.beginPath(); ctx.moveTo(s * R * 0.6 + R * 0.2, -R * 0.14); ctx.lineTo(s * R * 0.6 + R * 0.2, R * 0.1); line(ctx, 2); }
@@ -148,6 +219,8 @@ window.QuestArt = (function () {
     } else if (type === 'snowpal' || type === 'snowking') {
       snowman(ctx, f, R, t, mood, wind);
     }
+    if (f.hue) { if (FILTER_OK && !api.noFilter) ctx.filter = 'none'; tintDeg = 0; }
+    if (f.acc) dressUp(ctx, f, R, t);
     ctx.restore();
     // "!" just before it bumps, little stars going round when it's dizzy
     const top = f.y - z - (snowTop[type] ? snowTop[type](f) : R * (type === 'shroom' || type === 'flutter' ? 2.5 : type === 'king' ? 2.3 : 2.1));
@@ -166,8 +239,8 @@ window.QuestArt = (function () {
   // the sizes of the stacked balls, bottom first, as parts of R
   const SNOW_STACK = { snowpal: [[1], [1, 0.66]], snowking: [[1], [1, 0.62], [1, 0.74, 0.52]] };
   function stackOf(f) {
-    const st = SNOW_STACK[f.type];
-    return f.type === 'snowpal' ? st[1] : st[Math.max(1, Math.min(3, f.balls || 3)) - 1];
+    const st = SNOW_STACK[look(f)];
+    return look(f) === 'snowpal' ? st[1] : st[Math.max(1, Math.min(3, f.balls || 3)) - 1];
   }
   // where each ball's middle is (each one sits a little into the one under it)
   function stackSpots(R, stack) {
@@ -181,7 +254,7 @@ window.QuestArt = (function () {
     snowking: (f) => { const s = stackSpots(f.r, stackOf(f)), h = s[s.length - 1]; return -h.cy + h.r * 2.0; },
   };
   function snowman(ctx, f, R, t, mood, wind) {
-    const king = f.type === 'snowking', spots = stackSpots(R, stackOf(f)), head = spots[spots.length - 1];
+    const king = look(f) === 'snowking', spots = stackSpots(R, stackOf(f)), head = spots[spots.length - 1];
     // stick arms (behind the body); before a throw they lift a snowball over the head
     const arm = spots[spots.length > 1 ? spots.length - 2 : 0];
     for (const s of [-1, 1]) {
@@ -418,5 +491,47 @@ window.QuestArt = (function () {
     ctx.restore();
   }
 
-  return { animator, COMBO, shard, shot, friend, hitStar, hero, swoosh, foe, snowball, snowLane, jar, potion, heart, pickup, chest, background, front, spell, THEMES, POTION_SVG, BONK_SVG };
+  // (Dec 17) the treasures a boss leaves: one picture each, drawn around (x, y), about s pixels across
+  function gear(ctx, id, x, y, s, t = 0) {
+    const k = s / 100;
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+    const shine = (px, py) => draw.star(ctx, px, py, 9 + Math.sin(t * 6) * 2, '#fff', 2.5);
+    const sword = (blade, len) => {
+      ctx.save(); ctx.rotate(-0.8);
+      ctx.beginPath(); ctx.moveTo(-8, -10); ctx.lineTo(-8, -len); ctx.lineTo(0, -len - 14); ctx.lineTo(8, -len); ctx.lineTo(8, -10); ctx.closePath(); ctx.fillStyle = blade; ctx.fill(); line(ctx, 4);
+      ctx.beginPath(); ctx.roundRect(-22, -12, 44, 10, 5); ctx.fillStyle = '#c68b59'; ctx.fill(); line(ctx, 4);
+      ctx.beginPath(); ctx.roundRect(-5, -2, 10, 26, 4); ctx.fillStyle = '#8d5524'; ctx.fill(); line(ctx, 4);
+      draw.circle(ctx, 0, 28, 7, '#ef476f', 3); ctx.restore();
+    };
+    const bow = (wood, str) => {
+      ctx.beginPath(); ctx.moveTo(-10, -44); ctx.quadraticCurveTo(34, 0, -10, 44); ctx.lineWidth = 13; ctx.strokeStyle = INK; ctx.stroke(); ctx.lineWidth = 7; ctx.strokeStyle = wood; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-10, -44); ctx.lineTo(-10, 44); ctx.lineWidth = 2.5; ctx.strokeStyle = str; ctx.stroke();
+    };
+    const arrow = (dy) => { ctx.beginPath(); ctx.moveTo(-40, dy); ctx.lineTo(30, dy); ctx.lineWidth = 5; ctx.strokeStyle = '#a47148'; ctx.stroke(); ctx.beginPath(); ctx.moveTo(44, dy); ctx.lineTo(28, dy - 9); ctx.lineTo(28, dy + 9); ctx.closePath(); ctx.fillStyle = '#dfe9f2'; ctx.fill(); line(ctx, 3); ctx.beginPath(); ctx.moveTo(-40, dy); ctx.lineTo(-48, dy - 8); ctx.moveTo(-40, dy); ctx.lineTo(-48, dy + 8); ctx.strokeStyle = '#ef476f'; ctx.lineWidth = 4; ctx.stroke(); };
+    const wand = (tip) => { ctx.save(); ctx.rotate(0.5); ctx.beginPath(); ctx.roundRect(-5, -10, 10, 56, 4); ctx.fillStyle = '#8d5524'; ctx.fill(); line(ctx, 4); ctx.restore(); tip(); };
+    if (id === 'goldsword') { ctx.globalAlpha = 0.35 + Math.sin(t * 4) * 0.1; draw.circle(ctx, 0, 0, 50, '#ffd166', 0); ctx.globalAlpha = 1; sword('#ffd166', 62); shine(-26, -30); shine(30, 12); }
+    else if (id === 'bigsword') { sword('#e8f0f7', 74); draw.text(ctx, '+', 32, -30, { size: 34, color: '#06d6a0' }); }
+    else if (id === 'boots') {
+      for (const sx of [-18, 18]) { ctx.beginPath(); ctx.moveTo(sx - 14, -30); ctx.lineTo(sx + 4, -30); ctx.lineTo(sx + 4, 10); ctx.lineTo(sx + 20, 14); ctx.lineTo(sx + 20, 26); ctx.lineTo(sx - 14, 26); ctx.closePath(); ctx.fillStyle = '#4c8dff'; ctx.fill(); line(ctx, 4); }
+      ctx.beginPath(); ctx.moveTo(6, -48); ctx.lineTo(-8, -20); ctx.lineTo(4, -20); ctx.lineTo(-6, 4); ctx.lineTo(16, -26); ctx.lineTo(4, -26); ctx.closePath(); ctx.fillStyle = '#ffd166'; ctx.fill(); line(ctx, 3);
+    }
+    else if (id === 'heart') { ctx.beginPath(); ctx.moveTo(0, 38); ctx.bezierCurveTo(-60, 0, -36, -48, 0, -18); ctx.bezierCurveTo(36, -48, 60, 0, 0, 38); ctx.fillStyle = '#ff8fab'; ctx.fill(); line(ctx, 5); ctx.beginPath(); ctx.moveTo(-14, -18); ctx.lineTo(0, 30); ctx.lineTo(14, -18); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke(); shine(-22, -20); }
+    else if (id === 'bag') { ctx.beginPath(); ctx.moveTo(-30, -16); ctx.quadraticCurveTo(-44, 40, 0, 40); ctx.quadraticCurveTo(44, 40, 30, -16); ctx.closePath(); ctx.fillStyle = '#c68b59'; ctx.fill(); line(ctx, 4); ctx.beginPath(); ctx.ellipse(0, -18, 32, 9, 0, 0, Math.PI * 2); ctx.fillStyle = '#a0703f'; ctx.fill(); line(ctx, 4); potion(ctx, -12, -22, 0.55); potion(ctx, 12, -26, 0.55); }
+    else if (id === 'ring') { ctx.beginPath(); ctx.arc(0, 10, 30, 0, Math.PI * 2); ctx.lineWidth = 16; ctx.strokeStyle = INK; ctx.stroke(); ctx.lineWidth = 9; ctx.strokeStyle = '#ffd166'; ctx.stroke(); draw.circle(ctx, 0, -24, 15, '#c77dff', 4); shine(10, -32); }
+    else if (id === 'crown' || id === 'feather' || id === 'egg') {
+      if (id === 'crown') { ctx.beginPath(); ctx.moveTo(-38, 24); ctx.lineTo(-38, -16); ctx.lineTo(-18, 4); ctx.lineTo(0, -28); ctx.lineTo(18, 4); ctx.lineTo(38, -16); ctx.lineTo(38, 24); ctx.closePath(); ctx.fillStyle = '#ffd166'; ctx.fill(); line(ctx, 4); for (const px of [-20, 0, 20]) draw.circle(ctx, px, 14, 5, '#ef476f', 2); }
+      else if (id === 'feather') { ctx.save(); ctx.rotate(0.5); ctx.beginPath(); ctx.moveTo(0, -46); ctx.quadraticCurveTo(26, -10, 0, 40); ctx.quadraticCurveTo(-26, -10, 0, -46); ctx.fillStyle = '#d9b38c'; ctx.fill(); line(ctx, 4); ctx.beginPath(); ctx.moveTo(0, -40); ctx.lineTo(0, 48); line(ctx, 3); ctx.restore(); }
+      else { ctx.beginPath(); ctx.ellipse(0, 4, 30, 40, 0, 0, Math.PI * 2); ctx.fillStyle = '#b9fbc0'; ctx.fill(); line(ctx, 4); for (const [px, py] of [[-10, -14], [12, 6], [-6, 22]]) draw.circle(ctx, px, py, 6, '#06d6a0', 0); }
+      draw.circle(ctx, 34, -34, 13, '#fff', 3); draw.text(ctx, '!', 34, -33, { size: 20, color: '#ef476f' });
+    }
+    else if (id === 'sunbow') { ctx.globalAlpha = 0.4; draw.circle(ctx, 0, 0, 48, '#ffd166', 0); ctx.globalAlpha = 1; bow('#ffb703', '#fff8e6'); arrow(0); shine(26, -30); }
+    else if (id === 'triple') { bow('#b98147', '#fff8e6'); for (const dy of [-20, 0, 20]) arrow(dy); }
+    else if (id === 'cape') { ctx.beginPath(); ctx.moveTo(-18, -38); ctx.lineTo(18, -38); ctx.quadraticCurveTo(46, 10, 34, 40); ctx.quadraticCurveTo(0, 30, -34, 40); ctx.quadraticCurveTo(-46, 10, -18, -38); ctx.fillStyle = '#6cc04a'; ctx.fill(); line(ctx, 4); for (const dy of [-10, 6, 22]) { ctx.beginPath(); ctx.moveTo(-58, dy); ctx.lineTo(-40, dy); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke(); } }
+    else if (id === 'comet') wand(() => { draw.star(ctx, -16, -28, 22, '#ffd166', 4); for (let i = 0; i < 3; i++) draw.circle(ctx, -34 - i * 12, -40 - i * 8, 6 - i * 1.5, ['#ef476f', '#4cc9f0', '#c77dff'][i], 0); });
+    else if (id === 'twin') { ctx.save(); ctx.translate(-14, 0); wand(() => draw.star(ctx, -16, -28, 14, '#ffd166', 3)); ctx.restore(); ctx.save(); ctx.translate(16, 6); wand(() => draw.star(ctx, -16, -28, 14, '#e0aaff', 3)); ctx.restore(); }
+    else if (id === 'frosthat') { ctx.beginPath(); ctx.moveTo(-40, 26); ctx.quadraticCurveTo(0, 36, 40, 26); ctx.lineTo(4, -44); ctx.closePath(); ctx.fillStyle = '#4cc9f0'; ctx.fill(); line(ctx, 4); for (const [px, py] of [[-6, 0], [12, 14], [0, -22]]) draw.star(ctx, px, py, 7, '#fff', 2); }
+    ctx.restore();
+  }
+  const api = { FILTER_OK, noFilter: false, hueTurn, animator, COMBO, shard, shot, friend, gear, hitStar, hero, swoosh, foe, snowball, snowLane, jar, potion, heart, pickup, chest, background, front, spell, THEMES, POTION_SVG, BONK_SVG };
+  return api;
 })();

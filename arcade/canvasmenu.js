@@ -114,7 +114,9 @@
     watchPageFingers(holder);
     // measure where the canvas is again at every touch, before Phaser reads the finger (Nov 22: on a phone's first
     // load the page can still move a little after Phaser measured it, and then fingers land in the wrong spot)
-    const measure = () => { if (game && game.scale && game.scale.updateBounds) game.scale.updateBounds(); };
+    // (Dec 17, playtest: mashing back to the arcade from a game, a touch could land before Phaser had finished
+    //  starting up, when it has no canvas yet; measuring then threw an error on every touch. Only once it's ready.)
+    const measure = () => { if (ready) bounds(); };
     for (const type of ['touchstart', 'mousedown']) holder.addEventListener(type, measure, { capture: true, passive: true });
     for (const type of ['touchstart', 'mousedown', 'wheel']) holder.addEventListener(type, () => busy(800), { capture: true, passive: true });
   }
@@ -167,6 +169,11 @@
   let lastDown = 0, againT = 0;
   const fingerDown = () => (fingers > 0 || downIds.size > 0) && performance.now() - lastDown < 4000;
   let fitT = 0, fingers = 0, laidOut = '';
+  // Phaser measures where its canvas is on the screen (only when it has one: never before it has started up)
+  function bounds() {
+    const sc = game && game.scale;
+    if (sc && sc.canvas && sc.updateBounds) { try { sc.updateBounds(); } catch (e) { /* (a canvas leaving the page) */ } }
+  }
   function refit() {
     if (!ready) return;
     // (a finger is down while the screen changes size, like an Android browser bar sliding in: keep the canvas exactly
@@ -174,7 +181,7 @@
     if (fingerDown() && laidOut && game && game.canvas) {
       const [lw, lh] = laidOut.split('x');
       game.canvas.style.width = lw + 'px'; game.canvas.style.height = lh + 'px';
-      if (game.scale && game.scale.updateBounds) game.scale.updateBounds();
+      bounds();
       setTimeout(() => { if (ready) refitNow(); }, 4200);      // (a lift nobody saw: let go of it anyway)
     }
     clearTimeout(fitT);
@@ -1115,6 +1122,7 @@
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.rate = 0.95; u.pitch = 1.15;                     // (the same friendly voice as the Daily Surprise)
+      if (window.ArcadeVoice && ArcadeVoice.dress) ArcadeVoice.dress(u);   // (Dec 17: the how-to's warm voice, arcade/voice.js)
       speechSynthesis.speak(u);
     } catch (e) { /* no voice on this device: that's fine */ }
   };
@@ -1599,7 +1607,9 @@
     }
     s.add(ring, { align: 'center' });
     if (it.label) {                                              // (no word: just the circle, Nov 22)
-      const lbl = text(it.label, (it.big ? 22 : 15) * (wide ? 1 : 1.2), { color: '#ffffff', strokeW: 4 });
+      // (Dec 17: a button drawn bigger than usual, like the start screen's on a phone held sideways, gets a bigger word too)
+      const grow = size ? Math.min(1.35, Math.max(1, size / plain)) : 1;
+      const lbl = text(it.label, (it.big ? 22 : 15) * (wide ? 1 : 1.2) * grow, { color: '#ffffff', strokeW: 4 });
       s.add(lbl, { align: 'center' });
     }
     tappable(s, it, [icon, c], null);
@@ -1965,8 +1975,52 @@
       panel.pin(o);
       return o;
     };
-    edges = { panel, sc, top: mk(v.top + fh / 2, false), bot: mk(v.bottom - fh / 2, true), a: [-1, -1] };
+    // (Dec 17: the "more" button sits on the scroll bar at the bottom right, beside the games and not over one, so
+    //  a tap on a game in the bottom row always opens that game)
+    const sbb = sb && sb.visible ? sb.getBounds() : null;
+    const mx = sbb ? Math.min(sbb.centerX, v.right - U(27)) : v.right - U(31);
+    edges = { panel, sc, top: mk(v.top + fh / 2, false), bot: mk(v.bottom - fh / 2, true), a: [-1, -1], more: moreBtn(panel, sc, mx, v.bottom - U(31)), ma: -1 };
     edgeTick();
+  }
+  // (Dec 17, playtest: the game picker held sideways shows its last row half hidden behind the round buttons at the
+  //  bottom; "it scrolls, but a 4 year old won't know that") A round gold "more" button with a down arrow sits at the
+  //  bottom of a list that has more below it, bouncing gently downwards. A tap glides the list down most of a screen. It fades
+  //  away once the list is at the bottom (and back when there's more below again).
+  function moreTex(d) {
+    d = Math.max(16, Math.round(d));
+    const key = 'more_' + d;
+    if (scene.textures.exists(key)) return key;
+    const cv = document.createElement('canvas'); cv.width = d; cv.height = d;
+    const c = cv.getContext('2d'), r = d / 2, lw = Math.max(2, d * 0.07);
+    c.beginPath(); c.arc(r, r + d * 0.03, r - lw, 0, Math.PI * 2); c.fillStyle = 'rgba(0,0,0,0.3)'; c.fill();   // (soft shadow)
+    c.beginPath(); c.arc(r, r - d * 0.02, r - lw, 0, Math.PI * 2); c.fillStyle = '#ffffff'; c.fill();             // (a white ring: it stands out on any tile)
+    c.beginPath(); c.arc(r, r - d * 0.02, r - lw * 2.6, 0, Math.PI * 2); c.fillStyle = '#ffd166'; c.fill();
+    c.lineWidth = lw; c.strokeStyle = css(INK); c.stroke();
+    c.beginPath(); c.moveTo(r - d * 0.2, r - d * 0.1); c.lineTo(r, r + d * 0.1); c.lineTo(r + d * 0.2, r - d * 0.1);
+    c.lineWidth = d * 0.11; c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = css(INK); c.stroke();
+    scene.textures.addCanvas(key, cv);
+    return key;
+  }
+  function moreBtn(panel, sc, x, y) {
+    const o = scene.add.image(x, y, moreTex(U(54)));
+    panel.pin(o);
+    o.lx = x - panel.x; o.ly = y - panel.y;                     // (where it sits in the panel: it bounces down from there)
+    // (Dec 17: it lets taps through: a tap on a game or a song under it opens or plays that one, the way it looks to a
+    //  kid; only a tap on the button that lands on nothing else glides the list down)
+    const up = (p) => {
+      if (!sc.scene || !o.scene || !o.visible || o.alpha < 0.5) return;
+      if (Math.hypot(p.x - o.x, p.y - o.y) > o.displayWidth / 2) return;
+      if (p.getDistance && p.getDistance() > U(14)) return;               // (a drag to scroll is not a tap)
+      if (hits.some(h => h.obj.active && h.obj.visible && h.obj.getBounds().contains(p.x, p.y))) return;
+      const to = Math.max(sc.bottomChildOY, sc.childOY - sc.childVisibleHeight * 0.75), f = { y: sc.childOY };
+      busy(600);
+      if (calm()) { sc.childOY = to; return; }
+      scene.tweens.add({ targets: f, y: to, duration: 450, ease: 'Cubic.easeOut', onUpdate: () => { if (sc.scene) sc.childOY = f.y; } });
+    };
+    scene.input.on('pointerup', up);
+    o.once('destroy', () => scene.input.off('pointerup', up));
+    M.moreBtn = o;                                              // (tests)
+    return o;
   }
   function edgeTick() {
     const e = edges;
@@ -1981,6 +2035,23 @@
         if (now !== want[i]) busy(80);
       }
     });
+    // the "more" button: shown while there's more below, breathing a little (not in calm motion)
+    const m = e.more;
+    if (m && m.scene) {
+      const want = e.sc.childOY > e.sc.bottomChildOY + U(10) ? 1 : 0;
+      const a = e.ma < 0 || calm() ? want : e.ma + (want - e.ma) * 0.25;
+      const now = Math.abs(a - want) < 0.02 ? want : a;
+      if (now !== e.ma) {
+        e.ma = now;
+        if (e.panel.setChildLocalAlpha) e.panel.setChildLocalAlpha(m, now); else m.setAlpha(now);
+        m.setVisible(now > 0.05);
+        if (m.input) m.input.enabled = now > 0.5;
+        if (now !== want) busy(80);
+      }
+      if (now > 0 && !calm() && e.panel.setChildLocalPosition) {     // (a little bounce downwards, the way the list goes)
+        e.panel.setChildLocalPosition(m, m.lx, m.ly + U(7) * Math.abs(Math.sin(performance.now() / 300)));
+      }
+    }
   }
   // (Dec 17, Keith: "make it look like a professionally developed game") row.cascade: the tiles of a new screen
   // arrive one after the other (the hub's games, the first time the arcade opens): each grows from small and fades in,
@@ -2217,7 +2288,13 @@
     }
     const col = scene.rexUI.add.sizer({ orientation: 'y', space: { item: U(12) } });
     const width = wide ? bw * 0.42 : bw * 0.9;
-    for (const row of screen.rows) col.add(rowObject(row, width), { align: 'center' });
+    // (Dec 17: on a phone held sideways the screen is short, so the whole board shrinks and Play came out about the
+    //  size of a thumbnail; there the round buttons are drawn bigger, which still fits beside the logo)
+    const short = wide && innerHeight <= 440;
+    for (const row of screen.rows) {
+      const r = short && row.t === 'round' && !row.size ? Object.assign({}, row, { size: row.items.some(it => it.big) ? 150 : 104 }) : row;
+      col.add(rowObject(r, width), { align: 'center' });
+    }
     s.add(col, { proportion: wide ? 1 : 0, align: 'center' });
     if (!wide) s.addSpace();
     s.layout();

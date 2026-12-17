@@ -2,6 +2,161 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, morning) — Bubble School's "Show me" hand never looks stuck
+
+- The see-through helper hand now floats in from below, taps the right bubble, then lifts off to the side before the next one. Before, when the right answer sat in the same spot twice, the hand just pressed in place and looked frozen.
+
+## 2026-12-17 (Thursday, morning) — clearer words on the small sideways start screen
+
+- On a phone held sideways, the words under each game's start buttons (Play, Levels, Prizes, Friends) grow with the bigger buttons, so they're easier to read.
+
+## 2026-12-17 (Thursday, morning) — Jungle Jump's critters come alive
+
+- The ladybugs, fireflies, snow puffs, gumdrops and cloud lambs now turn round smoothly instead of flipping, with a little hop.
+- When your hero comes near, they give a tiny jump of surprise and watch you with their eyes.
+- They breathe while they walk, and when you bounce on one it wobbles like jelly before it settles.
+- Soft sunbeams now shine down through the trees in the Treetop Trail levels, golden in the evening one.
+- The grass on those levels sways a little and bends out of the way as your hero and the critters walk through it.
+- Little leafy vines hang under the treetops in Treetop Trail and swing when your hero runs or jumps through them.
+- Far behind the trees in both forest levels, a waterfall now pours down a mossy cliff.
+- Nothing about how the game plays changed, only how they look.
+
+## 2026-12-17 (Thursday, morning) — A check that the racing games stay smooth over long play
+
+- A new test lets the pretend children play Turbo Bike, Mini RC Racers, Space Defender and Snowy Slopes round after round,
+  and checks the games don't slowly fill up the tablet's memory (which makes an older tablet stutter the longer a child plays).
+  All four stay steady: over 3 to 12 rounds each, memory grew only 5 to 7 MB and nothing piled up.
+
+## 2026-12-17 (Thursday, early morning) — the "more" button no longer gets in the way
+
+- The round gold "more" button now sits on the scroll bar at the bottom right instead of over the middle of the bottom row, and a tap on a game or Jukebox song under it opens or plays that one. Only a tap on the button itself, with nothing under it, glides the list down.
+
+## 2026-12-17 (Thursday, early morning) — Potion Quest: a happy ending, and the new colors on older iPads
+
+- **Happy ending:** after Grumbo's Tower, Grumbo smiles again with rainbow sparkles round him before the last treasure.
+- **Older iPads and Safari:** they don't support the canvas color filter, so the 100 monster kinds all looked alike there.
+  Now the game turns the colors itself on those browsers, so every kind keeps its own color.
+
+## 2026-12-17 (Thursday, early morning) — bigger hub buttons on a small sideways phone, piano tests fixed
+
+- On a phone held sideways, the arcade's bottom bar (who's playing, the surprise, stickers, My House, Jukebox) has bigger buttons, about 52 px instead of 43.
+- The soft edge bands are now added to the page only on touch screens, and the piano tests skip them, so those tests find the game's own picture again.
+
+## 2026-12-17 (Thursday, morning) — The last hole and the last frame sound exciting
+- **Putt-Putt Park:** on the last hole of a full course the music steps up a key and plays a touch faster, the way
+  Mini RC Racers does on the last lap.
+- **Bowling Buddies:** the same lift on the last frame.
+
+## 2026-12-17 (Thursday, night) — bigger buttons on a small phone held sideways
+
+- On a phone held sideways (a short screen), each game's start screen now draws Play and the round buttons about a third bigger, so small fingers hit them easily. Tablets and computers look the same as before.
+
+## 2026-12-17 (Thursday, night) — Parent corner: tidier on phones
+- **Parent corner:** on the smallest phones held sideways the tabs at the top came out a little too small to tap
+  easily after this morning's change; they're bigger again. On a phone held upright the four little totals (today,
+  this week, stickers, trophies) sit in two neat rows of two, and the "What they played" chart has bigger words,
+  with room for longer game names.
+
+## 2026-12-17 (Thursday, early morning) — A bouncier "3, 2, 1, GO!"
+- **Turbo Bike and Mini RC Racers** now count down the same way: each number pops in big and round (red 3, yellow 2,
+  green 1), a ring spreads out behind it, and "GO!" bursts with two rings. RC keeps its traffic light above it.
+  With Calm motion on, the numbers simply show, with no pop or rings.
+- **A film start:** while the race counts down, dark bars slide in at the top and bottom like a movie, and the
+  track's name comes in on a purple sign the first time you race there (not again if you race it twice in a row).
+  It all happens during the countdown, so there's no extra waiting.
+- **Turbo Bike's start line:** the four riders used to stand on the very same spot, which looked like a tower of
+  wheels. Now they line up like a real start grid: you at the front, the others a little behind.
+- **Snowy Slopes and Space Defender** start the same film way: Snowy Slopes shows the bars and the hill's name
+  for the first moment of a new hill, and Space Defender shows the bars while "Get ready!" is up.
+- **Turbo Bike's first look:** on a new track the countdown now starts with a quick look down the road (the ramps
+  and coins ahead), then glides back to your rider by "2". Calm motion skips it.
+- **Mini RC Racers** does the same: on a new track the camera starts a little way along the road and glides
+  back to your car during the countdown (not in Heart Battle's round arena).
+- **Space Defender's how-to card:** the last-but-one picture said "Watch for the !" with nothing before the "!".
+  It now shows a yellow warning sign next to the bubble and says "Watch for the warning sign!", like the voice.
+
+## 2026-12-17 (Thursday, early morning) — A real ocarina plays the flute tunes
+- The songs that had a home-made flute playing the tune (Jungle Jump, Putt-Putt Park, Potion Quest, Bullseye
+  Adventure, Feed the Animals, Claw Catch and Treasure Trail) now play it on a real recorded ocarina, a little clay flute, with a gentle wobble
+  on long notes. It's a free public-domain recording like the other real instruments, and the home-made flute still
+  plays while it loads or with "Classic sounds".
+
+## 2026-12-17 (Thursday, early morning) — Potion Quest: 15 places, a story, 100 monsters
+- **A story**: Grumbo the Gloom Wizard took the Rainbow Potion and split it into 5 rainbow drops. Each place starts with a
+  short line from the story, and each big boss gives back a drop. Bring all 5 back and Grumbo smiles.
+- **15 places** now (11 new: Icy Woods, Snowy Path, Autumn Forest, Pumpkin Fields, Leafy Fort, Candy Hills, Cloud Steps,
+  Sky Castle, Gloomy Woods, Tower Steps, Grumbo's Tower). Frosty Peak is the 6th place now; places you already won stay open.
+- **A big boss every 3 places** (Blob King, Frosty King, Chief Thunderstomp, the Cloud King, Grumbo), each with a treasure
+  to pick, and a **sub-boss** (a Big Boss with a crown) at the end of the places in between.
+- **100 kinds of monsters**: each of the 10 baddies comes in 10 looks (Minty, Berry, Sunny, Fancy, Party, Buzzy, Cozy, Dino,
+  Starry), each a new color with a little hat, bow or horns, some a bit quicker or tougher. A new kind says its name; the
+  results count how many of the 100 you've found.
+
+## 2026-12-17 (Thursday, night) — iPads fill the screen, a "more" arrow, and a steadier Home button
+- **iPad and other tablets:** the games no longer sit in a strip with plain bars above and below. The picture now
+  fills the screen edge to edge, and the sky, grass or floor at its top and bottom carries on softly into the space
+  above and below it. Phones and computers look as before.
+- **Tablet held upright:** while playing, tablets now show the same big "turn me sideways" picture that phones do,
+  instead of a tiny game with a small tag. "Play upright" still works.
+- **Game picker held sideways:** when the last row of games is cut off at the bottom, a round gold arrow bounces
+  there. Tapping it slides the list down, and it goes away at the bottom.
+- **Home button while playing:** the first tap shows a "Tap again" bubble, and a second tap within 3 seconds goes
+  home, so little hands don't leave a game by accident. Menus still go home in one tap.
+- **Fixed:** an error after tapping quickly while a menu was still starting (seen in Archery, Bowling, Turbo Bike,
+  Putt-Putt Park and the Parent corner after going back to the games).
+- **Behind the scenes:** the "turn me sideways" picture also sends an `ar-turn` event when it comes and goes, for
+  anything else that should wait until the phone is turned. Bands show on touch screens only.
+
+## 2026-12-17 (Thursday, early morning) — Jukebox: very fast tapping stays calm
+- **Jukebox:** a playtester saw the Jukebox stop answering when a tablet was tapped very fast. Now each drum pad
+  plays once per beat step however fast it's tapped (the dancer still moves on every tap), a Ta-da waits for the
+  last one to finish, and when songs are tapped one after another very fast only the last one starts. Fast tapping
+  makes about 40% fewer sounds than before.
+
+## 2026-12-17 (Thursday, night) — The Sticker Book and Parent corner fit wide screens
+- **Sticker Book:** on a phone held sideways (and on computers and tablets) the second game page of each spread was
+  half hidden behind the arrow and home buttons. Now the little page dots sit under the sticker count, the stickers
+  are a touch smaller, and both pages show in full with no scrolling. On a tablet held upright the stickers sit two
+  by two again instead of one long column.
+- **Parent corner:** on computers and sideways screens the home button now sits with the tabs at the top, so much
+  more of the page shows at once (both charts fit). The small hint text is a little bigger.
+
+## 2026-12-17 (Thursday, night) — The how-to card waits for the phone to turn
+- On a phone held upright, the big "turn me" picture used to cover the how-to card while the voice read it. Now the
+  card waits: it pops up (and the voice starts) once the phone is turned sideways, or "play upright" is pressed.
+- The ? button hides while the how-to card is up, so the card's speaker button never lands on top of it.
+- My House: the room's spot tiles keep their size (they got too small on the smallest phones) and just stand closer
+  together, so the whole shop row still fits.
+
+## 2026-12-17 (Thursday) — A "NEW BEST!" moment in every game
+- When a child beats their own best score or time, the game pauses for under two seconds before the results: a big
+  gold star pops up with soft rays behind it, "NEW BEST!" in pink, and the old number counts up to the new one,
+  with a twinkle and a happy sound. The very first score doesn't count as a new best. Calm motion skips it.
+- News messages ("A stamp from Bop!", "New sticker!") now slide in at the left under the corner button on every page,
+  not just in games. In Coloring on a tablet the message used to sit right on top of the Music button.
+- Checked the "New sticker" message on 7 screen sizes in 5 games: once it slides away, nothing of it shows at the edge.
+- Fixed a Daily Surprise test that missed the "Surprise! +2" message (the message was there; the test read it too early).
+
+## 2026-12-17 (Thursday, night) — The voice waits until the pictures can be seen
+- **Phone held upright:** the big "turn the phone" picture covers the how-to pictures, so the voice used to read
+  them while a child couldn't see them. Now it waits, and reads them as soon as the phone is turned (or a grown-up
+  taps "play upright"). The playtester found this one.
+- **Hold to hear** and the **Daily Surprise** now talk in the same warm voice as the how-to.
+
+## 2026-12-17 (Thursday, early morning) — Potion Quest: treasures after every boss
+- After beating a boss, the hero picks **1 of 3 treasures**, and keeps it for good. Each hero has their own:
+  the Knight's **Golden Sword of Destruction** (the big swing shoots a star wave), Thunder Boots (land a jump: boom),
+  Giant Sword, Lion Crown; the Ranger's Sun Bow (arrows fly through everyone), Triple Bow, Wind Cape, Owl Feather;
+  the Wizard's Comet Wand (sparks go boom), Twin Wands, Frost Hat, Dragon Egg; and for everyone a Crystal Heart
+  (one more heart), a Power Ring (power shots come faster) and a Potion Bag (start with 2 potions).
+- The Knight's sword turns gold when he has the Golden Sword.
+
+## 2026-12-17 (Thursday, night) — Bowling strikes don't blast any more
+- **Bowling Buddies:** a strike used to pile two dozen pin clacks and topples on top of the crash, and its loudest
+  moment came out about twice as loud as anything else in the arcade. The crash, the clacks and the topples are a
+  bit softer now, and when lots of the same sound start at once (a strike, a pile of coins) each extra one comes in
+  a little quieter. A strike still sounds busy and fun, just no louder than the "you won!" fanfare.
+
 ## 2026-12-17 (Thursday, night) — Hoop Heroes: the first-throw tip moves off the net
 - **Hoop Heroes:** "Pull back and let go!" used to sit in big white letters right over the hoop's net. It now sits
   on a soft white card beside the ball, with a little ball that slides down and springs up to show the move, so the

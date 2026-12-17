@@ -31,6 +31,11 @@ SPY = """(() => {
   hook(); addEventListener('DOMContentLoaded', hook);
 })()"""
 
+# Hold to hear and the Daily Surprise use the how-to's warm voice too (Dec 17): remember each utterance's pitch
+TONE = """(() => { window.__tones = []; const hook = () => { if (!window.speechSynthesis || speechSynthesis.__tone) return;
+  speechSynthesis.__tone = 1; const sp = speechSynthesis.speak; speechSynthesis.speak = (u) => { window.__tones.push(u.pitch); return sp(u); }; };
+  hook(); addEventListener('DOMContentLoaded', hook); })()"""
+
 def play(pg, game):
     if game == 'rc':
         cm.wait_screen(pg, 'rc-main'); pg.wait_for_timeout(600)       # (Dec 17: RC opens straight on its main menu)
@@ -97,6 +102,22 @@ with sync_playwright() as pw:
             check(False, f'{game}: the ? help button is there while playing')
         ctx.close()
 
+    # a phone held upright (Dec 17, playtester): the "turn the phone" picture covers the card, so the voice waits,
+    # and reads it once the phone is turned
+    ctx = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, device_scale_factor=1); pg = ctx.new_page()
+    pg.add_init_script(SPY); pg.on('pageerror', lambda e: errors.append(f'upright: {e}'))
+    pg.goto((ROOT / 'fishing' / 'index.html').as_uri())
+    pg.evaluate("localStorage.clear(); localStorage.setItem('kidsArcade.testControls', '1')"); pg.reload(); pg.wait_for_timeout(800)
+    play(pg, 'fishing'); pg.wait_for_timeout(600)
+    turn = pg.evaluate("document.body.classList.contains('ar-turnshow')")
+    # (Dec 17, d8ae719: the card itself now waits for the turn, so upright there is the turn picture and no card yet)
+    check(turn and pg.locator('.ar-controls').count() == 0, f'upright: the turn picture shows and the how-to card waits ({turn})')
+    check(spoken(pg) == [], f'upright: the voice waits while the card is covered ({spoken(pg)})')
+    pg.set_viewport_size({'width': 844, 'height': 390}); pg.wait_for_timeout(1200)
+    heard = spoken(pg)
+    check(not pg.evaluate("document.body.classList.contains('ar-turnshow')") and heard[-1:] == ['Tap to play!'], f'upright: turned sideways, the voice reads it ({heard})')
+    ctx.close()
+
     # switched off in the Parent corner / all sound muted: no voice
     for mode in ('off', 'muted'):
         ctx = b.new_context(viewport={'width': 1000, 'height': 600}, has_touch=True); pg = ctx.new_page()
@@ -113,11 +134,15 @@ with sync_playwright() as pw:
 
     # the Parent corner: Read how-to out loud On / Off (on the This device page, under Hold to hear)
     ctx = b.new_context(viewport={'width': 1280, 'height': 900}, has_touch=True); pg = ctx.new_page()
-    pg.add_init_script(SPY); pg.on('pageerror', lambda e: errors.append(f'parent: {e}'))
+    pg.add_init_script(SPY); pg.add_init_script(TONE); pg.on('pageerror', lambda e: errors.append(f'parent: {e}'))
     pg.goto((ROOT / 'parent' / 'index.html').as_uri())
     pg.evaluate("localStorage.clear(); sessionStorage.setItem('kidsArcade.parentOK', '1')")
     pg.reload(); cm.wait_screen(pg, 'parent')
     cm.tap(pg, 'device'); pg.wait_for_timeout(300)
+    pg.wait_for_function('!!window.ArcadeVoice', timeout=5000)
+    pg.evaluate("__tones.length = 0; ArcadeMenus.say('Sticker book'); Arcade.daily.say('You did it!')")
+    pg.wait_for_timeout(200)
+    check([round(t, 2) for t in pg.evaluate('__tones.slice()')] == [1.08, 1.08], f"Hold to hear and the Daily Surprise talk in the how-to's warm voice ({pg.evaluate('__tones.slice()')})")
     check(cm.find(pg, 'voice-on') is not None and cm.find(pg, 'voice-off') is not None, 'parent: the Read how-to out loud buttons are there')
     if cm.find(pg, 'voice-off'):
         cm.tap_shown(pg, 'voice-off'); pg.wait_for_timeout(400)

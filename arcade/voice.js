@@ -96,7 +96,7 @@
     'space|Fly your ship': { say: 'Slide your finger to fly your ship.', keys: 'Press the arrows to fly your ship.' },
     'space|Bubble the silly robots': { say: 'Your ship blows bubbles by itself. Bubble the silly robots!', keys: 'Press space to bubble the silly robots!' },
     'space|Grab presents: new weapons!': 'Grab presents to get new bubble blasters!',
-    'space|Dodge the bubbles. Watch for the !': 'Dodge the bubbles. Look out when you see the warning sign!',
+    'space|Dodge the bubbles. Watch for the warning sign!': 'Dodge the bubbles. Look out when you see the warning sign!',
     // Bubble School
     'abc|Listen and look at the question': 'Listen, and look at the question.',
     'abc|Pop the right bubble!': 'Pop the right bubble!',
@@ -231,6 +231,16 @@
 
   // ---- talking ----
   const V = { said: [], LINES, LAST, linesFor, tidy, on, set, voice: pickVoice, speaking: false };
+  // dress(u): give someone else's utterance the same warm voice (Hold to hear and the Daily Surprise call this,
+  // Dec 17, ok'd in the main chat). Only the voice and its tone: when and whether to talk stays theirs.
+  V.dress = (u) => {
+    try {
+      const voice = pickVoice();
+      if (voice) { u.voice = voice; u.lang = voice.lang; }
+      u.pitch = 1.08;                   // (the same tone as the how-to; higher starts to sound like a cartoon)
+    } catch (e) { /* fine: the device's own voice */ }
+    return u;
+  };
   let job = 0, card = null, live = null;
   function wiggle(w) { if (live) live.classList.toggle('talk', !!w); }
   function done(id) { if (id !== job) return; V.speaking = false; wiggle(false); duck(false); release(); }
@@ -240,6 +250,7 @@
     lines = lines.filter(Boolean);
     if (!lines.length) return false;
     if (!(opts && opts.force) && !on()) return false;
+    unwait();
     V.said.push(...lines);
     if (muted() || !SS || typeof SpeechSynthesisUtterance === 'undefined') return false;
     const id = ++job;
@@ -268,6 +279,7 @@
   }
   // stop(): the how-to stops, what waited is said now. stop(true) (page hidden / left): what waited is dropped too.
   function stop(drop) {
+    unwait();
     const was = V.speaking || holding;
     job++; card = null;
     V.speaking = false; wiggle(false); duck(false);
@@ -307,13 +319,31 @@
   }
 
   // called by the how-to card (shared.js showControls): { game, steps, touch, thumb, card }
+  // (Dec 17, playtester) a phone held upright: the big "turn the phone" picture covers the card, so the child
+  // can't see what the voice talks about. Then the voice waits (and so does other speech) until the phone is
+  // turned or a grown-up taps "play upright", and reads it as soon as the card can be seen.
+  let waitObs = null;
+  const covered = () => !!document.body && document.body.classList.contains('ar-turnshow');
+  function unwait() { if (waitObs) { try { waitObs.disconnect(); } catch (e) { /* fine */ } waitObs = null; } V.waiting = false; }
   V.howTo = function (a) {
     if (!a || !on()) return false;                  // (switched off in the Parent corner: no voice, no speaker button)
     const lines = linesFor(a);
     if (!lines.length) return false;
     card = a.card || null;
     if (card) speakerOn(card, lines);
-    return say(lines);
+    unwait();
+    // (the game puts the turn picture up a frame or two after the card: look a moment later)
+    const id = ++job, mycard = card;
+    try { real && real.cancel(); } catch (e) { /* fine */ }
+    held = []; holding = true; V.waiting = true;
+    const go = () => { unwait(); if (id !== job) return; if ((mycard && !mycard.isConnected) || !say(lines)) release(); };
+    setTimeout(() => {
+      if (id !== job) return;
+      if (!covered() || typeof MutationObserver !== 'function') return go();
+      waitObs = new MutationObserver(() => { if (!covered()) go(); });
+      waitObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    }, 150);
+    return true;
   };
   V.known = (game, text) => LINES[game + '|' + text] != null;   // (tests: every card step has words written for it)
   V.say = say;

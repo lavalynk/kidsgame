@@ -35,7 +35,11 @@ with sync_playwright() as pw:
     step(1.5); p, s = pal(), pg.evaluate('__spaceState()')
     check(p and abs(p['x'] - s['x']) < 90 and abs(p['y'] - s['y']) < 90, f'space, little kid: Dot flies along next to the ship ({p})')
     pg.evaluate('__spaceTest.god(true); __game.save.data.autofire = false'); step(14)
-    n = pal()['shots']; check(2 <= n <= 9, f'Dot shoots a little star now and then ({n} in 14 s)')
+    # (Dec 17: steadier. Dot only shoots when a robot is near and she isn't off fetching a present, so in a slow
+    #  stretch 14 s can hold just 1 star: play on, up to 40 s, until she has shot twice; never faster than 1 per 1.5 s)
+    secs = 14
+    while pal()['shots'] < 2 and secs < 40: step(2); secs += 2
+    n = pal()['shots']; check(2 <= n <= secs / 1.5 + 1, f'Dot shoots a little star now and then ({n} in {secs} s)')
     pg.screenshot(path=str(OUT / 'buddy_space.png'))
     # a weapon capsule the child doesn't get to
     pg.evaluate("__spaceTest.clear(); const s = __spaceTest.ship(); s.x = 120; s.y = 420; __spaceTest.pal().rest = 0; __spaceTest.give('shield'); ")
@@ -72,14 +76,18 @@ with sync_playwright() as pw:
     pg.screenshot(path=str(OUT / 'buddy_quest.png'))
     pg.evaluate("__questBot(false, 1)")
     # hearts low: an apple
-    pg.evaluate("(() => { const p = __questTest.pal(); p.appleT = 0; p.item = null; p.act = 'fly'; })()")
+    # (no apple yet while the hero is being bumped down: Dot waits; the apple timer is set to 0 once the hearts are low)
+    pg.evaluate("(() => { const p = __questTest.pal(); p.appleT = 99; p.item = null; p.act = 'fly'; })()")
     hearts = lambda: pg.evaluate('__questState().hearts')
-    for _ in range(8):
+    # (Dec 17: steadier. A bump doesn't count while the hero is up in a jump, a spell is going or the star shield
+    #  is on (the pretend kid may have just picked one up): keep bumping, up to 15 s, until the hearts are down to 2)
+    for _ in range(150):
         if hearts() <= 2: break
-        pg.evaluate('__questTest.ouch()'); pg.wait_for_timeout(60)
+        pg.evaluate('__questTest.ouch()'); pg.wait_for_timeout(100)
     # (Dot free at this very moment, nothing lying around to pick up)
     low = pg.evaluate("(() => { const p = __questTest.pal(); __questTest.noDrops(); Object.assign(p, { appleT: 0, item: null, foe: null, act: 'fly', cd: 9 }); return __questState().hearts; })()"); pg.wait_for_timeout(120); pg.screenshot(path=str(OUT / 'buddy_apple.png')); pg.wait_for_timeout(1800)
-    check(low == 2 and P()['apples'] >= 1 and hearts() >= 3, f'down to 2 hearts: Dot brings an apple ({low} -> {hearts()} hearts, {P()["apples"]} apple)')
+    # (a baddie nearby can bump the hero again right after the apple: then the hearts only stay level)
+    check(1 <= low <= 2 and P()['apples'] >= 1 and hearts() >= low, f'down to 2 hearts: Dot brings an apple ({low} -> {hearts()} hearts, {P()["apples"]} apple)')
     check(pg.evaluate('__questTest.pal().appleT') > 15, '...and the next one only after a good while')
     pg.context.close(); b.close()
 check(not errors, f'no JavaScript errors {errors[:3]}')

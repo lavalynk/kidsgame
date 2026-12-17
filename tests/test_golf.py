@@ -129,10 +129,12 @@ with sync_playwright() as pw:
 
     # ---- all 9 holes in a row ----
     play(pg, {'id': 'course', 'course': True})
-    total = 0
+    total = 0; keys = []
     for i in range(9):
         pg.wait_for_function(f'__golfState().idx === {i} && __golfState().state === "aim"', timeout=10000)
+        keys.append(pg.evaluate('Arcade.audio.mood.key'))
         total += bot_hole(pg)
+    check(keys[:8] == [0] * 8 and keys[8] == 2, f'the course: the music steps up a key on the last hole only ({keys})')
     pg.wait_for_function('__golfState().done', timeout=8000); pg.wait_for_timeout(1500)
     s = ST(pg)
     check(len(s['card']) == 9 and sum(s['card']) == total and cm.screen(pg) == 'results', f"the course: 9 holes in a row, {total} putts, one results screen ({s['card']})")

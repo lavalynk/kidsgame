@@ -420,7 +420,7 @@
     // build the mixing desk (volume knobs, reverb, limiter) on an audio context
     build(ctx) {
       {
-        this.ctx = ctx;
+        this.ctx = ctx; this._sfxRecent = null;
         this.master = this.ctx.createGain();
         this.sfxGain = this.ctx.createGain();
         this.musicGain = this.ctx.createGain();
@@ -640,6 +640,8 @@
     },
     // Games call Arcade.sfx('jump') etc.
     sfx(name, opts) {
+      const soft = this.pileUp(name);
+      if (soft < 1) opts = Object.assign({}, opts, { vol: (opts && opts.vol != null ? opts.vol : 1) * soft });
       if (this.zzStyle() !== 'classic') {
         const r = this.zzRecipe(name);
         if (r) {
@@ -649,6 +651,17 @@
         }
       }
       this.sfxClassic(name, opts);
+    },
+    // Pile-ups (Dec 17, playtest: a Bowling strike = the pin crash + up to 30 clacks and topples in half a second, about
+    // twice as loud as any other game's loudest moment). When the same sound comes again within 0.15 s each copy is a bit
+    // softer, and when lots of sounds land at once each new one is softer too, so a busy moment sounds busy, not louder.
+    // A single sound, or a few spaced out, plays exactly as before. (_now: a test's own clock, see tests/test_sfx_pileup.py)
+    _sfxRecent: null, _now: null,
+    pileUp(name) {
+      const now = this._now != null ? this._now : (this.ctx ? this.ctx.currentTime : 0), R = this._sfxRecent || (this._sfxRecent = {});
+      const keep = (k) => { const a = (R[k] || []).filter((x) => now - x < 0.15 && x <= now); a.push(now); R[k] = a; return a.length - 1; };
+      const same = keep(name), all = keep(' all');
+      return Math.max(0.3, Math.max(0.4, Math.pow(0.8, same)) * (all > 3 ? Math.max(0.5, Math.sqrt(3 / all)) : 1));
     },
     // The classic sounds (before Dec 14): built from oscillators on the fly.
     // (opts.rate = higher / lower, opts.vol = softer, like the new ones)
@@ -890,7 +903,7 @@
       if (kind.startsWith('arp-')) kind = 'lead-' + kind.slice(4);
       // a real recorded instrument for this kind, once arcade/band.js has loaded (see loadBand)
       if (this.band && this.BAND_KINDS[kind] && this.bandOn() && this.bandNote(kind, freq, t, len, vol, g)) return;
-      kind = { 'lead-glock': 'lead-bell', 'lead-xylo': 'lead-marimba', 'lead-vibes': 'lead-pluck', 'lead-kalimba': 'lead-pluck', 'lead-harp': 'lead-pluck' }[kind] || kind;   // (their home-made stand-ins)
+      kind = { 'lead-glock': 'lead-bell', 'lead-xylo': 'lead-marimba', 'lead-vibes': 'lead-pluck', 'lead-kalimba': 'lead-pluck', 'lead-harp': 'lead-pluck', 'lead-ocarina': 'lead-flute' }[kind] || kind;   // (their home-made stand-ins)
       // struck and plucked instruments fade fast, so they play a bit louder to match the others
       vol *= { 'lead-marimba': 2.2, 'lead-steel': 1.7, 'lead-uke': 1.3 }[kind] || 1;
       let end;
@@ -1106,14 +1119,14 @@
     // recordings instead of the home-made beeps for the kinds in BAND_KINDS. Until it has loaded, if it can't load,
     // or with the Parent corner's "Classic sounds", the home-made sounds play, so the music never waits.
     band: null, _bandP: null,
-    BAND_KINDS: { 'lead-marimba': 'marimba', 'lead-bell': 'glock', 'lead-glock': 'glock', 'lead-xylo': 'xylo', 'lead-vibes': 'vibes', 'lead-kalimba': 'kalimba', 'lead-harp': 'harp',
+    BAND_KINDS: { 'lead-marimba': 'marimba', 'lead-bell': 'glock', 'lead-glock': 'glock', 'lead-xylo': 'xylo', 'lead-vibes': 'vibes', 'lead-kalimba': 'kalimba', 'lead-harp': 'harp', 'lead-flute': 'ocarina', 'lead-ocarina': 'ocarina',
       pluck: 'vibes', 'lead-pluck': 'vibes', snare: 'snare', clap: 'clap', hat: 'hat', open: 'open', shaker: 'shaker',
       bells: 'bells', tamb: 'tamb', tom: 'tom', crash: 'crash' },
     // how loud each recording plays next to the old sound at the same vol (measured by tests/test_band.py)
-    BAND_GAIN: { marimba: 3.4, kalimba: 1.5, harp: 1.4, glock: 2.5, xylo: 2.3, vibes: 1.55, snare: 0.6, clap: 0.75, hat: 0.7, open: 0.9, shaker: 0.7,
+    BAND_GAIN: { marimba: 3.4, kalimba: 1.5, harp: 1.4, ocarina: 1.9, glock: 2.5, xylo: 2.3, vibes: 1.55, snare: 0.6, clap: 0.75, hat: 0.7, open: 0.9, shaker: 0.7,
       bells: 0.8, tamb: 0.6, tom: 0.95, crash: 4.5 },
     // how long a tuned note may ring past its written length (seconds); real bars ring on, but not forever
-    BAND_RING: { marimba: 0.45, kalimba: 0.5, harp: 0.6, glock: 0.7, xylo: 0.3, vibes: 0.35, tom: 0.5 },
+    BAND_RING: { marimba: 0.45, kalimba: 0.5, harp: 0.6, ocarina: 0.12, glock: 0.7, xylo: 0.3, vibes: 0.35, tom: 0.5 },
     loadBand() {
       if (this._bandP) return this._bandP;
       this._bandP = new Promise((done) => {
@@ -1130,14 +1143,14 @@
             const got = (buf) => {
               try {
                 const d = buf.getChannelData(0), sr = buf.sampleRate, sets = {};
-                for (const [name, at, dur, hz] of B.index) {
+                for (const [name, at, dur, hz, la, lb] of B.index) {
                   // find where the note really starts (decoders may shift the mp3 by a few milliseconds)
                   let i = Math.max(0, Math.floor((at - 0.06) * sr)); const stop = Math.min(d.length, Math.floor((at + 0.09) * sr));
                   while (i < stop && Math.abs(d[i]) < 0.01) i++;
                   i = Math.max(0, i - Math.floor(0.003 * sr));
                   const n = Math.min(Math.floor(dur * sr), d.length - i); if (n <= 0) continue;
                   const nb = dc.createBuffer(1, n, sr); nb.getChannelData(0).set(d.subarray(i, i + n));
-                  (sets[name] = sets[name] || []).push({ buf: nb, hz, dur: n / sr });
+                  (sets[name] = sets[name] || []).push({ buf: nb, hz, dur: n / sr, loop: la != null ? [la, lb] : null });
                 }
                 sets.rr = {};
                 this.band = sets; done(sets);
@@ -1169,6 +1182,7 @@
         let f = freq || set[0].hz;
         if (name === 'glock' && f < 620) f *= 2;               // a glockenspiel plays an octave up (like a music box)
         if (name === 'kalimba' && f < 400) f *= 2;             // so does a thumb piano (its lowest tine is about 480 Hz)
+        if (name === 'ocarina') { if (f < 400) f *= 2; else if (f > 1500) f /= 2; }   // (its notes: 440 to 1110 Hz)
         if (name === 'tom') { s = set[0]; rate = Math.pow(f / s.hz, 0.7); }
         else {
           s = set[0];
@@ -1186,7 +1200,19 @@
       src.connect(g);
       const full = s.dur / rate;
       let end;
-      if (set[0].hz) {
+      if (s.loop) {
+        // a held note (the ocarina, Dec 17): the recording's steady middle plays round and round for as long as the
+        // note lasts, with a gentle vibrato that comes in after a moment (like the home-made flute's)
+        const hold = Math.max(0.08, len), rel = this.BAND_RING[name] || 0.12;
+        src.loop = true; src.loopStart = s.loop[0]; src.loopEnd = s.loop[1];
+        end = hold + rel;
+        g.gain.setValueAtTime(v, t); g.gain.setValueAtTime(v, t + hold); g.gain.setTargetAtTime(0.0001, t + hold, rel / 4);
+        if (hold > 0.3 && !this.isLite()) {
+          const vib = c.createOscillator(), vg = c.createGain();
+          vib.frequency.value = 5; vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(rate * 0.007, t + 0.35);
+          vib.connect(vg).connect(src.playbackRate); vib.start(t); vib.stop(t + end + 0.02);
+        }
+      } else if (set[0].hz) {
         const hold = Math.max(0.12, len), rel = this.BAND_RING[name] || 0.4;
         end = Math.min(full, hold + rel);
         g.gain.setValueAtTime(v, t);
@@ -2012,6 +2038,87 @@
       this.text(ctx, p.text, p.x, p.y, { size: Math.round(size * k), color: p.color || '#ffd166' });
       ctx.restore();
     },
+    // The race start "3, 2, 1, GO!" (Dec 17, visual plan: one countdown look). left = the game's own countdown clock
+    // (seconds still to go, counting down; the number shown is ceil(left - 0.2), "GO!" for the last 0.2 s); o.after =
+    // seconds since it reached 0 (the race clock), so "GO!" can burst and fade out over 0.8 s. Each number pops in with
+    // a little overshoot, a ring of its color spreads out behind it, and it shrinks a touch before the next one. "GO!"
+    // grows, throws two rings and fades. o.size = the number's size (110). Calm motion: plain words, no pop, no rings.
+    // Returns what it drew ('3', '2', '1', 'GO!' or '') for tests.
+    countdown(ctx, x, y, left, o = {}) {
+      const size = o.size || 110, after = Math.max(0, o.after || 0), COL = { 3: '#ef476f', 2: '#ffd166', 1: '#06d6a0' };
+      let word, p;                                  // p = 0..1 through this number's second
+      if (left > 0.2) { const n = Math.ceil(left - 0.2); word = String(n); p = n - (left - 0.2); }
+      else { p = (0.2 - Math.max(0, left)) + after; word = p < 0.8 ? 'GO!' : ''; }
+      if (!word) return '';
+      const go = word === 'GO!', color = go ? '#06d6a0' : (COL[word] || '#ffd166');
+      if (calm()) {                                 // (as before: the word, "GO!" fades away)
+        ctx.save(); if (go) ctx.globalAlpha *= Math.max(0, Math.min(1, (0.8 - p) / 0.3));
+        this.text(ctx, word, x, y, { size, color }); ctx.restore(); return word;
+      }
+      const back = (u, c = 2.2) => 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2);   // (easeOutBack)
+      let k, a;
+      if (go) { k = p < 0.2 ? 0.5 + 0.7 * back(p / 0.2) : 1.2 + (p - 0.2) * 0.4; a = Math.max(0, Math.min(1, (0.8 - p) / 0.35)); }
+      else { k = p < 0.22 ? 0.4 + 0.6 * back(p / 0.22) : 1 - Math.max(0, p - 0.75) * 0.5; a = p > 0.88 ? (1 - p) / 0.12 : 1; }
+      ctx.save();
+      // rings spreading out (GO! throws a second one a moment later)
+      const rings = go ? [p, p - 0.12] : [p];
+      ctx.lineWidth = go ? 12 : 9; ctx.strokeStyle = color;
+      for (const r of rings) {
+        if (r <= 0 || r >= 0.7) continue;
+        ctx.globalAlpha = (1 - r / 0.7) * 0.55 * a;
+        ctx.beginPath(); ctx.arc(x, y, size * (0.45 + r * (go ? 1.6 : 1.1)), 0, Math.PI * 2); ctx.stroke();
+      }
+      // a soft dark glow behind the word, so it reads on any background
+      ctx.globalAlpha = 0.28 * a;
+      const gr = ctx.createRadialGradient(x, y, 0, x, y, size * 0.9);
+      gr.addColorStop(0, 'rgba(20,12,51,1)'); gr.addColorStop(1, 'rgba(20,12,51,0)');
+      ctx.fillStyle = gr; ctx.fillRect(x - size, y - size, size * 2, size * 2);
+      ctx.globalAlpha = a;
+      this.text(ctx, word, x, y, { size: Math.max(8, Math.round(size * k)), color });
+      ctx.restore();
+      return word;
+    },
+    // The race-start "film" look (visual plan, Dec 17): dark bars slide in at the top and bottom while the countdown
+    // runs and slide away after GO!, and (when o.name is given) the place's name comes in on a gold-rimmed plate.
+    // t = seconds since the countdown began, after = seconds since GO! (0 before). It adds no waiting: it lives
+    // inside the countdown. Calm motion: the bars just show and the plate doesn't slide. Returns true while drawn.
+    filmIntro(ctx, W, H, t, after, o = {}) {
+      const ease = (u) => 1 - Math.pow(1 - Math.min(1, Math.max(0, u)), 3);
+      const still = calm();
+      const k = still ? (after < 0.4 ? 1 : 0) : ease(t / 0.45) * (1 - ease(after / 0.4));
+      if (k <= 0) return false;
+      const bar = Math.round((o.bar || Math.min(40, H * 0.06)) * k);
+      ctx.save();
+      ctx.globalAlpha = 0.82; ctx.fillStyle = '#0b0820';
+      ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
+      ctx.globalAlpha = 1;
+      if (o.name && after <= 0) {
+        // in from the left with a small overshoot at 0.15 s, out to the right before GO! (o.until = when it leaves)
+        const back = (u) => { u = Math.min(1, Math.max(0, u)); const c = 1.4; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
+        const until = o.until || 1.9;
+        const inK = still ? 1 : back((t - 0.15) / 0.55), outK = still ? (t > until ? 1 : 0) : ease((t - until) / 0.45);
+        let size = o.size || 38;
+        ctx.font = `700 ${size}px "Fredoka", sans-serif`;
+        const maxW = Math.min(W - 60, 420);
+        while (size > 20 && ctx.measureText(o.name).width > maxW - 48) { size -= 2; ctx.font = `700 ${size}px "Fredoka", sans-serif`; }
+        const pw = Math.min(maxW, ctx.measureText(o.name).width + 60), ph = size + 34;
+        const cy = o.y != null ? o.y : H - bar - ph / 2 - 16;
+        const cx = -pw + (W / 2 + pw) * inK + (W / 2 + pw) * outK;
+        if (inK > 0 && outK < 1) {
+          ctx.translate(cx, cy); ctx.rotate(-0.025);
+          ctx.fillStyle = 'rgba(0,0,0,0.3)'; this.rr(ctx, -pw / 2 + 5, -ph / 2 + 7, pw, ph, ph / 2); ctx.fill();   // shadow
+          const gr = ctx.createLinearGradient(0, -ph / 2, 0, ph / 2);
+          gr.addColorStop(0, o.top || '#5a3fc0'); gr.addColorStop(1, o.bottom || '#2a1e66');
+          ctx.fillStyle = gr; this.rr(ctx, -pw / 2, -ph / 2, pw, ph, ph / 2); ctx.fill();
+          ctx.lineWidth = 4; ctx.strokeStyle = '#ffd166'; ctx.stroke();
+          ctx.globalAlpha = 0.16; ctx.fillStyle = '#fff'; this.rr(ctx, -pw / 2 + 10, -ph / 2 + 5, pw - 20, ph * 0.36, ph / 4); ctx.fill();   // shine
+          ctx.globalAlpha = 1;
+          this.text(ctx, o.name, 0, 2, { size, color: '#fff' });
+        }
+      }
+      ctx.restore();
+      return true;
+    },
     // A contact shadow (Dec 17, visual plan): a soft dark oval on the ground under a thing. o.up = how high the thing
     // is off the ground (px): the higher, the smaller and lighter the shadow, so a jump reads at a glance.
     // w = its half-width on the ground; o.ry = height / width (0.32 = seen from the side, ~0.7 = seen from above);
@@ -2376,6 +2483,21 @@
     const helpSpot = config.helpSpot || HELP_SPOT[config.id];
     if (helpSpot) for (const w of helpSpot.split(' ')) if (w !== 'below') helpBtn.classList.add('at-' + w);
     document.body.append(back, pauseBtn);
+    // (Dec 17, playtest: random tapping during play kept hitting Home, so little kids left the game without meaning
+    //  to. While a game is playing, Home now takes two taps: the first one makes the button grow with a ring and a
+    //  "Tap again" bubble, a second tap within 3 seconds goes home. Everywhere else, and while the big "turn me"
+    //  picture waits, one tap still goes home at once, as Keith asked on Nov 22.)
+    let homeArmed = -1e9, homeT = 0;
+    const homeTip = h('div', { class: 'ar-hometip', 'aria-hidden': 'true' }, 'Tap again');
+    back.appendChild(homeTip);
+    back.addEventListener('click', (e) => {
+      if (typeof g === 'undefined' || g.state !== 'play' || turnShowing() || performance.now() - homeArmed < 3000) return;
+      e.preventDefault();
+      homeArmed = performance.now();
+      audio.sfx('click');
+      back.classList.add('ar-armed');
+      clearTimeout(homeT); homeT = setTimeout(() => { back.classList.remove('ar-armed'); homeArmed = -1e9; }, 3000);
+    }, true);
     if ((config.howTo || []).length && config.controlsCard !== false) document.body.append(helpBtn);
     const rotateHint = h('div', { class: 'ar-rotate' }, icons.rotate + '<span>Turn me sideways!</span>');
     if (config.view.w > config.view.h) document.body.appendChild(rotateHint);
@@ -2387,7 +2509,7 @@
     try { upright = sessionStorage.getItem('ar-upright') === '1'; } catch (e) { /* no storage */ }
     const TURN_PIC = `<svg class="ar-turnpic" viewBox="0 0 120 120" aria-hidden="true"><g class="ar-turnphone"><rect x="38" y="14" width="44" height="92" rx="9" fill="#fff" stroke="#2b2b2b" stroke-width="6"/><rect x="46" y="26" width="28" height="64" rx="3" fill="#4cc9f0"/><circle cx="60" cy="98" r="3.5" fill="#2b2b2b"/></g><path d="M18 40 A46 46 0 0 1 40 12" fill="none" stroke="#ffd166" stroke-width="8" stroke-linecap="round"/><path d="M30 6 L44 10 L38 23" fill="none" stroke="#ffd166" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     const UPRIGHT = `<svg viewBox="0 0 48 48"><rect x="14" y="4" width="20" height="40" rx="5" fill="#fff" stroke="#2b2b2b" stroke-width="4"/><path d="M20 17 L30 24 L20 31 Z" fill="#06d6a0" stroke="#2b2b2b" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
-    const turnBox = h('div', { class: 'ar-turn', role: 'dialog', 'aria-label': 'Turn the phone sideways' }, TURN_PIC);
+    const turnBox = h('div', { class: 'ar-turn', role: 'dialog', 'aria-label': 'Turn the screen sideways' }, TURN_PIC);
     const keepUpright = h('button', { type: 'button', class: 'ar-turnok', 'aria-label': 'Play upright' }, UPRIGHT);
     keepUpright.addEventListener('click', () => {
       audio.resume(); audio.sfx('click'); upright = true;
@@ -2400,7 +2522,12 @@
     // the big "turn me" picture only covers the game while playing (menus work fine upright)
     const turnShowing = () => {
       const on = tallPhone && !upright && g.state === 'play';
-      if (on !== document.body.classList.contains('ar-turnshow')) document.body.classList.toggle('ar-turnshow', on);
+      // (Dec 17) body.ar-turnshow is on while the picture covers the game, and an 'ar-turn' event says when it comes or
+      //  goes (detail.on), so the how-to card and its voice can wait for the phone to be turned
+      if (on !== document.body.classList.contains('ar-turnshow')) {
+        document.body.classList.toggle('ar-turnshow', on);
+        try { dispatchEvent(new CustomEvent('ar-turn', { detail: { on } })); } catch (e) {}
+      }
       return on;
     };
 
@@ -2709,6 +2836,10 @@
       if (config.view.flex && config.padsClear && !g.padSide) g.W = config.view.maxW;      // (no touch buttons = always the whole view)
       else if (config.view.flex) g.W = Math.round(Math.max(config.view.w, Math.min(config.view.maxW || config.view.w * 1.4, g.H * availW / availH)));
       scale = Math.min(availW / g.W, availH / g.H);
+      // (Dec 17) a screen much taller than the picture (an iPad): the picture fills the width edge to edge, with the
+      //  bands carrying it on above and below (see "bands" below), so no thin strip of plain color is left at the sides.
+      //  Touch screens only: a computer's window keeps its framed picture (and its frame timing stays as it was)
+      if (isTouch && !isPhone() && g.padSide !== 'side' && availH - g.H * scale > 48) scale = Math.min((availW + 8) / g.W, availH / g.H);
       const cssW = Math.floor(g.W * scale), cssH = Math.floor(g.H * scale);
       canvas.style.width = cssW + 'px';
       canvas.style.height = cssH + 'px';
@@ -2716,12 +2847,74 @@
       canvas.height = Math.floor(cssH * dpr);
       ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
       offX = (innerWidth - cssW) / 2; offY = (innerHeight - cssH) / 2;
-      const tall = innerHeight > innerWidth * 1.1 && config.view.w > config.view.h && innerWidth < 900;
+      // (Dec 17, playtest: a tablet held upright played the game in a short strip across the middle, about a third of
+      //  the screen, with only the small "Turn me sideways" tag. Tablets now get the big turn picture too, like phones;
+      //  "play upright" still lets grown-ups play that way.)
+      const tall = innerHeight > innerWidth * 1.1 && config.view.w > config.view.h && (innerWidth < 900 || isTouch);
       document.body.classList.toggle('ar-tall', tall);
       document.body.classList.toggle('ar-padside', g.padSide === 'side');
       document.body.classList.toggle('ar-padbelow', g.padSide === 'below');
-      tallPhone = tall && isPhone();
+      tallPhone = tall && (isPhone() || isTouch);
+      layoutBands();
       drawFrame();
+    }
+
+    // ---- the picture carries on into the empty bands above and below it (Dec 17) ----
+    // Every game draws a wide picture (about 16:9). A screen with another shape, like an iPad (4:3) or a tablet played
+    // upright, had plain empty bands above and below it. The game can't just be stretched, and drawing it taller would
+    // mean changing every game. So the picture's top and bottom edges are carried on into those bands: the sky goes
+    // on up, the grass or the lane goes on down, and the whole screen looks like the game. Two small canvases, each
+    // one line of pixels high, copied from the picture's top and bottom edge about 10 times a second and stretched
+    // by the browser (so it costs next to nothing). They are added last on the page, behind the game, and only on a touch screen.
+    // (var: resize() may run before these lines have run; then it skips the bands until the next resize)
+    // Far from the picture the copied edge fades into one plain color (the edge's average), so a tall band (a tablet
+    // played upright) shows no long streaks.
+    var bandTop = h('canvas', { class: 'ar-band top', 'aria-hidden': 'true' }), bandBot = h('canvas', { class: 'ar-band bottom', 'aria-hidden': 'true' });
+    var bands = false, bandAt = 0, bandAvgAt = 0;
+    function layoutBands() {
+      if (!bandTop) return;
+      const r = canvas.getBoundingClientRect();
+      const above = Math.round(r.top), below = Math.round(innerHeight - r.bottom);
+      bands = isTouch && r.width > 0 && Math.min(above, below) > 24;   // (touch screens: phones, tablets)
+      document.body.classList.toggle('ar-bands', bands);
+      if (!bands) { document.body.style.removeProperty('background'); return; }
+      // (added to the page only once a screen needs them, so a computer's page has just the game's own canvases)
+      if (!bandTop.isConnected) document.body.append(bandTop, bandBot);
+      document.body.style.setProperty('--band-split', Math.round((r.top + r.bottom) / 2) + 'px');
+      // (each band reaches 12 px past every edge, under the picture and off the screen, so its soft blurred edge
+      //  never shows as a thin dark line)
+      const put = (b, y, hh) => {
+        Object.assign(b.style, { left: (r.left - 12) + 'px', width: (r.width + 24) + 'px', top: (y - 12) + 'px', height: (hh + 24) + 'px' });
+        b.width = Math.max(1, Math.round(canvas.width / 24)); b.height = 1;   // (coarse + blurred: something passing the edge leaves a soft trace, not a streak)
+      };
+      put(bandTop, 0, above); put(bandBot, Math.floor(r.bottom), below);
+      bandAt = 0;
+    }
+    function paintBands() {
+      if (!bands) return;
+      const now = performance.now();
+      if (now - bandAt < (lite ? 250 : 100)) return;
+      bandAt = now;
+      // (the top and bottom 2.5% of the picture, squeezed into one row: a bush right at the edge blends into the
+      //  grass around it instead of smearing a dark streak up the band)
+      const cw = canvas.width, ch = canvas.height, k = Math.max(1, Math.round(ch * 0.025));
+      try {
+        for (const b of [bandTop, bandBot]) { const c = b.getContext('2d'); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; }
+        bandTop.getContext('2d').drawImage(canvas, 0, 0, cw, k, 0, 0, bandTop.width, 1);
+        bandBot.getContext('2d').drawImage(canvas, 0, ch - k, cw, k, 0, 0, bandBot.width, 1);
+      } catch (e) { /* (a canvas that isn't ready yet: next time) */ }
+      if (now - bandAvgAt < 800) return;
+      bandAvgAt = now;
+      try {
+        const avg = (b) => {
+          const d = b.getContext('2d').getImageData(0, 0, b.width, 1).data; let r = 0, gg = 0, bl = 0;
+          for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; bl += d[i + 2]; }
+          const n = d.length / 4, f = 0.93;            // (the same slight darkening as the bands)
+          return `rgb(${Math.round(r / n * f)},${Math.round(gg / n * f)},${Math.round(bl / n * f)})`;
+        };
+        const a = avg(bandTop), z = avg(bandBot);
+        document.body.style.background = `linear-gradient(${a} 0, ${a} var(--band-split), ${z} var(--band-split), ${z} 100%)`;
+      } catch (e) { /* (a picture the browser won't let us read, like a page opened from a file: the bands still show) */ }
     }
     addEventListener('resize', resize);
     addEventListener('orientationchange', () => setTimeout(resize, 200));
@@ -2993,17 +3186,21 @@
       raf = requestAnimationFrame(frame);
       if (half && g.state === 'play' && now - last < 30) return;   // (even 30 a second, see `half`)
       perf.frames++;
-      const helpOn = g.state === 'play' && !helpOff && !demo;          // (the ? stands there only while a round plays,
+      // (Dec 17 playtest: hidden while the how-to card is up too: after turning the phone the card's speaker button sat on it)
+      const helpOn = g.state === 'play' && !helpOff && !demo && !controlsCard;   // (the ? stands there only while a round plays,
       if (helpBtn.hidden === helpOn) helpBtn.hidden = !helpOn;          //  so the menus never make room for it)
       const pauseVis = g.state === 'play' || g.state === 'paused' ? '' : 'hidden';   // (Dec 17: no gray, dead pause button over a menu)
       if (pauseBtn.style.visibility !== pauseVis) pauseBtn.style.visibility = pauseVis;
       if (g.state === 'play') watchSpeed(now - last); else warm = 0;
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
+      if (howToLater && g.state === 'play' && !demo && !turnShowing()) { const a = howToLater; howToLater = null; showControls(a.lv, a.force); }   // (turned: now the card)
       if (demo && demo.ending) {             // "Your turn!": the game stands still, then starts fresh
         acc = 0; demo.wait -= dt;
         if (demo.wait <= 0) stopDemo();
-      } else if (g.state === 'play' && (turnShowing() || controlsCard)) { acc = 0; input.pressed.clear(); }   // waiting for the phone to turn / the controls card
+      } else if (g.state === 'play' && (turnShowing() || controlsCard)) {   // waiting for the phone to turn / the controls card
+        acc = 0; input.pressed.clear();
+      }
       else if (g.state === 'play') {
         acc += dt * g.speed * g.film.tick(dt);   // (little kids: game time runs a bit slower; g.film.slow = slow motion)
         let steps = 0;
@@ -3029,6 +3226,7 @@
         perf.workStep = performance.now() - t0;     // (this frame's steps, for the lite watcher's "is there room?")
       } else if (g.state === 'over') {
         g.particles.update(dt); // let the last sparkles finish
+        if (bestMo) { bestMo.t += dt; redrawNow = true; }   // (the new-best moment moves every frame)
       }
       // Less work, less battery (Nov 24, point 9): while the game is PAUSED nothing in it moves, so its picture is
       // drawn once a second (and at once after a resize or when the state changes); behind a menu ('menu' / 'over')
@@ -3057,6 +3255,8 @@
       if (g.state === 'play') g.juice.drawRush(ctx, g.W, g.H);
       ctx.restore();
       g.juice.drawFlash(ctx);
+      if (bestMo) drawBest(ctx);
+      paintBands();
       if (g.state === 'play') {                          // (only the playing picture counts: that's the one that must keep up)
         // (perf.flush, tools only: wait until the pixels are really painted, so the time includes the painting;
         //  otherwise the browser paints later and the time only counts the drawing orders)
@@ -3550,7 +3750,7 @@
     // set localStorage 'kidsArcade.testControls' (tests/test_controls.py), so robots can play right away.
     // (Keith, Dec 17: "it only needs to show it once": the card pops up by itself only the first time a player
     //  plays this game; after that it comes back only from the ? help button under pause. Seen = saved per player.)
-    let controlsCard = null;
+    let controlsCard = null, howToLater = null;   // (howToLater: a card waiting for the phone to be turned sideways)
     const HOWTO_KEY = 'kidsArcade.howto';
     function seenHowTo() { try { return (JSON.parse(localStorage.getItem(profiles.key(HOWTO_KEY))) || []).includes(config.id); } catch (e) { return false; } }
     function markHowTo() {
@@ -3568,6 +3768,9 @@
       if (!steps.length || config.controlsCard === false) return;
       if (lv && /^fr-/.test(lv.id || '')) return;
       if (!force && navigator.webdriver && !localStorage.getItem('kidsArcade.testControls')) return;
+      // (Dec 17 playtest: on a phone held upright the big "turn me" picture covered the card while the voice read it:
+      //  the card waits until the phone is turned (or "play upright" is pressed), then pops up and the voice starts)
+      if (tallPhone && !upright) { howToLater = { lv, force }; return; }
       markHowTo();
       const card = h('div', { class: 'ar-controls', role: 'button', 'aria-label': 'Go' });
       card.innerHTML = `<div class="ar-ctl-box"><div class="ar-steps">` +
@@ -3590,6 +3793,7 @@
       if (window.ArcadeVoice) ArcadeVoice.howTo(said); else window.__voiceWait = said;
     }
     function closeControls() {
+      howToLater = null;
       if (!controlsCard) return;
       removeEventListener('keydown', controlsCard._go);
       if (window.ArcadeVoice) ArcadeVoice.stop(); window.__voiceWait = null;   // (the game goes on: the voice stops)
@@ -3987,6 +4191,7 @@
       audio.end(!!result.win);              // a last big chord (win) or a gentle fade
       const levelId = currentLevel ? currentLevel.id : 'main';
       const rec = save.levels[levelId] = save.levels[levelId] || {};
+      const before = { score: rec.score, time: rec.time };   // (for the new-best moment: only a record that was BEATEN counts)
       let newBest = false;
       if (result.score != null && (rec.score == null || result.score > rec.score)) { rec.score = result.score; newBest = !result.time && result.score > 0; }
       if (result.time != null && result.win && (rec.time == null || result.time < rec.time)) { rec.time = result.time; newBest = true; }
@@ -3998,6 +4203,7 @@
       if (Arcade.stickers) Arcade.stickers.check();        // new stickers for the sticker book?
       if (Arcade.daily) Arcade.daily.report(config.id, result);   // today's surprise (see arcade/daily.js)
       const freshLooks = checkLooks(true);                  // (the Star Road: did these stars reach a new look?)
+      const moment = bestMoment(result, newBest, before);  // (Dec 17: beat your own best = a short golden moment first)
 
       setTimeout(() => {
         audio.sfx(result.win ? 'win' : 'aww');
@@ -4070,7 +4276,68 @@
         p.appendChild(btns);
         show(p);
         if (config.onFinish) config.onFinish(g, result);
-      }, result.delay != null ? result.delay : 900);
+      }, (result.delay != null ? result.delay : 900) + (moment ? BEST_MS : 0));
+    }
+
+    // ---- The new-best moment (Dec 17, visual plan: "Trophy and personal-best moment") ----
+    // Beating your OWN earlier record (a higher score, or a faster time) holds the finished game picture for a moment:
+    // it dims, golden light turns behind a big star, NEW BEST! pops in and the old record counts up to the new one,
+    // with a sparkle; then the results come as usual (their plaque still says NEW BEST!). A first ever score isn't a
+    // "beaten" record, so it gets no moment. Not in Calm motion, not without canvas menus; headless tests only see it
+    // with localStorage 'kidsArcade.testBest' (like the controls card), so older tests keep their timing.
+    // g.bestInfo() = { shown, last } for tests.
+    const BEST_MS = 1700;
+    let bestMo = null, bestShown = 0;
+    function bestMoment(result, newBest, before) {
+      if (!newBest || !CM || Arcade.calm() || config.bestMoment === false) return null;
+      if (navigator.webdriver && !localStorage.getItem('kidsArcade.testBest')) return null;
+      const time = result.time != null && result.win && before.time != null;
+      if (!time && !(result.score != null && before.score > 0)) return null;
+      bestMo = time ? { t: 0, from: before.time, to: result.time, time: true } : { t: 0, from: before.score, to: result.score, time: false };
+      bestShown++;
+      setTimeout(() => { audio.sfx('star'); g.juice.sparkle(g.W / 2, g.H * 0.42, { count: 18, size: 26 }); }, 150);
+      return bestMo;
+    }
+    g.bestInfo = () => ({ shown: bestShown, last: bestMo && { from: bestMo.from, to: bestMo.to, time: bestMo.time, t: +bestMo.t.toFixed(2) } });
+    function drawBest(ctx) {
+      const B = bestMo, t = B.t, W = g.W, H = g.H, end = BEST_MS / 1000;
+      if (t >= end || g.state !== 'over') { bestMo = null; return; }
+      const fade = Math.min(1, t / 0.25, (end - t) / 0.3);
+      const pop = (u) => { u = Math.min(1, Math.max(0, u)); const c = 1.7; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
+      const S = Math.min(W, H), cx = W / 2, cy = H * 0.42;
+      ctx.save();
+      ctx.globalAlpha = 0.5 * fade; ctx.fillStyle = '#140c33'; ctx.fillRect(0, 0, W, H);
+      // golden light turning behind the star
+      ctx.save();
+      ctx.globalAlpha = 0.2 * fade; ctx.translate(cx, cy); ctx.rotate(t * 0.5); ctx.fillStyle = '#ffd166';
+      for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-S * 0.06, -S * 0.75); ctx.lineTo(S * 0.06, -S * 0.75); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+      const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, S * 0.35);
+      glow.addColorStop(0, 'rgba(255, 220, 120, 0.55)'); glow.addColorStop(1, 'rgba(255, 220, 120, 0)');
+      ctx.globalAlpha = fade; ctx.fillStyle = glow; ctx.fillRect(cx - S * 0.35, cy - S * 0.35, S * 0.7, S * 0.7);
+      // the star pops in and bobs
+      const k = pop(t / 0.45) * (1 + Math.sin(t * 5) * 0.03);
+      if (k > 0.01) {
+        ctx.save();
+        ctx.translate(cx, cy - S * 0.06); ctx.scale(k, k); ctx.rotate(Math.sin(t * 3) * 0.06);
+        draw.star(ctx, 0, 0, S * 0.13, '#ffd166', 6);
+        draw.star(ctx, -S * 0.03, -S * 0.035, S * 0.025, '#fff7d6', 0);
+        ctx.restore();
+      }
+      // NEW BEST! then the old record counting up (or down, for a time) to the new one
+      const tk = pop((t - 0.2) / 0.4);
+      if (tk > 0.01) {
+        ctx.save();
+        ctx.translate(cx, cy + S * 0.15); ctx.scale(tk, tk);
+        draw.text(ctx, 'NEW BEST!', 0, 0, { size: Math.round(S * 0.1), color: '#ff8fab', lineWidth: Math.max(6, S * 0.016) });
+        ctx.restore();
+      }
+      if (t > 0.45) {
+        const u = Math.min(1, (t - 0.55) / 0.6), e = u <= 0 ? 0 : 1 - Math.pow(1 - u, 3);
+        const v = B.from + (B.to - B.from) * e;
+        draw.text(ctx, B.time ? v.toFixed(1) + 's' : String(Math.round(v)), cx, cy + S * 0.27, { size: Math.round(S * 0.075), color: u >= 1 ? '#ffd166' : '#ffffff' });
+      }
+      ctx.restore();
     }
 
     // the results as a canvas screen

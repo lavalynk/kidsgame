@@ -945,6 +945,7 @@
     W = g.W;
     const def = level || LEVELS[0];
     world = buildWorld(def, g.difficulty);
+    vineState.clear(); vineClock = -1;          // (the swinging vines start still on a new go, Dec 17)
     theme = WORLDS[def.world];
     document.body.style.setProperty('--ar-bg', theme.bg);
     heroDef = pickedHero(g);
@@ -1148,12 +1149,33 @@
     g.juice.stop(0.04); g.juice.shake(5);                 // a tiny pause + a little jiggle: SMASH!
   }
 
+  // Critters feel alive (Dec 17, visual plan: "critters on the same system"). Only looks, never the rules:
+  //   face  = -1..1, glides to the way it walks, so a turn is a quick squeeze round instead of a flip;
+  //   turnT = a little hop when it turns;  surp = a jump of surprise when it first sees the hero;
+  //   look  = where its eyes point (towards the hero when near, else a slow wander).
+  const CRITTER_SEE = 230;
+  function critterLife(cr, dt) {
+    if (cr.face == null) { cr.face = cr.dir; cr.look = -1.2; cr.lastDir = cr.dir; cr.turnT = 0; cr.surp = 0; cr.sees = false; }
+    if (cr.dir !== cr.lastDir) { cr.lastDir = cr.dir; cr.turnT = 0.28; }
+    cr.face += (cr.dir - cr.face) * Math.min(1, dt * 11);
+    cr.turnT = Math.max(0, cr.turnT - dt);
+    cr.surp = Math.max(0, cr.surp - dt * 2.5);
+    const hx = p.x + PW / 2, cx = cr.x + cr.w / 2;
+    const near = Math.abs(hx - cx) < CRITTER_SEE && Math.abs((p.y + p.h) - (cr.y + cr.h)) < 110 && p.dead <= 0;
+    if (near && !cr.sees) cr.surp = 1;                        // "oh, hello!"
+    cr.sees = near;
+    // the picture faces LEFT and is flipped by the walking way, so "towards the hero" in its own picture is:
+    const want = near ? -Math.sign(hx - cx || 1) * Math.sign(cr.dir) * 2.4 : -1.2 + Math.sin(clock * 2 + cr.x0) * 0.8;
+    cr.look += (want - cr.look) * Math.min(1, dt * 8);
+  }
+
   // Critters walk by themselves (Phaser moves them, see stepWorld). Here: what happens when the
   // hero touches one (Phaser's overlap told us which ones).
   function critterTouches(g, dt) {
     for (const cr of world.critters) {
       if (!cr.alive) { cr.poof = Math.max(0, cr.poof - dt); continue; }
       cr.squish = Math.max(0, (cr.squish || 0) - dt * 3);
+      critterLife(cr, dt);
     }
     for (const cr of eng.touchCritters) {
       if (!cr.alive) continue;
@@ -1894,6 +1916,7 @@
         hillPath(cx, w, h, 20, 110, 3); cx.fillStyle = '#b4e2cf'; cx.fill();
         hillPath(cx, w, h, 80, 80, 2, 1.7); cx.fillStyle = '#93d2ad'; cx.fill();
       }, '#93d2ad');
+      drawWaterfall(ctx, camX, t, 118 + yOff(0.08));                      // (Dec 17) a far waterfall, between the hills and the treetops
       layer(ctx, 'f2', 720, 300, 0.16, 181 + yOff(0.12), (cx, w, h) => {   // a far line of treetops
         cx.fillStyle = '#66b878';
         wrap3(w, (o) => { for (let i = 0; i < 9; i++) { const x = o + i * 80 + 20, r = 42 + (i * 37) % 22; cx.beginPath(); cx.arc(x, 104 - (i * 53) % 30, r, 0, Math.PI * 2); cx.fill(); } });
@@ -2004,9 +2027,104 @@
     }
     // a little atmosphere haze over the background (keeps it behind the action)
     ctx.fillStyle = kind === 'cave' ? 'rgba(20,10,50,0.18)' : 'rgba(255,255,255,0.12)'; ctx.fillRect(0, 0, W, H);
+    if (kind === 'forest') drawSunbeams(ctx, time, t, camX);
     // things floating about (leaves, fireflies, glow dots, snowflakes, bubbles); none in Calm motion
     if (!calm) drawFloaters(ctx, floatN);
   }
+
+  // A waterfall far away (Dec 17, visual plan): in the treetop world a mossy cliff stands behind the far
+  // treetops every so often, with water pouring down it into the trees. The cliff is painted once into a strip
+  // (so the evening color wash works like the other strips); the water is drawn live on top: a soft blue sheet
+  // with lighter streaks that slide down and a little spray where it comes over the edge. In Calm motion the
+  // scenery clock stops, so the water stands still. Cheap: a few rectangles and lines a picture.
+  const FALL = { period: 1700, speed: 0.1, x: 420, w: 54, top: 34, h: 222 };
+  const fallInfo = { drawn: 0 };
+  function drawWaterfall(ctx, camX, t, y) {
+    const F = FALL;
+    layer(ctx, 'fw', F.period, F.h, F.speed, y, (cx) => {
+      const x = F.x, top = F.top, R = 74;
+      // the cliff: a rounded rock with a mossy top, lit from the left, hazy blue-green like the far hills
+      const cliff = new Path2D();
+      cliff.moveTo(x - R, F.h); cliff.quadraticCurveTo(x - R + 2, top + 30, x - 40, top + 8); cliff.quadraticCurveTo(x + F.w / 2, top - 12, x + F.w + 40, top + 6);
+      cliff.quadraticCurveTo(x + F.w + R - 2, top + 34, x + F.w + R, F.h); cliff.closePath();
+      const rock = cx.createLinearGradient(x - R, 0, x + F.w + R, 0);
+      rock.addColorStop(0, '#b9dccf'); rock.addColorStop(0.5, '#a1c9ba'); rock.addColorStop(1, '#8ab7a8');
+      cx.fillStyle = rock; cx.fill(cliff);
+      cx.save(); cx.clip(cliff);
+      cx.fillStyle = '#93d2ad'; cx.beginPath(); cx.ellipse(x + F.w / 2, top + 4, F.w / 2 + R, 18, 0, 0, Math.PI * 2); cx.fill();   // moss on top
+      cx.fillStyle = 'rgba(255,255,255,0.22)'; for (let k = 0; k < 4; k++) cx.fillRect(x - 58 + k * 7, top + 54 + k * 30, 22, 4);   // little ledges
+      cx.fillStyle = 'rgba(40,80,70,0.12)'; for (let k = 0; k < 4; k++) cx.fillRect(x + F.w + 18 + k * 5, top + 64 + k * 28, 24, 5);
+      cx.fillStyle = '#86b0a3'; cx.fillRect(x - 5, top + 6, F.w + 10, F.h);                     // the groove the water falls in
+      cx.restore();
+      cx.lineWidth = 3; cx.strokeStyle = 'rgba(43,70,60,0.28)'; cx.stroke(cliff);
+    });
+    // where the strip's waterfall is on screen (the same sum layer() uses)
+    const o = Math.round(((camX * F.speed) % F.period + F.period) % F.period);
+    let sx = F.x - o; if (sx + F.w < -40) sx += F.period;
+    fallInfo.drawn = 0;
+    if (sx > W + 40 || sx + F.w < -40) return;
+    const top = y + F.top + 4, bot = y + F.h, wd = F.w;
+    ctx.save();
+    const sheet = ctx.createLinearGradient(0, top, 0, bot);
+    sheet.addColorStop(0, 'rgba(235,250,255,0.92)'); sheet.addColorStop(0.25, 'rgba(178,226,248,0.88)'); sheet.addColorStop(1, 'rgba(150,212,240,0.85)');
+    ctx.fillStyle = sheet; ctx.fillRect(sx, top, wd, bot - top);
+    // streaks sliding down (each its own speed and length, wrapping round)
+    ctx.beginPath(); ctx.rect(sx, top, wd, bot - top); ctx.clip();
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 7; i++) {
+      const lx = sx + 5 + i * (wd - 10) / 6, len = 26 + (i * 17) % 30, sp = 70 + (i * 29) % 50;
+      const u = ((t * sp + i * 53) % (bot - top + len));
+      ctx.strokeStyle = i % 2 ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.45)'; ctx.lineWidth = i % 3 ? 3 : 4;
+      ctx.beginPath(); ctx.moveTo(lx, top + u - len); ctx.lineTo(lx, top + u); ctx.stroke();
+    }
+    ctx.restore();
+    // a little spray where it comes over the edge
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    for (let i = 0; i < 4; i++) {
+      const bx = sx + 8 + i * (wd - 16) / 3, by = top + 2 + Math.sin(t * 5 + i * 1.7) * 2;
+      ctx.beginPath(); ctx.arc(bx, by, 5 + (i % 2) * 2, 0, Math.PI * 2); ctx.fill();
+    }
+    const tm = TIMES[SC.time];
+    if (tm) { ctx.globalAlpha = tm.tint[1] * (1.2 - F.speed * 1.4); ctx.fillStyle = tm.tint[0]; ctx.fillRect(sx, top, wd, bot - top); ctx.globalAlpha = 1; }
+    fallInfo.drawn = 1;
+  }
+
+  // Light through the leaves (Dec 17, visual plan): in the treetop world a few soft slanted sunbeams come down
+  // through the canopy behind the level. One beam picture is painted once (a soft column of light), then each
+  // beam is that picture stretched, slanted and faded in and out slowly. Warmer in the evening; in Calm motion
+  // they just stand still (the scenery clock stops). They slide a little with the camera, like the far trees.
+  const beamPic = {};
+  const BEAMS = [[0.06, 130, 0.9], [0.31, 90, 0.7], [0.52, 170, 1], [0.8, 100, 0.8]];   // [where across, width, strength]
+  function drawSunbeams(ctx, time, t, camX) {
+    if (time === 'twilight') return;
+    const warm = time === 'evening' || time === 'dawn', rgb = warm ? '255,200,120' : '255,250,215';
+    if (!beamPic[rgb]) {
+      const c = beamPic[rgb] = document.createElement('canvas'); c.width = 64; c.height = 256;
+      const b = c.getContext('2d');
+      const down = b.createLinearGradient(0, 0, 0, 256);           // bright at the top, gone at the bottom
+      down.addColorStop(0, `rgba(${rgb},0.9)`); down.addColorStop(0.55, `rgba(${rgb},0.45)`); down.addColorStop(1, `rgba(${rgb},0)`);
+      b.fillStyle = down; b.fillRect(0, 0, 64, 256);
+      b.globalCompositeOperation = 'destination-in';                 // soft sides
+      const side = b.createLinearGradient(0, 0, 64, 0);
+      side.addColorStop(0, 'rgba(0,0,0,0)'); side.addColorStop(0.5, 'rgba(0,0,0,1)'); side.addColorStop(1, 'rgba(0,0,0,0)');
+      b.fillStyle = side; b.fillRect(0, 0, 64, 256);
+    }
+    const span = W + 500, len = H * 0.95;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    BEAMS.forEach(([at, wd, k], i) => {
+      const x = (((at * span - camX * 0.22) % span) + span) % span - 250;
+      const a = (warm ? 0.3 : 0.32) * k * (0.65 + 0.35 * Math.sin(t * 0.35 + i * 1.9));
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.translate(x, -20); ctx.transform(1, 0, 0.42, 1, 0, 0);        // slanted, as if the sun is up to the left
+      ctx.drawImage(beamPic[rgb], 0, 0, wd, len);
+      ctx.restore();
+    });
+    ctx.restore();
+    beamsDrawn++;
+  }
+  let beamsDrawn = 0;
 
   // Foreground: a few big, dark shapes in the bottom corners (in front of
   // everything, like the SNES "close-up" layer). Small enough not to hide anything.
@@ -2471,6 +2589,105 @@
     ctx.stroke();
   }
 
+  // Grass that bends (Dec 17, visual plan): the treetop world's little grass tufts are drawn live each picture
+  // (not painted into the strips), so they sway a little in the breeze and lean away from feet: the hero's and the
+  // critters'. Under a foot they also get squashed shorter. Each tuft = a dark blade, a light blade, a dark blade,
+  // at the same spot the old painted tufts had (hash of the tile). Two strokes a picture in all, so it stays cheap.
+  const grassInfo = { blades: 0, bent: 0 };
+  function drawGrass(ctx, c0, c1, r0, r1) {
+    grassInfo.blades = 0; grassInfo.bent = 0;
+    if (world.def.world !== 'forest') return;
+    const g = (c, r) => tileAt(world, c, r), t = sceneClock();
+    const feet = [];
+    if (!finished && p.dead <= 0) feet.push([p.x + PW / 2, p.y + p.h, p.onGround ? 1 : 0.6]);
+    for (const cr of world.critters) if (cr.alive && Math.abs(cr.x - cam.x - W / 2) < W) feet.push([cr.x + cr.w / 2, cr.y + cr.h, 0.8]);
+    const dark = new Path2D(), light = new Path2D();
+    const blade = (path, bx, by, len, lean) => {
+      const tx = bx + Math.sin(lean) * len, ty = by - Math.cos(lean) * len;
+      path.moveTo(bx, by); path.quadraticCurveTo(bx + (tx - bx) * 0.2, by - len * 0.55, tx, ty);
+    };
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+      if (g(c, r) !== '#' || groundLike(g(c, r - 1))) continue;
+      const x = c * T, y = r * T, bx = x + 8 + (hash(c, r) % 26);
+      let push = 0, squash = 0;
+      for (const [fx0, fy, k] of feet) {
+        if (Math.abs(fy - y) > 26) continue;
+        const d = bx + 3 - fx0, near = Math.max(0, 1 - Math.abs(d) / 40);
+        if (near > 0) { push += Math.sign(d || 1) * near * 1.0 * k; squash = Math.max(squash, near * k); }
+      }
+      push = Math.max(-1.2, Math.min(1.2, push));
+      if (push) grassInfo.bent++;
+      const sway = Math.sin(t * 1.6 + c * 0.7) * 0.12, l = 1 - squash * 0.35;
+      blade(dark, bx, y - 2, 10 * l, -0.42 + sway + push);
+      blade(dark, bx + 6, y - 2, 9 * l, 0.32 + sway + push);
+      blade(light, bx + 3, y - 2, 11.5 * l, sway * 1.3 + push);
+      grassInfo.blades += 3;
+    }
+    if (!grassInfo.blades) return;
+    ctx.save(); ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.strokeStyle = theme.topDark; ctx.stroke(dark);
+    ctx.strokeStyle = tint(theme.top, 0.35); ctx.stroke(light);
+    ctx.restore();
+  }
+
+  // Vines that swing (Dec 17, visual plan): short leafy vines hang under some of the treetops (forest world, a
+  // treetop 'L' with air under it). Each is a little spring: the breeze sways it a bit (not in Calm motion) and when
+  // the hero brushes through it swings away and wobbles back. Looks only: you can't grab these (Treasure Trail's
+  // vines are the grabbing kind). The swing is worked out from the game clock, so a paused game keeps it still.
+  const vineState = new Map(), vineInfo = { vines: 0, swinging: 0, maxA: 0, list: [] };
+  let vineClock = -1;
+  function drawVines(ctx, c0, c1, r0, r1) {
+    vineInfo.vines = 0; vineInfo.swinging = 0; vineInfo.maxA = 0; vineInfo.list = [];
+    if (world.def.world !== 'forest') return;
+    const g = (c, r) => tileAt(world, c, r), t = sceneClock();
+    const dt = vineClock < 0 || clock < vineClock ? 0 : Math.min(0.05, clock - vineClock);
+    vineClock = clock;
+    const calm = Arcade.calm && Arcade.calm();
+    const hx0 = p.x, hx1 = p.x + PW, hy0 = p.y, hy1 = p.y + p.h, hero = !finished && p.dead <= 0;
+    const ink = new Path2D(), green = new Path2D(), leaves = [];
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+      if (g(c, r) !== 'L' || groundLike(g(c, r + 1)) || g(c, r + 1) === 't') continue;
+      const hsh = hash(c, r * 7 + 3);
+      if (hsh % 3 === 1) continue;                                  // not under every treetop
+      const x0 = c * T + 10 + hsh % 28, y0 = r * T + T - 6, len = 34 + (hsh >>> 3) % 30;
+      const key = c * 4096 + r;
+      let v = vineState.get(key);
+      const rest = calm ? 0 : Math.sin(t * 1.3 + c * 0.9) * 0.08;
+      if (!v) { v = { a: rest, w: 0, seen: clock }; vineState.set(key, v); }
+      if (clock - v.seen > 0.4) { v.a = rest; v.w = 0; }              // it settled while out of sight
+      v.seen = clock;
+      if (dt > 0) {
+        if (hero && hx1 > x0 - 10 && hx0 < x0 + 10 && hy1 > y0 && hy0 < y0 + len) {
+          const push = Math.max(-1.5, Math.min(1.5, p.vx / 300)) || (p.x + PW / 2 < x0 ? 0.6 : -0.6) * Math.sign(p.vy || 1) * 0.5;
+          v.w += push * 38 * dt * (calm ? 0.5 : 1);
+        }
+        v.w += (-22 * (v.a - rest) - 2.4 * v.w) * dt;             // the spring back + a little friction
+        v.a = Math.max(-1.1, Math.min(1.1, v.a + v.w * dt));
+      }
+      if (Math.abs(v.w) > 0.3 || Math.abs(v.a - rest) > 0.1) vineInfo.swinging++;
+      vineInfo.maxA = Math.max(vineInfo.maxA, Math.abs(v.a));
+      vineInfo.vines++; vineInfo.list.push([x0, y0, len]);
+      // a curve that bends more toward the tip, like a hanging rope
+      const tx = x0 + Math.sin(v.a) * len, ty = y0 + Math.cos(v.a) * len;
+      const qx = x0 + Math.sin(v.a * 0.35) * len * 0.55, qy = y0 + len * 0.55;
+      for (const path of [ink, green]) { path.moveTo(x0, y0); path.quadraticCurveTo(qx, qy, tx, ty); }
+      const at = (u) => [(1 - u) * (1 - u) * x0 + 2 * u * (1 - u) * qx + u * u * tx, (1 - u) * (1 - u) * y0 + 2 * u * (1 - u) * qy + u * u * ty];
+      leaves.push([...at(0.42), 1, v.a], [...at(0.74), -1, v.a], [...at(1), 0, v.a]);
+    }
+    if (!vineInfo.vines) return;
+    ctx.save(); ctx.lineCap = 'round';
+    ctx.strokeStyle = INK; ctx.lineWidth = 7; ctx.stroke(ink);
+    ctx.strokeStyle = '#3f9a3e'; ctx.lineWidth = 3.5; ctx.stroke(green);
+    ctx.lineWidth = 2.5;
+    for (const [x, y, side, a] of leaves) {                         // little leaves: one each side, one at the tip
+      ctx.save(); ctx.translate(x, y); ctx.rotate(side ? side * 0.9 - a : -a);
+      ctx.beginPath(); ctx.ellipse(side * 6, side ? 0 : 5, side ? 7 : 5, side ? 4 : 7, 0, 0, 7);
+      ctx.fillStyle = '#62c25e'; ctx.fill(); ctx.strokeStyle = INK; ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   // The colorful top of the ground: grass, moss, snow or pink frosting.
   function topCap(ctx, c, r, leftEnd, rightEnd) {
     const x = c * T, y = r * T, kind = world.def.world;
@@ -2503,11 +2720,7 @@
     // little grass blades / sprinkles
     const hsh = hash(c, r);
     if (kind === 'forest') {
-      // grass tufts: a dark blade and a light blade
-      const bx = x + 8 + (hsh % 26);
-      ctx.lineWidth = 3; ctx.lineCap = 'round';
-      ctx.strokeStyle = theme.topDark; ctx.beginPath(); ctx.moveTo(bx, y - 2); ctx.lineTo(bx - 4, y - 11); ctx.moveTo(bx + 6, y - 2); ctx.lineTo(bx + 9, y - 10); ctx.stroke();
-      ctx.strokeStyle = tint(theme.top, 0.35); ctx.beginPath(); ctx.moveTo(bx + 3, y - 2); ctx.lineTo(bx + 3, y - 13); ctx.stroke();
+      // (the grass tufts are drawn live by drawGrass(), so they can sway and bend under feet: Dec 17)
       if (hsh % 7 === 0) { D.circle(ctx, x + 36, y - 6, 3.5, ['#ffd166', '#ff8fc8', '#ffffff'][hsh % 3], 1.5); }
     } else if (kind === 'snow') {
       if (hsh % 3 === 0) D.star(ctx, x + 10 + (hsh % 28), y + 3, 2.5 + (hsh % 2), '#ffffff', 0);
@@ -2886,15 +3099,25 @@
     const theme = WORLDS[kind];
     const x = cr.x + cr.w / 2, y = cr.y + cr.h;
     const sq = (cr.squish || 0);
+    const calmed = Arcade.calm();
+    // bounced on: a jelly wobble that settles (squashed first, then over and under a few times)
+    const jel = sq > 0 ? Math.cos((1 - sq) * Math.PI * 3.5) * sq * (calmed ? 0.4 : 1) : 0;
     const step = Math.floor((t * 8 + cr.x0) % 4);                 // 4 walk frames
     const fly = kind === 'cave';
-    const hop = fly ? 6 + Math.sin(t * 5 + cr.x0) * 4 : kind === 'candy' ? [0, 2, 4, 2][step] : [0, 2, 0, 1][step];
-    dropShadow(ctx, x, y, fly ? 14 : 18, fly ? 0.14 : 0.22);
-    ctx.save(); ctx.translate(x, y); ctx.scale(cr.dir < 0 ? 1 : -1, 1);
-    ctx.scale(1 + sq * 0.45, 1 - sq * 0.45);
+    const turnHop = calmed || !cr.turnT ? 0 : Math.sin(Math.PI * (1 - cr.turnT / 0.28)) * 7;
+    const surpHop = calmed || !cr.surp ? 0 : Math.sin(Math.PI * (1 - cr.surp)) * 9;
+    const hop = (fly ? 6 + Math.sin(t * 5 + cr.x0) * 4 : kind === 'candy' ? [0, 2, 4, 2][step] : [0, 2, 0, 1][step]) + turnHop + surpHop;
+    const breath = calmed ? 0 : Math.sin(t * 3 + cr.x0) * 0.035;
+    dropShadow(ctx, x, y, (fly ? 14 : 18) * (1 - Math.min(0.3, (turnHop + surpHop) / 40)), fly ? 0.14 : 0.22);
+    // turning round: the picture narrows to a sliver and opens the other way (never quite 0 wide)
+    const face = cr.face == null ? cr.dir : cr.face;
+    const fw = Math.sign(face || cr.dir) * Math.max(0.12, Math.abs(face));
+    ctx.save(); ctx.translate(x, y); ctx.scale(-fw, 1);
+    ctx.scale(1 + jel * 0.45 - breath * 0.5, 1 - jel * 0.45 + breath);
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     const blink = ((t + cr.x0 * 0.37) % 2.8) < 0.12;
     const oof = sq > 0.3;
+    const wow = !oof && (cr.surp || 0) > 0.35;                 // just saw the hero: eyes wide (drawn as a bigger pupil shine)
     const L = 3.5;
     const outline = (path, w = L) => { ctx.lineWidth = w; ctx.strokeStyle = INK; ctx.stroke(path); };
     // a filled + shaded + outlined oval (shade at the bottom-back, a shine at the top-front)
@@ -2914,8 +3137,8 @@
         ctx.strokeStyle = onDark ? '#ffffff' : INK; ctx.lineWidth = 2.6;
         if (oof) { ctx.beginPath(); ctx.moveTo(ex - 3, cy - 3); ctx.lineTo(ex + 2, cy); ctx.lineTo(ex - 3, cy + 3); ctx.stroke(); continue; }
         if (blink) { ctx.beginPath(); ctx.arc(ex, cy - 1, r * 0.8, 0.2, Math.PI - 0.2); ctx.stroke(); continue; }
-        D.circle(ctx, ex, cy, r, '#ffffff', 2.5);
-        const look = -1.2 + Math.sin(t * 2 + cr.x0) * 0.8;          // looking ahead (left), a little wander
+        D.circle(ctx, ex, cy, r * (wow ? 1.18 : 1), '#ffffff', 2.5);
+        const look = cr.look != null ? cr.look : -1.2 + Math.sin(t * 2 + cr.x0) * 0.8;   // ahead + a wander, or at the hero
         D.circle(ctx, ex + look, cy + 0.5, r * 0.62, INK, 0);
         D.circle(ctx, ex + look + 1.2, cy - 1.2, r * 0.22, '#ffffff', 0);
       }
@@ -3512,6 +3735,8 @@
     if (visible(world.goal.x)) drawFlag(ctx, world.goal, t, true);
     (window.__jungleNoStrips ? drawTiles : drawTilesFast)(ctx, Math.max(0, c0), Math.min(world.cols - 1, c1), r0, r1);
     drawWind(ctx, Math.max(0, c0), Math.min(world.cols - 1, c1), r0, r1, t);
+    drawGrass(ctx, Math.max(0, c0), Math.min(world.cols - 1, c1), r0, r1);
+    drawVines(ctx, Math.max(0, c0), Math.min(world.cols - 1, c1), r0, r1);
     for (const pl of world.plats) if (visible(pl.x, 300)) drawPlatform(ctx, pl);
     for (const s of world.springs) if (visible(s.x)) drawSpring(ctx, s);
     for (const c of world.chests) if (visible(c.x)) drawChest(ctx, c, t);
@@ -3786,6 +4011,10 @@
     levels: LEVELS.map(l => ({ id: l.id, world: l.world, time: l.time || '' })),
     draw(ctx, level, camX, t, n) { const was = floatN; floatN = n || 12; drawBackground(ctx, { level, camX, t }); floatN = was; },
     cached: () => Object.keys(layerCache), canvas: (k) => layerCache[k],
+    beams: () => beamsDrawn,
+    fall: () => Object.assign({ at: FALL }, fallInfo),                               // (the far waterfall, Dec 17)
+    vines: () => Object.assign({}, vineInfo),                                       // (swinging vines in the last picture, Dec 17)
+    grass: () => Object.assign({}, grassInfo),                                       // (live grass tufts in the last picture, Dec 17)                                                         // (sunbeams drawn so far, Dec 17)
   };
   window.__jungleDebug = { T, PW, PH, PLAT_W, PHYS, MAPS, LEVELS, buildWorld, newPlayer, stepPlayer, updatePlats, thornHit, overlap };
 })();

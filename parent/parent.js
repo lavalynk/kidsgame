@@ -309,25 +309,25 @@
       out += shinyBar(x, y, bw, hgt, 8, today ? 'today' : 'day', true);
       if (today && k.perDay[i] > 0) out += `<path d="${STAR_PATH(x + bw / 2, y - (k.perDay[i] >= 30 ? 30 : 12), 9)}" fill="#ffd166" stroke="#2b2b2b" stroke-width="2.5" stroke-linejoin="round"/>`;
       if (k.perDay[i] >= 30) out += `<text x="${(x + bw / 2).toFixed(1)}" y="${y - 6}" text-anchor="middle" font-size="15" fill="#2b2b2b" ${FONT_SVG}>${mins(k.perDay[i])}</text>`;
-      out += `<text x="${(x + bw / 2).toFixed(1)}" y="184" text-anchor="middle" font-size="15" fill="${today ? '#1b7f5a' : '#5d5d6b'}" ${FONT_SVG}>${today ? 'Today' : dayName(day)}</text>`;
+      out += `<text x="${(x + bw / 2).toFixed(1)}" y="184" text-anchor="middle" font-size="16" fill="${today ? '#1b7f5a' : '#5d5d6b'}" ${FONT_SVG}>${today ? 'Today' : dayName(day)}</text>`;
     });
     return out + `</svg>`;
   }
   // which games, most played first: a colored dot, the name, a shiny bar, the minutes (one SVG picture)
   function gamesSVG(k) {
-    const W = 360, rowH = 30, H = Math.max(1, k.games.length) * rowH + 24;
+    const W = 360, rowH = 34, H = Math.max(1, k.games.length) * rowH + 24;   // (Dec 17: rows 34, words 17: readable on a phone)
     let defs = CARD_DEFS;
     k.games.forEach(([g], i) => { defs += barGrad('g' + i, GAME_COLORS[g] || '#c9c9d6', true); });
     let out = `<svg viewBox="0 0 ${W} ${H}"><defs>${defs}</defs>${card(W, H)}`;
     if (!k.games.length) out += `<text x="${W / 2}" y="${H / 2 + 6}" text-anchor="middle" font-size="16" fill="#5d5d6b" ${FONT_SVG}>Nothing yet this week</text>`;
     k.games.forEach(([g, sec], i) => {
-      const y = 12 + i * rowH, bar = Math.max(8, Math.round(sec / k.top * 92));   // (ends before the minutes start)
+      const y = 12 + i * rowH, bar = Math.max(8, Math.round(sec / k.top * 80));   // (ends before the minutes start)
       const name = GAME_NAMES[g] || g;
       if (i % 2) out += `<rect x="8" y="${y + 1}" width="${W - 16}" height="${rowH - 2}" rx="10" fill="#9b5de5" opacity="0.07"/>`;   // (every other row a soft stripe)
-      out += `<circle cx="20" cy="${y + 15}" r="6" fill="${GAME_COLORS[g] || '#c9c9d6'}" stroke="#2b2b2b" stroke-width="2"/>` +
-        `<text x="32" y="${y + 20}" font-size="15" fill="#2b2b2b" ${FONT_SVG}>${esc(name.length > 14 ? name.slice(0, 13) + '…' : name)}</text>` +
-        shinyBar(156, y + 6, bar, 18, 9, 'g' + i, false) +
-        `<text x="${W - 16}" y="${y + 20}" text-anchor="end" font-size="15" fill="#2b2b2b" ${FONT_SVG}>${nice(sec)}</text>`;
+      out += `<circle cx="20" cy="${y + 17}" r="6.5" fill="${GAME_COLORS[g] || '#c9c9d6'}" stroke="#2b2b2b" stroke-width="2"/>` +
+        `<text x="32" y="${y + 23}" font-size="17" fill="#2b2b2b" ${FONT_SVG}>${esc(name.length > 15 ? name.slice(0, 14) + '…' : name)}</text>` +
+        shinyBar(160, y + 7, bar, 20, 10, 'g' + i, false) +
+        `<text x="${W - 14}" y="${y + 23}" text-anchor="end" font-size="17" fill="#2b2b2b" ${FONT_SVG}>${nice(sec)}</text>`;
     });
     return out + `</svg>`;
   }
@@ -339,10 +339,14 @@
   function kidRows(p, n) {
     const k = kidInfo(p), rows = [];
     rows.push({ t: 'text', text: p.name || 'Player ' + n, size: 34, big: true });
-    rows.push({ t: 'text', text: P.little(p) ? 'Little kid (3-5): everything on Easy, extra help' : 'Big kid (6+)', size: 17, color: '#dcd6ff' });
-    rows.push({ t: 'chips', items: [
+    rows.push({ t: 'text', text: P.little(p) ? 'Little kid (3-5): everything on Easy, extra help' : 'Big kid (6+)', size: 18, color: '#dcd6ff' });
+    const chips = [
       { svg: CLOCK, text: nice(k.todaySec) + ' today' }, { svg: WEEK, text: nice(k.week) + ' this week' },
-      { svg: STICKER, text: k.info.stickers + ' / ' + Arcade.stickers.list.length }, { svg: Arcade.icons.trophy, text: String(k.info.trophies) }] });
+      { svg: STICKER, text: k.info.stickers + ' / ' + Arcade.stickers.list.length }, { svg: Arcade.icons.trophy, text: String(k.info.trophies) }];
+    // (Dec 17) upright the four chips wrapped into a ragged 1 + 2 + 1; now two neat lines of two
+    // (today + stickers, this week + trophies: the two time chips are too wide to share a line on a phone)
+    if (innerWidth >= innerHeight) rows.push({ t: 'chips', items: chips });
+    else rows.push({ t: 'chips', items: [chips[0], chips[2]] }, { t: 'chips', items: [chips[1], chips[3]] });
     const wk = weekSVG(k), gm = gamesSVG(k);
     rows.push({ t: 'cols', gap: 20, cols: [
       { w: CHART_W + 10, rows: [heading('Screen time, last 7 days'), { t: 'pics', items: [{ svg: wk, frame: true }], size: chartSize(wk) - 14 }] },
@@ -353,7 +357,7 @@
       onTap: tapDo(() => { const x = PA.load(); x.limit[p.id] = m; if (!m) delete x.extra[p.id]; PA.save(x); pageScreen(); }) })) });
     if (k.lim) {
       const left = Math.max(0, PA.allowed(p.id) * 60 - k.todaySec);
-      rows.push({ t: 'text', text: (left > 0 ? nice(left) + ' left today' : 'Used up for today') + '. When it runs out, a sleepy moon says "All done for today!" (its grown-ups button gives ' + PA.MORE_MIN + ' more minutes after a quick check).', size: 17 });
+      rows.push({ t: 'text', text: (left > 0 ? nice(left) + ' left today' : 'Used up for today') + '. When it runs out, a sleepy moon says "All done for today!" (its grown-ups button gives ' + PA.MORE_MIN + ' more minutes after a quick check).', size: 18 });
       rows.push({ t: 'buttons', items: [{ icon: PLUS, label: PA.MORE_MIN + ' more minutes today', attr: 'more', color: 'green', onTap: tapDo(() => { PA.giveMore(p.id); pageScreen(); }) }] });
     }
     // bedtime (Nov 22)
@@ -362,9 +366,9 @@
     rows.push({ t: 'buttons', items: BEDTIMES.map(m => ({ label: m ? PA.clock(m).replace(':00', '') : 'Off', attr: 'bed-' + m, minW: 100, color: m === bed ? 'yellow' : 'white',
       onTap: tapDo(() => { setBed(p.id, m); pageScreen(); }) })) });
     if (bed) {
-      rows.push({ t: 'text', text: bedText(p.id), size: 17 });
+      rows.push({ t: 'text', text: bedText(p.id), size: 18 });
       rows.push({ t: 'buttons', items: [{ icon: PLUS, label: PA.MORE_MIN + ' more minutes tonight', attr: 'late', color: 'green', onTap: tapDo(() => { PA.stayUp(p.id); pageScreen(); }) }] });
-    } else rows.push({ t: 'text', text: 'Pick a time and the games wait from then until ' + PA.clock(PA.WAKE) + ' in the morning.', size: 17 });
+    } else rows.push({ t: 'text', text: 'Pick a time and the games wait from then until ' + PA.clock(PA.WAKE) + ' in the morning.', size: 18 });
     // touch buttons (Nov 23, new plan point 4, part 2): Auto (one thumb for little kids) / One thumb / All buttons
     const th = p.thumb == null ? 'auto' : p.thumb ? 'one' : 'all';
     rows.push(heading('Touch buttons (phones + tablets)'));
@@ -372,7 +376,7 @@
       ({ icon, label, attr: 'thumb-' + v, minW: 120, color: v === th ? 'yellow' : 'white',
         onTap: tapDo(() => { P.update(p.id, { thumb: v === 'auto' ? undefined : v === 'one' }); pageScreen(); }) })) });
     rows.push({ t: 'text', text: 'One thumb: Turbo Bike and Mini RC Racers drive by themselves (only steering buttons), Fishing Frenzy has just the Cast button and the lure finds the fish. Auto = one thumb for little kids. ' +
-      (P.oneThumb(p) ? 'Now: one thumb.' : 'Now: all buttons.'), size: 17 });
+      (P.oneThumb(p) ? 'Now: one thumb.' : 'Now: all buttons.'), size: 18 });
     // this kid's music
     const on = k.info.s.musicOn !== false;
     rows.push(heading('Music'));
@@ -393,33 +397,33 @@
       // New or classic sound effects (Dec 14, 20-point plan #17): tapping one plays a little sample in that style
       { t: 'buttons', items: [['new', 'New sounds'], ['classic', 'Classic sounds']].map(([v, label]) => ({ label, attr: 'sounds-' + v, color: PA.soundsStyle() === v ? 'yellow' : 'white',
         onTap: tapDo(() => { PA.setSounds(v); pageScreen(); [['coin', 0], ['star', 0.35]].forEach(([n, at]) => setTimeout(() => Arcade.sfx(n), at * 1000)); }) })) },
-      { t: 'text', size: 17, text: SOUNDS_HINT },
+      { t: 'text', size: 18, text: SOUNDS_HINT },
       heading('Drawing quality'),
       { t: 'buttons', items: [['auto', 'Automatic'], ['fast', 'Always fast'], ['sharp', 'Always sharp']].map(([v, label]) => ({ label, attr: 'gfx-' + v, color: d.gfx === v ? 'yellow' : 'white',
         onTap: tapDo(() => { const x = PA.load(); x.gfx = v; if (v === 'auto') x.slow = false; PA.save(x); pageScreen(); }) })) },
-      { t: 'text', size: 17, text: 'Fast draws the action games a little less sharp so they run smoothly on older tablets and phones. Automatic switches by itself when a game runs slowly.' +
+      { t: 'text', size: 18, text: 'Fast draws the action games a little less sharp so they run smoothly on older tablets and phones. Automatic switches by itself when a game runs slowly.' +
         (d.gfx === 'auto' && d.slow ? ' (Right now: fast, this device ran slowly.)' : '') },
       // Calm motion (Nov 22, accessibility pass): see Arcade.calm in arcade/shared.js
       heading('Motion'),
       { t: 'buttons', items: [['auto', 'Normal'], ['calm', 'Calm']].map(([v, label]) => ({ label, attr: 'motion-' + v, color: d.motion === v ? 'yellow' : 'white',
         onTap: tapDo(() => { PA.setMotion(v); pageScreen(); }) })) },
-      { t: 'text', size: 17, text: MOTION_HINT + (PA.deviceCalm() ? ' (This device already asks for less motion, so the arcade is calm either way.)' : '') },
+      { t: 'text', size: 18, text: MOTION_HINT + (PA.deviceCalm() ? ' (This device already asks for less motion, so the arcade is calm either way.)' : '') },
       // Hold to hear (Nov 27, 20-point plan #2): see "Hold to hear" in arcade/canvasmenu.js
       heading('Hold to hear'),
       { t: 'buttons', items: [[true, 'On'], [false, 'Off']].map(([v, label]) => ({ label, attr: 'hear-' + (v ? 'on' : 'off'), color: PA.hearOn() === v ? 'yellow' : 'white',
         onTap: tapDo(() => { PA.setHear(v); pageScreen(); }) })) },
-      { t: 'text', size: 17, text: HEAR_HINT },
+      { t: 'text', size: 18, text: HEAR_HINT },
       // Read how-to out loud (Dec 17): see arcade/voice.js
       heading('Read how-to out loud'),
       { t: 'buttons', items: [[true, 'On'], [false, 'Off']].map(([v, label]) => ({ label, attr: 'voice-' + (v ? 'on' : 'off'), color: voiceOn() === v ? 'yellow' : 'white',
         say: label === 'On' ? 'Read out loud, on' : 'Read out loud, off',
         onTap: tapDo(() => { setVoice(v); pageScreen(); }) })) },
-      { t: 'text', size: 17, text: VOICE_HINT },
+      { t: 'text', size: 18, text: VOICE_HINT },
       // Phone buzz (Dec 16): only on devices that can (Android phones; iPhones + computers can't, so nothing to switch there)
       ...(navigator.vibrate ? [heading('Phone buzz'),
         { t: 'buttons', items: [[true, 'On'], [false, 'Off']].map(([v, label]) => ({ label, attr: 'buzz-' + (v ? 'on' : 'off'), color: PA.buzzOn() === v ? 'yellow' : 'white',
           onTap: tapDo(() => { PA.setBuzz(v); if (v) try { navigator.vibrate(25); } catch (e) { /* fine */ } pageScreen(); }) })) },
-        { t: 'text', size: 17, text: 'Phones that can buzz do it for a moment on a big hit or a hard landing.' }] : []),
+        { t: 'text', size: 18, text: 'Phones that can buzz do it for a moment on a big hit or a hard landing.' }] : []),
     ];
   }
   function helpRows() {
@@ -435,7 +439,7 @@
             sureClear = false; const x = PA.load(); x.time = {}; x.extra = {}; PA.save(x); pageScreen();
           }) },
       ] },
-      { t: 'text', size: 17, text: '"Report a problem" opens your email app with a message started for you. It lists the arcade version, screen size and browser, and nothing about your children. Nothing is sent unless you press Send. Clearing the history keeps stickers, trophies, time limits and bedtimes.' },
+      { t: 'text', size: 18, text: '"Report a problem" opens your email app with a message started for you. It lists the arcade version, screen size and browser, and nothing about your children. Nothing is sent unless you press Send. Clearing the history keeps stickers, trophies, time limits and bedtimes.' },
     ];
   }
   const homeRow = { t: 'buttons', items: [{ icon: Arcade.icons.home, label: '', attr: 'home', color: 'white', minW: 110, onTap: tapDo(() => { Arcade.goTo('../index.html', { wait: 0 }); }) }] };
@@ -448,9 +452,18 @@
     for (const t of tabs) { const id = t.attr.startsWith('kid-') ? t.attr.slice(4) : t.attr; t.onTap = tapDo(() => { tab = id; pageScreen(); }); }
     const n = kids.findIndex(p => p.id === tab);
     const rows = tab === 'device' ? deviceRows() : tab === 'help' ? helpRows() : kidRows(kids[n], n + 1);
-    ArcadeMenus.open({ id: 'parent', tab, top: { t: 'round', items: tabs }, rows, footer: homeRow,
+    // (Dec 17) sideways and on computers the board is only 520 high: the home button joins the tabs at the top (and the
+    // tabs are a little smaller), so there's no bar at the bottom and much more of the page shows at once
+    pageWide = innerWidth >= innerHeight;
+    const homeTab = { icon: Arcade.icons.home, label: 'Arcade', attr: 'home', onTap: tapDo(() => { Arcade.goTo('../index.html', { wait: 0 }); }) };
+    ArcadeMenus.open({ id: 'parent', tab, top: pageWide ? { t: 'round', size: 72, gap: 14, items: [homeTab].concat(tabs) } : { t: 'round', items: tabs },
+      rows, footer: pageWide ? null : homeRow,
       onKey: (c) => { if (c === 'Escape') Arcade.goTo('../index.html', { wait: 0 }); } });
   }
+  let pageWide = null;
+  addEventListener('resize', () => {       // (turned the phone: home moves between the tabs and the bottom)
+    if (pageWide !== null && window.ArcadeMenus && ArcadeMenus.screen && ArcadeMenus.screen() === 'parent' && (innerWidth >= innerHeight) !== pageWide) pageScreen();
+  });
   // The door (Dec 17, the parent lock): the grown-up check (Arcade.parent.gate: tap three numbers written as words)
   // pops up by itself over this screen; closing it leaves the door with an Open button (asks again) and home.
   function doorScreen(onOpen) {

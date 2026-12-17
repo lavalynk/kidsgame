@@ -41,7 +41,10 @@ with sync_playwright() as pw:
     pg = page({'width': 1280, 'height': 800}, (ROOT / 'index.html').as_uri())
     cm.wait_screen(pg, 'hub')
     check(cm.find(pg, 'juke') is not None, 'the hub bar has the jukebox button')
-    cm.tap(pg, 'juke'); pg.wait_for_timeout(1200)
+    cm.tap(pg, 'juke')
+    # (Dec 17: the hub glides into the next page; on a busy CI machine that took longer than a fixed 1.2 s)
+    try: pg.wait_for_url('**/jukebox/index.html', timeout=4000 * cm.SLOW)
+    except Exception: pass
     check(pg.url.endswith('jukebox/index.html'), 'the jukebox button opens the Jukebox')
     cm.wait_screen(pg, 'jukebox')
     J = lambda: pg.evaluate('__jukebox()')
@@ -127,6 +130,34 @@ with sync_playwright() as pw:
         offs = [i['attr'] for i in cm.items(pg) if i.get('shown', True) and (i['x'] < -1 or i['y'] < -1 or i['x'] + i['w'] > vw + 1 or i['y'] + i['h'] > vh + 1)]
         check(not offs, f'{name}: nothing shown is off the screen {offs[:4]}')
         pg.screenshot(path=str(OUT / f'jukebox_{name}.png'))
+        if name == 'phone_up':
+            # 8) fast little fingers (Dec 17, playtester: the Jukebox stopped answering when a tablet held upright was
+            #    tapped very fast): 80 pad taps and 12 song taps in about two seconds stay a sane number of sounds,
+            #    and the page still answers right after
+            r = pg.evaluate("""async () => { const A = Arcade.audio, v = A.voice; let worst = 0;
+                window.__fast = { n: 0, plays: 0 };
+                A.voice = function (k, f, t, l, vol, send, dest) { if (dest === A.bus.comp || dest === A.bus.sting) __fast.n++; return v.apply(this, arguments); };
+                const p = A.play; A.play = function () { __fast.plays++; return p.apply(this, arguments); };
+                const kinds = ['boom', 'clap', 'ding', 'tada'];
+                for (let i = 0; i < 80; i++) { const t0 = performance.now(); __jukeboxPad(kinds[i % 4]); worst = Math.max(worst, performance.now() - t0);
+                  await new Promise(r => setTimeout(r, 12)); }
+                return { padVoices: __fast.n, worst }; }""")
+            tiles = [i for i in cm.items(pg) if i['attr'].startswith('song-') and i.get('shown', True)
+                     and 0 <= i['y'] and i['y'] + i['h'] <= vh and i['attr'] != 'song-space-2'][:6]
+            for k in range(12):
+                it = tiles[k % len(tiles)]
+                pg.touchscreen.tap(it['x'] + it['w'] / 2, it['y'] + it['h'] / 2); pg.wait_for_timeout(40)
+            last = tiles[11 % len(tiles)]['attr']
+            pg.wait_for_timeout(800)
+            r.update(pg.evaluate("""async () => { const t0 = performance.now(); await new Promise(r => setTimeout(r, 0));
+                return { lag: performance.now() - t0, plays: __fast.plays, playing: __jukebox().playing, track: __jukebox().track }; }"""))
+            r['last'] = last
+            print('   fast taps:', r)
+            check(r['padVoices'] < 180, f"80 fast pad taps don't pile up sounds ({r['padVoices']} notes; before Dec 17 it was about 240)")
+            # (the lag is one setTimeout(0) after the taps; a busy CI machine reads 100 ms there, a frozen page reads seconds)
+            check(r['worst'] < 30 and r['lag'] < 300, f"the page keeps answering while tapped fast (slowest tap {r['worst']:.0f} ms, then {r['lag']:.0f} ms)")
+            check(r['plays'] <= 6, f"12 songs tapped fast start only a few of them ({r['plays']})")
+            check(r['track'] and 'song-' + str(r['playing']) == r['last'], f"after the fast taps the last song tapped plays ({r['playing']}, tapped {r['last']})")
         pg.context.close()
     b.close()
 

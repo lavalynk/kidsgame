@@ -102,6 +102,10 @@
   // ---------------------------------------------------------------
   let G = null, S = null, fx = null, sprays = 0, rushes = 0;
   const placeOf = (lv) => A.PLACES.find(p => p.id === (lv && lv.id)) || A.PLACES[0];
+  // the hill-start film look (Dec 17, visual plan, the shared `Arcade.draw.filmIntro`): bars + the hill's name for the
+  // first moments of a run; the name only on a new hill since last time (never twice in a row); not in "Show me"
+  let filmLast = '', filmOn = false;
+  const FILM_T = 1.8;
   function setup(g, level) {
     G = g; g.cam.reset(0, 0);
     const place = placeOf(level), md = mode(g);
@@ -120,6 +124,8 @@
       snow: [],                       // falling snowflakes (Big Mountain at night)
       wind: { k: 0, dir: 1, next: 3 + Math.random() * 3, left: 0, len: 0, gusts: 0 },
     };
+    S.film = { on: !g.demo, name: !g.demo && place.id !== filmLast ? place.name : '' };
+    filmLast = place.id;
     for (let i = 0; i < 40; i++) S.snow.push({ x: Math.random() * W, y: Math.random() * H, s: 1 + Math.random() * 2.5, k: Math.random() });
   }
 
@@ -511,6 +517,7 @@
     ctx.save(); ctx.translate(W / 2 - S.cam.x, -S.cam.y); fx.draw(ctx); ctx.restore();
     drawWind(ctx);
     if (P.night) drawSnowfall(ctx, g);
+    filmOn = S.film.on && S.clock < FILM_T + 0.5 && Arcade.draw.filmIntro(ctx, W, H, S.clock, Math.max(0, S.clock - FILM_T), { name: S.film.name, until: FILM_T - 0.4 });
     drawHUD(g, ctx);
   }
   // ---- The slope (visual plan): soft drifts + wind streaks painted ONCE into a tile per place, then laid
@@ -1040,7 +1047,7 @@
 
   // ---- test hooks ----
   window.__skiState = () => S && ({
-    place: S.place.id, mode: S.md, state: S.state, clock: S.clock, len: S.course.len,
+    place: S.place.id, mode: S.md, state: S.state, clock: S.clock, film: { on: filmOn, name: S.film.name }, len: S.course.len,
     you: { x: S.you.x, y: S.you.y, z: S.you.z, h: S.you.h, v: S.you.v, air: S.you.air, fall: S.you.fall, spinT: S.you.spinT },
     flakes: S.flakes, allFlakes: S.course.flakes, gates: S.gates, allGates: S.course.gates.length, spins: S.spins, falls: S.falls, hops: S.hops,
     fluff: { on: S.fluff.on, x: S.fluff.x, y: S.fluff.y, puff: S.fluff.puff, puffs: S.fluff.puffs }, chaseAt: S.chaseAt, tagged: S.tagged, finished: S.finished, done: S.done,

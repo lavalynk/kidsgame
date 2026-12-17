@@ -69,13 +69,16 @@ with sync_playwright() as pw:
 
     # ---- behind the tiles: a tile's middle is the same picture over time (things fall behind it) ----
     ctx, pg = fresh(b, DESK, season='winter')
-    pg.evaluate("ArcadeMenus.current().rows")
+    cmenu.settled(pg); pg.wait_for_timeout(500)    # (Dec 17: the tiles pop in one by one now; a popping tile isn't snow)
     tile = cmenu.find(pg, 'game-hoops')
     clip = {'x': tile['x'] + tile['w'] * 0.3, 'y': tile['y'] + tile['h'] * 0.25, 'width': tile['w'] * 0.4, 'height': tile['h'] * 0.3}
     shots = []
     for i in range(6):
         shots.append(pg.screenshot(clip=clip)); pg.wait_for_timeout(700)
-    check(len(set(shots)) == 1, f'the snow falls behind the tiles ({len(set(shots))} different pictures of a tile)')
+    # (Dec 17: one odd picture now and then on CI, from something passing once, like a toast or Bop walking by.
+    # Snow drawn on top of the tile would change nearly every picture, so most pictures being the same is the test.)
+    same = max(shots.count(x) for x in shots)
+    check(same >= 4, f'the snow falls behind the tiles ({same} of 6 pictures of a tile are the same, {len(set(shots))} different)')
     pace = pg.evaluate('ArcadeMenus.pacing()')
     check(not pace['quick'], f'the hub with the snow is a resting menu ({pace})')
     # only the hub

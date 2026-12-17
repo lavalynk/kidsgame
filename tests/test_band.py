@@ -76,7 +76,7 @@ with sync_playwright() as pw:
         loaded = pg.evaluate("async () => !!(await Arcade.audio.loadBand())")
     pg.evaluate("() => Arcade.audio.stop && Arcade.audio.stop()")
     names = pg.evaluate("() => Object.keys(Arcade.audio.band || {}).filter(k => k !== 'rr').sort()")
-    want = sorted(['marimba', 'kalimba', 'harp', 'glock', 'xylo', 'vibes', 'snare', 'clap', 'hat', 'open', 'shaker', 'bells', 'tamb', 'tom', 'crash'])
+    want = sorted(['marimba', 'kalimba', 'harp', 'ocarina', 'glock', 'xylo', 'vibes', 'snare', 'clap', 'hat', 'open', 'shaker', 'bells', 'tamb', 'tom', 'crash'])
     check(names == want, f'every instrument is there ({", ".join(names)})')
 
     # ---- every recorded note starts right away ----
@@ -89,6 +89,7 @@ with sync_playwright() as pw:
     # ---- loudness next to the old sounds ----
     kinds = [('lead-marimba', 523.25, 0.3, 0.1), ('lead-bell', 783.99, 0.3, 0.08), ('pluck', 392.0, 0.25, 0.08),
              ('lead-kalimba', 659.25, 0.25, 0.06), ('lead-harp', 523.25, 0.3, 0.08),
+             ('lead-flute', 659.25, 0.4, 0.1), ('lead-flute', 1046.5, 0.15, 0.1),
              ('snare', 0, 0.1, 0.25), ('clap', 0, 0.1, 0.25), ('hat', 0, 0.05, 0.12), ('open', 0, 0.2, 0.1),
              ('shaker', 0, 0.05, 0.1), ('bells', 0, 0.1, 0.1), ('tom', 130.8, 0.2, 0.5), ('crash', 0, 1, 0.1)]
     print('  kind          old loud  new loud  diff   (dB; 50 ms loudest moment)   old/new energy first 0.4 s')
@@ -110,11 +111,55 @@ with sync_playwright() as pw:
         cents = 1200 * math.log2(max(r['fp'], 1) / f)
         check(abs(cents) < 40, f'kalimba plays in tune: asked {f:.0f} Hz, its strongest note is {r["fp"]:.0f} Hz')
 
+    # the ocarina (Dec 17) plays the flute's tunes: in tune too (with a little vibrato), an octave above its lowest notes
+    for f in [349.23, 523.25, 659.25, 880.0, 1174.66]:
+        r = pg.evaluate(NOTE, ['lead-flute', f, 0.4, 0.1, True])
+        want = f * 2 if f < 400 else f
+        cents = 1200 * math.log2(max(r['fp'], 1) / want)
+        check(abs(cents) < 40, f'ocarina plays in tune: asked {f:.0f} Hz, its strongest note is {r["fp"]:.0f} Hz (wanted {want:.0f})')
+    # a held ocarina note keeps sounding past the end of its recording (it loops), smoothly, then stops when it should
+    HELD = """async ([kind, freq, len]) => {
+      const a = Arcade.audio;
+      const keep = { ctx: a.ctx, bus: a.bus, master: a.master, sfxGain: a.sfxGain, musicGain: a.musicGain, limiter: a.limiter,
+        verb: a.verb, sfxVerb: a.sfxVerb, verbOut: a.verbOut, noiseBuf: a.noiseBuf, strings: a._strings, band: a.band };
+      const oc = new OfflineAudioContext(1, 44100 * 4, 44100);
+      a.bus = null; a.noiseBuf = null; a._strings = null; a.build(oc); a.musicBus();
+      const dest = oc.createGain(); dest.connect(oc.destination);
+      a.voice(kind, freq, 0.05, len, 0.1, 0, dest);
+      const buf = await oc.startRendering();
+      Object.assign(a, keep); a._strings = keep.strings;
+      const L = buf.getChannelData(0), sr = 44100, W = Math.floor(0.05 * sr), lv = [];
+      for (let s0 = 0; s0 + W <= L.length; s0 += W) { let e = 0; for (let i = s0; i < s0 + W; i++) e += L[i] * L[i]; lv.push(10 * Math.log10(e / W + 1e-12)); }
+      return lv; }"""
+    lv = pg.evaluate(HELD, ['lead-flute', 659.25, 3.0])
+    body = lv[4:60]                        # 0.2 s .. 3.0 s (the note: 0.05 .. 3.05 s)
+    print('   held ocarina, 50 ms levels:', [round(x) for x in lv[::4]])
+    check(min(body) > max(body) - 9, f'a 3-second ocarina note keeps sounding, steady (levels {min(body):.1f} .. {max(body):.1f} dB)')
+    jumps = [abs(body[i + 1] - body[i]) for i in range(len(body) - 1)]
+    check(max(jumps) < 4, f'and smoothly: no jump in loudness where it loops (biggest step {max(jumps):.1f} dB)')
+    check(lv[66] < max(body) - 20, f'it stops when the note ends ({lv[66]:.1f} dB 0.25 s later)')
+
     # ---- songs still sound right with it ----
-    for g, n in [('arcade', 1), ('rc', 2), ('jungle', 2), ('maze', 1), ('coloring', 1), ('fishing', 1), ('abc', 1)]:
+    for g, n in [('arcade', 1), ('rc', 2), ('jungle', 2), ('maze', 1), ('coloring', 1), ('fishing', 1), ('abc', 1), ('golf', 1), ('archery', 1)]:
         st = pg.evaluate(STATS, [g, n, 10])
         check(st['peak'] < -3, f"{g}-{n} with real instruments: never near clipping (peak {st['peak']:.1f} dB)")
         check(-34 < st['rms'] < -20, f"{g}-{n} with real instruments: about as loud as before ({st['rms']:.1f} dB)")
+
+    # ---- every song in the arcade, with the real instruments (Dec 17): none comes near clipping, none stands out ----
+    every = pg.evaluate("""async () => { const out = [];
+      for (const e of JUKEBOX_SONGS) {
+        const buf = await Arcade.audio.renderOffline(e.song, 6, null, 0);
+        const L = buf.getChannelData(0), R = buf.getChannelData(1), N = L.length; let mid = 0, peak = 0;
+        for (let i = 0; i < N; i++) { const m = (L[i] + R[i]) / 2; mid += m * m; peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i])); }
+        out.push([e.game + '-' + e.n, 10 * Math.log10(mid / N + 1e-12), 20 * Math.log10(peak + 1e-9)]);
+      }
+      return out; }""")
+    rms = sorted(x[1] for x in every); med = rms[len(rms) // 2]
+    print('   every song (rms, peak dB):', ', '.join(f'{n} {r:.0f}/{p:.0f}' for n, r, p in every))
+    hot = [n for n, r, p in every if p > -3]
+    check(not hot, f'all {len(every)} songs with real instruments stay clear of clipping {hot}')
+    odd = [f'{n} {r - med:+.1f}' for n, r, p in every if abs(r - med) > 7]
+    check(not odd, f'no song is much louder or quieter than the others (median {med:.1f} dB) {odd}')
 
     # ---- the recordings really play in every kind of song (compare with them switched off) ----
     DIFF = """async ([g, n]) => { const a = Arcade.audio, e = JUKEBOX_SONGS.find(s => s.game === g && s.n === n);

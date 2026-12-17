@@ -72,8 +72,10 @@ with sync_playwright() as pw:
     def touch_hold(attr, ms=1000, slide=0):
         x, y = center(cm.find(pg, attr))
         cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+        # A sliding finger starts moving at once, as a real scroll does: on a slow CI machine a
+        # first move sent ms//6 later can land after hold-to-hear (650 ms) has already spoken.
         for i in range(1, 6):
-            pg.wait_for_timeout(ms // 6)
+            pg.wait_for_timeout(40 if slide and i == 1 else ms // 6)
             if slide: cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y - slide * i / 5}]})
         pg.wait_for_timeout(ms // 6)
         cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); pg.wait_for_timeout(300)
@@ -81,7 +83,11 @@ with sync_playwright() as pw:
     touch_hold('house')
     check(heard(pg)[n:] == ['My house'] and cm.screen(pg) == 'hub', f'a finger held on My House says "My house" and stays on the hub ({heard(pg)[n:]})')
     n = len(heard(pg))
-    touch_hold('game-jungle', 1000, 120)
+    # (Dec 17: on CI the first slide step could still arrive after 650 ms. Give the hold a longer time here, so
+    # the check is "a finger that moved says nothing when the time comes", not a race with a slow machine)
+    pg.evaluate('ArcadeMenus.hearMs = 1500')
+    touch_hold('game-jungle', 2000, 120)
+    pg.evaluate('ArcadeMenus.hearMs = 650')
     check(heard(pg)[n:] == [], f'a finger that slides (scrolling) says nothing ({heard(pg)[n:]})')
 
     # ---- muted: nothing is said out loud ----

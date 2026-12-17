@@ -195,9 +195,11 @@ with sync_playwright() as pw:
     check(len(pg.evaluate('__rcBubbles()')) >= 1 or pg.evaluate("__rcCars().some(c => !c.isPlayer && c.bubbled > 0)"), 'Bubble Dragon drops bubbles on the cars')
 
     fresh()
-    st = pg.evaluate(f"(() => {{ const p = {ME}, o = __rcCars().find(c => c.position === p.position - 1); return {{ pos: p.position, other: o && o.name, ox: o && o.x, oy: o && o.y }}; }})()")
-    use('swap', 0)
-    me = pg.evaluate(f"[{ME}.x, {ME}.y]")
+    # (one evaluate: between separate calls the game's own frames move the other car on, more on a slow CI machine)
+    st = pg.evaluate(f"""(() => {{ const p = {ME}, o = __rcCars().find(c => c.position === p.position - 1);
+      const st = {{ pos: p.position, other: o && o.name, ox: o && o.x, oy: o && o.y }};
+      __rcGive('swap'); __rcExtras.use(); __rcStep(0); const m = {ME}; st.me = [m.x, m.y]; return st; }})()""")
+    me = st['me']
     check(st['other'] and abs(me[0] - st['ox']) < 5 and abs(me[1] - st['oy']) < 5, f"Swap-O: you swap places with the car in front ({st['other']})")
 
     fresh()
