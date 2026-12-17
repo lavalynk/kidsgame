@@ -2,6 +2,12 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Bullseye Adventure fills wide phone screens
+- **Bullseye Adventure:** on wide phones and wide computer windows the meadow, beach, snow and autumn scenery now
+  reaches the edges of the screen instead of leaving plain sky-colored bars at the sides. The targets, balloons and
+  Pip stay in the same spots in the middle, so every level plays exactly as before. Falling snow, leaves, petals,
+  clouds, birds and waves fill the wider view too.
+
 ## 2026-12-17 (Thursday, night) — The how-to pictures talk
 - **Every game:** little kids can't read the how-to pictures yet, so now a friendly voice reads them out loud: the
   first time a game is played, and every time a child presses the **?** button. Each game got its own short, simple
