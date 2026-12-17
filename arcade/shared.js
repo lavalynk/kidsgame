@@ -588,7 +588,7 @@
     // arcade/band.js at that pitch (vol is like ZzFX's volume); until the recordings have loaded, and with "Classic
     // sounds", its z plays instead. The first such sound asks for the recordings (a moment later, never mid-tap).
     // how loud a recording at vol 0.5 plays next to a ZzFX note at 0.5 (measured by tests/test_band.py)
-    BAND_SFX: { glock: 2.6, marimba: 1.8, xylo: 2.2, vibes: 1.6, harp: 2.0 },
+    BAND_SFX: { glock: 2.6, marimba: 1.8, xylo: 2.2, vibes: 1.6, harp: 2.8 },
     bandSfx(L, opts, c) {
       if (!this.bandOn()) { if (!this._bandP && !this._bandT) this._bandT = setTimeout(() => this.loadBand(), 400); return false; }
       const set = this.band[L.band]; if (!set || !set.length || !set[0].hz) return false;
@@ -1078,7 +1078,7 @@
       pluck: 'vibes', 'lead-pluck': 'vibes', snare: 'snare', clap: 'clap', hat: 'hat', open: 'open', shaker: 'shaker',
       bells: 'bells', tamb: 'tamb', tom: 'tom', crash: 'crash' },
     // how loud each recording plays next to the old sound at the same vol (measured by tests/test_band.py)
-    BAND_GAIN: { marimba: 3.4, kalimba: 1.5, harp: 2.0, glock: 2.5, xylo: 2.3, vibes: 1.55, snare: 0.6, clap: 0.75, hat: 0.7, open: 0.9, shaker: 0.7,
+    BAND_GAIN: { marimba: 3.4, kalimba: 1.5, harp: 1.4, glock: 2.5, xylo: 2.3, vibes: 1.55, snare: 0.6, clap: 0.75, hat: 0.7, open: 0.9, shaker: 0.7,
       bells: 0.8, tamb: 0.6, tom: 0.95, crash: 4.5 },
     // how long a tuned note may ring past its written length (seconds); real bars ring on, but not forever
     BAND_RING: { marimba: 0.45, kalimba: 0.5, harp: 0.6, glock: 0.7, xylo: 0.3, vibes: 0.35, tom: 0.5 },
