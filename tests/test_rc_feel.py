@@ -100,10 +100,11 @@ with sync_playwright() as pw:
     check(r['on'] and r['maxLv'] >= 2 and r['boost'] > 0.3, f"little kids can drift too (lv {r['maxLv']}, boost {r['boost']:.2f})")
 
     # ---- the camera looks into the bend, and glides ----
+    # (Dec 17: 20 s of driving, not 10: in 10 s the auto-driver sometimes met only gentle bends, 0.24 against 0.25)
     open_rc(pg)
     play(pg, 't1', 'free')
     r = pg.evaluate('''() => { __rcAuto(true); let side = 0, jump = 0, prev = null;
-      for (let i = 0; i < 300; i++) { __rcStep(1 / 30); const st = __rcState(), L = st.look, p = __rcCars().find(c => c.isPlayer);
+      for (let i = 0; i < 600; i++) { __rcStep(1 / 30); const st = __rcState(), L = st.look, p = __rcCars().find(c => c.isPlayer);
         const v = Math.hypot(p.vx, p.vy), l = Math.hypot(L.x, L.y);
         if (v > 150 && l > 20) side = Math.max(side, Math.abs(L.x * p.vy - L.y * p.vx) / (v * l));
         if (prev) jump = Math.max(jump, Math.hypot(L.x - prev.x, L.y - prev.y)); prev = { x: L.x, y: L.y }; }
