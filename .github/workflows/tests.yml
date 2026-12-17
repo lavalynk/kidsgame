@@ -72,7 +72,7 @@ jobs:
   play:
     needs: list
     runs-on: ubuntu-latest
-    timeout-minutes: 60    # (test_phones walks 23 pages on 18 screen shapes: it was cut off at 25 minutes every time)
+    timeout-minutes: 60    # (test_phones walks 23 pages on 18 screen shapes: now shared over 4 jobs, see tests/ci_list.py)
     strategy:
       fail-fast: false       # one failing test doesn't stop the others
       matrix:
@@ -99,6 +99,7 @@ jobs:
         env:
           TEST: ${{ matrix.test }}
           SHOTS: ${{ matrix.shots }}
+          PART: ${{ matrix.part }}
         run: |
           if [ "$SHOTS" = true ]; then
             python "tests/$TEST.py" || echo "(screenshots only: this script's own exit code doesn't count)"
@@ -109,7 +110,7 @@ jobs:
         if: failure() || matrix.shots
         uses: actions/upload-artifact@v6
         with:
-          name: screenshots-${{ matrix.test }}-${{ matrix.run }}
+          name: screenshots-${{ matrix.test }}-${{ matrix.run }}${{ matrix.part && format('-part{0}', strategy.job-index) || '' }}
           path: tests/out/
           retention-days: 7
           if-no-files-found: ignore

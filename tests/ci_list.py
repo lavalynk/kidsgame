@@ -1,6 +1,7 @@
 """Makes the list of test jobs for .github/workflows/tests.yml (not a test itself: no `test_` in its name).
 
-Prints one line, `tests=<json list>`, for $GITHUB_OUTPUT. Each job: {test, run, name, shots}.
+Prints one line, `tests=<json list>`, for $GITHUB_OUTPUT. Each job: {test, run, name, shots, part}.
+A long test in PARTS is shared out over that many jobs side by side (the test reads PART="i/n", e.g. "2/4").
   ONLY    (optional) names to run, space or comma separated; "test_" may be left off; * patterns work ("rc_*")
   REPEAT  (optional) run each chosen test this many times (1-10), to catch one that only fails sometimes
   ON_MAIN "true" on main: screenshot-only scripts (tests/test_shots*.py) are left out there
@@ -31,6 +32,13 @@ repeat = max(1, min(10, repeat))
 if len(names) * repeat > 256:                 # (GitHub's most jobs in one run)
     repeat = max(1, 256 // max(1, len(names)))
 
-jobs = [{'test': n, 'run': r, 'name': n if repeat == 1 else f'{n} #{r}', 'shots': shots(n)}
-        for n in names for r in range(1, repeat + 1)]
+PARTS = {'test_phones': 4}        # (test_phones walks every page on 18 screen shapes: 25-40 minutes in one job)
+jobs = []
+for n in names:
+    k = PARTS.get(n, 1)
+    for r in range(1, repeat + 1):
+        for i in range(1, k + 1):
+            name = n + (f' {i}/{k}' if k > 1 else '') + (f' #{r}' if repeat > 1 else '')
+            jobs.append({'test': n, 'run': r, 'name': name, 'shots': shots(n), 'part': f'{i}/{k}' if k > 1 else ''})
+jobs = jobs[:256]
 print('tests=' + json.dumps(jobs, separators=(',', ':')))
