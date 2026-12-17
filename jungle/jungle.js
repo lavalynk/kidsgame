@@ -941,6 +941,11 @@
     if (t.chests >= 4) g.unlock('hero-panda', 'Bao the panda!');
   }
 
+  // the level-start film look (Dec 17, visual plan, the shared `Arcade.draw.filmIntro`, like Snowy Slopes): dark bars
+  // for the first moments of a go + the level's name on a plate, only on a new level since last time (never twice in a
+  // row); nothing waits, you can run at once; not after "Nice try!" (you carry on from a lantern) or in "Show me"
+  let film = { on: false, name: '' }, filmLast = '', filmOn = false;
+  const FILM_T = 1.8;
   function setup(g, level) {
     W = g.W;
     const def = level || LEVELS[0];
@@ -972,6 +977,8 @@
       if (resume.treasure) { treasure = true; world.chests.forEach(c => { c.open = true; }); }
       placeAtCheckpoint();
     }
+    film = { on: !g.demo && !resume, name: !g.demo && !resume && def.id !== filmLast ? def.name : '' };
+    if (film.on) filmLast = def.id;
     resume = null;
     cam = { x: 0, y: 0, look: 0 };
     snapCamera();
@@ -988,6 +995,7 @@
       lanterns: world.flags.length, dark: world.def.dark || 0, difficulty: g.difficulty, bot: bot.on, botSpot: bot.wi, botLog: bot.log,
       ouches: ouchLog.slice(), oneThumb: !!g.oneThumb, goalX: world.goal.x,
       cloudBounces: p.cb || 0, superBounces: p.cbBig || 0, groundTile: p.groundTile,
+      film: { on: filmOn, name: film.name },
     });
     // test-only: let the robot play. route = [[column, row], ...] tiles to stand on, in order
     // (none = head straight for the balloon); fast = how many game steps per step.
@@ -3771,6 +3779,8 @@
       v.addColorStop(0, 'rgba(10,4,30,0)'); v.addColorStop(1, 'rgba(10,4,30,0.55)');
       ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
     }
+    // the film bars + the level's name (under the hearts and stars, so those stay in sight)
+    filmOn = film.on && clock < FILM_T + 0.5 && D.filmIntro(ctx, W, H, clock, Math.max(0, clock - FILM_T), { name: film.name, until: FILM_T - 0.4 });
     drawHUD(g, ctx);
   }
 

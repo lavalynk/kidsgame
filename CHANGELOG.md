@@ -4,6 +4,7 @@ Newest first. Written for humans.
 
 ## 2026-12-17 (Thursday, morning) — Bubble School's "Show me" hand never looks stuck
 
+- Jungle Jump starts each level like a little film now: dark bars slide in at the top and bottom, and the level's name comes in on a purple plate, the same look as the races and Snowy Slopes. You can run straight away; the name only shows on a new level, not when you play the same one again.
 - Two checks that sometimes went red for no real reason are steady now: the long-play check no longer counts Mini RC Racers' party confetti (it cleans itself up a moment later), and the pretend little kid in RC may finish on the podium, not only 1st or 2nd (16 test races: always 1st, never long off the road).
 - The see-through helper hand now floats in from below, taps the right bubble, then lifts off to the side before the next one. Before, when the right answer sat in the same spot twice, the hand just pressed in place and looked frozen.
 
