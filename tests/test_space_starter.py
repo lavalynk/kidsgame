@@ -76,8 +76,12 @@ with sync_playwright() as pw:
         start(pg, sid); pg.evaluate('__spaceTest.step(2.5)')
         # (Dec 17, the test helper: all in one go. Read apart, the game's own frames ran in between and a life it
         #  picked up then (6 -> 7) looked like the bump.)
+        # (Dec 17: the popped robot can drop a +1 life right on the ship, which the ship catches at once (6 -> 7, or a
+        #  bonk 5 -> 4 -> 5). Dice that always say "no life" while the robot is bumped, then the real dice again.)
         before, after = pg.evaluate('''(() => { __spaceTest.clear(); const b = __spaceState().lives, s = __spaceTest.ship(); s.inv = 0; s.shield = 0;
-          __spaceTest.bobber(); __spaceTest.step(0.2); return [b, __spaceState().lives]; })()''')
+          const dice = Math.random; Math.random = () => 0.99;
+          try { __spaceTest.bobber(); __spaceTest.step(0.2); } finally { Math.random = dice; }
+          return [b, __spaceState().lives]; })()''')
         check((after == before) == want_same, f'{sid}: bumping a robot ' + ('just pops it' if want_same else 'is a bonk') + f' (lives {before} -> {after})')
 
     # ---- a whole run (god mode, a bot lines up with things) ----

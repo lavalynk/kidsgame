@@ -456,12 +456,14 @@
     const stars = n >= need[2] ? 3 : n >= need[1] ? 2 : n >= need[0] ? 1 : 0;
     if (n > 0 && n === S.used) g.achieve('perfect');
     const rares = S.won.filter(id => P.byId(id).rare).length;
-    const pics = S.won.slice(0, 8).map(id => P.svg(id));
+    // (Dec 17, playtest: the results scrolled on a sideways phone or tablet. The prizes now stand beside the chips on one
+    //  line (chipsBeside): up to 5 pictures, and a "+3" chip for the rest)
+    const SHOW = 5, pics = S.won.slice(0, SHOW).map(id => P.svg(id));
     g.finish({
       win: n > 0, stars, score: n * 100 + rares * 200,
       title: n === 0 ? 'Nice try!' : n >= need[2] ? 'Prize champion!' : 'You won prizes!',
-      lines: n ? [] : ['Try the middle of a toy!'],
-      rows: pics.length ? [{ t: 'pics', items: pics, size: pics.length > 5 ? 64 : 84 }] : [],
+      lines: n ? (n > SHOW ? [{ icon: P.svg(S.won[SHOW]), text: '+' + (n - SHOW) }] : []) : ['Try the middle of a toy!'],
+      rows: pics.length ? [{ t: 'pics', items: pics, size: pics.length <= 3 ? 64 : pics.length === 4 ? 54 : 42 }] : [], chipsBeside: true,
       next: n > 0, delay: 400,
     });
   }
@@ -1138,6 +1140,8 @@
     moving: () => Math.max(0, ...S.toys.filter(t => !t.held && !t.chute).map(t => t.body.speed * 2)),
     toy: (i) => { const t = S.toys[i]; return t && { x: t.x, y: t.y, rot: t.rot, sq: t.sq, kind: t.kind }; },
     shelf: () => G && openShelf(G),
+    // (Dec 17) end the round at once with the first n toys of the pile won: the results screen (tests)
+    results: (n) => { S.won = S.toys.slice(0, n).map(t => t.id); S.used = S.tries; finishRound(G); },
     // run the rules for a while at once (no drawing): for the playtest robot
     step: (sec) => { for (let i = 0; i < Math.round(sec * 120) && G.state === 'play'; i++) update(G, 1 / 120); return S.phase; },
   };

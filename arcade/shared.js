@@ -3622,14 +3622,39 @@
       p.appendChild(btns);
       show(p);
     }
+    // the trophy shelf (Dec 17): little cups in one row (two rows when there are more than 12; a filling bar past 24)
+    const TROPHY_STAR = '<svg viewBox="0 0 48 48"><path d="M24 4 L29.5 17 L43 18 L32.5 27 L36 41 L24 33.5 L12 41 L15.5 27 L5 18 L18.5 17 Z" fill="#ff8fb8" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round"/></svg>';
+    function trophyShelfSize(n) { return n > 24 ? 320 : Math.min(400, Math.max(160, Math.ceil(n / (n > 12 ? 2 : 1)) * 32 + 16)); }
+    function trophyShelf(got, n) {
+      if (n > 24) {
+        const w = 400, f = Math.round(352 * got / n);
+        return `<svg viewBox="0 0 ${w} 56"><rect x="40" y="16" width="352" height="24" rx="12" fill="#5b5766" stroke="#8d8896" stroke-width="4"/>` +
+          (f ? `<rect x="40" y="16" width="${Math.max(24, f)}" height="24" rx="12" fill="#ffc93c" stroke="#fff1b8" stroke-width="4"/>` : '') +
+          `<g transform="translate(2 6) scale(0.9)"><path d="M14 6 H34 V18 A10 10 0 0 1 14 18 Z" fill="#ffc93c" stroke="#fff1b8" stroke-width="4" stroke-linejoin="round"/><path d="M14 10 H6 Q6 22 16 22 M34 10 H42 Q42 22 32 22 M24 28 V36 M16 42 H32" fill="none" stroke="#fff1b8" stroke-width="4" stroke-linecap="round"/></g></svg>`;
+      }
+      const per = n > 12 ? Math.ceil(n / 2) : n, rows = Math.ceil(n / per), cw = 32, w = per * cw + 16, hgt = rows * 40 + 8;
+      let out = `<svg viewBox="0 0 ${w} ${hgt}">`;
+      for (let i = 0; i < n; i++) {
+        const on = i < got, x = 8 + (i % per) * cw, y = 6 + Math.floor(i / per) * 40;
+        const ink = on ? '#fff1b8' : '#8d8896', cup = on ? '#ffc93c' : '#5b5766';    // (on the frame's dark card: won = bright gold, the rest dim)
+        out += `<g transform="translate(${x} ${y}) scale(0.62)"><path d="M14 6 H34 V18 A10 10 0 0 1 14 18 Z" fill="${cup}" stroke="${ink}" stroke-width="5" stroke-linejoin="round"/>` +
+          `<path d="M14 10 H6 Q6 22 16 22 M34 10 H42 Q42 22 32 22 M24 28 V36 M16 42 H32" fill="none" stroke="${ink}" stroke-width="5" stroke-linecap="round"/></g>`;
+      }
+      return out + '</svg>';
+    }
     function trophyPanel() {
       const trophies = config.trophies || [];
       const got = trophies.filter(t => save.achievements.includes(t.id)).length;
       const SECRET = '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="18" fill="#cdb4db" stroke="#2b2b2b" stroke-width="4"/><text x="24" y="32" font-size="24" font-weight="900" text-anchor="middle" fill="#2b2b2b" font-family="sans-serif">?</text></svg>';
       if (CM) {
-        showScreen({ id: 'trophies', title: 'Trophies ' + got + '/' + trophies.length, rows: [{ t: 'tiles', w: 170, h: 170, items: trophies.map(t => {
+        // (Dec 17, Parent corner + sticker book polish, OK'd by the main chat: a shelf of little cups along the top, one
+        // per trophy, gold for each one won, so a kid who can't read "3/12" still sees how many they've got; the ones
+        // won come first, on gold tiles with a little star on the corner)
+        const won = trophies.filter(t => save.achievements.includes(t.id)), rest = trophies.filter(t => !save.achievements.includes(t.id));
+        showScreen({ id: 'trophies', title: 'Trophies ' + got + '/' + trophies.length, top: trophies.length > 1 ? { t: 'pics', size: trophyShelfSize(trophies.length), items: [{ svg: trophyShelf(got, trophies.length), frame: true }] } : undefined,
+          rows: [{ t: 'tiles', w: 170, h: 170, items: won.concat(rest).map(t => {
           const on = save.achievements.includes(t.id), hidden = t.secret && !on;
-          return { pic: hidden ? SECRET : icons.trophy, name: hidden ? 'Secret!' : t.name, meta: [{ text: hidden ? 'Keep exploring…' : t.how || '' }], picked: on, locked: !on };
+          return { pic: hidden ? SECRET : icons.trophy, name: hidden ? 'Secret!' : t.name, meta: [{ text: hidden ? 'Keep exploring…' : t.how || '' }], picked: on, locked: !on, badge: on ? TROPHY_STAR : undefined, attr: 'trophy-' + t.id };
         }) }], footer: { t: 'buttons', items: [{ icon: icons.left, label: 'Back', color: 'white', attr: 'back', onTap: () => { audio.sfx('click'); shellMenu(); } }] } });
         return;
       }
@@ -4377,6 +4402,14 @@
       const bestAt = rows.findIndex(r => r.t === 'text' && r.text === 'NEW BEST!');
       // (Dec 17: result.chipsBeside: the game's last picture row and the chips share one line, so a sideways phone or a
       //  tablet shows everything without scrolling (Snowy Slopes); on an upright phone the two stack as before)
+      // (Dec 17: the medal and the stars, each on its own glow, filled a sideways phone or tablet by themselves, so
+      //  NEW BEST!, the race place and the coins were cut off below. They now stand side by side: the medal on the left,
+      //  the stars with NEW BEST! (or the score) under them on the right. Upright, the two columns stack as before.)
+      if (result.medal && !result.rowsTop && rows[0] && rows[0].t === 'pics' && rows[1] && rows[1].t === 'stars') {
+        const right = [rows[1]];
+        if (rows[2] && (rows[2].t === 'plaque' || (rows[2].t === 'text' && rows[2].text === 'NEW BEST!'))) right.push(rows[2]);
+        rows.splice(0, 1 + right.length, { t: 'cols', gap: 16, cols: [{ w: 150, rows: [rows[0]] }, { w: 470, rows: right }] });
+      }
       const lastPics = rows.length && rows[rows.length - 1].t === 'pics' ? rows.length - 1 : -1;
       if (result.chipsBeside && !result.rowsTop && lastPics >= 0 && chips.length) {
         rows[lastPics] = { t: 'cols', gap: 20, cols: [{ w: 260, rows: [rows[lastPics]] }, { w: 320, rows: [{ t: 'chips', items: chips }] }] };
@@ -4396,6 +4429,13 @@
         if (config.levels) add({ icon: icons.menu, label: config.levelsLabel || (config.logo ? 'Menu' : 'Levels'), cls: 'blue', onClick: showLevels });
       }
       btns.push({ icon: icons.home, label: 'Arcade', color: 'white', attr: 'arcade', onTap: toArcade });
+      // (Dec 17: four or five buttons (Space's Checkpoint + Start over + Sectors + Arcade, Piano's Hear it + Next + Again +
+      //  Songs + Arcade) didn't fit on one line, so the last ones went to a 2nd line and the results scrolled on a sideways
+      //  phone. When the row would be wider than ~760 board units (the usual Next + Again + Menu + Arcade is ~710 and keeps
+      //  its words), only the big green button keeps its word; the others are just their picture (holding one still says
+      //  its name, and its attr stays the same for tests).)
+      const btnW = (b) => Math.max(b.color === 'big' ? 200 : 130, 92 + String(b.label || '').length * (b.color === 'big' ? 16.5 : 13));
+      if (btns.reduce((w, b) => w + btnW(b) + 12, -12) > 760) for (const b of btns) if (b.color !== 'big' && b.label) { b.say = b.label; b.label = ''; b.minW = 100; }
       showScreen({ id: 'results', banner: result.title || (result.win ? 'Hooray!' : 'Nice try!'), bannerColor: result.win ? '#ef476f' : '#8ecae6', rows,
         footer: { t: 'buttons', items: btns }, result: { win: !!result.win, stars: result.stars },
         fit: true });                                            // (Nov 23: a big podium shrinks a little rather than scroll)

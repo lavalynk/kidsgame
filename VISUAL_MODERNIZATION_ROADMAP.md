@@ -288,4 +288,5 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 | Dec 17 | Hoop Heroes: first-throw tip is a white card beside the ball (drawPullHint), off the net (sports helper) | `hoops/hoops.js` | `test_hoops` |
 | Dec 17 | test_playtest: Fishing Challenge early-scare limit 4 -> 8 in 4 rounds (1-3 fake nibbles, one forgiven tap per fish: about one scared fish a round is by design; the guard is against 4-12 a round) (sports helper) | `tests/test_playtest.py` | `test_playtest` |
 | Dec 17 | Hoops: the pull starts from the game's own up-to-down check as well as justDown, so a press seen on a busy frame isn't lost (fixed the red test_hoops mouse pull-back on run 733) (sports helper) | `hoops/hoops.js` | `test_hoops` |
+| Dec 17 | Bowling results: pics 80 -> 60 + chipsBeside, so no scrolling at 844x390, 667x375, 1180x820 (playtester); test_bowl checks all three for scroller overflow (sports helper) | `bowl/bowl.js`, `tests/test_bowl.py` | `test_bowl` |
 Pictures: `docs/visual/potion-quest.jpg`, `docs/visual/baseline-2026-12-16.jpg` (every game before), `docs/visual/2026-12-16.jpg` (before / after), `docs/visual/hero-poses.jpg`.
