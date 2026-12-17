@@ -34,10 +34,10 @@ body.ar-game {
 }
 /* (Dec 17) a screen taller than the picture (an iPad, a tablet held upright): the picture's top and bottom edges carry
    on above and below it (see "bands" in shared.js), so the picture joins them with no rounded corners or shadow */
-.ar-band { display: none; position: fixed; z-index: 0; pointer-events: none; image-rendering: auto; filter: blur(5px) brightness(0.93); }
+.ar-band { display: none; position: fixed; z-index: 0; pointer-events: none; image-rendering: auto; filter: blur(7px) brightness(0.93); }
 body.ar-bands .ar-band { display: block; }
-.ar-band.top { -webkit-mask-image: linear-gradient(to top, #000 0, #000 60px, transparent 260px); mask-image: linear-gradient(to top, #000 0, #000 60px, transparent 260px); }
-.ar-band.bottom { -webkit-mask-image: linear-gradient(#000 0, #000 60px, transparent 260px); mask-image: linear-gradient(#000 0, #000 60px, transparent 260px); }
+.ar-band.top { -webkit-mask-image: linear-gradient(to top, #000 0, #000 24px, transparent 130px); mask-image: linear-gradient(to top, #000 0, #000 24px, transparent 130px); }
+.ar-band.bottom { -webkit-mask-image: linear-gradient(#000 0, #000 24px, transparent 130px); mask-image: linear-gradient(#000 0, #000 24px, transparent 130px); }
 body.ar-bands .ar-stage canvas { border-radius: 0; box-shadow: none; }
 body.ar-bands .ar-stage { z-index: 1; }   /* (the game in front of its bands; everything else fixed still goes over both) */
 

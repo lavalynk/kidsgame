@@ -1972,8 +1972,40 @@
       panel.pin(o);
       return o;
     };
-    edges = { panel, sc, top: mk(v.top + fh / 2, false), bot: mk(v.bottom - fh / 2, true), a: [-1, -1] };
+    edges = { panel, sc, top: mk(v.top + fh / 2, false), bot: mk(v.bottom - fh / 2, true), a: [-1, -1], more: moreBtn(panel, sc, (x0 + x1) / 2, v.bottom - U(24)), ma: -1 };
     edgeTick();
+  }
+  // (Dec 17, playtest: the game picker held sideways shows its last row half hidden behind the round buttons at the
+  //  bottom; "it scrolls, but a 4 year old won't know that") A round gold "more" button with a down arrow sits at the
+  //  bottom of a list that has more below it, gently breathing. A tap glides the list down most of a screen. It fades
+  //  away once the list is at the bottom (and back when there's more below again).
+  function moreTex(d) {
+    d = Math.max(16, Math.round(d));
+    const key = 'more_' + d;
+    if (scene.textures.exists(key)) return key;
+    const cv = document.createElement('canvas'); cv.width = d; cv.height = d;
+    const c = cv.getContext('2d'), r = d / 2, lw = Math.max(2, d * 0.07);
+    c.beginPath(); c.arc(r, r + d * 0.03, r - lw, 0, Math.PI * 2); c.fillStyle = 'rgba(0,0,0,0.3)'; c.fill();   // (soft shadow)
+    c.beginPath(); c.arc(r, r - d * 0.02, r - lw, 0, Math.PI * 2); c.fillStyle = '#ffd166'; c.fill();
+    c.lineWidth = lw; c.strokeStyle = css(INK); c.stroke();
+    c.beginPath(); c.moveTo(r - d * 0.2, r - d * 0.1); c.lineTo(r, r + d * 0.1); c.lineTo(r + d * 0.2, r - d * 0.1);
+    c.lineWidth = d * 0.11; c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = css(INK); c.stroke();
+    scene.textures.addCanvas(key, cv);
+    return key;
+  }
+  function moreBtn(panel, sc, x, y) {
+    const o = scene.add.image(x, y, moreTex(U(40)));
+    panel.pin(o);
+    o.setInteractive({ useHandCursor: true });
+    o.on('pointerup', () => {
+      if (!sc.scene || !o.visible) return;
+      const to = Math.max(sc.bottomChildOY, sc.childOY - sc.childVisibleHeight * 0.75), f = { y: sc.childOY };
+      busy(600);
+      if (calm()) { sc.childOY = to; return; }
+      scene.tweens.add({ targets: f, y: to, duration: 450, ease: 'Cubic.easeOut', onUpdate: () => { if (sc.scene) sc.childOY = f.y; } });
+    });
+    M.moreBtn = o;                                              // (tests)
+    return o;
   }
   function edgeTick() {
     const e = edges;
@@ -1988,6 +2020,23 @@
         if (now !== want[i]) busy(80);
       }
     });
+    // the "more" button: shown while there's more below, breathing a little (not in calm motion)
+    const m = e.more;
+    if (m && m.scene) {
+      const want = e.sc.childOY > e.sc.bottomChildOY + U(10) ? 1 : 0;
+      const a = e.ma < 0 || calm() ? want : e.ma + (want - e.ma) * 0.25;
+      const now = Math.abs(a - want) < 0.02 ? want : a;
+      if (now !== e.ma) {
+        e.ma = now;
+        if (e.panel.setChildLocalAlpha) e.panel.setChildLocalAlpha(m, now); else m.setAlpha(now);
+        m.setVisible(now > 0.05);
+        if (m.input) m.input.enabled = now > 0.5;
+        if (now !== want) busy(80);
+      }
+      if (now > 0 && !calm() && e.panel.setChildLocalScale) {
+        e.panel.setChildLocalScale(m, 1 + 0.07 * Math.sin(performance.now() / 260));
+      }
+    }
   }
   // (Dec 17, Keith: "make it look like a professionally developed game") row.cascade: the tiles of a new screen
   // arrive one after the other (the hub's games, the first time the arcade opens): each grows from small and fades in,
