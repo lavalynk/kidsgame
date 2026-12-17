@@ -2,6 +2,7 @@
 
 Newest first. Written for humans.
 
+- Bowling Buddies: the results screen fits on sideways phones and tablets with no scrolling (a smaller pins row with your counts beside it).
 - Hoop Heroes: a pull-back always counts now, even when the game was busy on the frame your finger first touched (on slow phones and in tests the first throw was sometimes lost).
 ## 2026-12-17 (Thursday, morning) — Maze: Home takes two taps while playing
 - Mini RC Racers: behind its menus there's now the back yard's painted grass instead of a flat green.
