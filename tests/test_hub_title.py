@@ -54,7 +54,11 @@ with sync_playwright() as pw:
         fps = pg.evaluate("() => new Promise(r => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 1200) requestAnimationFrame(f); else r(n / 1.2); }; requestAnimationFrame(f); })")
         # (only reported: GitHub's test machines draw without a graphics card, so their numbers say little about a phone)
         print(f'INFO {name}: {round(fps)} frames a second while things arrive', flush=True)
-        pg.wait_for_timeout(1800); shot(pg, f'{name}-settled')
+        pg.wait_for_timeout(1800)
+        # (a slow test machine draws a few frames a second and Phaser slows its animations down with it: give it time)
+        try: pg.wait_for_function("ArcadeMenus.cascadeInfo.done >= ArcadeMenus.cascadeInfo.tiles && ArcadeMenus.heroInfo.popped", timeout=12000)
+        except Exception: pass
+        shot(pg, f'{name}-settled')
         i1 = pg.evaluate(INFO)
         check(i1['cas']['done'] == i1['cas']['tiles'], f'{name}: every tile has arrived ({i1["cas"]})')
         check(i1['hero']['popped'], f'{name}: the logo has dropped in')
