@@ -12,6 +12,7 @@ Newest first. Written for humans.
 - Hoop Heroes: a pull-back always counts now, even when the game was busy on the frame your finger first touched (on slow phones and in tests the first throw was sometimes lost).
 ## 2026-12-17 (Thursday, afternoon) — Potion Quest saves your place
 
+- **Start fresh (for grown-ups):** a small button under the heroes. After the Parent corner's number check, Potion Quest starts over on this device (places, waves, heroes and treasures). Trophies stay.
 - **Rainbow drops:** a row of 5 drops at the top shows how many big bosses you've beaten. A new one lights up in its color with a pop.
 - **Saves:** Potion Quest keeps the wave you got to and the next place on this device, so closing the browser or an update doesn't lose them.
 - **Welcome back!:** coming back to a place you left halfway shows two big cards: Keep going (same hero, same wave) or Start over.

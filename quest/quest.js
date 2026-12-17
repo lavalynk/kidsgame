@@ -353,7 +353,8 @@
     });
     // test helpers: pick hero number i, let a bot play, play n times faster, jump to wave n, give potions
     window.__questPick = (i) => choose(i);
-    window.__questBack = (i) => goBack(i);        // (tests: on "Welcome back!", 0 = keep going, 1 = start over)
+    window.__questBack = (i) => goBack(i);
+    window.__questFreshButton = () => { const { x, y, w, h } = FRESH; return { x: x + w / 2, y: y + h / 2 }; };        // (tests: on "Welcome back!", 0 = keep going, 1 = start over)
     window.__questBot = (on, fast) => { S.bot = on; S.fast = fast || 1; };      // on = true (the good bot) or 'kid' (a pretend child, kidControls)
     window.__questWave = (n) => { S.wave = n; S.locked = false; S.foes = []; S.spawns = []; S.balls = []; S.hero.x = S.st.waves[n].at - 420; S.cam = Math.max(0, S.hero.x - W * 0.4); };
     window.__questGive = (n) => { S.potions = Math.min(MAX_POTIONS, n); };
@@ -1439,7 +1440,30 @@
     if (g.input.hit('ArrowRight', 'KeyD')) { S.pick = (S.pick + 1) % 3; g.sfx('click'); }
     if (g.input.hit('ArrowLeft', 'KeyA')) { S.pick = (S.pick + 2) % 3; g.sfx('click'); }
     if (g.input.hit('Space', 'Enter')) { choose(S.pick); return; }
+    if (p.justUp && FRESH.hit(p)) { askFresh(g); return; }
     if (p.justUp) CARD.xs.forEach((x, i) => { if (p.x > x && p.x < x + CARD.w && p.y > CARD.y && p.y < CARD.y + CARD.h) choose(i); });
+  }
+  // (Dec 17, Keith: "Add it") a small grown-ups button under the heroes: after the number check (the Parent
+  // corner's lock), Potion Quest starts over on this device. Places, waves, heroes and treasures go; trophies stay.
+  const FRESH = { x: 20, w: 250, h: 40, get y() { return H - 52; }, hit(p) { return p.x > this.x && p.x < this.x + this.w && p.y > this.y && p.y < this.y + this.h; } };
+  function askFresh(g) {
+    const P = window.Arcade && Arcade.parent;
+    if (g.demo || !P || !P.gate) return;
+    g.sfx('click');
+    P.gate({ title: 'Start Potion Quest over?', onPass: () => startFresh(g) });
+  }
+  function startFresh(g) {
+    for (const o of [g.save.levels, g.save.data]) for (const k of Object.keys(o)) delete o[k];
+    g.store(); S.freshDone = true;
+    g.menu();
+  }
+  function drawFresh(ctx) {
+    if (G.demo) return;
+    const { x, y, w, h } = FRESH;
+    draw.box(ctx, x, y, w, h, 20, 'rgba(255,255,255,0.7)', 3);
+    ctx.save(); ctx.translate(x + 24, y + h / 2 + 2); ctx.lineWidth = 3.5; ctx.strokeStyle = draw.INK; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(0, -5, 6, Math.PI, 0); ctx.stroke(); ctx.fillStyle = '#ffd166'; draw.rr(ctx, -9, -5, 18, 13, 3); ctx.fill(); ctx.stroke(); ctx.restore();
+    draw.text(ctx, 'Start fresh (grown-ups)', x + 44, y + h / 2 + 1, { size: 16, color: draw.INK, align: 'left' });
   }
   // the picked hero shows off: his three swings, then a little rest
   function pickShow(on, t) { const c = (t * 1.1) % 2.4, n = Math.floor(c / 0.45); return { face: 1, bonk: on && n < 3 ? (c - n * 0.45) / 0.45 : -1, combo: Math.min(2, n) }; }
@@ -1447,6 +1471,7 @@
     Art.background(ctx, S.st.theme, S.t * 24, S.t, W, H, TOP);
     ctx.fillStyle = 'rgba(30,20,70,0.45)'; ctx.fillRect(0, 0, W, H);
     draw.text(ctx, 'Pick your hero', W / 2, 96, { size: 44, color: '#ffd166' });
+    drawFresh(ctx);
     HEROES.forEach((hd, i) => {
       const x = CARD.xs[i], on = i === S.pick, lift = on ? Math.sin(S.t * 5) * 4 - 6 : 0;
       draw.box(ctx, x, CARD.y + lift, CARD.w, CARD.h, 28, on ? '#fff8e6' : 'rgba(255,255,255,0.82)', on ? 7 : 4);
