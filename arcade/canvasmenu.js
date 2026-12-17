@@ -2188,13 +2188,17 @@
     // (Dec 16) a short screen ("Who's playing?" on a phone: two tiles and a row of buttons) no longer sits in a
     // tall panel with a big empty middle: the panel shrinks to fit (it stays at least about a third of the board).
     // The same screen drawn again keeps its size, so switching tabs or flipping a setting doesn't make it jump.
+    // (Dec 17, Keith's phone: turned sideways and back upright, the home screen kept the short panel it had sideways,
+    //  with its tiles cut off and an empty band below. A kept size only counts on a canvas of the same size.)
     let fitH = ph;
-    if (same && panelFit.id === screen.id) fitH = Math.min(ph, panelFit.h);
+    const at = W + 'x' + H;
+    if (same && panelFit.id === screen.id && panelFit.at === at) fitH = Math.min(ph, panelFit.h);
     else if (!scroller.isOverflow && !screen.fullPanel) {
       const spare = scroller.childVisibleHeight - scroller.childHeight;
       if (spare > U(30)) fitH = Math.max(ph - spare + U(14), Math.min(ph, U(wide ? 260 : 320)));
     }
-    panelFit = { id: screen.id, h: fitH };
+    panelFit = { id: screen.id, h: fitH, at };
+    M.panelSize = { h: Math.round(fitH), full: Math.round(ph), over: !!scroller.isOverflow, at };   // (tests)
     if (fitH < ph - 1) {
       panel.getSizerConfig(topShine).padding.bottom = fitH - U(84);   // (the shine keeps its height at the top)
       panel.setMinSize(pw, fitH); panel.layout();

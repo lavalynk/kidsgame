@@ -7,6 +7,8 @@ for 400 ms, like a phone in the middle of turning, `late` = the old size for 6 s
 event at all, which no watcher waits that long for) and checks, after every turn, on a phone and an iPad:
   - the home screen's layout matches the way it's held now (Bop's row, the tiles' size, the bar's size)
   - the menu canvas covers the whole screen, with the right number of pixels both ways (not the other way round's)
+  - the panel is drawn for the screen as it is now: full height when its tiles don't all fit (Dec 17, Keith's phone
+    turned back upright kept the short panel of sideways, with an empty band below)
   - no tile or button is off the screen, no JavaScript errors
 also after quick flips back and forth, and after scrolling down and turning.
 Run: python3 tests/test_hub_turns.py
@@ -53,7 +55,7 @@ LOOK = """() => {
   const off = L.filter(i => i.shown && (i.x < -2 || i.x + i.w > vw + 2)).map(i => i.attr);
   const foot2 = L.filter(i => ['who','daily','book','house','juke'].includes(i.attr)).map(i => [Math.round(i.x), Math.round(i.y), Math.round(i.w)]);
   return { vw, vh, iw: innerWidth, ih: innerHeight, screen: ArcadeMenus.screen(), mascot, tileW: tiles && tiles.w, foot, canvas: b && [Math.round(b.width), Math.round(b.height)],
-    px: mc && [mc.width, mc.height], off, foot2, sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight };
+    px: mc && [mc.width, mc.height], off, foot2, panel: ArcadeMenus.panelSize || null, sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight };
 }"""
 
 def expect(L):
@@ -62,7 +64,13 @@ def expect(L):
 
 def good(L, E):
     return (L['screen'] == 'hub' and L['mascot'] == E['mascot'] and L['tileW'] == E['tileW'] and L['foot'] == E['foot']
-            and not L['off'] and L['canvas'] == [L['vw'], L['vh']] and L['px'] == E['px'])
+            and not L['off'] and L['canvas'] == [L['vw'], L['vh']] and L['px'] == E['px'] and panel_ok(L))
+
+def panel_ok(L):
+    # the yellow-rimmed panel is drawn for the canvas as it is now, and is full height when its tiles don't all fit
+    # (Dec 17, Keith's phone: back upright, the panel kept its short sideways height, tiles cut off, empty band below)
+    p = L.get('panel')
+    return bool(p) and p['at'] == f"{L['px'][0]}x{L['px'][1]}" and (not p['over'] or p['h'] >= p['full'] - 2)
 
 def settle(pg, dpr, most=8):
     """Look again and again (a slow test machine draws late) for up to `most` s; the last look."""
