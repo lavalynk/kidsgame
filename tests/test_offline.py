@@ -57,7 +57,7 @@ with sync_playwright() as pw:
     check(len(cm.attrs(pg, 'game-')) == 18, 'offline: the hub shows all 18 games')
     # play a bit of a game offline
     pg.goto(BASE + 'rc/index.html'); pg.wait_for_timeout(500)
-    cm.wait_screen(pg, 'tap'); pg.mouse.click(640, 380); pg.wait_for_timeout(600)   # (the menus are drawn by Phaser: they work offline too)
+    cm.wait_screen(pg, 'rc-main')   # (the menus are drawn by Phaser: they work offline too)
     cm.click(pg, '[data-menu=free]'); pg.wait_for_timeout(200)
     cm.click(pg, '[data-track]')
     pg.wait_for_function('typeof __rcStep === "function"', timeout=5000)

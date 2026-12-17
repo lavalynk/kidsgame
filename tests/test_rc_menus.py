@@ -27,10 +27,7 @@ def check(ok, what):
 
 def open_rc(pg):
     pg.goto((ROOT / 'rc' / 'index.html').as_uri()); pg.evaluate('localStorage.clear()'); pg.reload()
-    cm.wait_screen(pg, 'tap')
-    vp = pg.viewport_size
-    pg.mouse.click(vp['width'] // 2, vp['height'] // 2)
-    cm.wait_screen(pg, 'rc-main')
+    cm.wait_screen(pg, 'rc-main')                               # (Dec 17: RC opens straight on its main menu)
 
 def race_out(pg):
     """The game runs: let the computer driver finish it, then wait for the results."""

@@ -30,7 +30,7 @@ SHAPES = [('phone', 844, 390), ('upright', 390, 844), ('tablet', 1024, 768)]
 def into_play(pg, game, w, h):
     """Hit Play the way a child does, until the game runs."""
     if game == 'rc':
-        cm.wait_screen(pg, 'tap'); pg.touchscreen.tap(w / 2, h / 2); pg.wait_for_timeout(800)
+        cm.wait_screen(pg, 'rc-main')
         cm.click(pg, '[data-menu=free]'); pg.wait_for_timeout(400)
         cm.click(pg, '[data-track]'); pg.wait_for_timeout(500)
     else:

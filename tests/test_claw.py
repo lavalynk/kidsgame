@@ -73,9 +73,9 @@ with sync_playwright() as pw:
     fresh(pg)
 
     # ---- title + menus ----
-    cm.wait_screen(pg, 'tap')
+    cm.wait_screen(pg, 'title')
     its = cm.items(pg)
-    check(len(its) == 1 and not its[0]['label'], 'title screen = a big Play picture, no words')
+    check(its and its[0]['attr'] == 'start', 'one start screen: the title menu with a big Play first')
     pg.wait_for_timeout(1200); pg.screenshot(path=str(OUT / 'claw-title.png'))
     cm.to_title(pg)
     attrs = [i['attr'] for i in cm.items(pg)]
@@ -200,7 +200,7 @@ with sync_playwright() as pw:
     check(len(ST(pg)['won']) == n0 + 1, 'the lucky claw holds a toy even near its edge')
 
     # ---- one thumb: the claw slides by itself ----
-    fresh(pg, little=True); cm.wait_screen(pg, 'tap'); cm.to_title(pg)
+    fresh(pg, little=True); cm.to_title(pg)
     play(pg, 'toys')
     check(pg.evaluate('__game.oneThumb') and pg.evaluate('__game.difficulty') == 'easy', 'little kid: one thumb + Easy')
     moved, last = 0, ST(pg)['cx']
@@ -234,7 +234,7 @@ with sync_playwright() as pw:
     for name, vp in [('phone sideways', {'width': 844, 'height': 390}), ('phone upright', {'width': 390, 'height': 844}), ('tablet', {'width': 1024, 'height': 768})]:
         p2 = b.new_page(viewport=vp, has_touch=True, is_mobile=True)
         p2.on('pageerror', lambda e: errors.append(str(e)))
-        p2.goto(URL); p2.wait_for_timeout(600); cm.wait_screen(p2, 'tap'); cm.to_title(p2)
+        p2.goto(URL); p2.wait_for_timeout(600); cm.to_title(p2)
         play(p2, 'toys'); p2.wait_for_timeout(400)
         p2.screenshot(path=str(OUT / f"claw-{name.replace(' ', '-')}.png"))
         check(p2.evaluate("__clawState().phase") == 'aim', f'{name}: the game runs')

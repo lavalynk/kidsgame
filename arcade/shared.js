@@ -3287,21 +3287,39 @@
     // (the title menu + the level picker, or a game's own main menu): the menu is "opened" with ArcadeMenus.dry on, which
     // only loads its pictures and draws nothing. Then a game's own config.getReady(g) can paint its first level's
     // backgrounds. Nothing here changes the game: g.state is put back.
+    // (Dec 17: the first screen is now the game's own menu, so this makes the pictures of what comes after it: the
+    // level picker, then the game's first level. `first` is the screen it was started on; once the kid has moved on,
+    // there's nothing left to get ready.)
     let readied = false;
-    function getReady() {
-      if (readied || !CM || CM.screen() !== 'tap') return;
+    function getReady(first) {
+      if (readied || !CM || CM.screen() !== first) return;
       readied = true;
       const st = g.state;
       CM.dry = true;
       try {
-        if (config.mainMenu) config.mainMenu(g);
-        else if (config.levels) { if (config.logo) shellMenu(); levelGrid(); }
+        if (first === 'tap') { if (config.mainMenu) config.mainMenu(g); else if (config.levels) { if (config.logo) shellMenu(); levelGrid(); } }
+        else if (!config.mainMenu && config.levels && first !== 'levels') levelGrid();
       } catch (e) { /* getting ready is only a nice extra */ }
       finally { CM.dry = false; g.state = st; }
-      if (config.getReady) setTimeout(() => { if (CM.screen() === 'tap') { try { config.getReady(g); } catch (e) { } } }, 300);
+      if (config.getReady) setTimeout(() => { if (CM.screen() === first) { try { config.getReady(g); } catch (e) { } } }, 300);
+    }
+    // Browsers keep sounds off until the first tap or key. The title menu's buttons all switch sound on, and this does
+    // it for a tap anywhere else on the page too, so the menu music starts on the kid's first touch.
+    function soundOnFirstTouch() {
+      const on = () => { audio.resume(); for (const t of ['pointerdown', 'keydown']) removeEventListener(t, on, true); };
+      for (const t of ['pointerdown', 'keydown']) addEventListener(t, on, true);
     }
     function titleScreen() {
       g.state = 'title';
+      // Keith, Dec 17: "I find it redundant that there is a start screen, and then another start screen". A game with
+      // levels or its own main menu now opens straight on that menu (logo, big Play, Levels, Prizes...). Only a game
+      // that goes straight into play keeps the tap-to-start screen, because there it's the only screen before the game.
+      if (config.levels || config.mainMenu) {
+        soundOnFirstTouch();
+        showLevels();
+        if (CM) { const first = CM.screen(); setTimeout(() => getReady(first), 250); }
+        return;
+      }
       if (CM) {
         let gone = false;
         const go = () => { if (gone) return; gone = true; audio.resume(); audio.sfx('go'); guardTaps(); showLevels(); };
@@ -3309,7 +3327,7 @@
         showScreen({ id: 'tap', look: 'title', bg: config.background, logo: config.logo, tapAnywhere: go,
           rows: [{ t: 'round', items: [{ icon: icons.play, label: '', big: true, attr: 'tapstart', onTap: go }] }],
           onKey: (c) => { if (c !== 'Escape') go(); } });
-        setTimeout(getReady, 250);
+        setTimeout(() => getReady('tap'), 250);
         return;
       }
       const el = h('div', { class: 'ar-titlescreen', style: config.background ? `background:radial-gradient(circle at 50% 40%, ${mixWhite(config.background, 0.45)} 0, ${config.background} 70%)` : '' },

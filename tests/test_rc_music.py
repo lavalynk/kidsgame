@@ -19,7 +19,7 @@ with sync_playwright() as pw:
     pg = b.new_page(viewport={'width': 1280, 'height': 760})
     pg.on('pageerror', lambda e: errors.append(str(e)))
     pg.goto((ROOT / 'rc' / 'index.html').as_uri()); pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_timeout(400)
-    cm.wait_screen(pg, 'tap'); pg.mouse.click(640, 380); pg.wait_for_timeout(700)
+    cm.wait_screen(pg, 'rc-main')
     cm.click(pg, '[data-menu=free]'); pg.wait_for_timeout(500)
     cm.click(pg, '[data-track="t1"]'); pg.wait_for_timeout(300)      # (Backyard Loop)
     pg.wait_for_function('typeof __rcStep === "function"')

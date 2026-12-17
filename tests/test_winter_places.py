@@ -24,7 +24,7 @@ def fresh(pg, game, season=None):
     pg.reload(); pg.wait_for_timeout(600)
 
 def picker_tabs(pg):
-    cm.wait_screen(pg, 'tap'); cm.to_title(pg); cm.tap(pg, 'levels'); cm.wait_screen(pg, 'levels')
+    cm.to_title(pg); cm.tap(pg, 'levels'); cm.wait_screen(pg, 'levels')
     return [i for i in cm.items(pg) if i['attr'].startswith('tab-')]
 
 with sync_playwright() as pw:
@@ -82,7 +82,7 @@ with sync_playwright() as pw:
 
     # ================= Turbo Bike: Frosty Village =================
     def bike_tiles(pg):
-        cm.wait_screen(pg, 'tap'); cm.to_title(pg); cm.tap(pg, 'levels'); cm.wait_screen(pg, 'levels')
+        cm.to_title(pg); cm.tap(pg, 'levels'); cm.wait_screen(pg, 'levels')
         return [i['attr'] for i in cm.items(pg) if i['attr'].startswith('level-')]
     fresh(pg, 'bike', 'summer')
     check('level-w1' not in bike_tiles(pg), 'bike: no Frosty Village out of winter')
@@ -116,7 +116,7 @@ with sync_playwright() as pw:
 
     # ================= Fishing Frenzy: ice fishing =================
     def fish_tiles(pg):
-        cm.wait_screen(pg, 'tap'); cm.to_title(pg); cm.tap(pg, 'levels'); cm.wait_screen(pg, 'levels')
+        cm.to_title(pg); cm.tap(pg, 'levels'); cm.wait_screen(pg, 'levels')
         return [(i['attr'], i['locked']) for i in cm.items(pg) if i['attr'].startswith('level-')]
     fresh(pg, 'fishing', 'summer')
     check(len(fish_tiles(pg)) == 8, 'fishing: 8 tiles out of winter, no ice fishing')
@@ -150,7 +150,7 @@ with sync_playwright() as pw:
 
     # ================= Archery: Snowman Party =================
     def arch_tiles(pg):
-        cm.wait_screen(pg, 'tap'); cm.to_title(pg); cm.tap(pg, 'levels'); cm.wait_screen(pg, 'levels')
+        cm.to_title(pg); cm.tap(pg, 'levels'); cm.wait_screen(pg, 'levels')
         return [(i['attr'], i['locked']) for i in cm.items(pg) if i['attr'].startswith('level-')]
     fresh(pg, 'archery', 'summer')
     check(('level-w1', False) not in arch_tiles(pg), 'archery: no Snowman Party out of winter')
