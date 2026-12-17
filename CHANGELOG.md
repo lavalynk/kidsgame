@@ -2,6 +2,17 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, early morning) — Potion Quest: 15 places, a story, 100 monsters
+- **A story**: Grumbo the Gloom Wizard took the Rainbow Potion and split it into 5 rainbow drops. Each place starts with a
+  short line from the story, and each big boss gives back a drop. Bring all 5 back and Grumbo smiles.
+- **15 places** now (11 new: Icy Woods, Snowy Path, Autumn Forest, Pumpkin Fields, Leafy Fort, Candy Hills, Cloud Steps,
+  Sky Castle, Gloomy Woods, Tower Steps, Grumbo's Tower). Frosty Peak is the 6th place now; places you already won stay open.
+- **A big boss every 3 places** (Blob King, Frosty King, Chief Thunderstomp, the Cloud King, Grumbo), each with a treasure
+  to pick, and a **sub-boss** (a Big Boss with a crown) at the end of the places in between.
+- **100 kinds of monsters**: each of the 10 baddies comes in 10 looks (Minty, Berry, Sunny, Fancy, Party, Buzzy, Cozy, Dino,
+  Starry), each a new color with a little hat, bow or horns, some a bit quicker or tougher. A new kind says its name; the
+  results count how many of the 100 you've found.
+
 ## 2026-12-17 (Thursday, night) — iPads fill the screen, a "more" arrow, and a steadier Home button
 - **iPad and other tablets:** the games no longer sit in a strip with plain bars above and below. The picture now
   fills the screen edge to edge, and the sky, grass or floor at its top and bottom carries on softly into the space

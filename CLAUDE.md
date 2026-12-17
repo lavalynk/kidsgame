@@ -924,6 +924,12 @@ them alone unless Keith asks to bring traced art back.
   Potion Quest helper's notes in /mnt/project-files/.task-notes/.
   Treasures (Dec 17): `GEAR` / `GEAR_FOR` (offered in that order), saved in `save.data.gear[heroId]`; `has(id)` in the rules;
   after a stage with a boss wave `finish()` -> `startTreasure()` = phase 'treasure' (`drawTreasure`, `Art.gear`); bots take the first.
+  100 kinds (Dec 17): `KIND_BASES` x `LOOKS` (kind = base * 10 + look; `dress()` sets `f.kind/.hue/.acc/.quick`, saved in
+  `save.data.seen`; art.js `dressUp()` + `ctx.filter` hue). Behaviour checks use `f.act` (= `FOES[type].like || type`), never `f.type`, so a
+  new foe can move like an old one. 15 levels (Dec 17): s5..s15 after s4 in the file; the array is re-ordered (s5, s6 before s4 = play order
+  s1 s2 s3 s5 s6 s4 s7..s15); ids never change. `autoJars()` fills `jars` when a stage has none. `story` = the banner (`storyBanner()`,
+  Grumbo). `boss: true` = big boss (treasure + rainbow drop, `DROPS`), `boss: 'sub'` = sub-boss (FOES `sub: true`). New themes in
+  scenery.js are `base` + `tint` (a CSS filter over a base theme). Hooks `.story/.jars/.endLines/.kinds/.found`, `__questTest.order()`.
 - **Buttons never on the game** (Dec 16, Keith): `config.padsClear: true` in all 6 button games (a new one must set it): shared.js `padRoom()` gives
   the buttons room beside (`g.padSide` 'side', body.ar-padside) or below ('below') the picture, sets `--b`. Beside, pads are `lr` / `col` / `tri` / `solo`
   (classes from makePads, CSS at the end of shared.css). `view.flex` + `maxW: 960` (bike, rc, jungle, quest): `W` is a `let` = `g.W` (800-960), so place

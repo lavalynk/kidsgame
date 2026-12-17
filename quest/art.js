@@ -54,7 +54,33 @@ window.QuestArt = (function () {
   //   rocky: a walking boulder
   // ---------------------------------------------------------------
   const JELLY = { blob: ['#7bd389', '#55b56b'], mini: ['#5fd4e8', '#3aa9c4'], bigblob: ['#ffb347', '#e8912a'], king: ['#c77dff', '#a45ee0'] };
-  const type0 = (f) => JELLY[f.type] || f.type === 'hopper' || f.type === 'shroom' || f.type === 'snowpal';        // (these hop along)
+  const look = (f) => f.art || f.act || f.type;          // (Dec 17: a new boss is drawn like one of the others)
+  const type0 = (f) => JELLY[look(f)] || look(f) === 'hopper' || look(f) === 'shroom' || look(f) === 'snowpal';        // (these hop along)
+  // (Dec 17) the 100 kinds of baddies: the same 10 baddies in new colors (f.hue) with a little something on top (f.acc)
+  const HEAD_TOP = { blob: [0.1, 1.5], mini: [0.1, 1.45], bigblob: [0.1, 1.5], hopper: [0.15, 1.95], roller: [0.1, 1.85], shroom: [0, 2.28], flutter: [0.1, 1.95], shell: [-0.15, 2.0], rocky: [0.1, 1.82], king: [0.1, 1.5] };
+  function dressUp(ctx, f, R, t) {
+    const at = look(f) === 'snowpal' ? [0.05, (snowTop.snowpal(f) - 6) / R] : HEAD_TOP[look(f)];
+    if (!at) return;
+    const u = Math.max(0.7, R / 28);
+    ctx.save(); ctx.translate(R * at[0], -R * at[1]); ctx.scale(u, u);
+    const a = f.acc;
+    if (a === 'sprout') { ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(0, -12); line(ctx, 3.5); for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(s * 7, -14, 7, 4, s * -0.5, 0, Math.PI * 2); blob(ctx, '#6cc04a', 3); } }
+    else if (a === 'bow') { for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(s * 14, -12); ctx.lineTo(s * 14, 4); ctx.closePath(); blob(ctx, '#ff5fa2', 3); } draw.circle(ctx, 0, -4, 4.5, '#ff8fc0', 3); }
+    else if (a === 'flower') { for (let i = 0; i < 5; i++) { const q = i * Math.PI * 2 / 5 + t * 0.6; draw.circle(ctx, Math.cos(q) * 7, -8 + Math.sin(q) * 7, 5.5, '#fff', 2.5); } draw.circle(ctx, 0, -8, 5, '#ffd166', 2.5); }
+    else if (a === 'tophat') { ctx.beginPath(); ctx.ellipse(0, 0, 17, 4.5, 0, 0, Math.PI * 2); blob(ctx, '#3d3a5c', 3); ctx.beginPath(); ctx.roundRect(-10, -24, 20, 24, 3); blob(ctx, '#3d3a5c', 3); ctx.beginPath(); ctx.rect(-10, -8, 20, 5); ctx.fillStyle = '#ef476f'; ctx.fill(); }
+    else if (a === 'party') { ctx.beginPath(); ctx.moveTo(-11, 2); ctx.lineTo(0, -28); ctx.lineTo(11, 2); ctx.closePath(); blob(ctx, '#4cc9f0', 3); ctx.beginPath(); ctx.moveTo(-6, -10); ctx.lineTo(6, -14); ctx.moveTo(-8, -3); ctx.lineTo(9, -7); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3; ctx.stroke(); draw.circle(ctx, 0, -29, 4.5, '#ff5fa2', 2.5); }
+    else if (a === 'antennae') { for (const s of [-1, 1]) { const w = Math.sin(t * 7 + s) * 3; ctx.beginPath(); ctx.moveTo(s * 5, 2); ctx.quadraticCurveTo(s * 8, -10, s * 12 + w, -20); line(ctx, 3); draw.circle(ctx, s * 12 + w, -20, 4.5, '#ffd166', 2.5); } }
+    else if (a === 'beanie') { ctx.beginPath(); ctx.moveTo(-15, 4); ctx.quadraticCurveTo(-15, -18, 0, -18); ctx.quadraticCurveTo(15, -18, 15, 4); ctx.closePath(); blob(ctx, '#ef476f', 3); ctx.beginPath(); ctx.roundRect(-16, -2, 32, 7, 3); blob(ctx, '#fff3d6', 3); draw.circle(ctx, 0, -20, 5.5, '#fff3d6', 2.5); }
+    else if (a === 'horns') { for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 6, 4); ctx.quadraticCurveTo(s * 10, -10, s * 20, -14); ctx.quadraticCurveTo(s * 16, -2, s * 16, 6); ctx.closePath(); blob(ctx, '#fff3d6', 3); } }
+    else if (a === 'star') draw.star(ctx, 0, -12 + Math.sin(t * 4) * 2, 10, '#ffd166', 3);
+    else if (a === 'crown') { ctx.beginPath(); ctx.moveTo(-14, 2); ctx.lineTo(-16, -16); ctx.lineTo(-7, -8); ctx.lineTo(0, -20); ctx.lineTo(7, -8); ctx.lineTo(16, -16); ctx.lineTo(14, 2); ctx.closePath(); blob(ctx, '#ffc93c', 3); draw.circle(ctx, 0, -5, 3.2, '#ef476f', 2); }
+    else if (a === 'wizard') {          // Grumbo's tall droopy hat with stars
+      ctx.beginPath(); ctx.ellipse(0, 0, 24, 6, 0, 0, Math.PI * 2); blob(ctx, '#3d2a6e', 3);
+      ctx.beginPath(); ctx.moveTo(-16, -2); ctx.quadraticCurveTo(-8, -30, 4, -44); ctx.quadraticCurveTo(18, -52, 26, -40); ctx.quadraticCurveTo(14, -38, 12, -30); ctx.quadraticCurveTo(14, -14, 16, -2); ctx.closePath(); blob(ctx, '#5a3d9a', 3);
+      for (const [px, py] of [[-4, -14], [6, -26], [8, -8]]) draw.star(ctx, px, py, 4.5, '#ffd166', 1.5);
+    }
+    ctx.restore();
+  }
   function foe(ctx, f, t) {
     const dizzy = f.state === 'stun' || f.state === 'dizzy' || f.state === 'fly', wind = f.state === 'windup';
     const mood = dizzy ? 'dizzy' : 'grumpy';
@@ -69,7 +95,8 @@ window.QuestArt = (function () {
     if (going && gait > 0) ctx.translate(0, -gait * R * 0.22);
     if (f.state === 'lunge' || f.state === 'swoop' || f.state === 'slide') ctx.transform(1, 0, -f.face * 0.22, 1, 0, 0);      // leaning into it
     ctx.scale(f.face * (2 - sq) * pop, sq * pop);
-    const type = f.type;
+    if (f.hue) ctx.filter = 'hue-rotate(' + f.hue + 'deg)';           // (Dec 17: one of the 100 kinds = a new color)
+    const type = look(f);
     if (JELLY[type]) {
       const [c, dark] = JELLY[type], king = type === 'king';
       if (king) {          // a little royal cape behind
@@ -86,9 +113,11 @@ window.QuestArt = (function () {
       if (type === 'mini') { ctx.beginPath(); ctx.moveTo(0, -R * 1.5); ctx.quadraticCurveTo(R * 0.3, -R * 2.1, R * 0.7, -R * 1.9); line(ctx, 3); draw.circle(ctx, R * 0.7, -R * 1.9, R * 0.2, '#ffd166', 2.5); }   // a wobbly feeler
       if (king) {
         ctx.beginPath(); ctx.moveTo(-R * 0.2, -R * 0.36); ctx.quadraticCurveTo(-R * 0.5, -R * 0.2, -R * 0.62, -R * 0.42); ctx.moveTo(R * 0.5, -R * 0.36); ctx.quadraticCurveTo(R * 0.8, -R * 0.2, R * 0.92, -R * 0.42); line(ctx, 4);   // a curly moustache
+        if (!f.acc) {        // (a boss with its own hat has no crown)
         ctx.beginPath(); ctx.moveTo(-R * 0.5, -R * 1.45); ctx.lineTo(-R * 0.55, -R * 2.0); ctx.lineTo(-R * 0.25, -R * 1.72); ctx.lineTo(0, -R * 2.1); ctx.lineTo(R * 0.25, -R * 1.72); ctx.lineTo(R * 0.55, -R * 2.0); ctx.lineTo(R * 0.5, -R * 1.45); ctx.closePath(); blob(ctx, '#ffc93c', 4);
         draw.circle(ctx, 0, -R * 1.62, R * 0.09, '#ef476f', 3); draw.circle(ctx, -R * 0.32, -R * 1.58, R * 0.06, '#4cc9f0', 2); draw.circle(ctx, R * 0.32, -R * 1.58, R * 0.06, '#4cc9f0', 2);
         for (const cx of [-R * 0.55, 0, R * 0.55]) draw.circle(ctx, cx, cx ? -R * 2.0 : -R * 2.1, R * 0.07, '#fff', 2);
+        }
       }
     } else if (type === 'hopper') {
       for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(s * R * 0.6, -2, R * 0.46, R * 0.2, 0, 0, TAU); blob(ctx, '#e07a1f', 3.5); ctx.beginPath(); ctx.moveTo(s * R * 0.6 + R * 0.2, -R * 0.14); ctx.lineTo(s * R * 0.6 + R * 0.2, R * 0.1); line(ctx, 2); }
@@ -148,6 +177,8 @@ window.QuestArt = (function () {
     } else if (type === 'snowpal' || type === 'snowking') {
       snowman(ctx, f, R, t, mood, wind);
     }
+    if (f.hue) ctx.filter = 'none';
+    if (f.acc) dressUp(ctx, f, R, t);
     ctx.restore();
     // "!" just before it bumps, little stars going round when it's dizzy
     const top = f.y - z - (snowTop[type] ? snowTop[type](f) : R * (type === 'shroom' || type === 'flutter' ? 2.5 : type === 'king' ? 2.3 : 2.1));
@@ -166,8 +197,8 @@ window.QuestArt = (function () {
   // the sizes of the stacked balls, bottom first, as parts of R
   const SNOW_STACK = { snowpal: [[1], [1, 0.66]], snowking: [[1], [1, 0.62], [1, 0.74, 0.52]] };
   function stackOf(f) {
-    const st = SNOW_STACK[f.type];
-    return f.type === 'snowpal' ? st[1] : st[Math.max(1, Math.min(3, f.balls || 3)) - 1];
+    const st = SNOW_STACK[look(f)];
+    return look(f) === 'snowpal' ? st[1] : st[Math.max(1, Math.min(3, f.balls || 3)) - 1];
   }
   // where each ball's middle is (each one sits a little into the one under it)
   function stackSpots(R, stack) {
@@ -181,7 +212,7 @@ window.QuestArt = (function () {
     snowking: (f) => { const s = stackSpots(f.r, stackOf(f)), h = s[s.length - 1]; return -h.cy + h.r * 2.0; },
   };
   function snowman(ctx, f, R, t, mood, wind) {
-    const king = f.type === 'snowking', spots = stackSpots(R, stackOf(f)), head = spots[spots.length - 1];
+    const king = look(f) === 'snowking', spots = stackSpots(R, stackOf(f)), head = spots[spots.length - 1];
     // stick arms (behind the body); before a throw they lift a snowball over the head
     const arm = spots[spots.length > 1 ? spots.length - 2 : 0];
     for (const s of [-1, 1]) {

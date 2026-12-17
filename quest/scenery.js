@@ -22,7 +22,16 @@ window.QuestScenery = (function () {
     woods:  { sky: ['#1f7f86', '#57bfa8', '#d5f5c8'], far: '#57b889', path: '#d9c79a' },
     castle: { sky: ['#5b4fa8', '#e9849b', '#ffd9a0'], far: '#c9a7e8', path: '#e6ebf0' },
     snow:   { sky: ['#4b7be0', '#a5cbff', '#f3f4ff'], far: '#b7c9ef', path: '#cfe6f7' },
+    // (Dec 17: the new lands for levels 5 to 15) one of the places above, painted once through a color filter
+    // (base = which place, tint = the canvas filter; a browser without canvas filters just shows the plain place)
+    icewoods: { base: 'woods', tint: 'hue-rotate(45deg) saturate(0.55) brightness(1.18)', sky: ['#3d78c9', '#9cc7f0', '#eef6ff'], far: '#a9c8e8', path: '#dfeaf2' },
+    autumn:   { base: 'woods', tint: 'hue-rotate(-80deg) saturate(1.25)', sky: ['#d9603b', '#f3a65a', '#ffe3b0'], far: '#d99a4e', path: '#e8c48c' },
+    harvest:  { base: 'meadow', tint: 'hue-rotate(-48deg) saturate(1.2)', sky: ['#f08a4b', '#f9c784', '#fff0cf'], far: '#d6b25e', path: '#f2d39a' },
+    candy:    { base: 'meadow', tint: 'hue-rotate(255deg) saturate(1.15) brightness(1.05)', sky: ['#ff8fc8', '#ffc2e2', '#fff0f8'], far: '#f7a8d8', path: '#ffe3f1' },
+    sky:      { base: 'castle', tint: 'hue-rotate(160deg) brightness(1.2) saturate(0.9)', sky: ['#5fa8f0', '#a8d8ff', '#ffffff'], far: '#bfe3f7', path: '#f2f8ff' },
+    gloom:    { base: 'castle', tint: 'hue-rotate(25deg) brightness(0.72) saturate(0.85)', sky: ['#24164a', '#4b2c7a', '#8a5fb0'], far: '#5e4688', path: '#9b8fb5' },
   };
+  const baseOf = (th) => (THEMES[th] && THEMES[th].base) || th;
   const SIZE = { clouds: 1200, far: 960, hills: 1200, mid: 1280, ground: 960, front: 1100 };
   const SPEED = { clouds: 0.05, far: 0.12, hills: 0.28, mid: 0.58, ground: 1, front: 1.35 };
 
@@ -262,9 +271,10 @@ window.QuestScenery = (function () {
       L[k] = cv; L.w[k] = w; L.n++; return cv;
     };
     L.sky = strip('sky', 8, T, (x) => { x.fillStyle = up(x, 0, T, ...THEMES[th].sky); x.fillRect(0, 0, 8, T); });        // (only a gradient: 8 wide and stretched)
-    for (const k of ORDER) strip(k, SIZE[k], T + 2, (x) => PAINT[k](x, SIZE[k], T, H, th));
-    strip('ground', SIZE.ground, H - T, (x) => PAINT.ground(x, SIZE.ground, T, H, th));
-    strip('front', SIZE.front, FRONT, (x) => PAINT.front(x, SIZE.front, T, H, th), H - FRONT);
+    const b = baseOf(th), tint = (x) => { if (THEMES[th].tint) x.filter = THEMES[th].tint; };
+    for (const k of ORDER) strip(k, SIZE[k], T + 2, (x) => { tint(x); PAINT[k](x, SIZE[k], T, H, b); });
+    strip('ground', SIZE.ground, H - T, (x) => { tint(x); PAINT.ground(x, SIZE.ground, T, H, b); });
+    strip('front', SIZE.front, FRONT, (x) => { tint(x); PAINT.front(x, SIZE.front, T, H, b); }, H - FRONT);
     // which rows have paint, and from which row down is a layer solid all the way across?
     let covered = L.mid.height;
     for (const k of ['front', ...ORDER.slice().reverse()]) {
@@ -303,6 +313,7 @@ window.QuestScenery = (function () {
 
   function background(c, th, cam, t, W, H, T) {
     const still = !!(Arcade.calm && Arcade.calm()), s = still ? 0 : t, L = layers(c, th, W, H, T);
+    th = baseOf(th);
     c.drawImage(L.sky, 0, 0, L.sky.width, min(L.skyTo, L.sky.height), 0, 0, W, min(L.skyTo, L.sky.height) / L.q);
     tile(c, L, 'clouds', cam + s * 110, 0, W);
     tile(c, L, 'far', cam, 0, W);
@@ -325,6 +336,7 @@ window.QuestScenery = (function () {
   function front(c, th, cam, t, W, H, T) {
     const L = layers(c, th, W, H, T);
     tile(c, L, 'front', cam, H - FRONT, W);
+    th = baseOf(th);
     if (Arcade.calm && Arcade.calm()) { if (th !== 'snow') return; t = 0; }
     const lite = Arcade.perf && window.__game && window.__game.lite && window.__game.lite() ? 0.5 : 1;
     const at = (i, sp, span) => { const r = ((i * 7919) % 997) / 997; return (((r * (W + span) - cam * sp) % (W + span)) + W + span) % (W + span) - span / 2; };

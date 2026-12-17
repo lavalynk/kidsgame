@@ -61,12 +61,47 @@
     flutter: { hp: 2, r: 20, speed: 150, pts: 30 },     // a bird: hovers, then swoops down at you
     shell:   { hp: 4, r: 26, speed: 55, pts: 40 },      // a snail: after each bonk it hides in its shell for a moment (bonks go "clink")
     rocky:   { hp: 7, r: 36, speed: 42, pts: 60 },      // a walking boulder: slow, tough, stomps (keep out of the ring)
-    king:    { hp: 34, r: 62, speed: 0, pts: 500, boss: 'The Blob King!', color: '#c77dff' },     // the boss: big hops with a ring of dust, and he calls blobs
+    king:    { hp: 34, r: 62, speed: 0, pts: 500, boss: 'The Blob King!', color: '#c77dff', trophy: 'king' },     // the boss: big hops with a ring of dust, and he calls blobs
     // Frosty Peak (Nov 22)
     snowpal: { hp: 3, r: 26, speed: 60, pts: 40 },      // a little snowman: lines up with you, then rolls a snowball along the ground (watch the blue lane!)
-    snowking:{ hp: 30, r: 56, speed: 0, pts: 600, boss: 'The Frosty King!', color: '#4cc9f0' },   // the 2nd boss: rolls snowballs at you, slides away on the ice; loses a snowball every third
+    snowking:{ hp: 30, r: 56, speed: 0, pts: 600, boss: 'The Frosty King!', color: '#4cc9f0', trophy: 'frosty' },   // the 2nd boss: rolls snowballs at you, slides away on the ice; loses a snowball every third
+    // Dec 17, levels 4 to 15: sub-bosses (a big, tough one of the baddies above, wearing a crown; sub: true) and three new
+    // bosses. like = moves like that baddie, hue = its new color, acc = what it wears on top, calls = who it calls for help.
+    bigroller:  { hp: 12, r: 44, speed: 110, pts: 150, like: 'roller', hue: 160, acc: 'crown', sub: true, boss: 'Big Boss Roller!', color: '#06d6a0', trophy: 'sub' },
+    bigsnowpal: { hp: 12, r: 40, speed: 60, pts: 150, like: 'snowpal', hue: 300, acc: 'crown', sub: true, boss: 'Big Boss Snowpal!', color: '#ff8fab', trophy: 'sub' },
+    bigshroom:  { hp: 12, r: 40, speed: 55, pts: 150, like: 'shroom', hue: 260, acc: 'crown', sub: true, boss: 'Big Boss Shroom!', color: '#c77dff', trophy: 'sub' },
+    bighopper:  { hp: 13, r: 40, speed: 0, pts: 150, like: 'hopper', hue: 30, acc: 'crown', sub: true, boss: 'Big Boss Hopper!', color: '#ff9f1c', trophy: 'sub' },
+    stomper:    { hp: 36, r: 66, speed: 40, pts: 700, like: 'rocky', hue: 20, acc: 'crown', boss: 'Chief Thunderstomp!', color: '#ff9f1c', trophy: 'stomp' },   // the 3rd boss: a giant boulder with a big stomp
+    bigflutter: { hp: 10, r: 34, speed: 150, pts: 150, like: 'flutter', hue: 280, acc: 'crown', sub: true, boss: 'Big Boss Flutter!', color: '#ff8fab', trophy: 'sub' },
+    bigsnail:   { hp: 13, r: 42, speed: 55, pts: 150, like: 'shell', hue: 180, acc: 'crown', sub: true, boss: 'Big Boss Snail!', color: '#4cc9f0', trophy: 'sub' },
+    cloudking:  { hp: 32, r: 56, speed: 0, pts: 800, like: 'snowking', hue: 200, acc: 'crown', calls: ['flutter', 'flutter', 'mini'], boss: 'The Cloud King!', color: '#bde0fe', trophy: 'cloud' },   // the 4th boss: rolls cloud balls, calls birds
+    bigbossblob:{ hp: 16, r: 62, speed: 60, pts: 150, like: 'bigblob', hue: 80, acc: 'crown', sub: true, boss: 'Big Boss Blob!', color: '#7bd389', trophy: 'sub' },
+    bigrocky:   { hp: 18, r: 50, speed: 45, pts: 150, like: 'rocky', hue: 240, acc: 'crown', sub: true, boss: 'Big Boss Rocky!', color: '#8d99ae', trophy: 'sub' },
+    grumbo:     { hp: 40, r: 68, speed: 0, pts: 1000, like: 'king', hue: 0, acc: 'wizard', calls: ['shroom', 'hopper', 'blob'], boss: 'Grumbo the Gloom Wizard!', color: '#c77dff', trophy: 'grumbo' },   // the last boss
   };
   const isBoss = (f) => !!FOES[f.type].boss;
+  const stompOf = (f) => ROCKY_RING * Math.max(1, f.r / 36 * 0.75);       // (how far a boulder's stomp reaches: bigger boulder, bigger ring)
+  // ---- 100 kinds of baddies (Dec 17, Keith: "I want there to be 100 different types of monsters") ----
+  // the 10 baddies above x 10 looks: the same moves (so little kids can still read them), in a new color with
+  // a little something on top, and a bit quicker, bigger or tougher. Kind number = base * 10 + look (look 0 = plain).
+  // Each stage can show more looks; a kind you meet for the first time says its name ("New: Fancy Hopper!").
+  const KIND_BASES = ['blob', 'mini', 'bigblob', 'hopper', 'roller', 'shroom', 'flutter', 'shell', 'rocky', 'snowpal'];
+  const BASE_NAMES = ['Blob', 'Blobling', 'Big Blob', 'Hopper', 'Roller', 'Shroom', 'Flutter', 'Snail', 'Rocky', 'Snowpal'];
+  const LOOKS = [
+    { adj: '' },
+    { adj: 'Minty', hue: 120, acc: 'sprout' },
+    { adj: 'Berry', hue: 220, acc: 'bow' },
+    { adj: 'Sunny', hue: 40, acc: 'flower', quick: 1.1 },
+    { adj: 'Fancy', hue: 260, acc: 'tophat', hp: 1 },
+    { adj: 'Party', hue: 300, acc: 'party', quick: 1.15 },
+    { adj: 'Buzzy', hue: 70, acc: 'antennae', quick: 1.25 },
+    { adj: 'Cozy', hue: 180, acc: 'beanie', size: 1.1, hp: 1 },
+    { adj: 'Dino', hue: 90, acc: 'horns', size: 1.15, hp: 2 },
+    { adj: 'Starry', hue: 200, acc: 'star', quick: 1.1, hp: 1 },
+  ];
+  const KINDS = KIND_BASES.length * LOOKS.length;                 // = 100
+  const kindName = (k) => (LOOKS[k % 10].adj ? LOOKS[k % 10].adj + ' ' : '') + BASE_NAMES[Math.floor(k / 10)];
+  const maxLook = () => Math.min(LOOKS.length - 1, 2 + STAGES.indexOf(S.st) * 2);       // s1: looks 0-2, s2: 0-4 ... s5 on: all 10
   // ---- the magic (Dec 17, Keith: "Magic needs serious upgrades") ----
   //   every spell still hits every baddie on the screen (harder than before), and then:
   //   level 2+ gives a heart back; the Knight gets a star shield, the Ranger quick feet + 3 arrows at a time,
@@ -106,7 +141,7 @@
   // ---- the stages ----  waves: at = where the screen stops, foes = who comes: [type, seconds later, 'L' = from the left]
   //                        jars: [where, what's inside]
   const STAGES = [
-    { id: 's1', name: 'Sunny Meadow', theme: 'meadow', len: 4200,
+    { id: 's1', name: 'Sunny Meadow', theme: 'meadow', len: 4200, story: 'Grumbo took the Rainbow Potion! Get it back!',
       waves: [
         { at: 760, foes: [['blob', 0], ['blob', 1], ['mini', 2], ['mini', 2.4, 'L']] },
         { at: 1440, foes: [['hopper', 0], ['blob', 0.8], ['mini', 2, 'L'], ['mini', 2.5], ['mini', 3, 'L']] },
@@ -115,7 +150,7 @@
         { at: 3480, foes: [['bigblob', 0], ['hopper', 0.8, 'L'], ['flutter', 2], ['blob', 3], ['hopper', 4], ['blob', 5, 'L']] },
       ],
       jars: [[380, 'potion'], [1100, 'apple'], [1160, 'potion'], [1780, 'potion'], [2460, 'apple'], [2520, 'potion'], [3140, 'potion'], [3200, 'apple'], [3860, 'coin']] },
-    { id: 's2', name: 'Mushroom Woods', theme: 'woods', len: 4900,
+    { id: 's2', name: 'Mushroom Woods', theme: 'woods', len: 4900, story: 'Grumbo split it into 5 rainbow drops.',
       waves: [
         { at: 760, foes: [['shroom', 0], ['shell', 0.5], ['blob', 1.5, 'L'], ['mini', 2.5], ['mini', 3]] },
         { at: 1440, foes: [['roller', 0], ['flutter', 1], ['flutter', 1.5, 'L'], ['blob', 2.5], ['hopper', 3.5]] },
@@ -127,7 +162,7 @@
         { at: 4160, foes: [['rocky', 0], ['roller', 2, 'L'], ['shell', 3.5], ['hopper', 5], ['mini', 6.5], ['mini', 7, 'L']] },
       ],
       jars: [[380, 'potion'], [1100, 'potion'], [1160, 'apple'], [1780, 'potion'], [2460, 'apple'], [2520, 'potion'], [3140, 'potion'], [3200, 'apple'], [3820, 'potion'], [3880, 'apple'], [4560, 'coin']] },
-    { id: 's3', name: 'Castle Bridge', theme: 'castle', len: 4600,
+    { id: 's3', name: 'Castle Bridge', theme: 'castle', len: 4600, story: 'The Blob King has a rainbow drop!',
       waves: [
         { at: 760, foes: [['roller', 0], ['hopper', 1], ['hopper', 2, 'L'], ['flutter', 2.5], ['flutter', 3, 'L'], ['blob', 4]] },
         { at: 1440, foes: [['shroom', 0], ['shroom', 0.5, 'L'], ['shell', 1.5], ['shell', 2.5, 'L'], ['rocky', 3.5]] },
@@ -137,7 +172,7 @@
       ],
       jars: [[380, 'potion'], [1100, 'potion'], [1160, 'apple'], [1780, 'potion'], [1840, 'apple'], [2460, 'potion'], [2520, 'apple'], [3140, 'potion'], [3200, 'potion'], [3260, 'apple']] },
     // Nov 22: the 4th place, up in the snow. New: snowmen that roll snowballs, and the Frosty King.
-    { id: 's4', name: 'Frosty Peak', theme: 'snow', len: 5000, win: 'Snow much fun!',
+    { id: 's4', name: 'Frosty Peak', theme: 'snow', len: 5000, win: 'Snow much fun!', story: 'The Frosty King has a rainbow drop!',
       waves: [
         { at: 760, foes: [['snowpal', 0], ['blob', 0.8], ['mini', 2, 'L'], ['mini', 2.4], ['flutter', 3.2]] },
         { at: 1440, foes: [['snowpal', 0], ['snowpal', 1, 'L'], ['hopper', 2], ['shell', 3]] },
@@ -147,7 +182,119 @@
         { at: 4400, boss: true, foes: [['snowking', 0.5]] },
       ],
       jars: [[380, 'potion'], [1100, 'potion'], [1160, 'apple'], [1780, 'potion'], [1840, 'apple'], [2460, 'potion'], [2520, 'apple'], [3140, 'potion'], [3200, 'apple'], [3820, 'potion'], [3880, 'potion'], [3940, 'apple']] },
+    // ---- Dec 17 (Keith: "I want 15 levels in total and for there to be a story line"): levels 4 to 15 ----
+    // The story: Grumbo the Gloom Wizard took the Rainbow Potion and split it into 5 drops. Each big boss (levels 3, 6,
+    // 9, 12 and 15) has one. The levels in between end with a sub-boss. The list order is the play order, so Frosty
+    // Peak (s4, made first) is now the 6th place; ids never change, so old saves keep working. No jars: autoJars makes them.
+    { id: 's5', name: 'Icy Woods', theme: 'icewoods', len: 4200, story: 'Brr! Grumbo ran into the icy woods.',
+      waves: [
+        { at: 760, foes: [['snowpal', 0], ['blob', 0.8], ['hopper', 2], ['mini', 3, 'L']] },
+        { at: 1440, foes: [['roller', 0], ['flutter', 1, 'L'], ['shell', 2], ['mini', 3], ['mini', 3.4, 'L']] },
+        { at: 2120, foes: [['snowpal', 0], ['snowpal', 1, 'L'], ['bigblob', 2], ['hopper', 3.5]] },
+        { at: 2800, foes: [['roller', 0], ['shroom', 1], ['flutter', 2, 'L'], ['blob', 3], ['blob', 4, 'L']] },
+        { at: 3500, boss: 'sub', foes: [['bigroller', 0.5], ['mini', 3], ['mini', 3.4, 'L']] },
+      ] },
+    { id: 's6', name: 'Snowy Path', theme: 'snow', len: 4900, story: 'Big footprints in the snow!',
+      waves: [
+        { at: 760, foes: [['snowpal', 0], ['snowpal', 0.8, 'L'], ['blob', 1.6], ['mini', 2.8]] },
+        { at: 1440, foes: [['hopper', 0], ['hopper', 1, 'L'], ['flutter', 2], ['shell', 3]] },
+        { at: 2120, foes: [['rocky', 0], ['snowpal', 1.2, 'L'], ['mini', 2.4], ['mini', 2.8, 'L'], ['blob', 3.6]] },
+        { at: 2800, foes: [['roller', 0], ['roller', 2.2, 'L'], ['shroom', 1.2], ['hopper', 3.4]] },
+        { at: 3480, foes: [['bigblob', 0], ['snowpal', 1, 'L'], ['flutter', 2], ['flutter', 2.6, 'L'], ['blob', 3.8]] },
+        { at: 4200, boss: 'sub', foes: [['bigsnowpal', 0.5], ['mini', 3.5, 'L'], ['blob', 4]] },
+      ] },
+    { id: 's7', name: 'Autumn Forest', theme: 'autumn', len: 4900, story: 'Crunchy leaves! Grumbo went this way.',
+      waves: [
+        { at: 760, foes: [['shroom', 0], ['blob', 0.8], ['blob', 1.6, 'L'], ['mini', 2.6]] },
+        { at: 1440, foes: [['hopper', 0], ['flutter', 1], ['flutter', 1.6, 'L'], ['shell', 2.8]] },
+        { at: 2120, foes: [['roller', 0], ['shroom', 1, 'L'], ['bigblob', 2], ['mini', 3.4, 'L']] },
+        { at: 2800, foes: [['rocky', 0], ['hopper', 1.4, 'L'], ['hopper', 2.4], ['blob', 3.4]] },
+        { at: 3480, foes: [['shroom', 0], ['shroom', 0.6, 'L'], ['shell', 1.6], ['roller', 3], ['mini', 4]] },
+        { at: 4200, boss: 'sub', foes: [['bigshroom', 0.5], ['blob', 3, 'L'], ['mini', 4]] },
+      ] },
+    { id: 's8', name: 'Pumpkin Fields', theme: 'harvest', len: 4900, story: 'So many pumpkins! Look out for hoppers.',
+      waves: [
+        { at: 760, foes: [['hopper', 0], ['hopper', 1, 'L'], ['blob', 2], ['mini', 3]] },
+        { at: 1440, foes: [['roller', 0], ['flutter', 1], ['blob', 2, 'L'], ['shell', 3]] },
+        { at: 2120, foes: [['bigblob', 0], ['hopper', 1.2, 'L'], ['shroom', 2.2], ['mini', 3.4], ['mini', 3.8, 'L']] },
+        { at: 2800, foes: [['rocky', 0], ['flutter', 1.2, 'L'], ['flutter', 1.8], ['hopper', 3]] },
+        { at: 3480, foes: [['roller', 0], ['roller', 2.2, 'L'], ['shell', 1.2], ['blob', 3.4], ['blob', 4.2, 'L']] },
+        { at: 4200, boss: 'sub', foes: [['bighopper', 0.5], ['hopper', 3.5, 'L'], ['mini', 4.5]] },
+      ] },
+    { id: 's9', name: 'Leafy Fort', theme: 'autumn', len: 4600, story: 'Chief Thunderstomp has a rainbow drop!', win: 'Stomp no more!',
+      waves: [
+        { at: 760, foes: [['rocky', 0], ['blob', 1], ['hopper', 2, 'L'], ['mini', 3]] },
+        { at: 1440, foes: [['shroom', 0], ['shroom', 0.6, 'L'], ['shell', 1.6], ['flutter', 2.8]] },
+        { at: 2120, foes: [['roller', 0], ['roller', 2, 'L'], ['bigblob', 1], ['mini', 3.4]] },
+        { at: 2800, foes: [['rocky', 0], ['rocky', 1.6, 'L'], ['hopper', 3], ['flutter', 4]] },
+        { at: 3700, boss: true, foes: [['stomper', 0.5]] },
+      ] },
+    { id: 's10', name: 'Candy Hills', theme: 'candy', len: 4900, story: 'Yum! Candy hills, and lots of birds.',
+      waves: [
+        { at: 760, foes: [['flutter', 0], ['flutter', 0.8, 'L'], ['blob', 1.6], ['mini', 2.6]] },
+        { at: 1440, foes: [['hopper', 0], ['shell', 1], ['mini', 2, 'L'], ['mini', 2.4], ['blob', 3.2]] },
+        { at: 2120, foes: [['roller', 0], ['flutter', 1, 'L'], ['flutter', 1.6], ['shroom', 2.6]] },
+        { at: 2800, foes: [['bigblob', 0], ['bigblob', 1.6, 'L'], ['hopper', 3], ['flutter', 4]] },
+        { at: 3480, foes: [['rocky', 0], ['flutter', 1], ['flutter', 1.5, 'L'], ['shell', 2.8], ['blob', 3.8]] },
+        { at: 4200, boss: 'sub', foes: [['bigflutter', 0.5], ['flutter', 3.5, 'L'], ['mini', 4.5]] },
+      ] },
+    { id: 's11', name: 'Cloud Steps', theme: 'sky', len: 4900, story: 'Up, up, up into the clouds!',
+      waves: [
+        { at: 760, foes: [['shell', 0], ['flutter', 1], ['blob', 2, 'L'], ['mini', 3]] },
+        { at: 1440, foes: [['snowpal', 0], ['hopper', 1, 'L'], ['hopper', 2], ['flutter', 3]] },
+        { at: 2120, foes: [['shell', 0], ['shell', 1.4, 'L'], ['shroom', 2.2], ['mini', 3.4], ['mini', 3.8, 'L']] },
+        { at: 2800, foes: [['roller', 0], ['flutter', 1.2, 'L'], ['bigblob', 2.2], ['blob', 3.6]] },
+        { at: 3480, foes: [['rocky', 0], ['snowpal', 1.2, 'L'], ['flutter', 2.2], ['hopper', 3.4], ['blob', 4.4, 'L']] },
+        { at: 4200, boss: 'sub', foes: [['bigsnail', 0.5], ['shell', 3.5, 'L'], ['mini', 4.5]] },
+      ] },
+    { id: 's12', name: 'Sky Castle', theme: 'sky', len: 5000, story: 'The Cloud King has a rainbow drop!', win: 'Bye bye, clouds!',
+      waves: [
+        { at: 760, foes: [['flutter', 0], ['flutter', 0.8, 'L'], ['snowpal', 1.6], ['mini', 2.8]] },
+        { at: 1440, foes: [['roller', 0], ['shell', 1, 'L'], ['hopper', 2], ['blob', 3]] },
+        { at: 2120, foes: [['snowpal', 0], ['snowpal', 1, 'L'], ['bigblob', 2], ['flutter', 3.4]] },
+        { at: 2800, foes: [['rocky', 0], ['shroom', 1.2, 'L'], ['flutter', 2.2], ['flutter', 2.8, 'L'], ['blob', 3.8]] },
+        { at: 3480, foes: [['roller', 0], ['hopper', 1, 'L'], ['hopper', 2], ['snowpal', 3], ['mini', 4]] },
+        { at: 4400, boss: true, foes: [['cloudking', 0.5]] },
+      ] },
+    { id: 's13', name: 'Gloomy Woods', theme: 'gloom', len: 4900, story: "It's getting dark. Be brave, hero!",
+      waves: [
+        { at: 760, foes: [['shroom', 0], ['blob', 0.8, 'L'], ['blob', 1.6], ['mini', 2.6]] },
+        { at: 1440, foes: [['bigblob', 0], ['flutter', 1.2, 'L'], ['hopper', 2.2], ['mini', 3.2]] },
+        { at: 2120, foes: [['roller', 0], ['shroom', 1], ['shroom', 1.6, 'L'], ['shell', 2.8]] },
+        { at: 2800, foes: [['rocky', 0], ['hopper', 1.2, 'L'], ['flutter', 2.2], ['blob', 3.2], ['blob', 4, 'L']] },
+        { at: 3480, foes: [['bigblob', 0], ['bigblob', 1.8, 'L'], ['snowpal', 3], ['mini', 4]] },
+        { at: 4200, boss: 'sub', foes: [['bigbossblob', 0.5], ['blob', 3.5, 'L']] },
+      ] },
+    { id: 's14', name: 'Tower Steps', theme: 'gloom', len: 4900, story: "Grumbo's tower! We're so close.",
+      waves: [
+        { at: 760, foes: [['rocky', 0], ['blob', 1], ['mini', 2, 'L'], ['mini', 2.4]] },
+        { at: 1440, foes: [['shroom', 0], ['roller', 1, 'L'], ['flutter', 2.2], ['hopper', 3.2]] },
+        { at: 2120, foes: [['shell', 0], ['shell', 1.2, 'L'], ['bigblob', 2.2], ['blob', 3.6]] },
+        { at: 2800, foes: [['rocky', 0], ['snowpal', 1.2, 'L'], ['flutter', 2.2], ['flutter', 2.8, 'L'], ['mini', 3.8]] },
+        { at: 3480, foes: [['roller', 0], ['roller', 2.2, 'L'], ['shroom', 1.2], ['hopper', 3.4], ['blob', 4.2]] },
+        { at: 4200, boss: 'sub', foes: [['bigrocky', 0.5], ['mini', 3.5, 'L'], ['mini', 4]] },
+      ] },
+    { id: 's15', name: "Grumbo's Tower", theme: 'gloom', len: 4700, story: 'Grumbo is here! Get the last drop!', win: 'Grumbo smiles!',
+      waves: [
+        { at: 760, foes: [['shroom', 0], ['hopper', 1, 'L'], ['blob', 2], ['mini', 3]] },
+        { at: 1440, foes: [['roller', 0], ['flutter', 1, 'L'], ['flutter', 1.6], ['shell', 2.8]] },
+        { at: 2120, foes: [['rocky', 0], ['snowpal', 1.2, 'L'], ['bigblob', 2.2], ['mini', 3.6]] },
+        { at: 2800, foes: [['hopper', 0], ['hopper', 1, 'L'], ['shroom', 2], ['roller', 3.4], ['blob', 4.2, 'L']] },
+        { at: 3800, boss: true, foes: [['grumbo', 0.5]] },
+      ] },
   ];
+  // the new levels get their jars the same way the first ones did: a potion at the start, a potion and an apple
+  // after each wave, and a coin at the end
+  function autoJars(st) {
+    const jars = [[380, 'potion']];
+    st.waves.forEach((w, i) => { if (i < st.waves.length - 1 || !w.boss) jars.push([w.at + 340, i % 2 ? 'apple' : 'potion'], [w.at + 400, i % 2 ? 'potion' : 'apple']); });
+    if (st.waves[st.waves.length - 1].boss) { const b = st.waves[st.waves.length - 1].at; jars.push([b - 300, 'potion'], [b - 240, 'apple']); }
+    return jars.filter(j => j[0] < st.len - 40);
+  }
+  for (const st of STAGES) if (!st.jars) st.jars = autoJars(st);
+  // the play order: Frosty Peak (s4) is the 6th place, after the two new snowy ones
+  for (const id of ['s5', 's6']) STAGES.splice(STAGES.findIndex(s => s.id === 's4'), 0, STAGES.splice(STAGES.findIndex(s => s.id === id), 1)[0]);
+  const DROPS = STAGES.filter(s => s.waves.some(w => w.boss === true));        // the 5 places with a rainbow drop
 
   let G = null, S = null;
   let resume = null;        // after "Nice try!": { level, wave, hero, potions } = start again at that wave
@@ -172,6 +319,7 @@
       jars: st.jars.map(([x, kind], i) => ({ x, y: Y0 + 18 + (i % 3) * 38, kind, wob: 0 })),
       shots: [], friend: null, boost: null, arrows: 0, charged: 0, friendHits: 0,
       go: 0, score: 0, poofed: 0, bumps: 0, waveBumps: {}, waveT: {}, spell: null, won: false, lost: false, chest: false, endT: 0, bot: false, fast: 1, maxSpell: 0,
+      story: !back && !g.demo && st.story ? st.story : '', storyT: 0,      // (Dec 17: the story line for this place, shown for a few seconds at the start)
     };
     S.hero = makeHero(back || on ? HEROES.find(h => h.id === (back || on).hero) : pickedHero(g));
     if (back && back.wave > 0) {                       // start just before the wave you got to
@@ -183,15 +331,16 @@
     if (has('bag')) S.potions = Math.max(S.potions, 2);   // the Potion Bag (Dec 17)
     if (g.demo) S.potions = 2;                         // ("Show me": enough potions for a little magic)
     window.__questState = () => ({
-      stage: S.st.id, phase: S.phase, hero: S.hero.def.id, hearts: S.hero.hearts, maxHearts: S.hero.max, potions: S.potions, wave: S.wave, waves: S.st.waves.length, locked: S.locked,
+      stage: S.st.id, story: S.storyT < STORY_T ? S.story : '', jars: S.jars.length, endLines: S.endLines || [], phase: S.phase, hero: S.hero.def.id, hearts: S.hero.hearts, maxHearts: S.hero.max, potions: S.potions, wave: S.wave, waves: S.st.waves.length, locked: S.locked,
       foes: S.foes.filter(f => f.state !== 'poof').length, poofed: S.poofed, x: Math.round(S.hero.x), y: Math.round(S.hero.y), score: S.score, won: S.won, lost: S.lost, spell: S.maxSpell, bumps: S.bumps,
       boss: (S.foes.find(isBoss) || {}).hp || 0, bossType: (S.foes.find(isBoss) || {}).type || '',
-      bossBalls: (S.foes.find(f => f.type === 'snowking') || {}).balls || 0, ballHits: S.ballHits || 0,
+      bossBalls: (S.foes.find(f => f.act === 'snowking') || {}).balls || 0, ballHits: S.ballHits || 0,
       balls: S.balls.map(b => ({ x: Math.round(b.x), y: Math.round(b.y), rolling: b.wait <= 0 })),
       z: Math.round(S.hero.z), swing: S.hero.bonk >= 0 ? S.hero.n : -1, hits: S.hits, flew: S.flew, jumps: S.jumps, kicks: S.kicks, boings: S.boings, pose: S.hero.anim.now, face: S.hero.face,
       waveBumps: S.waveBumps, waveT: S.waveT, difficulty: G.difficulty, little: !!G.little,
       arrows: S.arrows, charged: S.charged, charge: +S.hero.charge.toFixed(2), shots: S.shots.map(b => b.kind), tool: S.hero.def.bow ? heroTool(S.hero) : '',
       friend: S.friend ? S.friend.kind : '', friendHits: S.friendHits, boost: S.boost ? S.boost.kind : '', frozen: S.foes.filter(f => f.frozen > 0 && f.state !== 'poof').length,
+      kinds: S.foes.filter(f => f.state !== 'poof' && f.kind != null).map(f => f.kind), found: (G.save.data.seen || []).length,
       gear: gearOf(G, S.hero.def.id).slice(), offer: S.offer || [], got: S.got || '',
       king: ((f) => (f ? { state: f.state, land: (f.state === 'windup' || f.state === 'hop') && f.landX != null ? [Math.round(f.landX), Math.round(f.landY)] : null } : null))(S.foes.find(q => q.type === 'king')),
     });
@@ -203,11 +352,12 @@
     // the Phaser engine: is it running, how many bodies are in the world
     window.__questTest = { engine: () => ({ ready: eng.ready, phaser: window.Phaser ? Phaser.VERSION : '', bodies: eng.world ? eng.world.bodies.size : 0,
       foes: eng.foes ? eng.foes.getChildren().length : 0, drops: eng.drops ? eng.drops.getChildren().length : 0 }),
-      foe: (type, x, y) => { const f = spawn(type, false); f.x = x; f.y = y; f.rest = 9; return S.foes.length; },      // (tests: put a baddie somewhere)
+      foe: (type, x, y, look) => { const f = spawn(type, false, look); f.x = x; f.y = y; f.rest = 9; return S.foes.length; },      // (tests: put a baddie somewhere)
       win: () => { S.won = true; S.endT = 0; },
       pal: () => S.pal, noDrops: () => { S.drops.length = 0; }, noJars: () => { S.jars.length = 0; },
       only: (type) => { S.foes = S.foes.filter(f => f.type === type); S.spawns = []; },        // (tests: only that kind of baddie stays)
       ouch: () => { S.hero.hurt = 0; hurtHero(S.hero.x - 1); },                                        // (tests: the hero gets bumped)
+      order: () => STAGES.map(s => s.id),       // (tests: the play order)
       hurtBoss: (n) => { const f = S.foes.find(isBoss); if (f) hitFoe(f, n, f.x - 1, true); },      // (tests: bonk the boss n times at once)
       spots: () => S.foes.filter(onGround).map(f => ({ x: f.x, y: f.y, type: f.type })) };
     bootPhaser();
@@ -462,7 +612,7 @@
     G.sfx('land'); squash(h).hit(0.22); feetDust(h.x, h.y, { count: 6, size: 15 });
   }
   // the big swing sends a baddie flying: it tumbles away and knocks over whoever it meets
-  const canFly = (f) => !isBoss(f) && f.type !== 'rocky' && f.type !== 'shell' && f.state !== 'poof';
+  const canFly = (f) => !isBoss(f) && f.act !== 'rocky' && f.act !== 'shell' && f.state !== 'poof';
   function launch(f, dir) {
     f.state = 'fly'; f.t = 0; f.dir = dir; f.vx = dir * 440; f.vz = 400; f.z = Math.max(f.z || 0, 6); f.roll = 0; f.bounced = false; f.met = [];
     S.flew++;
@@ -482,22 +632,22 @@
   }
   function hitFoe(f, dmg, fromX, magic, big) {
     if (f.state === 'poof') return;
-    if (f.type === 'shell' && f.state === 'hide' && !magic) {          // hiding in its shell: clink! (magic still works)
+    if (f.act === 'shell' && f.state === 'hide' && !magic) {          // hiding in its shell: clink! (magic still works)
       G.sfx('clang'); squash(f).hit(0.15); f.flash = 0.08; say('clink!', f.x, f.y - 80, '#bdefff', 22); return;
     }
     f.hp -= dmg; f.flash = 0.12;
-    const heavy = isBoss(f) || f.type === 'rocky';
+    const heavy = isBoss(f) || f.act === 'rocky';
     f.x += (f.x >= fromX ? 1 : -1) * (heavy ? 6 : big ? 10 : 26);
     S.hits = S.hitT > 0 ? S.hits + 1 : 1; S.hitT = 1.7; if (S.hits >= 3) G.juice.pop('hits', 0.5);      // (the hit counter)
-    if (f.type === 'shell') { f.state = 'hide'; f.t = 0; }                // the snail pops into its shell
+    if (f.act === 'shell') { f.state = 'hide'; f.t = 0; }                // the snail pops into its shell
     else if (f.state === 'fly') { f.vz = Math.max(f.vz, 260); }          // bonked in mid-air: up it goes again
-    else if (!heavy && f.state !== 'dizzy' && f.state !== 'roll') { f.state = 'stun'; f.t = 0; f.z = f.type === 'flutter' ? 60 : 0; f.vz = 0; }     // a bonk stops whatever it was doing
+    else if (!heavy && f.state !== 'dizzy' && f.state !== 'roll') { f.state = 'stun'; f.t = 0; f.z = f.act === 'flutter' ? 60 : 0; f.vz = 0; }     // a bonk stops whatever it was doing
     G.sfx('hit'); sparkle(f.x, f.y - f.r, { count: 5, shape: 'star', speed: 180, size: 7, life: 0.4, gravity: 300, colors: ['#fff', '#ffd166'] });
     squash(f).hit(heavy ? 0.16 : 0.3);                     // (game feel: the baddie squashes like jelly, a tiny pause)
     if (!magic) G.juice.stop(heavy || big ? 0.06 : 0.035);
     S.poofs.push({ x: f.x - (f.x >= fromX ? 1 : -1) * f.r * 0.7, y: f.y - (f.z || 0) - f.r, t: 0.25, hit: big ? 1.5 : 1 });      // a bright star where it landed
     if (big) { G.sfx('thud'); G.juice.shake(4); G.juice.buzz(18); G.film.push(sx(f.x), f.y - 40, 1.035, 0.22); if (canFly(f) && f.state !== 'fly') { launch(f, f.x >= fromX ? 1 : -1); if (f.hp <= 0) { f.ko = true; return; } } }      // (knocked out: it poofs when it lands)
-    if (f.type === 'snowking' && f.hp > 0) {         // the Frosty King loses a snowball every third: POP! (he gets shorter)
+    if (f.act === 'snowking' && f.hp > 0) {         // the Frosty King loses a snowball every third: POP! (he gets shorter)
       const n = f.hp > f.max * 2 / 3 ? 3 : f.hp > f.max / 3 ? 2 : 1;
       if (n < f.balls) {
         f.balls = n; G.juice.shake(7); G.juice.stop(0.07); G.sfx('crash'); say('Pop!', f.x, f.y - 200, '#bdefff', 40);
@@ -516,8 +666,9 @@
     G.juice.pop('score', 0.35);
     if (isBoss(f)) { G.film.slow(0.35, 1.1); G.film.push(sx(f.x), f.y - 80, 1.1, 1.3); G.juice.buzz(60); G.juice.stop(0.1); G.juice.flash('#fff3b0', 0.35); G.juice.shake(9); }
     say('+' + def.pts, f.x, f.y - f.r * 2 - 20, '#ffd166', 26);
-    if (isBoss(f)) { G.sfx('win'); G.achieve(f.type === 'king' ? 'king' : 'frosty'); S.balls = []; for (let i = 0; i < 6; i++) drop('coin', f.x + (i - 2.5) * 46, f.y + (i % 2) * 30); }
-    else if (f.type === 'bigblob') { for (const s of [-1, 1]) { const m = spawn('mini', false); m.x = f.x + s * 34; m.y = math.clamp(f.y + s * 14, Y0, Y1); m.state = 'stun'; m.t = 0.1; } }     // pop! two little ones
+    if (isBoss(f) && !def.sub) say('A rainbow drop!', f.x, f.y - f.r * 2 - 70, '#ff8fab', 34);      // (the story: each big boss has one)
+    if (isBoss(f)) { G.sfx('win'); G.achieve(FOES[f.type].trophy || 'boss'); S.balls = []; for (let i = 0; i < 6; i++) drop('coin', f.x + (i - 2.5) * 46, f.y + (i % 2) * 30); }
+    else if (f.act === 'bigblob') { for (const s of [-1, 1]) { const m = spawn('mini', false); m.x = f.x + s * 34; m.y = math.clamp(f.y + s * 14, Y0, Y1); m.state = 'stun'; m.t = 0.1; } }     // pop! two little ones
     else if (Math.random() < (S.potions < 2 ? 0.34 : 0.18)) drop('potion', f.x, f.y);
     else if (Math.random() < 0.3) drop('coin', f.x, f.y);
     if (G.save.data.poofs >= 100) G.achieve('hundred');
@@ -700,7 +851,7 @@
     }
     // a little bonk
     if (p.act === 'fly' && p.cd <= 0) {
-      const f = alive().filter(q => Math.abs(q.x - h.x) < 290 && q.x > S.cam + 30 && q.x < S.cam + W - 30 && !(q.type === 'shell' && q.state === 'hide')).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+      const f = alive().filter(q => Math.abs(q.x - h.x) < 290 && q.x > S.cam + 30 && q.x < S.cam + W - 30 && !(q.act === 'shell' && q.state === 'hide')).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
       if (f) { p.foe = f; p.act = 'dart'; }
     }
     if (p.act === 'dart') {
@@ -740,13 +891,13 @@
       const side = h.x <= near.x ? -1 : 1, stand = h.def.bolt ? 200 : h.def.range * 0.6 + near.r * 0.5;
       goal = { x: near.x + side * stand, y: near.y };
       if (inReach(h, near)) bonk = true;
-      if (near.type === 'rocky' && near.state === 'windup' && !h.def.bolt) { goal = { x: near.x + side * 190, y: near.y }; bonk = false; }      // step back from the stomp
-      if (near.type === 'king' && near.state !== 'dizzy' && near.state !== 'call') {       // keep clear while he hops about
+      if (near.act === 'rocky' && near.state === 'windup' && !h.def.bolt) { goal = { x: near.x + side * (stompOf(near) + 85), y: near.y }; bonk = false; }      // step back from the stomp
+      if (near.act === 'king' && near.state !== 'dizzy' && near.state !== 'call') {       // keep clear while he hops about
         const lx = (near.state === 'hop' || near.state === 'windup') && near.landX != null ? near.landX : near.x, away = lx > S.cam + W / 2 ? -1 : 1;
         if (Math.abs(h.x - lx) < 330) goal = { x: math.clamp(lx + away * 400, S.cam + 50, S.cam + W - 50), y: h.y < 440 ? Y1 : Y0 };
         if (h.def.bolt && Math.abs(h.y - near.y) < 40) goal.y = near.y;
       }
-      if (S.potions >= 4 && (foes.length >= 3 || near.type === 'king')) magic = true;
+      if (S.potions >= 4 && (foes.length >= 3 || near.act === 'king')) magic = true;
     } else {
       const d = S.drops.find(q => (q.kind !== 'apple' || h.hearts < h.max) && (q.kind !== 'potion' || S.potions < MAX_POTIONS) && Math.abs(q.x - h.x) < 500);
       const j = S.jars.find(q => q.x > S.cam && q.x < S.cam + W);
@@ -759,7 +910,7 @@
     if (ball) {
       const up = ball.y - 64, down = ball.y + 64;
       goal = { x: h.x, y: up >= Y0 && (down > Y1 || h.y <= ball.y) ? up : down };
-      bonk = bonk && !(near && near.type === 'snowking');
+      bonk = bonk && !(near && near.act === 'snowking');
       if (ball.wait <= 0 && Math.abs(ball.x - h.x) < 105) jump = true;          // too late to step aside: hop over it!
     }
     let mx = goal.x - h.x, my = goal.y - h.y; const d = Math.hypot(mx, my);
@@ -770,46 +921,72 @@
   // ---------------------------------------------------------------
   // The baddies
   // ---------------------------------------------------------------
-  function spawn(type, left) {
+  function spawn(type, left, look) {
     const def = FOES[type], hard = G.little ? 0.7 : G.pick(0.8, 1, 1.2);
-    const f = { type, r: def.r, hp: Math.max(1, Math.round(def.hp * (type === 'king' ? hard : 1))), x: left ? S.cam - 70 : S.cam + W + 70, y: Y0 + 10 + Math.random() * (Y1 - Y0 - 20),
+    const act = def.like || type;      // (Dec 17) how it moves: a new boss can move like one of the others
+    const f = { type, act, r: def.r, hp: Math.max(1, Math.round(def.hp * (act === 'king' || def.sub ? hard : 1))), x: left ? S.cam - 70 : S.cam + W + 70, y: Y0 + 10 + Math.random() * (Y1 - Y0 - 20),
       z: 0, vz: 0, face: left ? 1 : -1, state: 'chase', t: 0, rest: 0.6 + Math.random() * 0.6, flash: 0, spin: 0, calls: 0 };
-    if (type === 'king') { f.y = 440; f.max = f.hp; }
-    if (type === 'snowking') { f.y = 440; f.max = f.hp; f.balls = 3; f.volleys = 0; f.slideCool = 0; f.rest = 1.2; }
-    if (type === 'flutter') f.z = 90;
+    if (def.boss) f.max = f.hp;
+    if (act === 'king') { f.y = 440; }
+    if (act === 'snowking') { f.y = 440; f.balls = 3; f.volleys = 0; f.slideCool = 0; f.rest = 1.2; }
+    if (act === 'flutter') f.z = 90;
+    if (def.art) f.art = def.art;
+    if (def.like) { f.hue = def.hue; f.acc = def.acc; } else dress(f, look);
     S.foes.push(f);
     return f;
+  }
+  // pick one of the 10 looks for a new baddie (a look not met yet comes more often) and put it on
+  function dress(f, look) {
+    const base = KIND_BASES.indexOf(f.type);
+    if (base < 0) return;
+    const seen = G.save.data.seen || [], top = maxLook();
+    if (look == null) {
+      const fresh = [];
+      for (let l = 0; l <= top; l++) if (!seen.includes(base * 10 + l)) fresh.push(l);
+      look = fresh.length && Math.random() < 0.45 ? fresh[0] : Math.floor(Math.random() * (top + 1));
+    }
+    const L = LOOKS[look]; f.kind = base * 10 + look;
+    if (look) {
+      f.hue = L.hue; f.acc = L.acc; f.quick = L.quick || 1;
+      if (L.size) f.r = Math.round(f.r * L.size);
+      if (L.hp && !G.little) f.hp += L.hp;
+    }
+    if (!seen.includes(f.kind)) {
+      G.save.data.seen = seen.concat(f.kind); G.store(); S.newKinds = (S.newKinds || 0) + 1;
+      if (look) f.hello = kindName(f.kind);                 // said when it walks onto the screen
+    }
   }
   const attackers = () => S.foes.filter(f => f.state === 'windup' || f.state === 'lunge' || f.state === 'roll' || f.state === 'swoop').length;
   const touching = (f, h, extra = 0) => Math.abs(f.x - h.x) < f.r + 24 + extra && Math.abs(f.y - h.y) < 26 + extra * 0.5;
 
   function updateFoe(g, f, dt) {
-    const h = S.hero, def = FOES[f.type], sp = (g.little ? 0.75 : g.pick(0.85, 1, 1.15));
+    const h = S.hero, def = FOES[f.type], sp = (g.little ? 0.75 : g.pick(0.85, 1, 1.15)) * (f.quick || 1);
     const maxAtk = g.little ? 1 : g.pick(1, 2, 3);
     f.t += dt; if (f.flash > 0) f.flash -= dt; if (f.rest > 0) f.rest -= dt;
+    if (f.hello && f.x > S.cam + 60 && f.x < S.cam + W - 60) { say('New: ' + f.hello + '!', f.x, f.y - f.r * 2.4 - 40, '#bdefff', 22); f.hello = null; }
     if (f.state === 'poof') return;
     if (f.state === 'fly') { updateFlying(f, dt); return; }
     if (f.frozen > 0) { f.frozen -= dt; return; }                 // frozen by the Wizard's magic: an ice cube for a moment
     if (f.state === 'stun') { if (f.t > 0.45) { f.state = 'chase'; f.rest = 0.5; } return; }
-    if (f.state === 'dizzy') { if (f.t > (isBoss(f) ? (f.type === 'snowking' ? 2.8 : 2.4) : 1.6)) { f.state = 'chase'; f.rest = 0.6; } return; }
+    if (f.state === 'dizzy') { if (f.t > (isBoss(f) ? (f.act === 'snowking' ? 2.8 : 2.4) : 1.6)) { f.state = 'chase'; f.rest = 0.6; } return; }
     const dx = h.x - f.x, dy = h.y - f.y;
     if (f.state === 'hide') { if (f.t > 1.1) { f.state = 'chase'; f.rest = 0.4; } return; }
     if (f.state !== 'roll' && f.state !== 'lunge' && f.state !== 'hop' && f.state !== 'swoop' && f.state !== 'slide') f.face = dx >= 0 ? 1 : -1;
     const walkTo = (tx, ty, speed) => { const ex = tx - f.x, ey = ty - f.y, d = Math.hypot(ex, ey); if (d > 4) { f.x += ex / d * speed * dt; f.y += ey / d * speed * 0.7 * dt; } return d; };
 
-    if (f.type === 'blob' || f.type === 'mini' || f.type === 'bigblob' || f.type === 'shell') {      // walk up, shake, bump
+    if (f.act === 'blob' || f.act === 'mini' || f.act === 'bigblob' || f.act === 'shell') {      // walk up, shake, bump
       if (f.state === 'chase') {
         let tx = h.x - f.face * (f.r + 34);                      // stand beside the hero...
         if (tx > S.cam + W - 30 || tx < S.cam + 30) tx = h.x + f.face * (f.r + 34);     // (...on the other side if that's off the screen)
         const d = walkTo(tx, h.y, def.speed * sp);
         if (d < 26 && f.rest <= 0 && attackers() < maxAtk) { f.state = 'windup'; f.t = 0; }
-      } else if (f.state === 'windup') { if (f.t > (g.little ? 1.0 : g.pick(0.8, 0.6, 0.45)) * (f.type === 'bigblob' ? 1.3 : 1)) { f.state = 'lunge'; f.t = 0; f.dir = f.face; g.sfx('swish'); } }
+      } else if (f.state === 'windup') { if (f.t > (g.little ? 1.0 : g.pick(0.8, 0.6, 0.45)) * (f.act === 'bigblob' ? 1.3 : 1)) { f.state = 'lunge'; f.t = 0; f.dir = f.face; g.sfx('swish'); } }
       else if (f.state === 'lunge') {
         f.x += f.dir * 380 * dt;
         if (touching(f, h)) hurtHero(f.x);
         if (f.t > 0.26) { f.state = 'chase'; f.rest = 1.2; }
       }
-    } else if (f.type === 'flutter') {
+    } else if (f.act === 'flutter') {
       // a bird: flies to a spot up in the air beside the hero, shakes, then swoops down through where the hero is
       if (f.state === 'chase') {
         f.z += (90 + Math.sin(f.t * 5) * 10 - f.z) * 4 * dt;
@@ -824,20 +1001,20 @@
         if (f.z < 40 && touching(f, h)) hurtHero(f.x);
         if (f.t > 1.0) { f.state = 'chase'; f.rest = g.little ? 2.6 : g.pick(2.2, 1.6, 1.2); }
       }
-    } else if (f.type === 'rocky') {
+    } else if (f.act === 'rocky') {
       // a boulder: plods up close, lifts its fists, STOMP (a ring of dust: stand outside it)
       if (f.state === 'chase') {
         const d = walkTo(h.x - f.face * 70, h.y, def.speed * sp);
         if (d < 40 && f.rest <= 0) { f.state = 'windup'; f.t = 0; }
       } else if (f.state === 'windup') {
         if (f.t > (g.little ? 1.5 : g.pick(1.3, 1.0, 0.8))) {
-          S.rings.push({ x: f.x, y: f.y, t: 0, max: ROCKY_RING }); g.juice.shake(5); squash(f).hit(0.3); feetDust(f.x, f.y, { count: 8, size: 20 }); g.sfx('thud');
-          if (Math.hypot(h.x - f.x, (h.y - f.y) * 1.6) < ROCKY_RING - 12) hurtHero(f.x);
+          S.rings.push({ x: f.x, y: f.y, t: 0, max: stompOf(f) }); g.juice.shake(isBoss(f) ? 8 : 5); squash(f).hit(0.3); feetDust(f.x, f.y, { count: 8, size: 20 }); g.sfx('thud');
+          if (Math.hypot(h.x - f.x, (h.y - f.y) * 1.6) < stompOf(f) - 12) hurtHero(f.x);
           f.state = 'chase'; f.rest = g.little ? 3 : g.pick(2.6, 2.0, 1.6);
         }
       }
-    } else if (f.type === 'hopper' || f.type === 'king') {
-      const king = f.type === 'king';
+    } else if (f.act === 'hopper' || f.act === 'king') {
+      const king = f.act === 'king';
       if (f.state === 'chase') {
         if (king && f.hp < f.max * (0.7 - f.calls * 0.35) && f.calls < 2) { f.calls++; f.state = 'call'; f.t = 0; g.sfx('whoosh'); say('!', f.x, f.y - 190, '#ffd166', 44); return; }
         if (f.rest <= 0 && (king || attackers() < maxAtk + 1)) {
@@ -848,7 +1025,7 @@
           if (king) { const far = Math.min(230, Math.hypot(dx, dy)), a = Math.atan2(dy, dx); f.landX = f.x + Math.cos(a) * far; f.landY = math.clamp(f.y + Math.sin(a) * far, Y0, Y1); }
         }
         else if (!king) walkTo(h.x - f.face * 150, h.y, 40 * sp);
-      } else if (f.state === 'call') { if (f.t > 0.8) { spawn('mini', false); spawn('mini', true); spawn('blob', f.calls > 1); f.state = 'chase'; f.rest = 1; } }
+      } else if (f.state === 'call') { if (f.t > 0.8) { const c = def.calls || ['mini', 'mini', 'blob']; spawn(c[0], false); spawn(c[1], true); spawn(c[2], f.calls > 1); f.state = 'chase'; f.rest = 1; } }
       else if (f.state === 'windup') {
         if (f.t > (king ? 1.0 : 0.45)) {         // jump towards where the hero is now
           const far = Math.min(king ? 230 : 190, Math.hypot(dx, dy)), a = Math.atan2(dy, dx);
@@ -866,7 +1043,7 @@
           else { f.state = 'chase'; f.rest = king ? 0.5 : (g.little ? 1.6 : g.pick(1.4, 1.0, 0.7)); }
         }
       }
-    } else if (f.type === 'roller') {
+    } else if (f.act === 'roller') {
       if (f.state === 'chase') {
         const side = f.x < h.x ? -1 : 1;
         const d = walkTo(math.clamp(h.x + side * 300, S.cam + 50, S.cam + W - 50), h.y, def.speed * sp);
@@ -877,7 +1054,7 @@
         if (touching(f, h)) hurtHero(f.x);
         if (f.t > 1.1 || f.x < S.cam + 30 || f.x > S.cam + W - 30) { f.state = 'dizzy'; f.t = 0; f.x = math.clamp(f.x, S.cam + 40, S.cam + W - 40); }
       }
-    } else if (f.type === 'snowpal') {
+    } else if (f.act === 'snowpal') {
       // a little snowman: stays a good way off, lines up with your row, lifts a snowball ("!") and rolls it at you
       if (f.state === 'chase') {
         const side = f.x < h.x ? -1 : 1;
@@ -889,7 +1066,7 @@
           f.state = 'chase'; f.rest = g.little ? 3.8 : g.pick(3.2, 2.6, 2.1);
         }
       }
-    } else if (f.type === 'snowking') {
+    } else if (f.act === 'snowking') {
       // the Frosty King: rolls a few snowballs at you (each lane shows first), then puffs out = bonk time!
       // If you walk right up to him he slides away across the ice ("Wheee!").
       if (f.slideCool > 0) f.slideCool -= dt;
@@ -906,7 +1083,7 @@
         }
         if (f.rest <= 0) { f.state = 'windup'; f.t = 0; }
       } else if (f.state === 'call') {
-        if (f.t > 0.8) { spawn('snowpal', h.x > f.x); spawn('mini', true); if (!g.little) spawn('mini', false); f.state = 'chase'; f.rest = 1.2; }
+        if (f.t > 0.8) { const c = def.calls || ['snowpal', 'mini', 'mini']; spawn(c[0], h.x > f.x); spawn(c[1], true); if (!g.little) spawn(c[2], false); f.state = 'chase'; f.rest = 1.2; }
       } else if (f.state === 'slide') {
         f.x += f.face * 560 * dt;
         if ((f.tx - f.x) * f.face <= 0 || f.t > 1.6) { f.x = math.clamp(f.x, S.cam + 80, S.cam + W - 80); f.state = 'chase'; f.rest = 0.5; }
@@ -923,7 +1100,7 @@
           else { f.state = 'chase'; f.rest = g.little ? 1.6 : 1.0; }
         }
       }
-    } else if (f.type === 'shroom') {
+    } else if (f.act === 'shroom') {
       if (f.state === 'chase') {
         const side = f.x < h.x ? -1 : 1;
         walkTo(math.clamp(h.x + side * 300, S.cam + 60, S.cam + W - 60), f.y + (dy > 0 ? 10 : -10) * (Math.abs(dy) > 60 ? 1 : 0), def.speed * sp);
@@ -1046,6 +1223,7 @@
     for (const q of S.rings) q.t += dt; S.rings = S.rings.filter(q => q.t < 0.5);
     if (S.phase === 'pick') { pickScreen(g); return; }
     if (S.phase === 'treasure') { treasureScreen(g, dt); return; }
+    S.storyT += dt;
     animateHero(dt);
     if (S.won || S.lost) { S.endT += dt; if (S.endT > (S.won ? 2.2 : 1.2)) finish(g); if (S.won) return; }
     const st = S.st, h = S.hero;
@@ -1142,8 +1320,11 @@
     won[h.def.id] = true; g.store();
     if (HEROES.every(q => won[q.id])) g.achieve('team');
     if (S.bumps === 0) g.achieve('nobump');
+    const drops = DROPS.includes(S.st) ? DROPS.filter(s => s === S.st || (g.save.levels[s.id] || {}).done).length : 0;      // rainbow drops found so far
+    const last = S.st.id === 's15' ? ['The Rainbow Potion is back!'] : drops ? ['Rainbow drop ' + drops + ' of ' + DROPS.length + '!'] : [];
+    S.endLines = last.concat(S.got ? ['New: ' + GEAR[S.got].name.join(' ') + '!'] : [], [S.poofed + ' poofs', h.hearts + ' hearts left']).slice(0, 2).concat((G.save.data.seen || []).length + ' of ' + KINDS + ' monsters found');
     g.finish({ win: true, stars, score: S.score, title: S.st.win || (S.st.id === 's3' ? 'You saved the castle!' : 'You did it!'),
-      lines: S.got ? ['New: ' + GEAR[S.got].name.join(' ') + '!', S.poofed + ' poofs'] : [S.poofed + ' poofs', h.hearts + ' hearts left'], next: STAGES.indexOf(S.st) + 1 < STAGES.length, delay: 300 });
+      lines: S.endLines, next: STAGES.indexOf(S.st) + 1 < STAGES.length, delay: 300 });
   }
 
   // ---------------------------------------------------------------
@@ -1153,7 +1334,7 @@
   // "Pick a treasure" (Dec 17): after a boss, three cards; tap one (or left / right + Space)
   // ---------------------------------------------------------------
   function startTreasure(g) {
-    if (S.treasureDone || g.demo || !S.st.waves.some(w => w.boss)) return false;
+    if (S.treasureDone || g.demo || !S.st.waves.some(w => w.boss === true)) return false;      // (big bosses only, not the sub-bosses)
     const owned = gearOf(g, S.hero.def.id), offer = GEAR_FOR[S.hero.def.id].filter(id => !owned.includes(id)).slice(0, 3);
     if (!offer.length) return false;
     S.phase = 'treasure'; S.offer = offer; S.tpick = 0; S.tT = 0;
@@ -1240,6 +1421,21 @@
     for (let i = 0; i < 4; i++) { const a = t * 2 + i * Math.PI / 2; draw.star(ctx, h.x + Math.cos(a) * 70, h.y - 50 - h.z + Math.sin(a) * 70, 8, '#ffd166', 2); }
     ctx.globalAlpha = 1;
   }
+  // the story line (Dec 17): a little Grumbo in his droopy hat and one short sentence, for a few seconds
+  const STORY_T = 5;
+  function storyBanner(ctx) {
+    const a = Math.min(1, S.storyT * 3, (STORY_T - S.storyT) * 2), w = Math.min(W - 80, 620), x = W / 2 - w / 2, y = 136;
+    ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(43,43,43,0.72)'; draw.rr(ctx, x, y, w, 74, 18); ctx.fill();
+    const gx = x + 46, gy = y + 48, bob = Math.sin(S.storyT * 5) * 2;
+    draw.circle(ctx, gx, gy + bob, 22, '#c77dff', 3);                                   // Grumbo
+    draw.circle(ctx, gx - 7, gy - 3 + bob, 4, draw.INK, 0); draw.circle(ctx, gx + 7, gy - 3 + bob, 4, draw.INK, 0);
+    ctx.beginPath(); ctx.moveTo(gx - 26, gy - 14 + bob); ctx.lineTo(gx + 26, gy - 14 + bob); ctx.lineTo(gx + 14, gy - 48 + bob); ctx.closePath();
+    ctx.fillStyle = '#7b2cbf'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = draw.INK; ctx.stroke();
+    draw.star(ctx, gx + 4, gy - 28 + bob, 5, '#ffd166', 1.5);
+    draw.text(ctx, S.story, x + 84 + (w - 100) / 2, y + 38, { size: w < 560 ? 20 : 24, color: '#fff' });
+    ctx.globalAlpha = 1;
+  }
   function iceCube(ctx, f, t) {
     const R = f.r * (isBoss(f) ? 1.25 : 1.35), y = f.y - (f.z || 0) - R;
     ctx.globalAlpha = Math.min(1, f.frozen * 2) * 0.45; ctx.fillStyle = '#bdefff'; draw.rr(ctx, f.x - R, y - R, R * 2, R * 2, 12); ctx.fill();
@@ -1261,8 +1457,8 @@
     if (h.target) { ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(h.target.x, h.target.y, 16 + Math.sin(t * 8) * 3, 7, 0, 0, 7); ctx.stroke(); }
     // rings: the king's dust ring, and where a puffball will land
     for (const r of S.rings) { const k = r.t / 0.5; ctx.strokeStyle = `rgba(255,255,255,${1 - k})`; ctx.lineWidth = 10 * (1 - k) + 2; ctx.beginPath(); ctx.ellipse(r.x, r.y, r.max * k, r.max * k * 0.4, 0, 0, 7); ctx.stroke(); }
-    for (const f of S.foes) if (f.type === 'rocky' && f.state === 'windup') { ctx.strokeStyle = '#ef476f'; ctx.lineWidth = 4; ctx.setLineDash([10, 7]); ctx.beginPath(); ctx.ellipse(f.x, f.y, ROCKY_RING, ROCKY_RING * 0.4, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
-    for (const f of S.foes) if (f.type === 'king' && (f.state === 'hop' || f.state === 'windup') && f.landX != null) { ctx.strokeStyle = '#ef476f'; ctx.lineWidth = 5; ctx.setLineDash([12, 8]); ctx.beginPath(); ctx.ellipse(f.landX, f.landY, KING_RING, KING_RING * 0.4, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+    for (const f of S.foes) if (f.act === 'rocky' && f.state === 'windup') { ctx.strokeStyle = '#ef476f'; ctx.lineWidth = 4; ctx.setLineDash([10, 7]); ctx.beginPath(); ctx.ellipse(f.x, f.y, stompOf(f), stompOf(f) * 0.4, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+    for (const f of S.foes) if (f.act === 'king' && (f.state === 'hop' || f.state === 'windup') && f.landX != null) { ctx.strokeStyle = '#ef476f'; ctx.lineWidth = 5; ctx.setLineDash([12, 8]); ctx.beginPath(); ctx.ellipse(f.landX, f.landY, KING_RING, KING_RING * 0.4, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
     for (const b of S.balls) Art.snowLane(ctx, b, W);        // where a snowball is about to roll
     for (const p of S.puffs) { const k = p.t / p.T; ctx.strokeStyle = '#ef476f'; ctx.lineWidth = 4; ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.ellipse(p.tx, p.ty, 40 - k * 12, 15 - k * 4, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
     // everything standing on the ground, back to front
@@ -1316,7 +1512,8 @@
     const king = S.foes.find(isBoss);
     if (king && king.state !== 'poof') draw.meter(ctx, W / 2 - 170, 96, 340, 22, king.hp / king.max, FOES[king.type].color);
     // which wave: a row of dots (the crown = the boss)
-    st.waves.forEach((w, i) => { const x = W / 2 - (st.waves.length - 1) * 15 + i * 30; if (w.boss) draw.star(ctx, x, 30, 11, i < S.wave ? '#06d6a0' : '#ffc93c', 3); else draw.circle(ctx, x, 30, 8, i < S.wave ? '#06d6a0' : i === S.wave && S.locked ? '#ffd166' : '#fff', 3); });
+    st.waves.forEach((w, i) => { const x = W / 2 - (st.waves.length - 1) * 15 + i * 30; if (w.boss) draw.star(ctx, x, 30, w.boss === true ? 11 : 8, i < S.wave ? '#06d6a0' : '#ffc93c', 3); else draw.circle(ctx, x, 30, 8, i < S.wave ? '#06d6a0' : i === S.wave && S.locked ? '#ffd166' : '#fff', 3); });
+    if (S.story && S.storyT < STORY_T) storyBanner(ctx);
     if (S.go > 0 && !S.locked && !S.won && Math.floor(t * 3) % 2 === 0) {
       draw.text(ctx, 'GO!', W - 150, 200, { size: 44, color: '#06d6a0' });
       ctx.beginPath(); ctx.moveTo(W - 60, 200); ctx.lineTo(W - 96, 174); ctx.lineTo(W - 96, 226); ctx.closePath(); ctx.fillStyle = '#06d6a0'; ctx.fill(); ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.strokeStyle = draw.INK; ctx.stroke();
@@ -1336,7 +1533,7 @@
       `<circle cx="24" cy="26" r="9" fill="#ffd6a5" stroke="#2b2b2b" stroke-width="3"/><rect x="17" y="34" width="14" height="13" rx="5" fill="#4c8dff" stroke="#2b2b2b" stroke-width="3"/>${foe}</svg>`;
   }
   function levels(g) {
-    return STAGES.map((st, i) => ({ id: st.id, name: st.name, pic: stagePic(st), locked: i > 0 && !(g.save.levels[STAGES[i - 1].id] || {}).done }));
+    return STAGES.map((st, i) => ({ id: st.id, name: st.name, pic: stagePic(st), locked: i > 0 && !(g.save.levels[STAGES[i - 1].id] || {}).done && !(g.save.levels[st.id] || {}).done }));      // (a place you've won stays open)
   }
 
   const Sv = (inner) => `<svg viewBox="0 0 80 80">${inner}</svg>`;
@@ -1353,6 +1550,10 @@
       { id: 'sweep', name: 'Clean sweep', how: 'Hit 4 baddies with one spell' },
       { id: 'king', name: 'Bye bye, Blob King', how: 'Poof the Blob King' },
       { id: 'frosty', name: 'Snow way!', how: 'Poof the Frosty King' },
+      { id: 'sub', name: 'Big boss bonker', how: 'Poof a Big Boss' },
+      { id: 'stomp', name: 'No more stomps', how: 'Poof Chief Thunderstomp' },
+      { id: 'cloud', name: 'Clear skies', how: 'Poof the Cloud King' },
+      { id: 'grumbo', name: 'Rainbow hero', how: 'Bring back the Rainbow Potion' },
       { id: 'team', name: 'Dream team', how: 'Win a stage with every hero' },
       { id: 'hundred', name: 'Poof! Poof! Poof!', how: 'Poof 100 baddies' },
       { id: 'nobump', name: 'Not a scratch', how: 'Finish a stage without a bump', secret: true },
