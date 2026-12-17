@@ -831,6 +831,7 @@ them alone unless Keith asks to bring traced art back.
   Stars: 1 + half the flakes (gates on Flag Run) + finished. Camera: you at `YOU_Y` 205 from the top. Looks hat + trail (world
   `fx`). Hooks `__skiState()`, `__skiTest` (step, goTo(y, x), things(kind), gates, jump, danger, clear, makeCourse). Test
   `tests/test_ski.py`. Visual (Dec 17): snow spray in `move()` (`sprays`), `slopeTile(P)` (a 480 tile painted once per hill: drifts + streaks, `tiles`) + `drawSlope()` (glints, not in Calm / lite), `drawTracks()` = a groove that fades; `__skiState().sprays / .glints / .tiles`.
+  **The mountain** (Dec 17, visual plan; section "The mountain" above `drawFinish()`): `bankStrip()` (a snowbank strip painted once per place, mirrored for the right edge), `drawLift()` (`LIFT_X` on the right bank; the right-hand woods stand back `LIFT_ROOM`; towers every `TOWER_GAP`, `cableH(y)` = the sag; drawn after everything), `drawFlag()` (gate flags drawn live, they flap), `windTick()` / `drawWind()` (`S.wind`: gusts, looks only). `sceneT()` = 0 in Calm. Hooks `__skiState().scene`, `__skiTest.gust(dir)`.
 - **Feed the Animals** (`feed/`, Nov 29, 20-point plan #9: a game for the youngest, no reading, no losing): `feed/art.js`
   (`window.FeedArt`: `ANIMALS` (12, each `foods` = its 2 wishes, `mouth` = [x, y] in its 200 x 200 box, `top` = head top for hats,
   `voice`), `FOODS` (13, 100 x 100 SVG, no faces), `PLACES` (4 = the levels: farm / jungle / woods / pond, 3 animals each + `extra`

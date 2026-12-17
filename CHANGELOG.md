@@ -2,6 +2,14 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday) — Snowy Slopes: a real ski hill
+Visual plan, Phase 4 (Snowy Slopes).
+- A bumpy snowbank runs along both edges of the slope.
+- A chair lift runs up the right-hand side: tall towers, cables that sag between them and swinging chairs, some carrying a little skier in a bobble hat. At night the towers have lamps.
+- The gate flags flap in the breeze.
+- Every few seconds a gust of wind blows across: long lines rush over the snow, snow blows off the trees, the flags flap harder and the chairs swing. It's only for looks; it never pushes you.
+- Calm motion keeps all of it still.
+
 ## 2026-12-17 (Thursday, night) — Claw Catch: a soft, breathing pile of toys
 - The toys waiting in the claw machine breathe a little, each in its own time, so the pile looks soft and alive.
   Calm motion keeps them still.
