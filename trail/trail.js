@@ -2071,6 +2071,7 @@
                 C: '6/8 8 | 7/8 9 | 10/8 7 | 9/4 7 5/8' } },   // the title/menu song
     title: 'Treasure Trail',
     view: { w: W, h: H },
+    padsClear: true,                     // no button on top of the game (Keith, Dec 16)
     background: '#3f9e4a',
     // (Dec 4: a skippy "hop-hop JUMP... hop JUMP!" flute hook, then a chorus that swings up like a vine, higher each time)
     music: { tempo: 126, root: 62, scale: 'dorian', prog: [[1, 4, 1, 5], [6, 4, 1, 5], [3, 7, 4, 5]], drums: 'tribal', bass: 'bounce', lead: 'flute', harmony: 'brass', lead2: 'marimba', pad: true, arp: true, arpSound: 'marimba', seed: 3131,

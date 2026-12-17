@@ -2722,6 +2722,7 @@
                 C: '4/4 6 8/8 | 3/4 5 8/8 | 4/4 6 9/8 | 7/16' } },   // the title/menu song
     title: 'Fishing Frenzy',
     view: { w: W, h: H },
+    padsClear: true,                     // no button on top of the game (Keith, Dec 16)
     background: '#8fd3ff',
     // (Dec 4: a lazy whistled "bob... bob... NIB-ble!" hook that answers higher each time, then a chorus for "the BIG one!")
     music: { tempo: 88, root: 64, scale: 'major', prog: [[1, 4, 1, 5], [4, 4, 1, 5], [6, 4, 2, 5]], drums: 'soft', bass: 'walk', lead: 'whistle', harmony: 'uke', lead2: 'uke', swing: 0.14, pad: true, arp: true, arpSound: 'uke', seed: 1802,

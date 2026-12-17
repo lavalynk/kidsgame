@@ -17,7 +17,8 @@
   const { draw, icons, math } = Arcade;
   const D = draw;
   const CANVAS = !!window.ArcadeMenus;   // (Nov 21) the menus are drawn with Phaser + Rex UI (arcade/canvasmenu.js)
-  const W = 960, H = 540;
+  let W = 960;                        // how much of the track you see (less on a phone: the buttons have their own room; see padsClear)
+  const H = 540;
   const G = 1700;                      // gravity (px/s²)
 
   // ---- lanes: 0 = back, 3 = front. y of the ground line for each lane ----
@@ -520,6 +521,7 @@
   };
 
   function setup(g, level) {
+    W = g.W;
     const def = level || { id: 't1', ...TRACKS[0] };
     riders = {}; sendT = 0;
     coinsGot = 0; shake = 0; wasTurbo = false; lines = [];
@@ -2034,7 +2036,7 @@
   // Coins and riders under a lamp light up. (Little kids get a lighter night.)
   let nightCv = null;
   function drawNight(ctx) {
-    if (!nightCv) { nightCv = document.createElement('canvas'); nightCv.width = W / 2; nightCv.height = H / 2; }   // (half size: it's only soft light)
+    if (!nightCv || nightCv.width !== Math.round(W / 2)) { nightCv = document.createElement('canvas'); nightCv.width = Math.round(W / 2); nightCv.height = H / 2; }   // (half size: it's only soft light)
     const n = nightCv.getContext('2d');
     n.setTransform(0.5, 0, 0, 0.5, 0, 0);
     n.globalCompositeOperation = 'source-over';
@@ -2205,7 +2207,9 @@
 
   function drawHUD(g, ctx) {
     // progress bar (left), timer (middle), heat meter (right)
-    const px = 110, pw = 260, py = 26;
+    const beside = g.padSide === 'side';                                 // (the corner buttons lie beside the picture then: use the corners)
+    const slim = beside ? 0 : (960 - W) * 0.44;                           // (a narrow view: shorter bars, so they stay clear of the clock)
+    const px = beside ? 26 : 110, pw = 260 - slim, py = 26;
     D.box(ctx, px, py, pw, 14, 7, '#fff', 4);
     const prog = x => math.clamp((x - 300) / (T.finish - 300), 0, 1);
     if (ghost) {
@@ -2234,7 +2238,7 @@
 
     D.text(ctx, raceTime.toFixed(1), W / 2, 36, { size: 38 });
 
-    const hx = 600, hw = 220;
+    const hw = 220 - slim, hx = (beside ? W - 26 : W - 140) - hw;
     const hot = bike.heat > 0.75 || bike.over > 0;
     const flash = bike.over > 0 && Math.floor(g.time * 8) % 2;
     const hs = g.juice.size('heat');
@@ -2250,6 +2254,7 @@
   }
 
   function render(g, ctx) {
+    W = g.W;
     if (!T) { ctx.fillStyle = '#8fd3ff'; ctx.fillRect(0, 0, W, H); return; }
     // a gentle camera shake at top speed (a tumble shakes with the kit's g.juice.shake)
     ctx.save();
@@ -2904,7 +2909,8 @@
                 B: '8/6 8/2 6/4 8 | 9/6 9/2 7/4 5 | 10/6 10/2 8/4 12 | 12/8 9',
                 C: '6/4 8 10/8 | 7/4 9 11/8 | 8/8 6/4 4 | 4/16' } },   // the title/menu song
     title: 'Turbo Bike Challenge',
-    view: { w: W, h: H },
+    view: { w: 800, h: H, flex: true, maxW: 960 },
+    padsClear: true,                     // no button on top of the game (Keith, Dec 16)
     background: '#8fd3ff',
     // (Nov 30: a new racing riff that zooms up and down, with a bold chorus over it)
     music: { tempo: 156, root: 52, scale: 'minor', prog: [[1, 7, 6, 7], [1, 7, 4, 5], [6, 7, 4, 5]], drums: 'punk', bass: 'eighths', lead: 'saw', harmony: 'brass', pad: false, arp: true, seed: 1201,

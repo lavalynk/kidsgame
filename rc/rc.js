@@ -22,7 +22,8 @@
   const { draw, icons, math } = Arcade;
   const D = draw;
   const INK = D.INK;
-  const W = 960, H = 540;
+  let W = 960;                        // how much of the world you see (less on a phone: the buttons have their own room; see padsClear)
+  const H = 540;
   const SPACING = 16;      // distance between centerline points (px)
   const BOUND = 110;       // grass past the road edge before the soft wall
   const SHORT_BOUND = 60;  // grass past a shortcut's edge
@@ -694,6 +695,7 @@
   }
 
   function setup(g, level) {
+    W = g.W;
     rememberCar(g);
     // Grand Prix (tiles 'cup' / 'cupnew') or free play (a track tile)?
     let def;
@@ -4614,7 +4616,7 @@
   // Moonlight Speedway: darker, with glowing headlights cut out of the dark.
   let nightC = null;
   function drawNight(ctx) {
-    if (!nightC) { nightC = document.createElement('canvas'); nightC.width = W; nightC.height = H; }
+    if (!nightC || nightC.width !== W) { nightC = document.createElement('canvas'); nightC.width = W; nightC.height = H; }
     const n = nightC.getContext('2d');
     n.globalCompositeOperation = 'source-over';
     n.clearRect(0, 0, W, H);
@@ -5535,17 +5537,17 @@
     }
 
     // place — top right, left of the pause button
-    const pos = player.position;
+    const pos = player.position, PX = W - 960;            // (PX: a narrower view = further left)
     const col = ['#ffc93c', '#dfe7ef', '#e09f5a', '#ffffff'][pos - 1];
     // (when your place changes the number bounces, with an arrow beside it)
     const bounce = placeFx ? 1 + 0.35 * Math.sin(Math.PI * Math.min(1, (1.4 - placeFx.t) * 2.5)) * (placeFx.up ? 1 : 0.4) : 1;
-    ctx.save(); ctx.translate(790, 30); ctx.scale(bounce, bounce); ctx.translate(-790, -30);
-    D.text(ctx, String(pos), 812, 42, { size: 60, color: col, align: 'right' });
-    D.text(ctx, ['st', 'nd', 'rd', 'th'][pos - 1], 816, 52, { size: 26, color: col, align: 'left' });
+    ctx.save(); ctx.translate(790 + PX, 30); ctx.scale(bounce, bounce); ctx.translate(-790 - PX, -30);
+    D.text(ctx, String(pos), 812 + PX, 42, { size: 60, color: col, align: 'right' });
+    D.text(ctx, ['st', 'nd', 'rd', 'th'][pos - 1], 816 + PX, 52, { size: 26, color: col, align: 'left' });
     ctx.restore();
     if (placeFx) {
       const up = placeFx.up, a = Math.min(1, placeFx.t * 3), dy = (up ? -1 : 1) * (1.4 - placeFx.t) * 14;
-      ctx.save(); ctx.globalAlpha = a; ctx.translate(738, 40 + dy); if (!up) ctx.rotate(Math.PI);
+      ctx.save(); ctx.globalAlpha = a; ctx.translate(738 + PX, 40 + dy); if (!up) ctx.rotate(Math.PI);
       ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(17, 2); ctx.lineTo(7, 2); ctx.lineTo(7, 18); ctx.lineTo(-7, 18); ctx.lineTo(-7, 2); ctx.lineTo(-17, 2); ctx.closePath();
       ctx.fillStyle = up ? '#06d6a0' : '#8ecae6'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.lineJoin = 'round'; ctx.stroke();
       ctx.restore();
@@ -5658,6 +5660,7 @@
   }
 
   function render(g, ctx) {
+    if (W !== g.W) { camX += (W - g.W) / 2; W = g.W; }        // (the screen was turned: keep looking at the same spot)
     if (!T) { ctx.fillStyle = '#4f9d4a'; ctx.fillRect(0, 0, W, H); return; }
     drawWorld(g, ctx);
     drawHUD(g, ctx);
@@ -7093,7 +7096,8 @@
     looks: { kinds: ['color', 'trail'] },   // (the Star Road, Nov 24: stars unlock car colors + trails; the Looks button is on the main menu)
     readyJingle: false,          // RC has its own "3, 2, 1, Go!" countdown
     difficulty: false,           // no Easy/Normal/Challenge: tracks get harder instead
-    view: { w: W, h: H },
+    view: { w: 840, h: H, flex: true, maxW: 960 },
+    padsClear: true,                     // no button on top of the game (Keith, Dec 16)
     background: '#4f9d4a',
     music: () => SONGS[T.def.song || T.def.id],   // each track plays its own song (home-made tracks: their world's song)
     levelsTitle: 'Mini RC Racers',

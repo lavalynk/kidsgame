@@ -81,7 +81,7 @@ with sync_playwright() as pw:
             btns = [x for p in P['pads'] for x in p['buttons']]
             shown = [x for x in btns if x['shown']]
             check(len(btns) >= 2 and len(shown) == len(btns), f'{tag}: all {len(btns)} touch buttons show')
-            small = 67 if shape == 'upright' else 60 if game == 'quest' else 70      # (Potion Quest: beside the picture, and the whole pad around them counts)
+            small = 67 if shape == 'upright' else 60 if shape == 'phone' else 70      # (a phone sideways: beside the picture, never on it; the whole pad around them counts)
             check(all(x['w'] >= small and abs(x['w'] - x['h']) < 1 for x in shown), f'{tag}: every button is big (>= {small} px: {sorted(round(x["w"]) for x in shown)})')
             check(all(x['x'] >= 0 and x['y'] >= 0 and x['x'] + x['w'] <= w + 0.5 and x['y'] + x['h'] <= h + 0.5 for x in shown), f'{tag}: every button is on the screen')
             # (the 4-way pad's round buttons sit in a diamond: their boxes may touch at the corners, the circles may not)
@@ -97,7 +97,7 @@ with sync_playwright() as pw:
             if mains and shape != 'upright':
                 m = mains[0]
                 check(all(m['w'] >= x['w'] for x in shown), f'{tag}: the main button is the biggest')
-                check(all(m['x'] >= x['x'] for x in shown), f'{tag}: the main button is on the outside edge (right)')
+                check(all(m['x'] + m['w'] >= x['x'] + x['w'] - 1 for x in shown), f'{tag}: the main button is on the outside edge (right)')
             check(all(x['color'] for x in shown), f'{tag}: every button has its color')
 
             # ---- real fingers ----

@@ -80,8 +80,8 @@ def look_ok(pg, tag, phone):
         # (it fills the screen one way or the other: letterboxed, never tiny)
         use = max(c['w'] / vw, c['h'] / vh)
         # (padsClear games: the buttons have their own room beside / below the picture, so it's a bit smaller, but never covered)
-        side = pg.evaluate("window.__game && __game.padSide") if 'quest' in tag else ''
-        check(use >= (0.6 if side else 0.85), f'{tag}: the game picture fills the screen one way ({use:.0%})')
+        side = pg.evaluate("window.__game && __game.padSide") 
+        check(use >= (0.55 if side else 0.85), f'{tag}: the game picture fills the screen one way ({use:.0%})')
         if side:
             on = []
             for p in L['pads']:

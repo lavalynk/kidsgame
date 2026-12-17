@@ -679,3 +679,11 @@ body.ar-padside .ar-pad, html.ar-phone body.ar-padside .ar-pad { bottom: calc(8p
 body.ar-padside .ar-pad.left, html.ar-phone body.ar-padside .ar-pad.left { left: calc(6px + var(--safe-l, 0px)); }
 body.ar-padside .ar-pad.right, html.ar-phone body.ar-padside .ar-pad.right { right: calc(6px + var(--safe-r, 0px)); }
 html.ar-phone body.ar-tall .ar-pad.cross, html.ar-phone body.ar-tall .ar-pad.fan { max-width: none; }
+/* ...beside the picture, the pads without a layout of their own: lr = side by side, col = above each other, tri = two over the main one */
+body.ar-padside .ar-pad:not(.cross):not(.fan), html.ar-phone body.ar-padside .ar-pad:not(.cross):not(.fan) { padding: 0; margin: 0; gap: calc(var(--b, 74px) * 0.12); max-width: none; align-items: center; }
+body.ar-padside .ar-pad:not(.cross):not(.fan) button { width: var(--b, 74px) !important; height: var(--b, 74px) !important; }
+body.ar-padside .ar-pad:not(.cross):not(.fan) button.main { width: calc(var(--b, 74px) * 1.28) !important; height: calc(var(--b, 74px) * 1.28) !important; }
+body.ar-padside .ar-pad:not(.cross):not(.fan) button svg { width: 60% !important; height: 60% !important; }
+body.ar-padside .ar-pad.solo button.main { width: calc(var(--b, 74px) * 1.35) !important; height: calc(var(--b, 74px) * 1.35) !important; }
+body.ar-padside .ar-pad.col { flex-direction: column; }
+body.ar-padside .ar-pad.tri { flex-wrap: wrap; justify-content: flex-end; width: calc(var(--b, 74px) * 2.13); }

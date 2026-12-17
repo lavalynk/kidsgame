@@ -2268,7 +2268,9 @@
         const list = buttons[side] || [];
         if (!list.length) continue;
         const shape = buttons.layout && buttons.layout[side];      // 'cross' (4 ways) or 'fan' (3 buttons round the corner)
-        const pad = { el: h('div', { class: 'ar-pad ' + side + ' ' + kind + (shape ? ' ' + shape : '') + (stack && stack.includes(side) ? ' stack' : '') }), side, kind, recs: [] };
+        // (beside the picture a pad without its own layout is: Left + Right side by side, 2 others above each other, 3 = two over the main one)
+        const ids = list.map(b => b.id), auto = shape || (list.length === 1 ? 'solo' : list.length === 3 ? 'tri' : ids.every(i => /Arrow(Left|Right)/.test(i)) ? 'lr' : 'col');
+        const pad = { el: h('div', { class: 'ar-pad ' + side + ' ' + kind + ' ' + auto + (stack && stack.includes(side) ? ' stack' : '') }), side, kind, shape: auto, recs: [] };
         for (const b of list) {
           const el = h('button', { type: 'button', 'aria-label': b.label || b.id, 'data-key': b.id, class: b.main ? 'main' : '' }, b.icon);
           el.style.setProperty('--pc', rgbOf(b.color || PAD_COLORS[b.id] || '#ffd166'));
@@ -2339,13 +2341,17 @@
       const body = document.body.classList; g.padSide = '';
       canvas.style.marginBottom = '';
       if (!body.contains('ar-touch')) return [availW, availH];
-      const phone = isPhone(), thumb = g.oneThumb, SPAN = 2.44;                   // (a pad is SPAN buttons wide and high)
+      const phone = isPhone(), kind = g.oneThumb ? 'thumb' : 'full', mine = pads.filter(p => p.kind === kind);
+      const WIDE = { cross: 2.44, fan: 2.44, lr: 2.12, tri: 2.12, col: 1.28, solo: 1.35 };      // how many buttons wide each kind of pad is beside the picture
+      const units = Math.max(1, ...mine.map(p => WIDE[p.shape])), big = mine.some(p => p.shape === 'cross');
       const size = (w, h) => {                                                      // how big would the picture be in this much room?
         const vw = config.view.flex ? math.clamp(g.H * w / h, config.view.w, config.view.maxW || config.view.w * 1.4) : g.W, k = Math.min(w / vw, h / g.H);
         return w > 0 && h > 0 ? vw * k * g.H * k : 0;
       };
-      const bSide = math.clamp(inW * 0.073, 60, 84), bBelow = phone ? Math.min(68, inW * 0.175) : math.clamp(inH * 0.1, 70, 84);
-      const padW = thumb ? (innerHeight <= 460 ? 100 : 120) : bSide * SPAN, padH = thumb ? 124 : bBelow * SPAN;
+      // (thin pads leave room for bigger buttons; one thumb = little kids = never smaller than 76)
+      const bSide = kind === 'thumb' ? math.clamp(inW * 0.088, 76, 92) : units < 1.5 ? math.clamp(inW * 0.088, 66, 84) : math.clamp(inW * 0.073, 60, 84), bBelow = phone ? Math.min(68, inW * 0.175) : math.clamp(inH * 0.1, 70, 84);
+      const upright = innerHeight > innerWidth * 1.1;
+      const padW = bSide * units, padH = big ? bBelow * 2.44 : kind === 'thumb' ? (mine.some(p => p.el.classList.contains('stack')) ? (phone ? 170 : 216) : 124) : phone && upright ? 152 : 112;
       const side = [Math.min(availW, inW - 2 * (padW + 14)), availH], below = [availW, Math.min(availH, inH - padH - 22 - (phone ? innerHeight * 0.05 : 0))];
       const useSide = size(...side) >= size(...below);
       g.padSide = useSide ? 'side' : 'below';
@@ -2367,7 +2373,8 @@
       if (config.padsClear) [availW, availH] = padRoom(availW, availH, innerWidth - notchW, innerHeight - notchH);
       // view.flex: the game can be drawn wider than view.w (up to view.maxW) so a
       // wide phone screen is filled edge to edge instead of showing bars on the sides
-      if (config.view.flex) g.W = Math.round(Math.max(config.view.w, Math.min(config.view.maxW || config.view.w * 1.4, g.H * availW / availH)));
+      if (config.view.flex && config.padsClear && !g.padSide) g.W = config.view.maxW;      // (no touch buttons = always the whole view)
+      else if (config.view.flex) g.W = Math.round(Math.max(config.view.w, Math.min(config.view.maxW || config.view.w * 1.4, g.H * availW / availH)));
       scale = Math.min(availW / g.W, availH / g.H);
       const cssW = Math.floor(g.W * scale), cssH = Math.floor(g.H * scale);
       canvas.style.width = cssW + 'px';

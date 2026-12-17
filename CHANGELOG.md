@@ -2,6 +2,14 @@
 
 Newest first. Written for humans.
 
+## 2026-12-16 (Wednesday, late night) — No more buttons on top of the game, in every game
+Keith said yes to giving the other games Potion Quest's fix. **Turbo Bike, Mini RC Racers, Jungle Jump, Treasure Trail and Fishing Frenzy**
+now keep their buttons off the picture too.
+- **Phone held sideways:** the buttons sit beside the picture, stacked so they take less room (two small ones over the big one).
+- **Tablet, or phone held upright:** the buttons are below the picture.
+- On most phones the bikes, cars and heroes stay the same size; you see a bit less to the left and right. Treasure Trail is a little smaller, because each
+  of its rooms has to fit on one screen. On small phones held sideways the picture is smaller.
+
 ## 2026-12-16 (Wednesday, night) — The loading screen ends with a clean break
 Keith: "After done loading, it should be a clean break to the new page ... the images shouldnt overlap."
 - The purple loading screen used to **fade** away, so for a moment you saw Bop and the game's menu through each other. Now there is

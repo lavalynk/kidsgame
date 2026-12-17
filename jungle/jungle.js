@@ -41,7 +41,8 @@
   const { draw, icons, math } = Arcade;
   const D = draw;
   const INK = D.INK;
-  const W = 960, H = 540;          // view size
+  let W = 960;                        // view size (W is less on a phone: the buttons have their own room; see padsClear)
+  const H = 540;          // view size
   const T = 48;                    // tile size in px
   const PW = 30, PH = 42;          // hero hit box
   const PLAT_W = 120, PLAT_H = 22; // moving platform size
@@ -941,6 +942,7 @@
   }
 
   function setup(g, level) {
+    W = g.W;
     const def = level || LEVELS[0];
     world = buildWorld(def, g.difficulty);
     theme = WORLDS[def.world];
@@ -3493,6 +3495,7 @@
   // Draw everything
   // ---------------------------------------------------------------
   function render(g, ctx) {
+    W = g.W;
     if (!world) { ctx.fillStyle = '#8fdcff'; ctx.fillRect(0, 0, W, H); return; }
     const t = now();
     floatN = g.lite && g.lite() ? 6 : 12;
@@ -3552,7 +3555,7 @@
   // little ones at the gems, fireflies, crystals, the open chest and the balloon.
   let darkCanvas = null;
   function drawDarkness(g, ctx, ox, oy, t) {
-    if (!darkCanvas) { darkCanvas = document.createElement('canvas'); darkCanvas.width = W; darkCanvas.height = H; }
+    if (!darkCanvas || darkCanvas.width !== W) { darkCanvas = document.createElement('canvas'); darkCanvas.width = W; darkCanvas.height = H; }
     const d = darkCanvas.getContext('2d');
     d.globalCompositeOperation = 'source-over';
     d.clearRect(0, 0, W, H);
@@ -3718,7 +3721,8 @@
                 B: '8/4 10 12/8 | 9/4 12 9/8 | 11/4 13 11/4 8 | 12/4 10 8/8',
                 C: '6/8 8 | 7/8 9 | 8/4 6 4/8 | 5/4 7 9/8' } },   // the title/menu song (jungle brass!)
     title: 'Jungle Jump',
-    view: { w: W, h: H },
+    view: { w: 800, h: H, flex: true, maxW: 960 },
+    padsClear: true,                     // no button on top of the game (Keith, Dec 16)
     background: '#8fdcff',
     music: (g) => SONGS[(g.level || LEVELS[0]).world],
     levelsTitle: 'Pick a level',
