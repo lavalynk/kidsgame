@@ -126,6 +126,9 @@
   let shots, enemies, groups, ebullets, powerups, capsules, floaters, hearts, popups, rings, bolts, drones;
   let stars, planets, warp = 0;   // (warp: 0..1, space rushing past while a boss arrives)
   let startFilm = { t: 0, dur: 0, on: false };   // (Dec 17) the sector start: film bars while "Get ready!" shows (`Arcade.draw.filmIntro`)
+  // (Dec 17) the end of a won sector: the film bars close in, on the real clock (after g.finish() the game no longer
+  // steps, only render runs). -1 = not yet.
+  let endAt = -1, endFilm = false;
   let intro = null, intros = 0;  // (Dec 17) a boss's entrance like a film: black bars + its name on a plate (see drawIntro)
   let lives, startLives, score, combo, comboT, bestCombo, hitsTaken, defeated, potential, sinceDrop;
   let part, waveIdx, waveT, waveLen, waveList, spawnQueue, phase, phaseT, banner, boss, chim, finished, clock, endlessLoop, checkpoint, pulseT, zapT;
@@ -196,7 +199,7 @@
     checkpoint = 0; pulseT = 0; zapT = 0; fireCD = 0; beamOn = false; shake = 0;
     song = SONGS[sector.song] || sector.song || 'space';
     phase = 'intro'; phaseT = g.demo ? 0.6 : 2.2;      // ("Show me": straight in)
-    startFilm = { t: 0, dur: g.demo ? 0 : phaseT, on: false };
+    startFilm = { t: 0, dur: g.demo ? 0 : phaseT, on: false }; endAt = -1;
     banner = { text: sector.name, sub: sector.endless ? 'How far can you go?' : sector.final ? 'The final battle!' : sector.starter ? 'Easy flying!' : 'Get ready!', t: 2.2 };
 
     // carrying on from a checkpoint?
@@ -211,7 +214,7 @@
 
     // peek hooks for automated tests
     window.__spaceState = () => ({
-      scene: { dust: !!dust, planets: planets.map(p => Math.round(p.r)), bank: ship.tilt, rings: ringsMade, trails: trailsDrawn, warp, entrances, intro: intro ? +(intro.t / intro.dur).toFixed(2) : null, intros, startFilm: startFilm.on, film: g.film.info(), enter: boss && boss.enter ? +(boss.enter.t / boss.enter.dur).toFixed(2) : null },   // (Dec 17, deeper space)
+      scene: { dust: !!dust, planets: planets.map(p => Math.round(p.r)), bank: ship.tilt, rings: ringsMade, trails: trailsDrawn, warp, entrances, intro: intro ? +(intro.t / intro.dur).toFixed(2) : null, intros, startFilm: startFilm.on, endFilm, film: g.film.info(), enter: boss && boss.enter ? +(boss.enter.t / boss.enter.dur).toFixed(2) : null },   // (Dec 17, deeper space)
       sector: sector.id, x: ship.x, y: ship.y, lives, score, combo, mult: mult(), part, wave: waveIdx + 1, waves: waveList.length, phase,
       enemies: enemies.length, boss: boss ? { kind: boss.kind, id: boss.id, hp: Math.max(0, Math.ceil(boss.hp)), max: boss.max } : null,
       bossHp: boss ? Math.max(0, Math.ceil(boss.hp)) : null, bossMax: boss ? boss.max : null,
@@ -1455,6 +1458,7 @@
       if (c.endT > 1 && !c.released) { c.released = true; for (const p of planets) { p.eaten = false; p.pull = null; p.r = p.r0 || 30; p.x = c.x; p.y = c.y + 60; p.sp = -40 - Math.random() * 60; } g.music.stinger('treasure'); }
       if (c.endT > 1) for (const p of planets) { p.x += (p.homeX - p.x) * dt * 0.8; p.y += (p.homeY - p.y) * dt * 0.8; }
       if (Math.random() < dt * 20 && hearts.length < 45) hearts.push({ x: c.x + math.rand(-150, 250), y: c.y + math.rand(-200, 200), vx: math.rand(-40, 40), vy: -60, t: 0, life: 1.4, c: ['#ffd166', '#f15bb5', '#9bf6ff'][Math.floor(Math.random() * 3)] });
+      if (c.endT > 5 && endAt < 0) endAt = performance.now() / 1000;     // the bars start closing a second early
       if (c.endT > 6 && !finished) winSector(g);
       return;
     }
@@ -1541,7 +1545,7 @@
       startPart(g, 1);
       return;
     }
-    finished = true;
+    finished = true; if (endAt < 0) endAt = performance.now() / 1000;
     g.achieve('clear');
     if (hitsTaken === 0) g.achieve('nohit');
     if (!sector.final) g.achieve('boss');
@@ -2200,6 +2204,8 @@
     ctx.restore();
 
     startFilm.on = startFilm.dur > 0 && startFilm.t < startFilm.dur + 0.5 && D.filmIntro(ctx, W, H, startFilm.t, Math.max(0, startFilm.t - startFilm.dur));
+    endFilm = endAt >= 0 && !g.demo;
+    if (endFilm) D.filmIntro(ctx, W, H, Math.min(4, performance.now() / 1000 - endAt), 0);   // the bars close in at the end
     g.film.hud(ctx);          // (the score + the film bars stay put while the camera leans in)
     if (intro) drawIntro(ctx);
     drawHUD(g, ctx);
