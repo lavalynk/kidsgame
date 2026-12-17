@@ -22,6 +22,9 @@
   const D = draw;
   const INK = D.INK;
   const W = 960, H = 540;
+  // Wide screens (Dec 17, view.flex): the world stays 960 wide in the middle and the scenery reaches out OX more on each side.
+  let OX = 0;
+  const XW = () => W + 2 * OX;
   const DEG = Math.PI / 180;
 
   // ---- physics numbers (view pixels and seconds) ----
@@ -627,7 +630,7 @@
     a.ang = Math.atan2(a.vy, a.vx);           // point the arrow where it is going
     if (Math.floor(a.age * 60) % 2 === 0) { a.trail.push({ x: a.x, y: a.y }); if (a.trail.length > 28) a.trail.shift(); }
     if (a.path && a.age - (a.path.t || 0) > 0.05) { a.path.push({ x: a.x, y: a.y }); a.path.t = a.age; }   // (the "last shot" dots)
-    if (trailId === 'sparkle' && Math.random() < dt * 30) g.particles.burst(a.x, a.y, { count: 1, shape: 'star', colors: ['#ffd166', '#fff3b0'], speed: 40, gravity: 60, size: 9, life: 0.5 });
+    if (trailId === 'sparkle' && Math.random() < dt * 30) g.particles.burst(OX + a.x, a.y, { count: 1, shape: 'star', colors: ['#ffd166', '#fff3b0'], speed: 40, gravity: 60, size: 9, life: 0.5 });
 
     if (!a.slowChecked && a.age > 0.08) bullLookAhead(g, a);
     if (a.rec && a.rec.length < 1200) a.rec.push([clock, a.x, a.y, a.ang]);
@@ -642,7 +645,7 @@
       noteBest(a);
       return;
     }
-    if (a.x > W + 80 || a.x < -80 || a.y > H + 40 || a.age > 8) {
+    if (a.x > W + OX + 80 || a.x < -80 - OX || a.y > H + 40 || a.age > 8) {
       a.state = 'gone';
       popup('Whoosh!', Math.min(a.x, W - 90), Math.min(a.y, H - 120), '#ffffff', 26);
       settle();
@@ -668,7 +671,7 @@
         if (r.stop.points >= 10) {
           bullSlows++; a.slowed = true;
           g.film.slow(0.28, 1.05);
-          g.film.push(r.stop.x, r.stop.y, 1.14, 1.7);
+          g.film.push(r.stop.x + OX, r.stop.y, 1.14, 1.7);
           g.sfx('whoosh', { rate: 0.45 });
         }
         return;
@@ -710,7 +713,7 @@
     twang = { t: b.c0, p: b.pw, n: (twang ? twang.n : 0) + 1 };      // (the string snaps again if the replay starts at the release)
     g.sfx('whoosh', { rate: 0.6 });
     const sx = (b.rec[0][1] + b.x * 2) / 3, sy = (b.rec[0][2] + b.y * 2) / 3;
-    g.film.push(sx, sy, 1.12, 6);
+    g.film.push(sx + OX, sy, 1.12, 6);
   }
   function stepReplay(g, dt) {
     const R = replay, b = bestArrow;
@@ -727,8 +730,8 @@
         if (et <= t0 || et > R.t) continue;
         const t = things[i], p = posOf(t, clock);
         t.alive = false;
-        if (t.kind === 'balloon') { pops.push({ x: p.x, y: p.y, color: t.color, t: 0 }); g.sfx('pop', { rate: 0.8 }); g.particles.burst(p.x, p.y, { count: 16, shape: 'square', speed: 180, size: 10, gravity: 220, life: 0.9 }); }
-        else { g.sfx('poof', { rate: 0.8 }); g.particles.burst(p.x, p.y, { count: 16, shape: 'star', colors: ['#ffd166', '#fff3b0', '#ffffff'], speed: 200, size: 12, gravity: 200 }); }
+        if (t.kind === 'balloon') { pops.push({ x: p.x, y: p.y, color: t.color, t: 0 }); g.sfx('pop', { rate: 0.8 }); g.particles.burst(OX + p.x, p.y, { count: 16, shape: 'square', speed: 180, size: 10, gravity: 220, life: 0.9 }); }
+        else { g.sfx('poof', { rate: 0.8 }); g.particles.burst(OX + p.x, p.y, { count: 16, shape: 'star', colors: ['#ffd166', '#fff3b0', '#ffffff'], speed: 200, size: 12, gravity: 200 }); }
       }
       const p = recAt(b.rec, R.t), G2 = R.ghost;
       G2.x = p[1]; G2.y = p[2]; G2.ang = p[3]; G2.age = R.t - b.c0;
@@ -737,7 +740,7 @@
         R.landed = true;
         if (b.state === 'stuck') {
           g.sfx('thunk');
-          if (b.points >= 10) { g.sfx('star', { rate: 0.85 }); popup('Bullseye!', b.x, b.y - 80, '#ffd166', 46); g.particles.burst(b.x, b.y, { count: 22, shape: 'star', speed: 240, size: 14, gravity: 250 }); }
+          if (b.points >= 10) { g.sfx('star', { rate: 0.85 }); popup('Bullseye!', b.x, b.y - 80, '#ffd166', 46); g.particles.burst(OX + b.x, b.y, { count: 22, shape: 'star', speed: 240, size: 14, gravity: 250 }); }
         }
       }
     } else { R.hold += dt; clock = R.end + R.hold * 0.5; }      // (the arrow quivers in the target again)
@@ -753,7 +756,7 @@
   // film bars + a turning arrow: "look again!" (the same look as the bowling and Hoop Heroes replays)
   function drawReplayBars(ctx) {
     const u = Math.min(1, replay.age * 5), bar = 46 * u;
-    ctx.fillStyle = '#16132b'; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
+    ctx.fillStyle = '#16132b'; ctx.fillRect(-OX, 0, XW(), bar); ctx.fillRect(-OX, H - bar, XW(), bar);
     ctx.save(); ctx.translate(W / 2, H - 23); ctx.globalAlpha = u; ctx.rotate(-replay.age * 2); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 5; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.arc(0, 0, 11, -0.4, 4.2); ctx.stroke(); ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.moveTo(17, -8); ctx.lineTo(4, -7); ctx.lineTo(12, 3); ctx.closePath(); ctx.fill(); ctx.restore();
   }
@@ -776,7 +779,7 @@
     settle();
     if (s.kind === 'ground' || s.kind === 'post') {
       g.sfx('earth');      // soft thud
-      g.particles.burst(s.x, s.y, { count: 8, angle: -Math.PI / 2, spread: 2, speed: 120, size: 7, life: 0.5, colors: [theme.ground2, theme.ground] });
+      g.particles.burst(OX + s.x, s.y, { count: 8, angle: -Math.PI / 2, spread: 2, speed: 120, size: 7, life: 0.5, colors: [theme.ground2, theme.ground] });
       // gentle "almost!" if it landed near a target
       const near = things.some(t => t.alive && t.kind !== 'balloon' && Math.abs(posOf(t, clock).x - s.x) < 90);
       if (s.kind === 'post' || near) popup('Almost!', s.x, s.y - 70, '#ffffff', 26);
@@ -791,12 +794,12 @@
       g.sfx('star');
       g.music.stinger('treasure');          // (music helper, Dec 17: the band plays a little sparkle on top of the song)
       popup('Bullseye!', s.x, s.y - 80, '#ffd166', 46);
-      g.particles.burst(s.x, s.y, { count: 30, shape: 'star', speed: 300, size: 16, gravity: 250 });
+      g.particles.burst(OX + s.x, s.y, { count: 30, shape: 'star', speed: 300, size: 16, gravity: 250 });
       if (mine()) g.achieve('bullseye', 'First bullseye!');
     } else {
       g.sfx('coin');
       popup('+' + s.points, s.x, s.y - 60, s.points >= 6 ? '#06d6a0' : '#8ecae6', 36);
-      g.particles.burst(s.x, s.y, { count: 10, speed: 160, size: 8, life: 0.6 });
+      g.particles.burst(OX + s.x, s.y, { count: 10, speed: 160, size: 8, life: 0.6 });
     }
   }
 
@@ -809,19 +812,19 @@
       addScore(10); if (mine()) { stats.hats = (stats.hats || 0) + 1; g.achieve('snowman'); }
       g.sfx('poof');
       hatsOff.push({ x: p.x, y: p.y, vx: 120 + Math.random() * 80, vy: -320, a: 0, t: 0 });
-      g.particles.burst(p.x, p.y, { count: 22, colors: ['#ffffff', '#e3f2fd', '#bde0fe'], speed: 220, size: 9, gravity: 260, life: 0.9 });
+      g.particles.burst(OX + p.x, p.y, { count: 22, colors: ['#ffffff', '#e3f2fd', '#bde0fe'], speed: 220, size: 9, gravity: 260, life: 0.9 });
       popup('Hat off! +10', p.x, p.y - 40, '#4cc9f0');
     } else if (t.kind === 'balloon') {
       addScore(5); if (mine()) { stats.balloons++; if (stats.balloons >= 10) g.achieve('balloons'); }
       g.sfx('pop');
       pops.push({ x: p.x, y: p.y, color: t.color, t: 0 });
-      g.particles.burst(p.x, p.y, { count: 26, shape: 'square', speed: 260, size: 12, gravity: 300, life: 1.1 });
-      g.particles.burst(p.x, p.y, { count: 8, colors: [t.color], speed: 120, size: 10, life: 0.5 });
+      g.particles.burst(OX + p.x, p.y, { count: 26, shape: 'square', speed: 260, size: 12, gravity: 300, life: 1.1 });
+      g.particles.burst(OX + p.x, p.y, { count: 8, colors: [t.color], speed: 120, size: 10, life: 0.5 });
       popup('Pop! +5', p.x, p.y - 40, '#f15bb5');
     } else {
       addScore(15); if (mine()) { stats.bonus++; g.achieve('golden'); }
       g.sfx('power');
-      g.particles.burst(p.x, p.y, { count: 30, shape: 'star', colors: ['#ffd166', '#fff3b0', '#ffc93c'], speed: 280, size: 16, gravity: 200 });
+      g.particles.burst(OX + p.x, p.y, { count: 30, shape: 'star', colors: ['#ffd166', '#fff3b0', '#ffc93c'], speed: 280, size: 16, gravity: 200 });
       popup('Golden star! +15', p.x, p.y - 40, '#ffd166', 32);
     }
   }
@@ -900,7 +903,7 @@
 
   // Practice "Done" button area (view coordinates)
   const DONE = { x: 836, y: 440, w: 104, h: 84 };
-  const inDone = (x, y) => x >= DONE.x && x <= DONE.x + DONE.w && y >= DONE.y && y <= DONE.y + DONE.h;
+  const inDone = (x, y) => x - OX >= DONE.x && x - OX <= DONE.x + DONE.w && y >= DONE.y && y <= DONE.y + DONE.h;
 
   // ---------------------------------------------------------------
   // Drawing: backgrounds
@@ -943,7 +946,7 @@
   function sceneFor(ctx) {
     const a = ctx.getTransform ? Math.abs(ctx.getTransform().a) : 1;
     const k = Math.max(0.5, Math.min(2, Math.round(a * 2) / 2));          // real pixels per game unit, in halves
-    const key = L.theme + '|' + (L.time || 'day') + '|' + JSON.stringify(L.hills || []) + '|' + k;
+    const key = L.theme + '|' + (L.time || 'day') + '|' + JSON.stringify(L.hills || []) + '|' + k + '|' + OX;
     let s = scenes.get(key);
     if (!s) {
       if (scenes.size > 6) scenes = new Map();
@@ -953,8 +956,8 @@
   }
   function paintScene(k) {
     const layer = (paint, tint) => {
-      const c = document.createElement('canvas'); c.width = Math.ceil(W * k); c.height = Math.ceil(H * k);
-      const x = c.getContext('2d'); x.scale(k, k); x.lineJoin = 'round'; x.lineCap = 'round';
+      const c = document.createElement('canvas'); c.width = Math.ceil(XW() * k); c.height = Math.ceil(H * k);
+      const x = c.getContext('2d'); x.scale(k, k); x.translate(OX, 0); x.lineJoin = 'round'; x.lineCap = 'round';
       paint(x);
       // the time of day washes over everything painted (only where something is painted)
       if (tint && timeOf()) { x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = timeOf().tint; x.fillRect(0, 0, c.width, c.height); }
@@ -965,13 +968,13 @@
   function paintSky(ctx) {
     const sky = ctx.createLinearGradient(0, 0, 0, GROUND);
     sky.addColorStop(0, skyOf()[0]); sky.addColorStop(1, skyOf()[1]);
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = sky; ctx.fillRect(-OX, 0, XW(), H);
     // a soft warm glow low in the sky at evening / sunset / dawn (no sun disc)
     const tm = timeOf();
     if (tm) {
       const gl = ctx.createRadialGradient(W * 0.62, 380, 10, W * 0.62, 380, 420);
       gl.addColorStop(0, tm.glow); gl.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = gl; ctx.fillRect(-OX, 0, XW(), H);
     }
   }
   function paintFar(ctx) {
@@ -991,9 +994,9 @@
       const tm = timeOf();
       const sea = ctx.createLinearGradient(0, 360, 0, 480);
       sea.addColorStop(0, tm && tm.sea ? tm.sea : '#3fb6d9'); sea.addColorStop(1, '#2d9cc4');
-      ctx.fillStyle = sea; ctx.fillRect(0, 360, W, 120);
-      ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(0, 360, W, 10);
-      ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 360); ctx.lineTo(W, 360); ctx.stroke();
+      ctx.fillStyle = sea; ctx.fillRect(-OX, 360, XW(), 120);
+      ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(-OX, 360, XW(), 10);
+      ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-OX, 360); ctx.lineTo(W + OX, 360); ctx.stroke();
       // a faraway island on the left with a striped lighthouse
       ctx.beginPath(); ctx.ellipse(250, 362, 60, 13, 0, Math.PI, 0); ctx.fillStyle = '#e9c97f'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(43,43,43,0.6)'; ctx.stroke();
       ctx.beginPath(); ctx.moveTo(240, 352); ctx.lineTo(244, 318); ctx.lineTo(256, 318); ctx.lineTo(260, 352); ctx.closePath();
@@ -1037,19 +1040,19 @@
       cabin(ctx, CABIN.x, CABIN.y);
     }
     // the ground (follows any hills)
-    ctx.beginPath(); ctx.moveTo(0, H);
-    for (let x = 0; x <= W; x += 8) ctx.lineTo(x, groundAt(x));
-    ctx.lineTo(W, H); ctx.closePath();
+    ctx.beginPath(); ctx.moveTo(-OX, H);
+    for (let x = -OX; x <= W + OX; x += 8) ctx.lineTo(x, groundAt(x));
+    ctx.lineTo(W + OX, H); ctx.closePath();
     ctx.fillStyle = theme.ground; ctx.fill();
     ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
-    ctx.fillStyle = theme.ground2; ctx.fillRect(0, GROUND + 38, W, H - GROUND - 38);
-    ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, GROUND + 38); ctx.lineTo(W, GROUND + 38); ctx.stroke();
+    ctx.fillStyle = theme.ground2; ctx.fillRect(-OX, GROUND + 38, XW(), H - GROUND - 38);
+    ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-OX, GROUND + 38); ctx.lineTo(W + OX, GROUND + 38); ctx.stroke();
     // still ground decorations (flowers nod, so they are drawn live)
     if (theme === THEMES.beach) for (const x of [260, 470, 660]) shell(ctx, x, groundAt(x) + 16);
     if (theme === THEMES.beach) for (const x of [150, 560, 800]) starfish(ctx, x, groundAt(x) + 24);
     if (theme === THEMES.autumn) {
       // fallen leaves in the grass, and pumpkins
-      for (let i = 0; i < 26; i++) { const x = rnd(i + 40) * W, y = groundAt(x) + 10 + rnd(i + 70) * 50; leaf(ctx, x, y, 6 + rnd(i) * 3, rnd(i + 5) * 6, AUTUMN_LEAVES[i % AUTUMN_LEAVES.length]); }
+      for (let i = 0, n = Math.round(26 * XW() / W); i < n; i++) { const x = -OX + rnd(i + 40) * XW(), y = groundAt(x) + 10 + rnd(i + 70) * 50; leaf(ctx, x, y, 6 + rnd(i) * 3, rnd(i + 5) * 6, AUTUMN_LEAVES[i % AUTUMN_LEAVES.length]); }
       for (const [x, s] of [[255, 1], [300, 0.7], [470, 0.85], [925, 1.1]]) pumpkin(ctx, x, groundAt(x) + 18, s);
     }
     if (theme === THEMES.snow) for (const x of [250, 460]) { ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(x, groundAt(x) + 14, 20, 7, 0, 0, Math.PI * 2); ctx.fill(); }
@@ -1061,19 +1064,19 @@
 
   function drawBackground(g, ctx) {
     const s = sceneFor(ctx), t = scT(), tm = timeOf(), lite = g && g.lite && g.lite();
-    ctx.drawImage(s.sky, 0, 0, W, H);
+    ctx.drawImage(s.sky, -OX, 0, XW(), H);
     // slow clouds (follow the wind a little)
     for (const [x0, y, sc, v] of [[160, 120, 1.1, 6], [520, 90, 0.8, 4], [820, 150, 1.0, 5], [360, 190, 0.6, 3]]) {
-      const x = ((x0 + t * (v + wind * 4)) % (W + 200) + W + 200) % (W + 200) - 100;
+      const span = XW() + 200, x = ((x0 + t * (v + wind * 4)) % span + span) % span - 100 - OX;
       cloud(ctx, x, y, sc, tm && tm.cloud);
     }
     if (theme === THEMES.beach) drawBoat(ctx, t);                     // far out on the sea, behind the far island
-    D.layer(ctx, s.far, 0, 0, W, H);                 // (only the painted rows: Nov 24, point 9 part 2)
+    D.layer(ctx, s.far, -OX, 0, XW(), H);                 // (only the painted rows: Nov 24, point 9 part 2)
     ctx.lineJoin = 'round';
     if (theme === THEMES.meadow) { drawSails(ctx, t); drawBirds(ctx, t, '#4a4a6a'); }
     if (theme === THEMES.autumn) drawBirds(ctx, t + 9, '#4a4a6a');     // geese heading south
     if (theme === THEMES.beach) { drawWaves(ctx, t, lite); drawBirds(ctx, t, '#ffffff'); }
-    D.layer(ctx, s.land, 0, 0, W, H);
+    D.layer(ctx, s.land, -OX, 0, XW(), H);
     if (theme === THEMES.meadow) {
       for (const [x, y, sc, i] of [[300, 392, 1, 0], [905, 382, 1.2, 1], [690, 400, 0.8, 2]]) tree(ctx, x, y, sc, Math.sin(t * 0.9 + i * 1.7) * 0.03, tm);
       for (const [i, x] of [60, 250, 420, 610, 880].entries()) flower(ctx, x, groundAt(x) + 12, Math.sin(t * 1.6 + i) * 3);
@@ -1135,7 +1138,7 @@
   }
   // a little sailboat bobbing far out on the sea, slowly sailing across
   function drawBoat(ctx, t) {
-    const x = ((t * 7 + 420) % (W + 160)) - 80, y = 362 + Math.sin(t * 1.4) * 1.5, tilt = Math.sin(t * 1.1) * 0.05;
+    const x = ((t * 7 + 420) % (XW() + 160)) - 80 - OX, y = 362 + Math.sin(t * 1.4) * 1.5, tilt = Math.sin(t * 1.1) * 0.05;
     ctx.save(); ctx.translate(x, y); ctx.rotate(tilt);
     ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(43,43,43,0.75)';
     ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(0, -40); ctx.stroke();
@@ -1147,25 +1150,25 @@
   // little waves rolling on the sea + twinkles where the light catches it
   function drawWaves(ctx, t, lite) {
     ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-    for (let i = 0; i < 9; i++) {
-      const x = ((i * 130 + t * 12) % (W + 80)) - 40, y = 385 + (i % 3) * 22 + Math.sin(t * 1.3 + i) * 2;
+    for (let i = 0, n = Math.ceil((XW() + 80) / 130); i < n; i++) {
+      const x = ((i * 130 + t * 12) % (n * 130)) - 40 - OX, y = 385 + (i % 3) * 22 + Math.sin(t * 1.3 + i) * 2;
       ctx.beginPath(); ctx.arc(x, y, 9, Math.PI * 1.1, Math.PI * 1.9); ctx.arc(x + 18, y, 9, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
     }
     const gold = !!timeOf();
     for (let i = 0; i < (lite ? 6 : 12); i++) {
       const a = Math.max(0, Math.sin(t * 2 + i * 2.3));
       if (a < 0.2) continue;
-      sparkle(ctx, 40 + rnd(i) * (W - 80), 372 + rnd(i + 30) * 95, 2 + a * 4, gold ? 'rgba(255,230,160,0.95)' : 'rgba(255,255,255,0.95)');
+      sparkle(ctx, 40 - OX + rnd(i) * (XW() - 80), 372 + rnd(i + 30) * 95, 2 + a * 4, gold ? 'rgba(255,230,160,0.95)' : 'rgba(255,255,255,0.95)');
     }
   }
   // two or three birds (gulls at the beach) flapping across the sky now and then
   function drawBirds(ctx, t, color) {
-    const span = W + 400, per = 26;                    // a flock crosses every 26 s
+    const span = XW() + 400, per = 26;                    // a flock crosses every 26 s
     const x0 = ((t * 55) % (per * 55)) - 200;
     if (x0 > span) return;
     ctx.strokeStyle = color === '#ffffff' ? 'rgba(43,43,43,0.7)' : color; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     for (let i = 0; i < 3; i++) {
-      const x = x0 - i * 34, y = 140 + i * 16 + Math.sin(t * 1.2 + i) * 6, f = Math.sin(t * 9 + i * 1.5) * 7;
+      const x = x0 - i * 34 - OX, y = 140 + i * 16 + Math.sin(t * 1.2 + i) * 6, f = Math.sin(t * 9 + i * 1.5) * 7;
       if (color === '#ffffff') {   // a white gull with a dark outline
         ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x - 14, y - f); ctx.quadraticCurveTo(x - 6, y - 8, x, y); ctx.quadraticCurveTo(x + 6, y - 8, x + 14, y - f); ctx.stroke();
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke(); ctx.strokeStyle = 'rgba(43,43,43,0.7)';
@@ -1186,9 +1189,9 @@
   }
 
   function hills(ctx, y0, amp, wl, color, off = 0) {
-    ctx.beginPath(); ctx.moveTo(0, GROUND);
-    for (let x = 0; x <= W; x += 16) ctx.lineTo(x, y0 - Math.abs(Math.sin(x / wl + off)) * amp);
-    ctx.lineTo(W, GROUND); ctx.closePath();
+    ctx.beginPath(); ctx.moveTo(-OX, GROUND);
+    for (let x = -OX; x <= W + OX; x += 16) ctx.lineTo(x, y0 - Math.abs(Math.sin(x / wl + off)) * amp);
+    ctx.lineTo(W + OX, GROUND); ctx.closePath();
     ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(43,43,43,0.3)'; ctx.stroke();
   }
   // a round tree; sway = a tiny lean (radians) from the trunk's foot; tm = time of day (warmer leaves)
@@ -1287,9 +1290,9 @@
     if (wind) {
       ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
       const dir = Math.sign(wind), len = 30 + Math.abs(wind) * 14;
-      for (let i = 0; i < 7; i++) {
-        const span = W + 200;
-        const x = ((i * 157 + t * dir * (120 + Math.abs(wind) * 60)) % span + span) % span - 100;
+      for (let i = 0, n = Math.round(7 * XW() / W); i < n; i++) {
+        const span = XW() + 200;
+        const x = ((i * 157 + t * dir * (120 + Math.abs(wind) * 60)) % span + span) % span - 100 - OX;
         const y = 120 + (i * 53) % 230;
         ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + dir * len / 2, y - 6, x + dir * len, y); ctx.stroke();
       }
@@ -1299,40 +1302,40 @@
     if (theme === THEMES.snow) {
       // snowflakes drift down and follow the wind
       ctx.fillStyle = '#ffffff';
-      for (let i = 0, n = lite ? 18 : 36; i < n; i++) {
-        const s = 2 + rnd(i) * 3, x = wrap(rnd(i + 50) * W + t * (wind * 40 + 8) + Math.sin(t + i) * 8, W + 20) - 10, y = wrap(rnd(i + 99) * H + t * (30 + s * 6), H);
+      for (let i = 0, n = Math.round((lite ? 18 : 36) * XW() / W); i < n; i++) {
+        const s = 2 + rnd(i) * 3, x = wrap(rnd(i + 50) * XW() + t * (wind * 40 + 8) + Math.sin(t + i) * 8, XW() + 20) - 10 - OX, y = wrap(rnd(i + 99) * H + t * (30 + s * 6), H);
         ctx.beginPath(); ctx.arc(x, y, s, 0, Math.PI * 2); ctx.fill();
       }
     } else if (theme === THEMES.autumn) {
       // leaves tumble down, rocking side to side, and follow the wind
-      for (let i = 0, n = lite ? 9 : 18; i < n; i++) {
-        const s = 6 + rnd(i) * 4, x = wrap(rnd(i + 50) * W + t * (wind * 35 + 10) + Math.sin(t * 1.4 + i) * 22, W + 30) - 15, y = wrap(rnd(i + 99) * H + t * (24 + s * 2), H + 20) - 10;
+      for (let i = 0, n = Math.round((lite ? 9 : 18) * XW() / W); i < n; i++) {
+        const s = 6 + rnd(i) * 4, x = wrap(rnd(i + 50) * XW() + t * (wind * 35 + 10) + Math.sin(t * 1.4 + i) * 22, XW() + 30) - 15 - OX, y = wrap(rnd(i + 99) * H + t * (24 + s * 2), H + 20) - 10;
         leaf(ctx, x, y, s, Math.sin(t * 2 + i) * 1.1 + i, AUTUMN_LEAVES[i % AUTUMN_LEAVES.length]);
       }
       // sunset: a few fireflies come out
       if (timeOf()) for (let i = 0, n = lite ? 4 : 8; i < n; i++) {
         const a = Math.max(0, Math.sin(t * 1.7 + i * 2.1));
         if (a < 0.15) continue;
-        const x = 40 + rnd(i + 7) * (W - 80) + Math.sin(t * 0.6 + i) * 20, y = 340 + rnd(i + 17) * 100 + Math.cos(t * 0.8 + i) * 10;
+        const x = 40 - OX + rnd(i + 7) * (XW() - 80) + Math.sin(t * 0.6 + i) * 20, y = 340 + rnd(i + 17) * 100 + Math.cos(t * 0.8 + i) * 10;
         ctx.globalAlpha = a; D.circle(ctx, x, y, 7, 'rgba(255,240,140,0.35)', 0); D.circle(ctx, x, y, 3, '#fff6a8', 0); ctx.globalAlpha = 1;
       }
     } else if (theme === THEMES.meadow) {
       // petals drift by
       ctx.fillStyle = '#ffd6e8';
       for (let i = 0, n = lite ? 5 : 10; i < n; i++) {
-        const s = 2 + rnd(i) * 3, x = wrap(rnd(i + 50) * W + t * (wind * 40 + 14), W + 20) - 10, y = wrap(rnd(i + 99) * H * 0.7 + Math.sin(t + i * 6) * 12 + t * 4, H * 0.7);
+        const s = 2 + rnd(i) * 3, x = wrap(rnd(i + 50) * XW() + t * (wind * 40 + 14), XW() + 20) - 10 - OX, y = wrap(rnd(i + 99) * H * 0.7 + Math.sin(t + i * 6) * 12 + t * 4, H * 0.7);
         ctx.beginPath(); ctx.ellipse(x, y, s + 1, s * 0.6, i + t, 0, Math.PI * 2); ctx.fill();
       }
       // two butterflies flutter low over the grass
       for (let i = 0; i < 2; i++) {
-        const x = wrap(200 + i * 430 + t * (18 + i * 6), W + 80) - 40, y = 410 + Math.sin(t * 1.3 + i * 2) * 22 + i * 18;
+        const x = wrap(200 + i * 430 + t * (18 + i * 6), XW() + 80) - 40 - OX, y = 410 + Math.sin(t * 1.3 + i * 2) * 22 + i * 18;
         butterfly(ctx, x, y, Math.abs(Math.sin(t * 10 + i)), i ? '#ffd166' : '#f78fb3');
       }
       // evening: fireflies blink among the trees
       if (timeOf()) for (let i = 0, n = lite ? 5 : 10; i < n; i++) {
         const a = Math.max(0, Math.sin(t * 1.7 + i * 2.1));
         if (a < 0.15) continue;
-        const x = 40 + rnd(i + 7) * (W - 80) + Math.sin(t * 0.6 + i) * 20, y = 330 + rnd(i + 17) * 110 + Math.cos(t * 0.8 + i) * 10;
+        const x = 40 - OX + rnd(i + 7) * (XW() - 80) + Math.sin(t * 0.6 + i) * 20, y = 330 + rnd(i + 17) * 110 + Math.cos(t * 0.8 + i) * 10;
         ctx.globalAlpha = a; D.circle(ctx, x, y, 7, 'rgba(255,240,140,0.35)', 0); D.circle(ctx, x, y, 3, '#fff6a8', 0); ctx.globalAlpha = 1;
       }
     }
@@ -1952,9 +1955,9 @@
     if (!drag || drag.mode !== 'ptr') return;
     const p = g.input.pointer;
     ctx.setLineDash([8, 8]); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-    ctx.beginPath(); ctx.moveTo(drag.sx, drag.sy); ctx.lineTo(p.x, p.y); ctx.stroke(); ctx.setLineDash([]);
-    D.circle(ctx, drag.sx, drag.sy, 10, 'rgba(255,255,255,0.6)', 3);
-    D.circle(ctx, p.x, p.y, 16, 'rgba(255,209,102,0.85)', 4);
+    ctx.beginPath(); ctx.moveTo(drag.sx - OX, drag.sy); ctx.lineTo(p.x - OX, p.y); ctx.stroke(); ctx.setLineDash([]);   // (the pointer is in screen units: OX)
+    D.circle(ctx, drag.sx - OX, drag.sy, 10, 'rgba(255,255,255,0.6)', 3);
+    D.circle(ctx, p.x - OX, p.y, 16, 'rgba(255,209,102,0.85)', 4);
   }
 
   function arrowIcon(ctx, x, y, on) {
@@ -2058,6 +2061,12 @@
   }
 
   function render(g, ctx) {
+    OX = Math.max(0, Math.round(((g.W || W) - W) / 2));
+    ctx.save(); ctx.translate(OX, 0);
+    renderWorld(g, ctx);
+    ctx.restore();
+  }
+  function renderWorld(g, ctx) {
     if (!L) { L = LEVELS[0]; theme = THEMES.meadow; things = []; }
     drawBackground(g, ctx);
     for (const a of arrows) if (a.state === 'stuck' && !a.on) drawStuck(ctx, a);   // in the ground (drawStuck skips the ones not shot yet in a replay)
@@ -2079,7 +2088,7 @@
     if (replay && !replay.landed) drawFlying(ctx, replay.ghost);
     drawPull(g, ctx);
     for (const p of popups) D.popup(ctx, p, { life: 1.3 });
-    if (g.state === 'play') g.film.hud(ctx);       // (the score stays put while the camera leans in on a bullseye)
+    if (g.state === 'play') { ctx.restore(); g.film.hud(ctx); ctx.save(); ctx.translate(OX, 0); }   // (the score stays put while the camera leans in on a bullseye)
     if (replay) { drawReplayBars(ctx); return; }   // (the replay: film bars, no score)
     if (g.state !== 'menu') { if (friendsGame) drawFriendsHUD(g, ctx); else drawHUD(g, ctx); }
     // level name at the start
@@ -2282,7 +2291,7 @@
     const want = alive.find(o => demoShots === 0 ? o.th.kind === 'ring' || o.th.kind === 'wheel' : o.th.kind === 'balloon') || alive[0];
     const s = want && bestShot(want.i, clock + DEMO_PULL);
     if (!s) return;
-    const a = s.a * DEG, d = 10 + s.p * (PULL_FULL - 10), sx = 330, sy = 330;
+    const a = s.a * DEG, d = 10 + s.p * (PULL_FULL - 10), sx = 330 + OX, sy = 330;
     hand.drag(sx, sy, sx - Math.cos(a) * d, sy + Math.sin(a) * d, 0.8, 0.3);
     demoShots++;
   }
@@ -2312,7 +2321,7 @@
                 B: '8/4 11 8/2 6 4/4 | 9/4 12 9/2 7 5/4 | 10/4 12 10/2 12 13/4 | 12/8 r/8',
                 C: '10/8 7 | 9/8 11 | 8/8 6 | 5/4 7 9/8' } },   // the title/menu song
     title: 'Bullseye Adventure',
-    view: { w: W, h: H },
+    view: { w: W, h: H, flex: true, maxW: 1300 },     // (wide phones: the scenery fills the screen, the world stays in the middle)
     background: '#7fd0ff',
     music: (g) => (g.level ? THEMES[g.level.theme].music : THEMES.meadow.music),   // each place has its own song
     levelsTitle: 'Pick a level',

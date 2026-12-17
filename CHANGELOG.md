@@ -2,6 +2,19 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Fishing Frenzy: a clear first-cast hint
+- **Fishing Frenzy:** the "Hold, then let go to cast!" tip used to blink down to almost nothing, so on a phone it
+  was hard to read. It now sits on a soft white card with a little button that fills up while held and pops when it
+  lets go, and the card bobs gently (it stays still in Calm).
+
+## 2026-12-17 (Thursday, night) — Updates download only what changed
+- **New versions arrive quicker and use less data:** a tablet that has the arcade saved used to download the whole
+  arcade again (about 3 MB) after every change. Now it downloads only the files that changed and keeps the rest.
+- **No half-updated arcade:** every downloaded file is checked against the version it belongs to, so a tablet can't end
+  up with a mix of old and new files, even offline.
+- **The first screen comes first:** on the very first visit, the arcade now waits until the first menu is up before it
+  saves its offline copy in the background, so that download doesn't slow the first menu down on a slow connection.
+
 ## 2026-12-17 (Thursday) — A harp sweep when you win
 - The "you won!" fanfare now has a real harp sweeping up underneath it and landing on the last chord, like a
   fairy-tale "ta-da". The fanfare is as loud as before. "Classic sounds" in the Parent corner keeps the old one.
