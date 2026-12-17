@@ -2,6 +2,11 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Fishing Frenzy: a clear first-cast hint
+- **Fishing Frenzy:** the "Hold, then let go to cast!" tip used to blink down to almost nothing, so on a phone it
+  was hard to read. It now sits on a soft white card with a little button that fills up while held and pops when it
+  lets go, and the card bobs gently (it stays still in Calm).
+
 ## 2026-12-17 (Thursday, night) — Updates download only what changed
 - **New versions arrive quicker and use less data:** a tablet that has the arcade saved used to download the whole
   arcade again (about 3 MB) after every change. Now it downloads only the files that changed and keeps the rest.

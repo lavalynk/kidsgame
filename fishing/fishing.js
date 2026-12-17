@@ -2441,6 +2441,35 @@
     }
   }
 
+  // The first-cast hint: a soft white card with a little button that fills up while "held", then lets go
+  // with a pop (Dec 17: it used to blink down to almost nothing, so it was hard to read on a phone).
+  function drawCastHint(g, ctx) {
+    const calmNow = Arcade.calm && Arcade.calm();
+    const msg = 'Hold, then let go to cast!';
+    ctx.save();
+    ctx.font = '700 24px "Fredoka", "Comic Sans MS", "Chalkboard SE", "Trebuchet MS", sans-serif';
+    const tw = ctx.measureText(msg).width, w = tw + 92, h = 52;
+    const bob = calmNow ? 0 : Math.sin(g.time * 2.2) * 3;
+    const x = W / 2 + 40 - w / 2, y = 122 + bob;
+    ctx.globalAlpha = Math.min(1, (g.time % 1e6) * 2);
+    ctx.fillStyle = 'rgba(43,43,43,0.18)'; Arcade.draw.rr(ctx, x + 3, y + 5, w, h, h / 2); ctx.fill();
+    D.box(ctx, x, y, w, h, h / 2, '#fffdf7', 4);
+    // the little button: fills for a second, then lets go (a ring pops out)
+    const cyc = calmNow ? 0.6 : (g.time * 0.75) % 1, hold = Math.min(1, cyc / 0.7), cx = x + 30, cy = y + h / 2;
+    const press = cyc < 0.7 ? 1 - 0.12 * Math.min(1, cyc * 8) : 1;
+    D.circle(ctx, cx, cy, 15 * press, '#fff', 3.5);
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, 12 * press, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * hold); ctx.closePath();
+    ctx.fillStyle = cyc < 0.7 ? '#06d6a0' : '#ffd166'; ctx.fill();
+    if (cyc >= 0.7 && !calmNow) {
+      const u = (cyc - 0.7) / 0.3;
+      ctx.globalAlpha *= 1 - u; ctx.lineWidth = 3; ctx.strokeStyle = '#ffd166';
+      ctx.beginPath(); ctx.arc(cx, cy, 15 + 14 * u, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    D.text(ctx, msg, x + 54 + tw / 2, cy + 1, { size: 24, color: '#2b2b2b', stroke: false });
+    ctx.restore();
+  }
+
   function render(g, ctx) {
     if (!loc) { ctx.fillStyle = '#8fd3ff'; ctx.fillRect(0, 0, W, H); return; }
     drawSky(g, ctx);
@@ -2480,12 +2509,7 @@
     drawReelBar(g, ctx);
     for (const p of popups) D.popup(ctx, p, { life: 1.5 });
     // first-time hint
-    if (phase === 'idle' && caughtCount === 0 && !card && countdown <= 0) {
-      const a = 0.6 + 0.4 * Math.sin(g.time * 4);
-      ctx.globalAlpha = a;
-      D.text(ctx, 'Hold, then let go to cast!', 600, 150, { size: 26 });
-      ctx.globalAlpha = 1;
-    }
+    if (phase === 'idle' && caughtCount === 0 && !card && countdown <= 0) drawCastHint(g, ctx);
     if (g.state === 'play') g.film.hud(ctx);           // (the score stays put while the camera leans in)
     drawHUD(g, ctx);
     if (g.state === 'play') g.film.world(ctx);
