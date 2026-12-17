@@ -113,7 +113,20 @@
     { id: 'blue',  name: 'Blue Breeze',  color: '#118ab2', top: 0.97, heat: 0.7, land: 0,    lean: 1.0, need: 'Finish Dusty Hills' },
     { id: 'green', name: 'Green Gecko',  color: '#06d6a0', top: 0.98, heat: 1.0, land: 0.15, lean: 1.3, need: 'Win a gold medal' },
     { id: 'gold',  name: 'Golden Comet', color: '#ffc93c', top: 1.08, heat: 0.9, land: 0.05, lean: 1.1, need: 'Win 4 gold medals' },
+    // ---- The Garage (Keith, Dec 17: new bikes, unlocks, abilities): each new bike has ONE power a little kid can see,
+    //      bought with track coins in the Garage. power: hop = jumps higher, magnet = coins fly to you, mud = mud +
+    //      water don't slow you, rocket = a stronger turbo with a fire tail, rainbow = hop + magnet + mud + a rainbow tail ----
+    { id: 'bunny',   name: 'Bunny Hopper', color: '#ff70a6', top: 1.0,  heat: 1.0,  land: 0.1,  lean: 1.0, power: 'hop',     cost: 40 },
+    { id: 'magnet',  name: 'Coin Magnet',  color: '#9b5de5', top: 1.0,  heat: 1.0,  land: 0.05, lean: 1.0, power: 'magnet',  cost: 60 },
+    { id: 'monster', name: 'Mud Monster',  color: '#ff8c42', top: 1.0,  heat: 0.9,  land: 0.1,  lean: 1.0, power: 'mud',     cost: 80 },
+    { id: 'rocket',  name: 'Rocket',       color: '#4cc9f0', top: 1.04, heat: 0.85, land: 0.05, lean: 1.1, power: 'rocket',  cost: 100 },
+    { id: 'rainbow', name: 'Rainbow Star', color: '#ffffff', top: 1.06, heat: 0.8,  land: 0.15, lean: 1.2, power: 'rainbow', cost: 200 },
   ];
+  // what each power does (the rainbow bike has all three kid powers)
+  const hasPower = (b, p) => !!b && (b.power === p || (b.power === 'rainbow' && (p === 'hop' || p === 'magnet' || p === 'mud')));
+  const HOP_K = 1.22;          // Bunny Hopper: take-offs (and jelly pads) throw it this much higher
+  const MAGNET_REACH = 230;    // Coin Magnet: coins this far ahead (any lane, any height) fly to the bike
+  const ROCKET_K = 1.12;       // Rocket: turbo top speed x this, and it pushes harder
 
   // ---------------------------------------------------------------
   // The Bike Shop (Keith's bike plan #7, Nov 19): spend the coins you grab on the
@@ -148,8 +161,8 @@
       heat: b.heat * (1 - 0.12 * u.cool),
       land: b.land + 0.06 * u.tires,
       lean: b.lean * (1 + 0.08 * u.tires),
-      mud: 0.5 + 0.08 * u.tires,              // how fast you can go in mud (0.5 = half speed)
-      color: d.look.paint || b.color, flames: d.look.flames, sticker: d.look.sticker };
+      mud: hasPower(b, 'mud') ? 1 : 0.5 + 0.08 * u.tires,   // how fast you can go in mud (0.5 = half speed; Mud Monster: full speed)
+      color: d.look.paint || b.color, flames: d.look.flames, sticker: d.look.sticker, kind: b.id, pattern: d.look.pattern || '' };
   }
 
   // Build features (with x positions) from a list of piece names.
@@ -479,6 +492,7 @@
   function golds(g) { return Object.values(g.save.levels).filter(r => r.medal === 'gold').length; }
   function bikeUnlocked(g, b) {
     if (b.id === 'red') return true;
+    if (b.cost) return (g.save.data.owned || []).includes('bike:' + b.id);   // a Garage bike: bought with coins
     return g.isUnlocked('bike-' + b.id);
   }
   function checkUnlocks(g) {
@@ -582,7 +596,7 @@
         perfect: stats.perfect, tricks: stats.tricks || 0, coins: coinsGot, diff: g.difficulty, where: stats.where || [] };
     };
     // peek hook for automated tests
-    window.__bikeState = () => ({ hints: tapHints, wheelies, rushes, rushing: g.juice.info().rushing, wh: bike.wh || 0, rider: bike.anim ? Object.assign(bike.anim.info(), { shotsSeen: Object.assign({}, riderShots) }) : null, dirt: bike.dirt || 0, mud: { splats: stats.splats || 0, washes: stats.washes || 0, patches: T.feats.filter(f => f.kind === 'mud').map(f => [f.lane, f.x, f.end]), water: T.feats.filter(f => f.kind === 'splash').map(f => [f.x, f.end]) }, trick: bike.trick ? { kind: bike.trick.kind, p: bike.trick.p, done: bike.trick.done } : null, drifts: stats.drifts || 0, level: def.id, pieces: def.pieces, theme: def.theme, ride: { top: bikeDef.top, heat: bikeDef.heat, land: bikeDef.land, mud: bikeDef.mud, color: bikeDef.color, flames: !!bikeDef.flames, sticker: bikeDef.sticker }, wallet: shopData(g).wallet, cup: def.cup ? { key: def.cup, track: def.track, race: def.raceNo, state: (g.save.data.cups || {})[def.cup], best: (g.save.data.cupBest || {})[def.cup] || null } : null, diff: g.difficulty, par: def.par || null, dark: !!theme.dark && countdown <= 0 && bike.x > 1200,
+    window.__bikeState = () => ({ hints: tapHints, wheelies, rushes, rushing: g.juice.info().rushing, wh: bike.wh || 0, rider: bike.anim ? Object.assign(bike.anim.info(), { shotsSeen: Object.assign({}, riderShots) }) : null, dirt: bike.dirt || 0, mud: { splats: stats.splats || 0, washes: stats.washes || 0, patches: T.feats.filter(f => f.kind === 'mud').map(f => [f.lane, f.x, f.end]), water: T.feats.filter(f => f.kind === 'splash').map(f => [f.x, f.end]) }, trick: bike.trick ? { kind: bike.trick.kind, p: bike.trick.p, done: bike.trick.done } : null, drifts: stats.drifts || 0, level: def.id, pieces: def.pieces, theme: def.theme, ride: { kind: bikeDef.kind, power: bikeDef.power || '', top: bikeDef.top, heat: bikeDef.heat, land: bikeDef.land, mud: bikeDef.mud, color: bikeDef.color, flames: !!bikeDef.flames, sticker: bikeDef.sticker }, wallet: shopData(g).wallet, cup: def.cup ? { key: def.cup, track: def.track, race: def.raceNo, state: (g.save.data.cups || {})[def.cup], best: (g.save.data.cupBest || {})[def.cup] || null } : null, diff: g.difficulty, par: def.par || null, dark: !!theme.dark && countdown <= 0 && bike.x > 1200,
       lift: !bike.air && T.feats.some(f => f.move && bike.x > f.pts[1][0] && bike.x < f.pts[2][0]), bike, camX, raceTime, finished, stats, crowd: { up: fansUp, on: nowS() < hype.at + hype.len, x: Math.round(hype.x) }, slowmo: !!finSlow, film: g.film.info(), lastCount, intro: { on: introOn, name: introName, peek: introPeek }, finishX: T.finish, countdown, coins: coinsGot, coinCount: T.coins.length, ais: ais.map(a => ({ x: Math.round(a.x), lane: a.lane, done: a.done })), wisp: wisp ? { t: wisp.t, target: wisp.target, x: Math.round(wispAt(raceTime).x) } : null, friends: Object.keys(riders).map(k => ({ x: Math.round(riders[k].x), fin: riders[k].fin })) });
   }
 
@@ -702,7 +716,8 @@
     const tol = g.pick(0.8, 0.55, 0.38) + bikeDef.land + (g.little || g.oneThumb ? 0.35 : 0);   // how far off a landing can be
     const assist = g.pick(3.2, 1.6, 0.5);                  // auto-tilt toward the flight path
     const heatRate = g.pick(0.16, 0.24, 0.32) * bikeDef.heat * (g.little ? 0.7 : 1);
-    const topGas = 400 * bikeDef.top, topTurbo = 590 * bikeDef.top;
+    const rocket = hasPower(bikeDef, 'rocket');
+    const topGas = 400 * bikeDef.top, topTurbo = 590 * bikeDef.top * (rocket ? ROCKET_K : 1);
 
     const brake = !finished && inp.down('ArrowLeft', 'KeyA');
     // a tap on the game picture (not the buttons: those are their own pads) or F / Enter = a flip or a spin in the air
@@ -719,7 +734,7 @@
     if (turbo && !wasTurbo && b.over <= 0 && b.crash <= 0) g.sfx('whoosh');
     wasTurbo = turbo;
     updateAIs(g, dt);
-    collectCoins(g);
+    collectCoins(g, dt);
     // the Star Road (Nov 24, point 8): the worn trail streams out behind the back wheel while you ride
     // (screen-space bits: the camera follows the bike, so they fly off backwards)
     g.looks.trail(b.x - camX - 30 * Math.cos(b.angle), laneY(b.laneF) - b.h - 14 + 30 * Math.sin(b.angle),
@@ -786,7 +801,7 @@
     //      always lands fine, so it's pure fun (and a great moment for a trick) ----
     const jp = !b.air && !b.loop && b.v > 60 ? jellyAt(T, b.x, b.lane) : null;
     if (jp) {
-      b.air = true; b.bounce = true; b.vy = g.little ? 720 : 820; b.w = 0; b.airTime = 0; b.queued = null;
+      b.air = true; b.bounce = true; b.vy = (g.little ? 720 : 820) * (hasPower(bikeDef, 'hop') ? 1.1 : 1); b.w = 0; b.airTime = 0; b.queued = null;
       jp.squish = 0.35; stats.bounces = (stats.bounces || 0) + 1; g.achieve('boing');
       g.sfx('spring'); g.juice.squash('bike').hit(-0.4);
       popup('Boing!', b.x - camX, laneY(b.laneF) - 100, '#ff70a6');
@@ -822,7 +837,7 @@
       const putter = !engineOn && (gas || turbo) && !finished;
       if (putter) top = 150;
       if (muddy) top *= bikeDef.mud;            // (better tires = less slow in mud)
-      if (wet) top *= 0.8;                       // water: a little slower (jump over it to keep your speed!)
+      if (wet && bikeDef.mud < 1) top *= 0.8;    // water: a little slower (jump over it to keep your speed!)
       // a boost pad: ZOOM! (for a moment the bike keeps going fast even without gas)
       const bp = boostAt(T, b.x, b.lane);
       if (bp && b.boosted !== bp) {
@@ -845,9 +860,9 @@
       if (wet && b.v > 80 && Math.random() < dt * 40) {       // spray from both wheels
         g.particles.burst(b.x - camX + (Math.random() < 0.5 ? -26 : 26), laneY(b.laneF) - 4, { count: 2, angle: -Math.PI / 2 - 0.5, spread: 1.0, colors: splashIsSnow(T, b.x) ? ['#ffffff', '#dceafa'] : ['#4cc9f0', '#ffffff'], speed: 170, gravity: 600, size: 8, life: 0.5 });
       }
-      if ((gas || turbo) && engineOn && b.v < top) b.v += (turbo ? 430 : 300) * dt;
+      if ((gas || turbo) && engineOn && b.v < top) b.v += (turbo ? (rocket ? 560 : 430) : 300) * dt;
       else if (putter && b.v < top) b.v += 200 * dt;
-      else if (b.v > top) b.v -= (muddy ? 700 : gas || turbo ? 220 : 160) * dt;
+      else if (b.v > top) b.v -= (muddy && bikeDef.mud < 1 ? 700 : gas || turbo ? 220 : 160) * dt;
       if (brake) b.v -= 650 * dt;
       // hills slow you going up and help going down
       const s = slopeAt(T, b.x, b.lane);
@@ -873,6 +888,10 @@
       if (b.loop) { /* (starts going round next step) */ }
       else if (hFly > hNext + 0.6 && b.v > 60) {
         b.air = true; b.h = hFly; b.vy = vyGround - G * dt; b.w = 0; b.airTime = 0;
+        if (hasPower(bikeDef, 'hop') && b.vy > 120) {              // Bunny Hopper: BOING, a bigger jump off every ramp
+          b.vy *= HOP_K; stats.hops = (stats.hops || 0) + 1; g.sfx('spring');
+          g.particles.burst(b.x - camX - 18, laneY(b.laneF) - hNext - 4, { count: 8, colors: ['#ff70a6', '#ffd6e8', '#fff'], speed: 160, size: 8, life: 0.45, shape: 'heart' });
+        }
         g.sfx('whoosh');
         g.juice.squash('bike').hit(-0.22);                                 // (game feel: stretch off the lip)
         g.juice.dust(b.x - camX - 20, laneY(b.laneF) - hNext, { dir: -1, count: 5, colors: [theme.dirt2, '#e6c39a'] });
@@ -1233,10 +1252,21 @@
 
   // Coins: fly through them (right lane, right height). Every 25 coins you ever collect
   // = 1 coin for your house (see house/house.js).
-  function collectCoins(g) {
+  function collectCoins(g, dt = 1 / 60) {
     const b = bike, lane = Math.round(b.laneF), mid = b.h + 30;
+    const magnet = hasPower(bikeDef, 'magnet') && b.crash <= 0 && !finished;
     for (const c of T.coins) {
-      if (c.got || c.lane !== lane || Math.abs(c.x - b.x) > 26 || Math.abs(c.h - mid) > 38) continue;
+      if (c.got) continue;
+      // Coin Magnet (Dec 17): coins ahead in ANY lane fly to the bike (they keep up with it, then curl in)
+      if (magnet && !c.pull && c.x - b.x > -40 && c.x - b.x < MAGNET_REACH) { c.pull = true; stats.pulled = (stats.pulled || 0) + 1; }
+      if (c.pull) {
+        const k = Math.min(1, dt * 9);
+        c.x += (b.x + 6 - c.x) * k + b.v * dt * 0.9;
+        c.h += (mid - c.h) * k;
+        c.lane += (b.laneF - c.lane) * k;
+        if (Math.abs(c.x - b.x) < 34 && Math.abs(c.h - mid) < 40 && Math.abs(c.lane - b.laneF) < 0.5) c.lane = lane;
+      }
+      if (c.lane !== lane || Math.abs(c.x - b.x) > 26 || Math.abs(c.h - mid) > 38) continue;
       c.got = true;
       const n = c.star ? 5 : 1;
       gainCoins(g, n);
@@ -2352,6 +2382,7 @@
         ctx.beginPath(); ctx.moveTo(wx + Math.cos(a) * 6, -12 + Math.sin(a) * 6); ctx.lineTo(wx - Math.cos(a) * 6, -12 - Math.sin(a) * 6); ctx.stroke();
       }
     }
+    if (opts.kind === 'monster') drawKnobs(ctx, opts.wheel || 0);     // the Garage's Mud Monster: big knobbly tires
     const dirt = opts.mud || 0;
     if (dirt > 0) { drawMud(ctx, 'tireB', dirt, opts.wheel || 0); drawMud(ctx, 'tireF', dirt, opts.wheel || 0); }
     // frame & body. With springs (opts.sus, see suspension()) the body sinks / tips over the wheels: the wheels stay
@@ -2375,7 +2406,11 @@
     if (dirt > 0) drawMud(ctx, 'frame', dirt);
     if (su) { ctx.save(); ctx.translate(0, -24 + dy); ctx.rotate(rot); ctx.translate(0, 24); }
     ctx.beginPath(); ctx.moveTo(10, -24); ctx.lineTo(16, -36); ctx.stroke();
+    if (opts.kind === 'rocket') drawRocketBits(ctx, opts.boost, opts.t || 0);   // fins + a nozzle (fire on turbo)
     D.rr(ctx, -16, -32, 30, 12, 6); ctx.fillStyle = color; ctx.fill(); ctx.stroke();
+    const pat = opts.pattern || (opts.kind === 'rainbow' && !opts.flames ? 'rainbow' : '');
+    if (pat) drawPattern(ctx, pat, color);
+    if (opts.kind === 'magnet') drawMagnet(ctx);
     if (opts.flames) {                         // Bike Shop: flames painted on the tank
       ctx.save(); D.rr(ctx, -16, -32, 30, 12, 6); ctx.clip();
       // flame tongues from the front of the tank, licking back (orange, then a smaller yellow one inside)
@@ -2446,11 +2481,65 @@
       D.circle(ctx, P.head[0], P.head[1], 9, color, L);                            // helmet
       D.rr(ctx, P.head[0] + 1, P.head[1] - 4, 9, 6, 3); ctx.fillStyle = '#bde0fe'; ctx.fill(); ctx.lineWidth = 2; ctx.stroke(); // visor
     }
+    if (opts.kind === 'bunny' && !opts.ghost && !opts.hat) drawEars(ctx, P.head[0], P.head[1], color);   // Bunny Hopper: ears on the helmet
     if (opts.sticker) drawSticker(ctx, opts.sticker, P.head[0] - 4, P.head[1] - 1, 4.6);    // Bike Shop: helmet sticker
     // the Star Road (Nov 24, point 8): a hat on top of the helmet (Arcade.looks.drawHat: top-middle of the head, its width)
     if (opts.hat && !opts.ghost) Arcade.looks.drawHat(ctx, opts.hat, P.head[0] + 1, P.head[1] - 7, 19, 0.12);
     if (su) ctx.restore();
     ctx.restore();
+  }
+
+  // ---- The Garage's bike bits (Dec 17): each new bike looks like its power ----
+  function drawKnobs(ctx, turn) {                  // Mud Monster: chunky knobs round both tires + orange hubs
+    ctx.fillStyle = '#2b2b2b';
+    for (const wx of [-21, 21]) {
+      for (let k = 0; k < 10; k++) {
+        const a = turn + k * Math.PI / 5;
+        ctx.save(); ctx.translate(wx + Math.cos(a) * 12.5, -12 + Math.sin(a) * 12.5); ctx.rotate(a);
+        ctx.fillRect(-2.2, -3, 4.4, 6); ctx.restore();
+      }
+      D.circle(ctx, wx, -12, 3.2, '#ff8c42', 1.8);
+    }
+  }
+  function drawRocketBits(ctx, fire, t) {          // Rocket: a nozzle under the seat and two little fins; fire on turbo
+    if (fire) {
+      const f = 1 + Math.sin(t * 40) * 0.18;
+      for (const [col, k] of [['#ff8c42', 1], ['#ffd166', 0.6]]) {
+        ctx.beginPath(); ctx.moveTo(-28, -30 - 5 * k); ctx.quadraticCurveTo(-28 - 22 * k * f, -27, -28 - 30 * k * f, -26);
+        ctx.quadraticCurveTo(-28 - 22 * k * f, -25, -28, -22 + 5 * k - 4); ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+      }
+    }
+    ctx.lineWidth = 2.5; ctx.strokeStyle = '#2b2b2b';
+    ctx.beginPath(); ctx.moveTo(-14, -31); ctx.lineTo(-24, -40); ctx.lineTo(-20, -30); ctx.closePath(); ctx.fillStyle = '#ef476f'; ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-14, -22); ctx.lineTo(-24, -15); ctx.lineTo(-19, -24); ctx.closePath(); ctx.fill(); ctx.stroke();
+    D.rr(ctx, -30, -30, 12, 8, 3); ctx.fillStyle = '#adb5bd'; ctx.fill(); ctx.stroke();
+  }
+  function drawMagnet(ctx) {                       // Coin Magnet: a red horseshoe magnet on the front, silver tips forward
+    ctx.lineCap = 'butt';
+    ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(22, -27, 6, Math.PI / 2, Math.PI * 1.5); ctx.lineTo(29, -33); ctx.moveTo(22, -21); ctx.lineTo(29, -21); ctx.stroke();
+    ctx.strokeStyle = '#ef476f'; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.arc(22, -27, 6, Math.PI / 2, Math.PI * 1.5); ctx.lineTo(25, -33); ctx.moveTo(22, -21); ctx.lineTo(25, -21); ctx.stroke();
+    ctx.strokeStyle = '#e9ecef'; ctx.beginPath(); ctx.moveTo(25, -33); ctx.lineTo(28.5, -33); ctx.moveTo(25, -21); ctx.lineTo(28.5, -21); ctx.stroke();
+    ctx.lineCap = 'round';
+  }
+  function drawEars(ctx, hx, hy, color) {          // Bunny Hopper: two tall ears on the helmet, pink inside, a little bounce
+    for (const [dx, rot] of [[-4, -0.35], [3, -0.05]]) {
+      ctx.save(); ctx.translate(hx + dx, hy - 7); ctx.rotate(rot);
+      ctx.beginPath(); ctx.ellipse(0, -9, 4, 10, 0, 0, 7); ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#2b2b2b'; ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, -9, 1.8, 6.5, 0, 0, 7); ctx.fillStyle = '#ffd6e8'; ctx.fill();
+      ctx.restore();
+    }
+  }
+  // tank patterns (the rainbow bike's stripes; the Bike Shop's patterns use this too)
+  const RAINBOW = ['#ef476f', '#ff8c42', '#ffd166', '#06d6a0', '#4cc9f0', '#9b5de5'];
+  function drawPattern(ctx, pat, color) {
+    ctx.save(); D.rr(ctx, -16, -32, 30, 12, 6); ctx.clip();
+    if (pat === 'rainbow') RAINBOW.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(-16, -32 + i * 2, 30, 2.2); });
+    else if (pat === 'stripes') { ctx.fillStyle = '#ffffff'; for (let x = -18; x < 16; x += 8) { ctx.beginPath(); ctx.moveTo(x, -20); ctx.lineTo(x + 4, -20); ctx.lineTo(x + 10, -32); ctx.lineTo(x + 6, -32); ctx.fill(); } }
+    else if (pat === 'dots') { ctx.fillStyle = '#ffffff'; for (const [x, y] of [[-11, -28], [-3, -24], [5, -28], [11, -24], [-9, -22]]) { ctx.beginPath(); ctx.arc(x, y, 2, 0, 7); ctx.fill(); } }
+    else if (pat === 'checks') { ctx.fillStyle = '#2b2b2b'; for (let x = -16; x < 14; x += 4) for (let y = -32; y < -20; y += 4) if (((x + y) / 4) % 2 === 0) ctx.fillRect(x, y, 4, 4); }
+    else if (pat === 'stars') { for (const [x, y] of [[-9, -26], [2, -27], [10, -25]]) D.star(ctx, x, y, 3.6, '#ffd166', 0); }
+    ctx.restore();
+    D.rr(ctx, -16, -32, 30, 12, 6); ctx.lineWidth = 3.5; ctx.strokeStyle = '#2b2b2b'; ctx.stroke();
   }
 
   // Wisp, the Daily Ghost Race's rider: a see-through bike with a ghost riding it, a few twinkles behind
@@ -2578,7 +2667,7 @@
     const hop = b.hop > 0 ? Math.sin(Math.PI * b.hop / 0.35) * 22 : 0;
     ctx.save();
     g.juice.squash('bike').apply(ctx, b.x - camX, laneY(b.laneF) - b.h - hop);   // (game feel: squash + stretch round the wheels)
-    drawBike(ctx, b.x - camX, laneY(b.laneF) - b.h - hop, b.angle, g.looks.paint() || bikeDef.color, { flames: bikeDef.flames, sticker: bikeDef.sticker, wheel: b.wheel, lean: b.lean, spin: b.crash > 0 ? b.crashSpin : 0, trick: b.trick, hat: g.looks.hat, sus: b.crash > 0 ? null : b.sus, wheelie: b.wh || 0, mud: b.dirt || 0, rider: b.crash > 0 ? null : b.rider });
+    drawBike(ctx, b.x - camX, laneY(b.laneF) - b.h - hop, b.angle, g.looks.paint() || bikeDef.color, { kind: bikeDef.kind, pattern: bikeDef.pattern, boost: wasTurbo && b.over <= 0 && b.crash <= 0 && !finished, t: g.time, flames: bikeDef.flames, sticker: bikeDef.sticker, wheel: b.wheel, lean: b.lean, spin: b.crash > 0 ? b.crashSpin : 0, trick: b.trick, hat: g.looks.hat, sus: b.crash > 0 ? null : b.sus, wheelie: b.wh || 0, mud: b.dirt || 0, rider: b.crash > 0 ? null : b.rider });
     // "tap!" hint (Dec 9): high in the air with no trick going, a pulsing finger-tap picture over the bike
     // shows a new rider they can tap for a flip (until they've landed 3 flips / spins)
     if (b.air && !b.loop && !b.bounce && !b.trick && b.crash <= 0 && !finished && (g.save.data.bigTricks || 0) < 3 && b.airTime > 0.08 &&
@@ -2650,7 +2739,7 @@
     for (const b of BIKES) {
       const ok = bikeUnlocked(g, b);
       const tile = Arcade.h('button', { type: 'button', class: 'ar-tile' + (ok ? '' : ' locked') + (b.id === current ? ' picked' : '') },
-        `<div class="pic">${bikeIcon(b.color)}</div><div>${b.name}</div><div class="meta">${ok ? bikeStats(b) : b.need}</div>` + (ok ? '' : `<div class="lock">${icons.lock}</div>`));
+        `<div class="pic">${bikeIcon(b.color)}</div><div>${b.name}</div><div class="meta">${ok ? bikeStats(b) : b.need || COIN(b.cost)}</div>` + (ok ? '' : `<div class="lock">${icons.lock}</div>`));
       tile.addEventListener('click', () => {
         if (!ok) { Arcade.sfx('bonk'); return; }
         Arcade.sfx('click');
@@ -2700,7 +2789,7 @@
   // a bike picture with given looks
   const bikePic = (look, w = 150, h = 110, s = 1.1) => canvasPic(w, h, (ctx) => {
     ctx.translate(w / 2, h - 6); ctx.scale(s, s);
-    drawBike(ctx, 0, 0, 0, look.color, { flames: look.flames, sticker: look.sticker });
+    drawBike(ctx, 0, 0, 0, look.color, { flames: look.flames, sticker: look.sticker, kind: look.kind || look.id, pattern: look.pattern });
   });
   const COIN = (n) => `<svg viewBox="0 0 40 40" style="width:22px;height:22px;vertical-align:-5px"><circle cx="20" cy="20" r="15" fill="#ffc93c" stroke="#2b2b2b" stroke-width="3.5"/><circle cx="20" cy="20" r="8" fill="none" stroke="#e09f3e" stroke-width="2.5"/></svg>${n != null ? ' ' + n : ''}`;
   const TICK = '<svg viewBox="0 0 24 24" style="width:24px;height:24px;vertical-align:middle"><path d="M4 13 L10 19 L20 6" fill="none" stroke="#06d6a0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -2947,14 +3036,87 @@
       onKey: (c) => { if (c === 'Escape') g.menu(); } });
   }
 
+  // ---------------------------------------------------------------
+  // The Garage (Keith, Dec 17: "new cars or unlocks, more colors, more abilities"): every bike, painted for real,
+  // on a big stage. The first 4 open by playing (as before); the 5 new ones are bought with track coins and each
+  // has ONE power you can see (POWER_PIC). Tap a bike you have = ride it. Saved in data.owned ('bike:<id>').
+  // ---------------------------------------------------------------
+  const PP = (inner) => `<svg viewBox="0 0 60 60">${inner}</svg>`;
+  const POWER_PIC = {
+    all: PP('<path d="M30 8 L36 23 L52 24 L40 34 L44 50 L30 41 L16 50 L20 34 L8 24 L24 23 Z" fill="#ffd166" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round"/>'),
+    cool: PP('<g stroke="#2b2b2b" stroke-width="9" stroke-linecap="round"><path d="M30 8 V52 M11 19 L49 41 M49 19 L11 41"/></g><g stroke="#8ecae6" stroke-width="5" stroke-linecap="round"><path d="M30 8 V52 M11 19 L49 41 M49 19 L11 41"/></g>'),
+    land: PP('<path d="M10 44 H50" stroke="#2b2b2b" stroke-width="5" stroke-linecap="round"/><path d="M14 38 Q30 30 46 38" fill="none" stroke="#06d6a0" stroke-width="5" stroke-linecap="round"/><path d="M30 8 V26 M22 18 L30 27 L38 18" fill="none" stroke="#2b2b2b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'),
+    fast: PP('<path d="M34 6 L14 34 H28 L24 54 L46 24 H32 Z" fill="#ffd166" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round"/>'),
+    hop: PP('<path d="M18 52 H42 M20 46 Q40 42 20 38 Q40 34 20 30 Q40 26 20 22" fill="none" stroke="#2b2b2b" stroke-width="4" stroke-linecap="round"/><path d="M30 4 L42 16 H35 V22 H25 V16 H18 Z" fill="#ff70a6" stroke="#2b2b2b" stroke-width="3.5" stroke-linejoin="round"/>'),
+    magnet: PP('<path d="M16 14 V32 A14 14 0 0 0 44 32 V14" fill="none" stroke="#2b2b2b" stroke-width="13"/><path d="M16 14 V32 A14 14 0 0 0 44 32 V14" fill="none" stroke="#ef476f" stroke-width="8"/><path d="M16 9 V17 M44 9 V17" stroke="#e9ecef" stroke-width="8"/><circle cx="30" cy="10" r="6" fill="#ffc93c" stroke="#2b2b2b" stroke-width="3"/>'),
+    mud: PP('<ellipse cx="30" cy="48" rx="24" ry="7" fill="#8a5a33" stroke="#2b2b2b" stroke-width="3.5"/><circle cx="30" cy="30" r="16" fill="#3a3a3a" stroke="#2b2b2b" stroke-width="4"/><circle cx="30" cy="30" r="6" fill="#ff8c42" stroke="#2b2b2b" stroke-width="3"/><circle cx="10" cy="30" r="4" fill="#a8744a"/><circle cx="50" cy="26" r="3.5" fill="#a8744a"/><circle cx="46" cy="14" r="3" fill="#a8744a"/>'),
+    rocket: PP('<path d="M30 4 Q44 16 40 40 H20 Q16 16 30 4 Z" fill="#e9ecef" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round"/><circle cx="30" cy="22" r="5" fill="#4cc9f0" stroke="#2b2b2b" stroke-width="3"/><path d="M20 30 L11 42 L20 40 M40 30 L49 42 L40 40" fill="#ef476f" stroke="#2b2b2b" stroke-width="3.5" stroke-linejoin="round"/><path d="M24 42 Q30 58 36 42 Z" fill="#ff8c42" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round"/>'),
+    rainbow: PP(['#ef476f', '#ffd166', '#06d6a0', '#4cc9f0'].map((c, i) => `<path d="M${8 + i * 5} 46 A${22 - i * 5} ${22 - i * 5} 0 0 1 ${52 - i * 5} 46" fill="none" stroke="${c}" stroke-width="5"/>`).join('') + '<path d="M3 46 A27 27 0 0 1 57 46" fill="none" stroke="#2b2b2b" stroke-width="3"/>'),
+  };
+  // which picture shows what a bike is good at
+  function powerOf(b) {
+    if (b.power) return b.power;
+    if (b.heat < 1 && b.top <= 1.01) return 'cool';
+    if (b.top > 1.01) return 'fast';
+    if (b.land > 0.1) return 'land';
+    return 'all';
+  }
+  const GARAGE_ICON = `<svg viewBox="0 0 48 48"><path d="M5 20 L24 7 L43 20 V42 H5 Z" fill="#ff8c42" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round"/><rect x="11" y="22" width="26" height="20" fill="#fff" stroke="#2b2b2b" stroke-width="3.5"/><circle cx="17" cy="37" r="4" fill="#3a3a3a"/><circle cx="31" cy="37" r="4" fill="#3a3a3a"/><path d="M17 37 L22 30 H28 L31 37" fill="none" stroke="#ef476f" stroke-width="3"/></svg>`;
+  // a bike as the Garage shows it: its own color (your paint only on the one you ride)
+  const lookOf = (g, b) => b.id === pickedBike(g).id ? myBike(g) : { color: b.color, kind: b.id };
+  const picCache = {};
+  function garagePic(look, w, h, s) {
+    const key = [look.color, look.kind, look.flames, look.sticker, look.pattern, w, h, s].join('|');
+    return picCache[key] || (picCache[key] = bikePic(look, w, h, s));
+  }
+  // buy (if you have the coins) and ride a bike; true when it's yours now
+  function getBike(g, b) {
+    const d = shopData(g);
+    if (!bikeUnlocked(g, b)) {
+      if (!b.cost || d.wallet < b.cost) { Arcade.sfx('bonk'); return false; }
+      d.wallet -= b.cost; d.owned.push('bike:' + b.id);
+      Arcade.sfx('coin'); setTimeout(() => Arcade.sfx('unlock'), 150);
+      g.achieve('newbike');
+      if (BIKES.every(x => bikeUnlocked(g, x))) g.achieve('allbikes');
+    } else Arcade.sfx('click');
+    d.bike = b.id; g.store();
+    return true;
+  }
+  function openGarage(g) {
+    if (!CANVAS) { openShop(g); return; }
+    const d = shopData(g), me = pickedBike(g);
+    const redraw = () => { g.store(); openGarage(g); };
+    const tiles = BIKES.map(b => {
+      const ok = bikeUnlocked(g, b);
+      return { img: garagePic(lookOf(g, b), 150, 100, 1.05), name: b.name, attr: 'bike-' + b.id, picked: b.id === me.id,
+        meta: ok ? [{ svg: POWER_PIC[powerOf(b)] }] : b.cost ? costMeta(b.cost) : [{ text: b.need }],
+        locked: !ok && !b.cost,
+        onTap: () => { if (getBike(g, b)) redraw(); } };
+    });
+    ArcadeMenus.open({ id: 'garage', title: 'Garage',
+      rows: [
+        { t: 'cols', kind: 'wallet', wallet: d.wallet, cols: [
+          { w: 230, rows: [{ t: 'pics', items: [{ img: garagePic(myBike(g), 200, 124, 1.15), stage: true }], size: 130 },
+            { t: 'pics', items: [POWER_PIC[powerOf(me)], walletSVG(d.wallet)], size: 64 }] },
+          { w: 496, rows: [{ t: 'tiles', w: 150, h: 170, items: tiles }] },
+        ] },
+      ],
+      footer: { t: 'buttons', items: [
+        { icon: icons.left, label: 'Back', color: 'big', attr: 'back', onTap: () => { Arcade.sfx('click'); g.menu(); } },
+        { icon: SHOP_ICON, label: 'Shop', color: 'pink', attr: 'shop', onTap: () => { Arcade.sfx('click'); openShop(g); } },
+      ] },
+      onKey: (c) => { if (c === 'Escape') g.menu(); } });
+  }
+
   // ---- the levels page's extra rows (canvas menus): pick your bike + Build a track ----
   function extraRows(g, redraw) {
     const current = pickedBike(g).id;
     return [
       { t: 'tiles', w: 150, h: 160, items: [{ heading: 'Pick your bike' }].concat(BIKES.map(b => {
         const ok = bikeUnlocked(g, b);
-        return { pic: bikeIcon(b.color), name: b.name, meta: [{ text: ok ? bikeStats(b) : b.need }], locked: !ok, picked: b.id === current, attr: 'bike-' + b.id,
-          onTap: () => { if (!ok) { Arcade.sfx('bonk'); return; } Arcade.sfx('click'); g.save.data.bike = b.id; g.store(); redraw(); } };
+        return { img: garagePic(lookOf(g, b), 150, 100, 1.05), name: b.name, meta: ok ? [{ svg: POWER_PIC[powerOf(b)] }] : b.cost ? costMeta(b.cost) : [{ text: b.need }],
+          locked: !ok && !b.cost, picked: b.id === current, attr: 'bike-' + b.id,
+          onTap: () => { if (getBike(g, b)) redraw(); } };
       })) },
       { t: 'buttons', items: [{ icon: toolIcon(), label: 'Build a track', color: 'pink', attr: 'build', onTap: () => { Arcade.sfx('click'); openEditor(g); } }] },
     ];
@@ -3143,7 +3305,8 @@
   Arcade.start({
     id: 'bike',
     friends: (g) => friendsMenu(g),   // race friends on other phones (arcade/net.js)
-    menuExtras: (g) => [{ icon: SHOP_ICON, label: 'Shop', attr: 'data-shop', onClick: () => openShop(g) },   // the Bike Shop
+    menuExtras: (g) => [{ icon: GARAGE_ICON, label: 'Bikes', attr: 'data-garage', onClick: () => openGarage(g) },   // the Garage (Dec 17)
+      { icon: SHOP_ICON, label: 'Shop', attr: 'data-shop', onClick: () => openShop(g) },   // the Bike Shop
       { icon: WISP_PIC, label: 'Ghost', attr: 'data-ghost', onClick: () => playGhost(g) }],                   // today's Ghost Race
     littleSpeed: 0.8,             // little kids: the whole race runs a bit slower
     looks: { kinds: ['hat', 'color', 'trail'] },   // the Star Road (Nov 24): stars unlock hats on the helmet, bike colors + trails
@@ -3168,6 +3331,8 @@
       { id: 'minicup', name: 'Mini Cup winner', how: 'Win the Mini Cup' },
       { id: 'shopper', name: 'Bike shopper', how: 'Buy something in the Bike Shop' },
       { id: 'maxed', name: 'Super bike', how: 'Every upgrade to the top' },
+      { id: 'newbike', name: 'New wheels', how: 'Buy a bike in the Garage' },
+      { id: 'allbikes', name: 'Full garage', how: 'Get all 9 bikes' },
       { id: 'bigcup', name: 'Champion of champions', how: 'Win the Championship cup (all 10 tracks)' },
       { id: 'ghost', name: 'Ghost chaser', how: 'Beat Wisp in the Daily Ghost Race' },
       { id: 'frosty', name: 'Snow rider', how: 'Finish Frosty Village (out in winter)' },
