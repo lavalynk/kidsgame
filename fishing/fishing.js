@@ -928,15 +928,19 @@
 
   const LEAP = 0.75;   // seconds the "Caught it!" leap takes (card.t runs from -LEAP to 0)
   let leaps = 0;
+  // (Dec 17: the card sits a little lower and smaller, so a "New sticker!" or trophy note at the top of the screen
+  // no longer covers its title, on phones too)
+  const CARD_Y = H / 2 + 30, CARD_K = 0.9;
   function cardPops(g) {   // the moment the card itself appears: stars + the catch sound
     g.sfx('star');
-    g.particles.burst(W / 2, 180, { count: 30, shape: 'star', speed: 320, size: 14, gravity: 300 });
+    // (Dec 17: from the card's two top corners, so they don't hide the fish you just caught)
+    for (const sx of [-1, 1]) g.particles.burst(W / 2 + sx * 250, CARD_Y - 175, { count: 16, shape: 'star', speed: 300, size: 14, gravity: 300 });
   }
   // The leaping fish, drawn while card.t < 0: out of the water, up in an arc, growing toward the middle, where the card
   // will appear. Drops fly off it. p = 0 at the splash, 1 at the card.
   function drawLeap(g, ctx) {
     const L = card.leap, p = 1 + card.t / LEAP, e = 1 - Math.pow(1 - p, 2);
-    const tx = W / 2, ty = H / 2 - 10;                   // where the card's fish window will be
+    const tx = W / 2, ty = CARD_Y - 26 * CARD_K;          // where the card's fish window will be
     const cx = (L.x + tx) / 2, cy = WATER - 330;          // pulls the arc well up above the water (it peaks near the top)
     const u = e, w = 1 - u;
     const x = w * w * L.x + 2 * w * u * cx + u * u * tx, y = w * w * L.y + 2 * w * u * cy + u * u * ty;
@@ -944,7 +948,7 @@
     // nose points the way it flies, levelling out as it arrives
     const ang = Math.atan2(dy, Math.abs(dx) + 1) * (1 - p) * 0.9;
     const dir = dx >= 0 ? 1 : -1;
-    const fit = Math.min(2.6, 330 / (card.sp.len * 1.3));
+    const fit = Math.min(2.6, 330 / (card.sp.len * 1.3)) * CARD_K;
     const sc = L.scale + (Math.min(L.scale * 2.2, fit) - L.scale) * e;
     ctx.fillStyle = `rgba(20,40,70,${0.25 * p})`; ctx.fillRect(0, 0, W, H);
     // a soft glow behind it as it comes close
@@ -2352,8 +2356,8 @@
     const pop = 0.6 + 0.4 * k + Math.sin(Math.min(1, card.t * 3) * Math.PI) * 0.06;
     ctx.fillStyle = `rgba(20,40,70,${card.leap ? 0.25 + 0.15 * k : 0.4 * k})`; ctx.fillRect(0, 0, W, H);
     ctx.save();
-    ctx.translate(W / 2, H / 2 + 8);
-    ctx.scale(pop, pop);
+    ctx.translate(W / 2, CARD_Y);
+    ctx.scale(pop * CARD_K, pop * CARD_K);
     const R = RARITY[card.sp.rarity];
     // sunburst rays behind the card
     ctx.save(); ctx.rotate(g.time * 0.3);

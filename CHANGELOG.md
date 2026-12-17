@@ -2,6 +2,11 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Fishing Frenzy: the catch card shows its title again
+- **Fishing Frenzy:** the "You caught a …!" card sits a little lower and a little smaller, so the "New sticker!" or
+  trophy note at the top of the screen no longer covers the fish's name, on phones too. The leaping fish lands where the
+  card's water window now is, and the card's stars burst from its two top corners so they don't hide the fish.
+
 ## 2026-12-17 (Thursday) — Motion trails behind fast things
 
 - On Turbo or a boost pad, a warm streak now flows from the back wheel of your bike in Turbo Bike.
