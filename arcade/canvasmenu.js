@@ -1477,8 +1477,10 @@
       const v = { s: 0.3, a: 0 };
       const put = () => { if (lg.scene && r.scene) { r.setChildLocalScale(lg, v.s); r.setChildLocalAlpha(lg, Math.min(1, v.a)); } };
       put();
-      scene.tweens.add({ targets: v, s: 1, a: 1, delay: 60, duration: 650, ease: 'Back.easeOut', easeParams: [2.2], onUpdate: put,
-        onComplete: () => { v.s = 1; v.a = 1; put(); M.heroInfo.popped = true; } });
+      const land = () => { if (M.heroInfo.popped) return; v.s = 1; v.a = 1; put(); M.heroInfo.popped = true; };
+      const tw = scene.tweens.add({ targets: v, s: 1, a: 1, delay: 60, duration: 650, ease: 'Back.easeOut', easeParams: [2.2],
+        onUpdate: () => { put(); busy(120); }, onComplete: land });
+      setTimeout(() => { if (!M.heroInfo.popped) { tw.stop(); land(); } }, 2500);   // (a very slow device: land it anyway)
     }
     return r;
   }
@@ -1964,11 +1966,17 @@
       const v = { s: from, a: 0 };
       const put = () => { if (o.scene && p.scene) { p.setChildLocalScale(o, v.s); p.setChildLocalAlpha(o, Math.max(0, Math.min(1, v.a))); } };
       put();
-      scene.tweens.add({ targets: v, s: 1, a: 1, delay, duration: 380, ease, onUpdate: put,
-        onComplete: () => { v.s = 1; v.a = 1; put(); M.cascadeInfo.done++; } });
+      let landed = false;
+      const land = () => { if (landed) return; landed = true; v.s = 1; v.a = 1; put(); M.cascadeInfo.done++; };
+      const tw = scene.tweens.add({ targets: v, s: 1, a: 1, delay, duration: 380, ease, onUpdate: () => { put(); busy(120); }, onComplete: land });
+      finish.push(() => { if (!landed) { tw.stop(); land(); } });
     };
+    // (a very slow device draws only a few pictures a second, and Phaser slows its animations down with it: whatever
+    // hasn't arrived after 3 seconds lands at once, so no game is ever left half see-through)
+    const finish = [];
     list.forEach((o, i) => arrive(o, 160 + i * 45, 0.45, 'Back.easeOut'));
     bar.forEach((o, i) => arrive(o, 420 + i * 80, 0.2, 'Back.easeOut'));
+    setTimeout(() => { finish.forEach(f => { try { f(); } catch (e) { } }); busy(200); }, 3000);
   }
   function popNow() {
     if (calm()) { popLater = []; return; }       // (calm: everything is already at its size)
