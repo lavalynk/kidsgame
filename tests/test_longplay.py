@@ -1,10 +1,10 @@
-"""Long play (Dec 17, visual plan Phase 6: "long-play memory test"): Turbo Bike, Mini RC Racers, Space Defender and
-Snowy Slopes each play for a while with their pretend-child robots (round after round, partly sped up), and the page
+"""Long play (Dec 17, visual plan Phase 6: "long-play memory test"): Turbo Bike, Mini RC Racers, Space Defender,
+Snowy Slopes and Jungle Jump each play for a while with their pretend-child robots (round after round, partly sped up), and the page
 must not keep growing: the JavaScript memory after a clean-up, the number of canvases and of page elements.
 (The party confetti is its own short-lived canvas that removes itself; races here end seconds apart, so a few
 can overlap. They are not counted.)
 A leak here = an old phone or tablet that slows down and stutters the longer a child plays.
-Run: python3 tests/test_longplay.py [bike rc space ski]   (CI: about 6 minutes)
+Run: python3 tests/test_longplay.py [bike rc space ski jungle]   (CI: about 7 minutes)
 """
 import sys, pathlib, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -22,6 +22,7 @@ GAMES = {
     'rc': ("window.__rcKid && __rcKid(true, 7)", "window.__rcStep && __rcStep(1.5)"),
     'space': ("window.__spaceTest && __spaceTest.god(true), __spaceTest.kid(true, 7)", "__spaceTest.step(1.5)"),
     'ski': ("0", "__skiTest.step(1.5)"),
+    'jungle': ("__jungleBot(true, 3)", "0"),      # (Dec 17: the test robot runs for the balloon at 3 steps a step)
 }
 PLAY = 60 * min(cm.SLOW, 1.5)      # seconds of real play per game
 

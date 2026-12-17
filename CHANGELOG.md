@@ -8,6 +8,7 @@ Newest first. Written for humans.
 - The locked door, its key and the gems never land on a bridge or in the tunnel under it. Now and then one did, and it was hard to see which way to go.
 
 ## 2026-12-17 (Thursday, morning) — Bubble School's "Show me" hand never looks stuck
+- The long-play check now also plays Jungle Jump 15 times in a row and makes sure it never slows the tablet down.
 
 - Jungle Jump's ending: when you reach the hot-air balloon it really lifts off now (before, it stood still while the results came), the film bars close in, and streamers and little stars puff out of the basket while your animal waves.
 - Jungle Jump starts each level like a little film now: dark bars slide in at the top and bottom, and the level's name comes in on a purple plate, the same look as the races and Snowy Slopes. You can run straight away; the name only shows on a new level, not when you play the same one again.
