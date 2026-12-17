@@ -175,10 +175,13 @@
           onTap: () => zoomScreen(s) };
       });
       // sideways: one line (picture + 4 stickers); upright: the picture beside 2 x 2 big stickers
-      if (wide) return { t: 'tiles', bg: col, items: [badgeTile].concat(tiles), w: 108, h: 108 };
-      const sw = game === 'surprise' ? 98 : 112;
+      if (wide) return { t: 'tiles', bg: col, items: [badgeTile].concat(tiles), w: 100, h: 100 };   // (Dec 17: 100, so both pages fit above the buttons)
+      // (Dec 17: an upright tablet's board is shorter than a phone's, so its stickers are a little smaller and the
+      //  whole spread fits with no scrolling)
+      const short = innerHeight < innerWidth * 1.9;
+      const sw = game === 'surprise' ? (short ? 78 : 98) : short ? 86 : 112;
       return { t: 'cols', keep: true, bg: col, gap: 10, cols: [
-        { w: 104, rows: [{ t: 'tiles', items: [badgeTile], w: 104, h: 104 }] },
+        { w: short ? 88 : 104, rows: [{ t: 'tiles', items: [badgeTile], w: short ? 88 : 104, h: short ? 88 : 104 }] },
         { w: sw * 2 + 12, rows: [{ t: 'tiles', items: tiles, w: sw, h: sw }] },
       ] };
     }
@@ -192,7 +195,9 @@
       const arrow = (d, attr, icon) => ({ icon, label: '', attr, minW: 110, color: 'white', dim: spreadNo + d < 0 || spreadNo + d >= groups.length,
         onTap: (o) => { if (!turn(d)) { Arcade.sfx('empty'); CM.wiggle(o); } } });
       CM.open({ id: 'stickers-book', tab: spreadNo,
-        top: [
+        // (Dec 17, playtest: sideways the page dots get no line of their own but sit under the count, beside the sticker
+        //  of the day, so a spread's second page isn't half hidden behind the buttons at the bottom)
+        top: innerWidth >= innerHeight && AL ? [topRow(dots(groups.length, spreadNo))] : [
           topRow(),
           { t: 'pics', items: [dots(groups.length, spreadNo)], size: groups.length * 26 },
         ].filter(Boolean),
@@ -243,9 +248,10 @@
     const DANCE = `<svg viewBox="0 0 48 48"><path d="M24 6 L29 17 L41 18 L32 26 L35 38 L24 32 L13 38 L16 26 L7 18 L19 17 Z" fill="#ffd166" stroke="#2b2b2b" stroke-width="3.5" stroke-linejoin="round" transform="rotate(-12 24 24)"/><path d="M4 30 Q8 26 6 22 M44 30 Q40 26 42 22 M10 44 Q14 41 12 37 M38 44 Q34 41 36 37" fill="none" stroke="#2b2b2b" stroke-width="3" stroke-linecap="round"/></svg>`;
     // the sticker of the day, at the top of the book: a round button with the sticker (or a "?" to find) + a bouncing star
     // (the count chips with it on one line)
-    function topRow() {
+    function topRow(dotsPic) {
       const chips = { t: 'chips', items: [{ svg: BOOK }, { svg: ST.svg(ST.list[0], false), text: `${got} / ${total}` }] };
       if (!AL) return chips;
+      if (dotsPic) return { t: 'cols', keep: true, gap: 14, cols: [{ w: Math.max(250, groups.length * 26), rows: [chips, { t: 'pics', items: [dotsPic], size: groups.length * 26 }] }, { w: 104, rows: [todayRow()] }] };
       return { t: 'cols', keep: true, gap: 14, cols: [{ w: 250, rows: [chips] }, { w: 104, rows: [todayRow()] }] };
     }
     function todayRow() {
