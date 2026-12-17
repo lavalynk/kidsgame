@@ -4377,6 +4377,14 @@
       const bestAt = rows.findIndex(r => r.t === 'text' && r.text === 'NEW BEST!');
       // (Dec 17: result.chipsBeside: the game's last picture row and the chips share one line, so a sideways phone or a
       //  tablet shows everything without scrolling (Snowy Slopes); on an upright phone the two stack as before)
+      // (Dec 17: the medal and the stars, each on its own glow, filled a sideways phone or tablet by themselves, so
+      //  NEW BEST!, the race place and the coins were cut off below. They now stand side by side: the medal on the left,
+      //  the stars with NEW BEST! (or the score) under them on the right. Upright, the two columns stack as before.)
+      if (result.medal && !result.rowsTop && rows[0] && rows[0].t === 'pics' && rows[1] && rows[1].t === 'stars') {
+        const right = [rows[1]];
+        if (rows[2] && (rows[2].t === 'plaque' || (rows[2].t === 'text' && rows[2].text === 'NEW BEST!'))) right.push(rows[2]);
+        rows.splice(0, 1 + right.length, { t: 'cols', gap: 16, cols: [{ w: 180, rows: [rows[0]] }, { w: 380, rows: right }] });
+      }
       const lastPics = rows.length && rows[rows.length - 1].t === 'pics' ? rows.length - 1 : -1;
       if (result.chipsBeside && !result.rowsTop && lastPics >= 0 && chips.length) {
         rows[lastPics] = { t: 'cols', gap: 20, cols: [{ w: 260, rows: [rows[lastPics]] }, { w: 320, rows: [{ t: 'chips', items: chips }] }] };
