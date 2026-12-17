@@ -576,7 +576,7 @@
     if (!S) setup(g, null);
     const t = Arcade.calm && Arcade.calm() ? 0 : S.clock;
     if (!tooSlow3D(g) && startGL() && GL.scene) draw3D(g, ctx, t);
-    else drawFlat(g, ctx);
+    else drawFlat(g, ctx, t);
     drawHUD(g, ctx);
   }
   // Older tablets (Dec 15, the big check): lite drawing makes the 3D picture smaller (below). Still fewer than ~20 pictures
@@ -656,33 +656,144 @@
     GL.renderer.render(GL.scene, cam);
     ctx.drawImage(GL.renderer.domElement, 0, 0, W, H);
   }
-  // without WebGL: the same alley drawn flat with the same camera (simple, but it plays the same)
-  function drawFlat(g, ctx) {
-    const P = S.place;
-    ctx.fillStyle = P.sky; ctx.fillRect(0, 0, W, H);
-    const poly = (pts, fill) => { const s = pts.map(q => toScreen(q[0], q[1], q[2])); if (s.some(q => !q)) return; ctx.beginPath(); s.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); };
+  // without WebGL, or on a tablet too slow for 3D: the same alley drawn flat with the same camera.
+  // (Dec 17, sports helper: it used to be plain shapes, a box, a tan lane and white sticks. Now it looks like the same
+  // place: a sky that fades, hills / snow / reeds / disco lights on the horizon, wooden boards and arrows on the lane,
+  // the pins as the menus' little characters (pin, penguin, duck) that lean and fall, and a shiny ball with finger holes
+  // that turns as it rolls. Still quick: the pictures are made once, the rest is a few flat shapes.)
+  const flatArt = { pins: {}, back: null, backKey: '' };
+  function flatPin(kind) {
+    let a = flatArt.pins[kind];
+    if (!a) {
+      a = flatArt.pins[kind] = { cv: null };
+      const img = new Image();
+      img.onload = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 160; cv.getContext('2d').drawImage(img, 0, 0, 160, 160); a.cv = cv; };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(A.pinSVG(kind));
+    }
+    return a.cv;
+  }
+  // the horizon strip (hills, trees, snow, reeds), painted once per place and width
+  function flatBack(P) {
+    const key = P.id + '|' + W;
+    if (flatArt.backKey === key) return flatArt.back;
+    const cv = document.createElement('canvas'), w = W + 120, h = 130; cv.width = w; cv.height = h;
+    const c = cv.getContext('2d'), rnd = (i) => { const v = Math.sin(i * 12.9898 + 7.3) * 43758.5453; return v - Math.floor(v); };
+    const hills = (y, amp, col, seed) => {
+      c.beginPath(); c.moveTo(0, h);
+      for (let x = 0; x <= w; x += 20) c.lineTo(x, y - amp * (0.55 + 0.45 * Math.sin(x * 0.011 + seed) * Math.sin(x * 0.004 + seed * 2)));
+      c.lineTo(w, h); c.closePath(); c.fillStyle = col; c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke();
+    };
+    const mix = (a, b, k) => { const p = (s) => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), A1 = p(a), B1 = p(b); return '#' + A1.map((v, i) => Math.round(v + (B1[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
+    if (P.disco) {
+      // the far wall of the disco: dark, with a row of glowing speakers
+      c.fillStyle = '#1f1548'; c.fillRect(0, 40, w, h - 40); c.lineWidth = 3; c.strokeStyle = INK; c.strokeRect(-4, 40, w + 8, h);
+      for (let x = 30; x < w; x += 110) { c.fillStyle = '#2d2160'; c.fillRect(x, 64, 46, 60); c.strokeRect(x, 64, 46, 60); for (const yy of [80, 106]) { c.beginPath(); c.arc(x + 23, yy, 10, 0, Math.PI * 2); c.fillStyle = '#5b2f8f'; c.fill(); c.stroke(); } }
+    } else if (P.id === 'ice') {
+      hills(70, 46, '#ffffff', 1.3); hills(100, 26, '#e3f4ff', 4.1);
+    } else {
+      hills(62, 40, mix(P.floor, '#1b5e20', 0.25), 0.7); hills(96, 22, mix(P.floor, '#ffffff', 0.1), 3.3);
+      for (let i = 0; i < Math.ceil(w / 90); i++) {
+        const x = 40 + i * 90 + rnd(i) * 40, y = 96 - rnd(i + 9) * 18;
+        if (P.id === 'pond') {       // reeds with cattails
+          c.strokeStyle = '#2d9c5a'; c.lineWidth = 4; c.beginPath(); c.moveTo(x, y + 30); c.lineTo(x - 2, y - 6); c.moveTo(x + 9, y + 30); c.lineTo(x + 10, y); c.stroke();
+          c.fillStyle = '#8d5524'; c.lineWidth = 2.5; c.strokeStyle = INK; for (const [rx, ry] of [[x - 2, y - 8], [x + 10, y - 2]]) { c.beginPath(); c.ellipse(rx, ry, 3.5, 8, 0, 0, Math.PI * 2); c.fill(); c.stroke(); }
+        } else if (rnd(i + 3) > 0.35) {   // a round tree
+          c.fillStyle = '#8d5524'; c.fillRect(x - 4, y - 4, 8, 22); c.lineWidth = 2.5; c.strokeStyle = INK; c.strokeRect(x - 4, y - 4, 8, 22);
+          c.beginPath(); c.arc(x, y - 16, 18 + rnd(i + 5) * 6, 0, Math.PI * 2); c.fillStyle = mix(P.floor, '#1b5e20', 0.35); c.fill(); c.lineWidth = 3; c.stroke();
+        }
+      }
+    }
+    flatArt.back = cv; flatArt.backKey = key; return cv;
+  }
+  function drawFlat(g, ctx, t) {
+    const P = S.place, D = Arcade.draw;
+    const poly = (pts, fill, lw = 3) => { const s = pts.map(q => toScreen(q[0], q[1], q[2])); if (s.some(q => !q)) return; ctx.beginPath(); s.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.stroke(); } };
+    // sky (a fade like the 3D sky) down to the horizon, the horizon strip, then the floor
+    const hz = toScreen(0, 0, L.PIT - 60), hy = hz ? hz.y : H * 0.3;
+    const sg = ctx.createLinearGradient(0, 0, 0, Math.max(40, hy));
+    sg.addColorStop(0, P.skyTop || P.sky); sg.addColorStop(0.6, P.sky); sg.addColorStop(1, P.skyLow || P.sky);
+    ctx.fillStyle = sg; ctx.fillRect(0, 0, W, Math.max(0, hy) + 2);
+    if (P.disco) {        // stars + a disco ball
+      ctx.fillStyle = '#ffffff';
+      for (let i = 0; i < 24; i++) { const x = (i * 97 + 13) % W, y = (i * 53 + 7) % Math.max(20, hy - 30), on = Math.sin(t * 2 + i) > -0.3; if (on) ctx.fillRect(x, y, 3, 3); }
+      const bx = W / 2, by = Math.min(70, hy - 60); D.circle(ctx, bx, by, 22, '#e0e0ff', 3);
+      ctx.strokeStyle = '#9fa8ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx - 20, by - 6); ctx.lineTo(bx + 20, by - 6); ctx.moveTo(bx - 21, by + 6); ctx.lineTo(bx + 21, by + 6); ctx.moveTo(bx, by - 22); ctx.lineTo(bx, by + 22); ctx.stroke();
+    } else if (P.id !== 'disco') {      // two clouds drifting
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      for (let i = 0; i < 3; i++) { const x = ((i * 380 + t * 8) % (W + 200)) - 100, y = 40 + i * 26; ctx.beginPath(); ctx.ellipse(x, y, 46, 15, 0, 0, Math.PI * 2); ctx.ellipse(x + 30, y - 10, 30, 14, 0, 0, Math.PI * 2); ctx.fill(); }
+    }
+    ctx.fillStyle = P.floor; ctx.fillRect(0, hy, W, H - hy);
+    ctx.drawImage(flatBack(P), -60 - S.cam.x * 18, hy - 128);
     const near = Math.min(L.NEAR, S.cam.z - 0.6);
-    poly([[-6, -0.2, near], [6, -0.2, near], [6, -0.2, L.PIT - 1], [-6, -0.2, L.PIT - 1]], P.floor);
     const gw = L.HALF + L.GUTTER;
+    // the lane's surround, the gutters with a colored edge, the lane with its boards, shine and arrows
+    poly([[-gw - 0.16, 0, near], [gw + 0.16, 0, near], [gw + 0.16, 0, L.PIT], [-gw - 0.16, 0, L.PIT]], P.trim);
     poly([[-gw, 0, near], [gw, 0, near], [gw, 0, L.PIT], [-gw, 0, L.PIT]], P.gutter);
     poly([[-L.HALF, 0, near], [L.HALF, 0, near], [L.HALF, 0, L.FAR], [-L.HALF, 0, L.FAR]], P.lane[0]);
+    for (let i = 1; i < 12; i++) { const x = -L.HALF + i * (2 * L.HALF / 12); if (i % 2) poly([[x, 0, near], [x + 2 * L.HALF / 12, 0, near], [x + 2 * L.HALF / 12, 0, L.FAR], [x, 0, L.FAR]], P.lane[1], 0); }
+    poly([[-0.32, 0, near], [0.12, 0, near], [0.04, 0, L.FAR], [-0.1, 0, L.FAR]], 'rgba(255,255,255,0.22)', 0);
+    poly([[-L.HALF, 0, BALL_Z - 0.55], [L.HALF, 0, BALL_Z - 0.55], [L.HALF, 0, BALL_Z - 0.6], [-L.HALF, 0, BALL_Z - 0.6]], 'rgba(43,43,43,0.55)', 0);
+    for (let i = -3; i <= 3; i++) {
+      const x = i * 0.27, z = -3.6 - Math.abs(i) * 0.32;
+      poly([[x - 0.06, 0, z + 0.14], [x + 0.06, 0, z + 0.14], [x, 0, z - 0.14]], 'rgba(43,43,43,0.45)', 0);
+    }
+    if (P.disco) {        // colored lights sweeping the floor, like the 3D disco
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      ['#ff5fa2', '#4cc9f0', '#ffd166', '#06d6a0'].forEach((col, i) => {
+        const s = toScreen(Math.sin(t * 0.7 + i * 1.7) * 2.2, 0, -6 + Math.cos(t * 0.5 + i * 2.3) * 7); if (!s) return;
+        ctx.globalAlpha = 0.28; ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(s.x, s.y, 1.1 * s.s, 0.35 * s.s, 0, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.restore();
+    }
+    // the back wall: the pin machine's front with a dark opening, a trim band and little lights
     poly([[-gw - 0.3, 0, L.PIT], [gw + 0.3, 0, L.PIT], [gw + 0.3, 2.4, L.PIT], [-gw - 0.3, 2.4, L.PIT]], P.wall);
+    poly([[-gw, 0, L.PIT + 0.01], [gw, 0, L.PIT + 0.01], [gw, 0.95, L.PIT + 0.01], [-gw, 0.95, L.PIT + 0.01]], '#1b1440');
+    poly([[-gw - 0.3, 2.1, L.PIT + 0.01], [gw + 0.3, 2.1, L.PIT + 0.01], [gw + 0.3, 2.4, L.PIT + 0.01], [-gw - 0.3, 2.4, L.PIT + 0.01]], P.trim);
+    for (let i = 0; i < 9; i++) {
+      const s = toScreen(-gw + i * gw / 4, 1.45, L.PIT + 0.02); if (!s) continue;
+      const on = (Math.floor(t * 3) + i) % 3 !== 0 || S.state === 'show';
+      D.circle(ctx, s.x, s.y, Math.max(2, 0.07 * s.s), on ? ['#ff5fa2', '#4cc9f0', '#ffd166', '#06d6a0'][i % 4] : '#3d3466', 2);
+    }
     if (bumpersOn(g)) for (const s of [-1, 1]) poly([[s * L.HALF, 0, near], [s * (L.HALF + 0.1), 0.2, near], [s * (L.HALF + 0.1), 0.2, L.FAR], [s * L.HALF, 0, L.FAR]], '#ffd166');
     // pins far to near, then the ball
     const things = S.pins.filter(p => !p.gone).map(p => ({ z: p.z, p })).concat([{ z: S.ball.z, ball: true }]).sort((a, b) => a.z - b.z);
     for (const th of things) {
       if (th.ball) {
         const b = S.ball; if (b.inPit) continue;
-        const s = toScreen(b.x, BALL_R + b.y, b.z); if (!s) continue;
-        ctx.beginPath(); ctx.arc(s.x, s.y, BALL_R * s.s, 0, Math.PI * 2); ctx.fillStyle = g.looks.paint(S.clock) || P.ball; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+        const s = toScreen(b.x, BALL_R + b.y, b.z), f = toScreen(b.x, 0, b.z); if (!s || !f) continue;
+        const r = BALL_R * s.s, col = g.looks.paint(S.clock) || P.ball;
+        ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(f.x, f.y, r * 1.05, r * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+        // finger holes that roll up and over the top as the ball rolls away
+        const th0 = 0.35 + (BALL_Z - b.z) / BALL_R;
+        for (const [hx, ph] of [[-0.24, 0], [0.24, 0], [0, -0.42]]) {
+          const a = th0 + ph, cz = Math.cos(a); if (cz < 0.15) continue;
+          ctx.fillStyle = 'rgba(30,20,50,0.75)'; ctx.beginPath(); ctx.ellipse(s.x + hx * r, s.y - Math.sin(a) * r * 0.78, r * 0.11, r * 0.11 * cz, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        const hl = ctx.createRadialGradient(s.x - r * 0.38, s.y - r * 0.42, r * 0.05, s.x - r * 0.38, s.y - r * 0.42, r * 0.95);
+        hl.addColorStop(0, 'rgba(255,255,255,0.7)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = hl; ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
         continue;
       }
       const p = th.p, s0 = toScreen(p.x, p.y, p.z), dx = Math.cos(p.dir), dz = Math.sin(p.dir);
       const top = toScreen(p.x + dx * Math.sin(p.tilt) * PIN_H, p.y + Math.cos(p.tilt) * PIN_H - p.sink * 0.8, p.z + dz * Math.sin(p.tilt) * PIN_H);
       if (!s0 || !top) continue;
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = INK; ctx.lineWidth = PIN_R * 2 * s0.s + 6; ctx.beginPath(); ctx.moveTo(s0.x, s0.y); ctx.lineTo(top.x, top.y); ctx.stroke();
-      ctx.strokeStyle = p.kind === 'penguin' ? '#2b3a67' : p.kind === 'duck' ? '#ffd166' : '#ffffff'; ctx.lineWidth = PIN_R * 2 * s0.s; ctx.stroke();
+      const len = PIN_H * s0.s, spr = flatPin(p.kind);
+      if (p.tilt < 0.5 && !p.sink) { ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(s0.x, s0.y, PIN_R * 1.4 * s0.s, PIN_R * 0.45 * s0.s, 0, 0, Math.PI * 2); ctx.fill(); }
+      if (spr) {
+        // the picture stands on its foot, turned the way the pin leans, squashed when it falls toward or away from us
+        const ang = Math.atan2(top.x - s0.x, s0.y - top.y), sy = Math.max(0.2, Math.min(1, Math.hypot(top.x - s0.x, top.y - s0.y) / len));
+        const k = len / 0.88 / 160;        // (the pin is 88 of the picture's 100 units tall)
+        ctx.save(); ctx.translate(s0.x, s0.y); ctx.rotate(ang); ctx.scale(k, k * sy);
+        ctx.drawImage(spr, -80, -150, 160, 160);
+        ctx.restore();
+      } else {
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = INK; ctx.lineWidth = PIN_R * 2 * s0.s + 6; ctx.beginPath(); ctx.moveTo(s0.x, s0.y); ctx.lineTo(top.x, top.y); ctx.stroke();
+        ctx.strokeStyle = p.kind === 'penguin' ? '#2b3a67' : p.kind === 'duck' ? '#ffd166' : '#ffffff'; ctx.lineWidth = PIN_R * 2 * s0.s; ctx.stroke();
+        ctx.lineCap = 'butt';
+      }
     }
   }
   // the numbers on top: frame balls, the score, the banner, the "swipe up" hint
