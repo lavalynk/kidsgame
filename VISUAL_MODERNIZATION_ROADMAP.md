@@ -169,7 +169,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 - [x] Slow-motion replay of the first strike, tap to skip. [x] Pins made of 2 pieces instead of ~25.
 - [ ] Curved shots (bend the flick). [x] Pin machine that really comes down and sweeps (Dec 17: `startSweep`/`stepSweep` in bowl.js, a striped bar `GL.bar` drops, pushes the fallen pins into the pit, standing pins lifted; 1.1 s). [ ] Pins: compare with Rapier on paper before any change. [x] Pins cheer when you aim (Dec 17: a bob + sway in `draw3D`, more while the finger is on the ball; off in Calm, replay and demo).
 
-### Mini RC Racers `rc/`  [~]
+### Mini RC Racers `rc/`  [x]
 - Has: drifting, skid marks, podium, finish party, living backgrounds, camera zoom.
 - [x] Bodies lean and dip on springs, front wheels steer, tires roll, exhaust puffs, boost flames, torn-up grass, skid marks fade, wind lines.
 - [x] Road surface: patches, tire-worn racing line, curbs with depth (Dec 17: the worn line cuts to the inside of each bend; patched bits of road; curbs throw a shadow, have a lit top and shade the road edge; worked out once per track). [x] Trees and fences with height (they sway, and shift as you pass) (Dec 17: bushes, cacti, pines, lollipops, snowmen and the soft-wall posts are drawn in layers that lean away from the middle of the screen, so they seem to stand up as you drive past; tree tops sway gently; Calm = no sway). [x] Crowd at the finish line (Dec 17: two rows of fans past the wall on both sides; they wave as cars come near and hop and cheer when a car crosses the line, everyone at your party; Calm = arms up, no hops). [x] Smoother camera that looks into the bend (Dec 17: half the look-ahead follows the road further on, and the look glides).
@@ -179,15 +179,15 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 - [x] Heroes: blended poses, turning round, ears and tails that follow, landing, waving, stretching, cheering, blinking and looking.
 - [ ] Critters on the same system. [ ] Waterfalls, vines that swing when you pass. [ ] Light through the leaves. [ ] Grass that bends under the feet.
 
-### Snowy Slopes `ski/`  [ ]
+### Snowy Slopes `ski/`  [x]
 - Has: ski tracks, spins, Fluff. Very empty.
 - [x] Skier on the Animator (lean, tuck, arms, landing) (Dec 17: live arms + mittens holding the poles; Down = a low tuck with the poles under the arms, Up = hands out, arms wide in the air, knees bend on landing, the inside pole taps the snow when a turn swaps sides, both arms up at the finish, arms out for Fluff's hug). [x] Snow spray from the edges, deeper tracks (Dec 17: an arc of snow to the outside of each turn and on landings; tracks are a groove with a white edge, fading at the old end). [x] Slope shading, drifts (Dec 17: soft drifts + wind streaks painted once per hill, glints that twinkle), a mountain edge, ski-lift, flags that flap (Dec 17: a bumpy snowbank along both edges; a chair lift on the right bank with towers, sagging cables, swinging chairs, some with a little skier; gate flags drawn live so they flap). [x] Wind (Dec 17: a gust every few seconds, looks only: lines rush across, snow blows off the trees, flags flap harder, chairs swing; none in Calm).
 
-### Turbo Bike `bike/`  [ ]
+### Turbo Bike `bike/`  [x]
 - Has: flips, rider poses, crowd, living backgrounds, dust.
 - [x] `Suspension` on both wheels (Dec 17: the frame tips and sinks, a yellow back shock squeezes, the rider dips). [x] Rider on the Animator (Dec 17: a foot down at the start while looking about, sits and bobs, tucks low on Turbo, stands on the pegs in the air, knees soak up landings, a fist pump after a trick, both arms up at the finish). [x] Wheelies (Dec 17: a fresh Turbo press pops the front wheel up, held Turbo keeps the nose a little high, it drops back with a bounce). [x] Mud that sticks and flies (Dec 17: brown clumps fly up off the back wheel, splats build up on the tires, frame, tank and legs, a landing shakes some off, water washes it all away). [x] Crowd that jumps when you land a trick (Dec 17: fans with shirts + faces jump up, arms in the air, in a wave that starts by the bike; a perfect landing too). [x] Finish-line slow motion (Dec 17: the last few metres slow right down, the camera leans in and every fan jumps).
 
-### Space Defender `space/`  [ ]
+### Space Defender `space/`  [x]
 - Has: 6 ships with flames, bosses, poofs.
 - [x] Three star layers, planets with shading, nebulas (Dec 17: a far dust layer painted once per place, planets with a glow, a shadow side and a bright rim, the nearest stars streak). [x] Ship banks when moving (Dec 17). [x] Shot trails, ring explosions (Dec 17: a soft tail of fading dots behind every shot, not in lite; two rings when something pops, a big one when a boss pops; none in Calm). [x] Boss entrance (Dec 17: swoops in on a curve with an overshoot, space rushes past, lands with a thump + ring).
 
@@ -237,7 +237,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 ---
 
 ## 6. Cinematic moments and interface (Phase 5)
-- [~] One "film" style for every game: bars, a short look at the place, "3-2-1" that lands on the beat, always skippable with a tap, never twice in a row. (Dec 17: one shared "3, 2, 1, GO!" look, `Arcade.draw.countdown`, in Turbo Bike + Mini RC Racers; the bars + a look at the place are still to do.)
+- [~] One "film" style for every game: bars, a short look at the place, "3-2-1" that lands on the beat, always skippable with a tap, never twice in a row. (Dec 17: one shared "3, 2, 1, GO!" look, `Arcade.draw.countdown`, in Turbo Bike + Mini RC Racers; `Arcade.draw.filmIntro` adds the bars + the track's name on a plate, only on a new track, inside the countdown so nothing waits. Still to do: a short look round the place, and the other games.)
 - [ ] Boss and character introductions (space, quest): [x] space (Dec 17: film bars, a name plate, the camera leans in; quest is its own helper's). [x] Trophy and personal-best moment (Dec 17: every kit game, a "NEW BEST!" star + the number counting up before the results). [x] Replays: hoops, golf, archery (Dec 17).
 - [x] Screen changes that flow (Dec 16, Keith live: the old menu fades out while the new one pops in; also short menus fit, soft scroll edges, slim scroll bar, keyboard ring). [x] One popup look (Dec 16: `Arcade.draw.popup(ctx, p, { life, size })` in shared.js; the 10 games keep their own lists and call it; `tests/test_popup.py`). [x] Fredoka in the games (Dec 16: `Arcade.draw.text()`, the page font in css/style.css, Fishing's own words). [x] Loading picture (Dec 16, Keith live: a loading cover on every page, five bouncing balls + Bop waving above them; `tools/make_boot_cover.js`).
 - [x] Menus: less shine. Keith asked for "glossy" on Nov 23 and now for "not excessively glossy": keep the shapes, tone down the gradients, show him two versions first. (Dec 16: shown side by side, **Keith picked "Softer"**: `SOFT` in canvasmenu.js `gloss()` + `ballTex()`, "Glossy HTML buttons" in css/style.css, `svgGloss` shine. The old look only for comparison pictures: localStorage `kidsArcade.menuShine` = `glossy`.)

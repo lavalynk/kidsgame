@@ -2078,6 +2078,47 @@
       ctx.restore();
       return word;
     },
+    // The race-start "film" look (visual plan, Dec 17): dark bars slide in at the top and bottom while the countdown
+    // runs and slide away after GO!, and (when o.name is given) the place's name comes in on a gold-rimmed plate.
+    // t = seconds since the countdown began, after = seconds since GO! (0 before). It adds no waiting: it lives
+    // inside the countdown. Calm motion: the bars just show and the plate doesn't slide. Returns true while drawn.
+    filmIntro(ctx, W, H, t, after, o = {}) {
+      const ease = (u) => 1 - Math.pow(1 - Math.min(1, Math.max(0, u)), 3);
+      const still = calm();
+      const k = still ? (after < 0.4 ? 1 : 0) : ease(t / 0.45) * (1 - ease(after / 0.4));
+      if (k <= 0) return false;
+      const bar = Math.round((o.bar || Math.min(40, H * 0.06)) * k);
+      ctx.save();
+      ctx.globalAlpha = 0.82; ctx.fillStyle = '#0b0820';
+      ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
+      ctx.globalAlpha = 1;
+      if (o.name && after <= 0) {
+        // in from the left with a small overshoot at 0.15 s, out to the right before GO! (o.until = when it leaves)
+        const back = (u) => { u = Math.min(1, Math.max(0, u)); const c = 1.4; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
+        const until = o.until || 1.9;
+        const inK = still ? 1 : back((t - 0.15) / 0.55), outK = still ? (t > until ? 1 : 0) : ease((t - until) / 0.45);
+        let size = o.size || 38;
+        ctx.font = `700 ${size}px "Fredoka", sans-serif`;
+        const maxW = Math.min(W - 60, 420);
+        while (size > 20 && ctx.measureText(o.name).width > maxW - 48) { size -= 2; ctx.font = `700 ${size}px "Fredoka", sans-serif`; }
+        const pw = Math.min(maxW, ctx.measureText(o.name).width + 60), ph = size + 34;
+        const cy = o.y != null ? o.y : H - bar - ph / 2 - 16;
+        const cx = -pw + (W / 2 + pw) * inK + (W / 2 + pw) * outK;
+        if (inK > 0 && outK < 1) {
+          ctx.translate(cx, cy); ctx.rotate(-0.025);
+          ctx.fillStyle = 'rgba(0,0,0,0.3)'; this.rr(ctx, -pw / 2 + 5, -ph / 2 + 7, pw, ph, ph / 2); ctx.fill();   // shadow
+          const gr = ctx.createLinearGradient(0, -ph / 2, 0, ph / 2);
+          gr.addColorStop(0, o.top || '#5a3fc0'); gr.addColorStop(1, o.bottom || '#2a1e66');
+          ctx.fillStyle = gr; this.rr(ctx, -pw / 2, -ph / 2, pw, ph, ph / 2); ctx.fill();
+          ctx.lineWidth = 4; ctx.strokeStyle = '#ffd166'; ctx.stroke();
+          ctx.globalAlpha = 0.16; ctx.fillStyle = '#fff'; this.rr(ctx, -pw / 2 + 10, -ph / 2 + 5, pw - 20, ph * 0.36, ph / 4); ctx.fill();   // shine
+          ctx.globalAlpha = 1;
+          this.text(ctx, o.name, 0, 2, { size, color: '#fff' });
+        }
+      }
+      ctx.restore();
+      return true;
+    },
     // A contact shadow (Dec 17, visual plan): a soft dark oval on the ground under a thing. o.up = how high the thing
     // is off the ground (px): the higher, the smaller and lighter the shadow, so a jump reads at a glance.
     // w = its half-width on the ground; o.ry = height / width (0.32 = seen from the side, ~0.7 = seen from above);

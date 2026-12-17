@@ -430,7 +430,10 @@ them alone unless Keith asks to bring traced art back.
   isn't the menu canvas (`onCanvas()` in canvasmenu.js), so HTML boxes on top (editor, "All done" wall) never press what's under them.
 - **Shared countdown** (Dec 17, visual plan): `Arcade.draw.countdown(ctx, x, y, left, { size, after })` (shared.js, above `shadow`) draws
   3 / 2 / 1 / GO! (pop, ring, glow; Calm = plain) and returns the word drawn; `after` = seconds since GO (it shows until 0.8). Used by bike
-  (`lastCount` in `__bikeState()`) and rc (under the traffic light, `__rcState().lastCount`). Test `tests/test_countdown.py`.
+  (`lastCount` in `__bikeState()`) and rc (under the traffic light, `__rcState().lastCount`). `Arcade.draw.filmIntro(ctx, W, H, t, after,
+  { name, until })` = the bars + a name plate around it (drawn under the HUD; `intro: { on, name }` in both hooks; the name only when the
+  level id differs from the last race, `introLast`). Bike's computer riders start `START_STAGGER` px behind per lane away from yours.
+  Test `tests/test_countdown.py`.
 - **New best moment** (Dec 17, visual plan): shared.js after `finish()`: `bestMoment(result, newBest, before)` (only on canvas-menu
   games, not in Calm, not when `config.bestMoment === false`; a time needs a win and an old time, a score an old score > 0; headless
   tests only with localStorage `kidsArcade.testBest`) sets `bestMo`, `drawBest()` draws it over the game (from `drawFrame()`), and

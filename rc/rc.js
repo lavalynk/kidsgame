@@ -540,6 +540,7 @@
   let boo = null;   // Daily Ghost Race: Boo's whole race, worked out at the start (see makeBoo)   // Time Trial   // race mode, whose coins/upgrades, coin-bag coins this race
   let camLook = { x: 0, y: 0 };     // where the camera looks, ahead of you (glides, see follow())
   let countdown, raceTime, laps, camX, camY, endTimer, finishOrder, autopilot, sawShortcut, lastCount = '';
+  let cdStart = 3.2, introName = '', introLast = '', introOn = false;   // the race-start film look (bars + the track's name, see render)
   let party = null;          // the finish-line party when you come in 1st-3rd (see partyTick)
   let zoom = 1, slowmo = 0, slowmoDone = false, movers = [], cupKey = 'cup';   // camera zoom, photo-finish slow motion, moving obstacles, which cup
   // Free Drive (no race): stars to find all round the track
@@ -813,6 +814,9 @@
     placeFx = null; friendCars = {}; sendT = 0;
     const ti = TRACKS.findIndex(t => t.id === T.def.id);
     countdown = g.demo ? 1.4 : 3.2; raceTime = 0; endTimer = -1;      // ("Show me": a short countdown)
+    cdStart = countdown;
+    // the track's name on a plate only when it's a new place since last time (never twice in a row), not in "Show me"
+    introName = !g.demo && T.def.name && T.def.id !== introLast ? T.def.name : ''; introLast = T.def.id;
     slowmo = 0; slowmoDone = false; zoom = 1; party = null;
     popups = []; bubbles = []; skids = []; finishOrder = []; bumpers = []; shots = []; traps = [];
     rush = null; lead = null;                    // (Coin Rush / Follow the Leader: set up below)
@@ -981,7 +985,7 @@
       road: T ? { worn: !!T.wornPath, patches: (T.patches || []).length } : null,
       crowd: { fans: T ? T.crowd.length : 0, drawn: crowdInfo.drawn, cheering: crowdInfo.cheering, hypes: crowdInfo.hypes, joy: T && T.main ? crowdJoy() : 0 },
       cars: cars.map(c => c.live && { pitch: c.live.sus.pitch, roll: c.live.sus.roll, heave: c.live.sus.heave, steer: c.live.steer, spun: c.live.roll }), skids: skids.length,
-      track: T.def.id, laps, L: T.L, hw: T.hw, countdown, lastCount, raceTime, finished: player.finished, over: g.state === 'over',
+      track: T.def.id, laps, L: T.L, hw: T.hw, countdown, lastCount, intro: { on: introOn, name: introName }, raceTime, finished: player.finished, over: g.state === 'over',
       player: snap(player),
       racers: cars.map(snap),
       finishOrder: finishOrder.map(c => c.name),
@@ -5860,6 +5864,8 @@
     if (W !== g.W) { camX += (W - g.W) / 2; W = g.W; }        // (the screen was turned: keep looking at the same spot)
     if (!T) { ctx.fillStyle = '#4f9d4a'; ctx.fillRect(0, 0, W, H); return; }
     drawWorld(g, ctx);
+    // race start: film bars + the track's name (the shared look; under the score so that stays readable)
+    introOn = (countdown > 0 || raceTime < 0.8) && D.filmIntro(ctx, W, H, cdStart - countdown, countdown > 0 ? 0 : raceTime, { name: introName, until: cdStart - 1.3 });
     drawHUD(g, ctx);
     if (party) drawParty(ctx, g.time);
     if (countdown > 0) {

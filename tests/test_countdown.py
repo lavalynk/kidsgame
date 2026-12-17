@@ -1,4 +1,5 @@
-"""The race start "3, 2, 1, GO!" (Dec 17, visual plan: one countdown look, `Arcade.draw.countdown()` in shared.js).
+"""The race start "3, 2, 1, GO!" (Dec 17, visual plan: one countdown look, `Arcade.draw.countdown()` in shared.js)
+and the film look around it (`Arcade.draw.filmIntro()`: bars + the track's name, only on a new track).
 
 Turbo Bike and Mini RC Racers both draw their start with it: each number pops in with a ring of its color, "GO!"
 bursts and fades. Plays the start of a real race in each (watching what it drew, `lastCount`), takes pictures at each
@@ -20,15 +21,27 @@ HOOK = {'bike': '__bikeState', 'rc': '__rcState'}
 
 def watch(pg, game, shots):
     seen, errs = [], []
+    intro = {'on': False, 'names': set(), 'offAfter': False}
     hook = HOOK[game]
     pg.evaluate("__game.play(__game.config.levels(__game)[0])")
+    if game == 'bike':
+        pg.wait_for_timeout(150)
+        st = pg.evaluate("({ ais: __bikeState().ais, me: { x: __bikeState().bike.x, lane: __bikeState().bike.lane } })")
+        xs = {a['lane']: a['x'] for a in st['ais']}; xs[st['me']['lane']] = st['me']['x']
+        ok = all(abs(xs[l] - xs[l + 1]) >= 30 for l in range(3) if l in xs and l + 1 in xs)
+        check(ok and max(xs.values()) == xs[st['me']['lane']], f'bike: a staggered start grid, you at the front ({xs})')
     for i in range(int(5.5 * 10 * cm.SLOW)):
-        w = pg.evaluate(f"(() => {{ try {{ return {hook}().lastCount || ''; }} catch (e) {{ return ''; }} }})()")
+        st = pg.evaluate(f"(() => {{ try {{ const s = {hook}(); return [s.lastCount || '', s.intro || {{}}]; }} catch (e) {{ return ['', {{}}]; }} }})()")
+        w, it = st
+        if it.get('on'): intro['on'] = True
+        if it.get('on') and it.get('name'): intro['names'].add(it['name'])
+        if seen and seen[-1] == 'GO!' and not w: intro['offAfter'] = not it.get('on')
         if w and (not seen or seen[-1] != w):
             seen.append(w)
             if shots: pg.screenshot(path=str(OUT / f'countdown-{game}-{w.strip("!")}.png'))
         if seen and seen[-1] == 'GO!' and not w: seen.append('-'); break
         pg.wait_for_timeout(100)
+    watch.intro = intro
     return seen
 
 with sync_playwright() as pw:
@@ -42,6 +55,13 @@ with sync_playwright() as pw:
             want = ['3', '2', '1', 'GO!']
             check([s for s in seen if s in want] == want, f'{game} {vw}: the start counts 3, 2, 1, GO! ({seen})')
             check(seen and seen[-1] == '-', f'{game} {vw}: "GO!" fades away by itself ({seen})')
+            it = watch.intro
+            check(it['on'] and it['offAfter'], f'{game} {vw}: film bars show during the countdown and are gone after GO! ({it})')
+            check(len(it['names']) == 1, f'{game} {vw}: the track name shows on the first race ({it})')
+            if vw == 1280:
+                pg.wait_for_timeout(500)
+                seen2 = watch(pg, game, False)
+                check(seen2 and watch.intro['on'] and not watch.intro['names'], f'{game}: the same track again = bars but no name plate ({watch.intro})')
             check(not errs, f'{game} {vw}: no JavaScript errors {errs}')
             pg.close()
         # Calm motion: plain numbers, same order

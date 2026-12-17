@@ -26,6 +26,11 @@ Newest first. Written for humans.
 - **Turbo Bike and Mini RC Racers** now count down the same way: each number pops in big and round (red 3, yellow 2,
   green 1), a ring spreads out behind it, and "GO!" bursts with two rings. RC keeps its traffic light above it.
   With Calm motion on, the numbers simply show, with no pop or rings.
+- **A film start:** while the race counts down, dark bars slide in at the top and bottom like a movie, and the
+  track's name comes in on a purple sign the first time you race there (not again if you race it twice in a row).
+  It all happens during the countdown, so there's no extra waiting.
+- **Turbo Bike's start line:** the four riders used to stand on the very same spot, which looked like a tower of
+  wheels. Now they line up like a real start grid: you at the front, the others a little behind.
 
 ## 2026-12-17 (Thursday, early morning) — A real ocarina plays the flute tunes
 - The songs that had a home-made flute playing the tune (Jungle Jump, Putt-Putt Park, Potion Quest, Bullseye
