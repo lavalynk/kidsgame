@@ -2,6 +2,10 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, early morning) — the "more" button no longer gets in the way
+
+- The round gold "more" button now sits on the scroll bar at the bottom right instead of over the middle of the bottom row, and a tap on a game or Jukebox song under it opens or plays that one. Only a tap on the button itself, with nothing under it, glides the list down.
+
 ## 2026-12-17 (Thursday, early morning) — Potion Quest: a happy ending, and the new colors on older iPads
 
 - **Happy ending:** after Grumbo's Tower, Grumbo smiles again with rainbow sparkles round him before the last treasure.
