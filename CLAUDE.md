@@ -474,6 +474,9 @@ them alone unless Keith asks to bring traced art back.
   coloring, maze, feeding menu) falls back to pluck; its tines are hand-tuned, so make_band.py takes their sounding note per file and
   filters out the other tines ringing along underneath. `harp` (folk harp, `lead-harp` / `arpSound: 'harp'`) falls back to pluck; the kit's
   `win` fanfare has a harp sweep under it (`real('harp')`, tests/test_band.py keeps it 3-15 dB under the fanfare).
+  **Pile-ups** (Dec 17): `audio.sfx()` softens a sound when the same one started in the last 0.15 s (x0.8 each, down to
+  0.4) and when more than 3 sounds started then (sqrt(3/n), down to 0.5) — `audio.pileUp(name)`. Bowling's strike is
+  also softer at its call sites; tests/test_sfx_pileup.py keeps a strike's loudest moment near the win fanfare.
   `audio.duck(k)` (0 normal .. 1 quietest, glides ~0.2 s) turns down only the music, on top of the music volume: for a voice talking over it
   (arcade/voice.js). It's the `talk` gains in `musicBus()`; the level is kept and applied to a bus made later. Leaving a page with `Arcade.goTo()` fades the music out with the purple room.
 - **Space Defender** is three files: `space/data.js` (sectors, mini/big bosses, songs), `space/art.js`

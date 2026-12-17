@@ -2,6 +2,12 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Bowling strikes don't blast any more
+- **Bowling Buddies:** a strike used to pile two dozen pin clacks and topples on top of the crash, and its loudest
+  moment came out about twice as loud as anything else in the arcade. The crash, the clacks and the topples are a
+  bit softer now, and when lots of the same sound start at once (a strike, a pile of coins) each extra one comes in
+  a little quieter. A strike still sounds busy and fun, just no louder than the "you won!" fanfare.
+
 ## 2026-12-17 (Thursday, night) — Hoop Heroes: the first-throw tip moves off the net
 - **Hoop Heroes:** "Pull back and let go!" used to sit in big white letters right over the hoop's net. It now sits
   on a soft white card beside the ball, with a little ball that slides down and springs up to show the move, so the

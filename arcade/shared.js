@@ -420,7 +420,7 @@
     // build the mixing desk (volume knobs, reverb, limiter) on an audio context
     build(ctx) {
       {
-        this.ctx = ctx;
+        this.ctx = ctx; this._sfxRecent = null;
         this.master = this.ctx.createGain();
         this.sfxGain = this.ctx.createGain();
         this.musicGain = this.ctx.createGain();
@@ -640,6 +640,8 @@
     },
     // Games call Arcade.sfx('jump') etc.
     sfx(name, opts) {
+      const soft = this.pileUp(name);
+      if (soft < 1) opts = Object.assign({}, opts, { vol: (opts && opts.vol != null ? opts.vol : 1) * soft });
       if (this.zzStyle() !== 'classic') {
         const r = this.zzRecipe(name);
         if (r) {
@@ -649,6 +651,17 @@
         }
       }
       this.sfxClassic(name, opts);
+    },
+    // Pile-ups (Dec 17, playtest: a Bowling strike = the pin crash + up to 30 clacks and topples in half a second, about
+    // twice as loud as any other game's loudest moment). When the same sound comes again within 0.15 s each copy is a bit
+    // softer, and when lots of sounds land at once each new one is softer too, so a busy moment sounds busy, not louder.
+    // A single sound, or a few spaced out, plays exactly as before. (_now: a test's own clock, see tests/test_sfx_pileup.py)
+    _sfxRecent: null, _now: null,
+    pileUp(name) {
+      const now = this._now != null ? this._now : (this.ctx ? this.ctx.currentTime : 0), R = this._sfxRecent || (this._sfxRecent = {});
+      const keep = (k) => { const a = (R[k] || []).filter((x) => now - x < 0.15 && x <= now); a.push(now); R[k] = a; return a.length - 1; };
+      const same = keep(name), all = keep(' all');
+      return Math.max(0.3, Math.max(0.4, Math.pow(0.8, same)) * (all > 3 ? Math.max(0.5, Math.sqrt(3 / all)) : 1));
     },
     // The classic sounds (before Dec 14): built from oscillators on the fly.
     // (opts.rate = higher / lower, opts.vol = softer, like the new ones)
