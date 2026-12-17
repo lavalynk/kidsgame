@@ -34,7 +34,7 @@ def open_rc(pg, age='big', data=None):
                 [json.dumps(prof), json.dumps({'games': {'rc': {'data': data}}}) if data else None])
     pg.reload(); pg.wait_for_timeout(400)
     vw = pg.viewport_size
-    pg.mouse.click(vw['width'] // 2, vw['height'] // 2); pg.wait_for_timeout(700)
+    cm.wait_screen(pg, 'rc-main')                               # (Dec 17: RC opens straight on its main menu)
 
 def start(pg, lid, go=True):
     mode = 'rush' if lid.startswith('cr') else 'follow'

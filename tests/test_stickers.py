@@ -30,7 +30,7 @@ with sync_playwright() as pw:
 
     # ---- earn stickers by really playing: RC Free Drive ----
     pg.goto((ROOT / 'rc' / 'index.html').as_uri()); pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_timeout(400)
-    pg.mouse.click(640, 380); pg.wait_for_timeout(700)
+    cm.wait_screen(pg, 'rc-main')
     cm.click(pg, '[data-menu=free]'); pg.wait_for_timeout(300)
     cm.click(pg, '[data-kind=drive]'); pg.wait_for_timeout(200)
     cm.click(pg, '[data-track]')

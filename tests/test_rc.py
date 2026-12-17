@@ -19,7 +19,7 @@ def check(ok, what):
 def open_rc(pg):
     pg.goto((ROOT / 'rc' / 'index.html').as_uri()); pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_timeout(400)
     vw = pg.viewport_size
-    pg.mouse.click(vw['width'] // 2, vw['height'] // 2); pg.wait_for_timeout(700)
+    pg.wait_for_function("window.ArcadeMenus && ArcadeMenus.isOpen && ArcadeMenus.screen().startsWith('rc-') && ArcadeMenus.list().length > 0", timeout=8000)   # (Dec 17: RC opens straight on its main menu)
     cm.click(pg, '[data-menu=free]'); pg.wait_for_timeout(400)
 
 def start(pg, track_id):
@@ -112,7 +112,7 @@ with sync_playwright() as pw:
 
     # ---- Free Drive ----
     pg.goto((ROOT / 'rc' / 'index.html').as_uri()); pg.wait_for_timeout(400)
-    pg.mouse.click(640, 380); pg.wait_for_timeout(700)
+    pg.wait_for_function("window.ArcadeMenus && ArcadeMenus.isOpen && ArcadeMenus.screen().startsWith('rc-') && ArcadeMenus.list().length > 0", timeout=8000)
     cm.click(pg, '[data-menu=free]'); pg.wait_for_timeout(300)
     cm.click(pg, '[data-kind=drive]'); pg.wait_for_timeout(200)
     start(pg, 'fd-' + race_tiles[0])

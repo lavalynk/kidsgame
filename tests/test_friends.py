@@ -58,7 +58,7 @@ try:
             pg.goto((ROOT / 'rc' / 'index.html').as_uri())
             pg.evaluate(f"localStorage.clear(); localStorage.setItem('kidsArcade.server', 'ws://127.0.0.1:{PORT}')")
             pg.reload(); pg.wait_for_timeout(400)
-            pg.mouse.click(640, 380); pg.wait_for_timeout(600)
+            pg.wait_for_function("window.ArcadeMenus && ArcadeMenus.isOpen && ArcadeMenus.list().length > 0", timeout=8000)   # (Dec 17: straight to the main menu)
             cm.click(pg, '[data-menu=free]'); pg.wait_for_timeout(300)
             phones.append(pg)
         a, c = phones

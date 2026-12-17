@@ -257,7 +257,7 @@ with sync_playwright() as pw:
     check(abs(canvas_ratio('sharp', True) - 2) < 0.05, '"Always sharp" wins even on a slow device')
     # automatic: pretend the frames are slow (the kit's clock only sees the time between frames)
     fresh(hd, 'bike/index.html')
-    hd.mouse.click(640, 380); hd.wait_for_timeout(700)
+    hd.wait_for_function("window.ArcadeMenus && ArcadeMenus.isOpen && ArcadeMenus.list().length > 0", timeout=8000)   # (Dec 17: straight to the title menu)
     hd.evaluate("__game.play(null)"); hd.wait_for_timeout(300)
     hd.evaluate("""(() => { const real = window.requestAnimationFrame; let fake = performance.now();
         window.requestAnimationFrame = (fn) => real(() => { fake += 45; fn(fake); }); })()""")
