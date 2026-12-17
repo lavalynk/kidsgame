@@ -184,8 +184,24 @@
     const l4 = Arcade.h('label', {}, 'Hold to hear '); l4.appendChild(hsel); row4.appendChild(l4);
     card.appendChild(row4);
     card.appendChild(Arcade.h('p', { class: 'hint' }, HEAR_HINT));
+    // read how-to out loud (Dec 17, arcade/voice.js)
+    const rowV = Arcade.h('div', { class: 'row' });
+    const vsel = Arcade.h('select', { 'data-voice': '1', 'aria-label': 'Read how-to out loud' },
+      [['on', 'On'], ['off', 'Off']].map(([v, t]) => `<option value="${v}"${(voiceOn() ? 'on' : 'off') === v ? ' selected' : ''}>${t}</option>`).join(''));
+    vsel.addEventListener('change', () => { setVoice(vsel.value === 'on'); render(); });
+    const lV = Arcade.h('label', {}, 'Read how-to out loud '); lV.appendChild(vsel); rowV.appendChild(lV);
+    card.appendChild(rowV);
+    card.appendChild(Arcade.h('p', { class: 'hint' }, VOICE_HINT));
     return card;
   }
+  // Read how-to out loud (Dec 17): see arcade/voice.js (it reads the same localStorage key)
+  const VOICE_KEY = 'kidsArcade.voice';
+  function voiceOn() { try { return localStorage.getItem(VOICE_KEY) !== 'off'; } catch (e) { return true; } }
+  function setVoice(v) {
+    try { localStorage.setItem(VOICE_KEY, v ? 'on' : 'off'); } catch (e) { /* no storage */ }
+    if (window.ArcadeVoice) { if (v) ArcadeVoice.say('Hi! I will read how to play out loud.'); else ArcadeVoice.stop(); }
+  }
+  const VOICE_HINT = 'For children who can\'t read yet: when a game shows its how-to pictures (the first time, and the ? button while playing), a friendly voice reads short, simple instructions. A speaker button on the pictures says them again. Uses the device\'s own voice, so it works offline; nothing is said while all sound is off.';
 
   // what "Calm" does, for the grown-up (both versions of the page show it)
   const HEAR_HINT = 'For children who can\'t read yet: keep a finger on any menu button for a moment and the device says its name out loud. Letting go then doesn\'t press it, so they can listen first and tap after. Uses the device\'s own voice; nothing is said while all sound is off.';
@@ -393,6 +409,12 @@
       { t: 'buttons', items: [[true, 'On'], [false, 'Off']].map(([v, label]) => ({ label, attr: 'hear-' + (v ? 'on' : 'off'), color: PA.hearOn() === v ? 'yellow' : 'white',
         onTap: tapDo(() => { PA.setHear(v); pageScreen(); }) })) },
       { t: 'text', size: 17, text: HEAR_HINT },
+      // Read how-to out loud (Dec 17): see arcade/voice.js
+      heading('Read how-to out loud'),
+      { t: 'buttons', items: [[true, 'On'], [false, 'Off']].map(([v, label]) => ({ label, attr: 'voice-' + (v ? 'on' : 'off'), color: voiceOn() === v ? 'yellow' : 'white',
+        say: label === 'On' ? 'Read out loud, on' : 'Read out loud, off',
+        onTap: tapDo(() => { setVoice(v); pageScreen(); }) })) },
+      { t: 'text', size: 17, text: VOICE_HINT },
       // Phone buzz (Dec 16): only on devices that can (Android phones; iPhones + computers can't, so nothing to switch there)
       ...(navigator.vibrate ? [heading('Phone buzz'),
         { t: 'buttons', items: [[true, 'On'], [false, 'Off']].map(([v, label]) => ({ label, attr: 'buzz-' + (v ? 'on' : 'off'), color: PA.buzzOn() === v ? 'yellow' : 'white',
