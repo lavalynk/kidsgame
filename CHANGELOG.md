@@ -2,6 +2,11 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, early morning) — bigger hub buttons on a small sideways phone, piano tests fixed
+
+- On a phone held sideways, the arcade's bottom bar (who's playing, the surprise, stickers, My House, Jukebox) has bigger buttons, about 52 px instead of 43.
+- The soft edge bands are now added to the page only on touch screens, and the piano tests skip them, so those tests find the game's own picture again.
+
 ## 2026-12-17 (Thursday, morning) — The last hole and the last frame sound exciting
 - **Putt-Putt Park:** on the last hole of a full course the music steps up a key and plays a touch faster, the way
   Mini RC Racers does on the last lap.
