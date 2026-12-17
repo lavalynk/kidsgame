@@ -2200,6 +2200,9 @@
       space: { left: U(16), right: U(16), top: U(16), bottom: U(16), item: U(20) } });
     const spec = screen.logo && logoSpec(screen.logo);
     let spot = null;
+    // (Dec 17: upright, the logo and the buttons sit together in the middle of the screen, not at the top with the
+    // bottom half empty, now that this is the one screen every game opens on)
+    if (!wide) s.addSpace();
     if (spec) {
       // (Nov 23) an empty box keeps the logo's place in the layout; the logo's moving pieces go on top of it afterwards
       const room = logoRoom();
@@ -2215,7 +2218,8 @@
     const col = scene.rexUI.add.sizer({ orientation: 'y', space: { item: U(12) } });
     const width = wide ? bw * 0.42 : bw * 0.9;
     for (const row of screen.rows) col.add(rowObject(row, width), { align: 'center' });
-    s.add(col, { proportion: 1, align: 'center' });
+    s.add(col, { proportion: wide ? 1 : 0, align: 'center' });
+    if (!wide) s.addSpace();
     s.layout();
     if (spot) {
       // soft light rays right behind the logo, then the logo itself (it pops in when the screen is new)
