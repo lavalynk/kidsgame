@@ -119,6 +119,27 @@ with sync_playwright() as pw:
     sm2 = pg.evaluate(SLOWMO)
     check(sm2['slows'] == sm['slows'] or ST(pg)['stats']['bullseyes'] > s['stats']['bullseyes'], f"no slow motion for a balloon ({sm2})")
 
+    # ---- replay of the best arrow (Dec 17): after the last arrow, the bullseye flies again in slow motion ----
+    play(pg, dict(BALLOONS, arrows=2))
+    pg.evaluate('window.__archeryReplayTest = true; __game.setLite && __game.setLite(0)')     # (a slow test computer may have stepped down to fast pictures: no replays there)
+    best, before = shoot(pg, 'ring')
+    pg.wait_for_function("__archeryState().phase === 'ready' || __archeryState().phase === 'end'", timeout=10000)
+    bulls = ST(pg)['stats']['bullseyes']
+    for _ in range(6):
+        if ST(pg)['arrowsLeft'] <= 0: break
+        pg.evaluate('__archeryFire(-5, 0.3)')          # (the rest into the grass)
+        pg.wait_for_function("__archeryState().phase === 'ready' || __archeryState().phase === 'end'", timeout=10000)
+    rp = pg.evaluate('''() => new Promise(done => { let on = false, landed = false, push = false, back = false, t0 = performance.now(), first = null;
+      (function look() { const s = __archeryState(), f = s.film || {};
+        if (s.replay) { on = true; push = push || !!f.pushing; if (s.replay.landed) landed = true; if (first === null) first = s.replay.t; }
+        if ((on && !s.replay) || performance.now() - t0 > 12000) done({ on, landed, push, best: s.best, first }); else requestAnimationFrame(look); })(); })''')
+    if bulls >= 1:
+        check(rp['on'] and rp['landed'] and rp['push'] and rp['best'] and rp['best']['n'] == 0, f'after the last arrow, the bullseye flies again in slow motion and lands ({rp})')
+        pg.wait_for_timeout(1500)
+        check(cm.screen(pg) == 'results', 'then the results')
+    else: check(False, f"the helper's ring shot was a bullseye for the replay check ({best})")
+    pg.evaluate('window.__archeryReplayTest = false')
+
     # ---- the other kinds of target ----
     for lv in OTHERS:
         play(pg, lv)

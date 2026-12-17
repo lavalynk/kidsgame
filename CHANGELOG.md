@@ -2,6 +2,16 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Bullseye Adventure: a slow-motion replay of the level's best arrow
+Visual plan, Phase 5 (cinematic moments).
+- **Bullseye Adventure:** after the last arrow of a level, the best shot (a bullseye, or one that popped balloons on the
+  way) flies again in slow motion before the results: the camera leans in, balloons pop again, the arrow thunks into the
+  target with stars and "Bullseye!", and quivers there. Film bars and a turning arrow show it's a replay, like in the
+  other sports games. A tap skips it.
+- No replay in Friends, Practice, Calm motion, on slow devices, in "Show me", or when that best arrow was the last one
+  and already got its slow-motion bullseye.
+- `tests/test_archery.py` checks a bullseye plays again and lands, then the results follow.
+
 ## 2026-12-17 (Thursday, night) — Putt-Putt Park: a slow-motion replay of a great putt
 Visual plan, Phase 5 (cinematic moments).
 - **Putt-Putt Park:** when a great putt drops in at par or better (off a wall, off a bumper or a crab, through a pipe,
