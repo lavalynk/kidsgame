@@ -121,6 +121,23 @@ with sync_playwright() as pw:
     kick = max(k for v in nets.values() for f, k in v)
     check(kick > 0.1, f"a ball that thumps the backboard makes it shake (up to {kick:.2f})")
     check(pg.evaluate('__hoopsState().boardKick') == 0, 'the backboard stops shaking')
+
+    # Dec 17 (visual plan): after the buzzer, the round's best basket plays again in slow motion, then the results
+    if pg.evaluate("__game.state") == 'play' and not pg.evaluate('__hoopsState().over'):
+        pg.wait_for_function('__hoopsState().ready && __hoopsState().balls.length === 0', timeout=15000)
+        made = pg.evaluate('__hoopsState().made'); pg.evaluate('__hoopsShoot(__hoopsPerfect(), 0)')
+        pg.wait_for_function('__hoopsState().balls.every(b => b.state !== "fly")', timeout=6000)
+        best = pg.evaluate('__hoopsState().best')
+        check(pg.evaluate('__hoopsState().made') == made + 1 and best and best['frames'] > 8, f'the basket was written down for the replay ({best})')
+        lite = pg.evaluate('__game.lite()')
+        pg.evaluate('__hoopsEnd()')
+        seen = pg.evaluate('''new Promise(res => { let s = { on: false, inNet: false, maxAge: 0 }; const t0 = performance.now();
+            const look = () => { const r = __hoopsState().replay; if (r) { s.on = true; s.inNet = s.inNet || r.inNet; s.maxAge = Math.max(s.maxAge, r.age); }
+              if ((s.on && !r) || performance.now() - t0 > 12000) return res(s); requestAnimationFrame(look); }; look(); })''')
+        check(seen['on'] and seen['inNet'] and seen['maxAge'] > 1.5 or lite, f'the best basket plays again in slow motion and drops in ({seen}, lite {lite})')
+        cm.wait_screen(pg, 'results', 12000)
+        check(cm.screen(pg) == 'results', 'then the results')
+    else: print('  (the round had already ended: no replay check)')
     b.close()
 
 check(not errors, f'no JavaScript errors ({errors[:3]})')

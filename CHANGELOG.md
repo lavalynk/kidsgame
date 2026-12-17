@@ -2,6 +2,15 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Hoop Heroes: a slow-motion replay of your best basket
+Visual plan, Phase 5 (cinematic moments).
+- **Hoop Heroes:** when the buzzer goes, the best basket of the round plays again in slow motion before the results:
+  the ball flies up, slows right down as it drops through the net, the net whips and sparkles again. A golden basket
+  counts as best, then a swish, then a 3-pointer; if they're all the same, it's the last one. Film bars at the top and
+  bottom and a little turning arrow show it's a replay, like the bowling strike replay. A tap skips it.
+- No replay in Calm motion, on slow devices (lighter drawing), with friends, or when no basket was made.
+- `tests/test_hoops.py` checks the basket is written down, plays again, drops in, and the results follow.
+
 ## 2026-12-17 (Thursday) — Turbo Bike: mud that sticks
 
 - Riding through a mud patch now goes *squelch*: big brown clumps fly up off the back wheel.
