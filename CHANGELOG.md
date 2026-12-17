@@ -3,6 +3,10 @@
 Newest first. Written for humans.
 
 - Hoop Heroes: a pull-back always counts now, even when the game was busy on the frame your finger first touched (on slow phones and in tests the first throw was sometimes lost).
+## 2026-12-17 (Thursday, morning) — Maze: Home takes two taps while playing
+
+- Like every other game, the Maze's Home button now asks "Tap again" (it grows with a yellow ring) while a maze is being played, so little kids don't leave by accident. On the map, in the Maze Maker and after a win, one tap still goes home.
+
 ## 2026-12-17 (Thursday, morning) — Maze: nothing sits on a bridge
 - Space Defender: when you clear a sector (and when you beat the Chimera), dark film bars slide in before the results, like the end of a movie.
 - Snowy Slopes: at the end of a run (the finish line or Fluff's hug) dark film bars slide in, like the end of a movie.
