@@ -2,6 +2,10 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Title screens sit in the middle when the phone is upright
+- **Every game's title screen:** on a phone held upright, the logo and the Play, Levels and Prizes buttons now sit
+  together in the middle of the screen. Before, they were up at the top and the bottom half was empty.
+
 ## 2026-12-17 (Thursday, night) — Putt-Putt Park: a real windmill
 - **Putt-Putt Park:** the Windmill hole (and the Lighthouse hole at the beach) used to have two plain striped bars
   turning in the middle. Now they are real windmill sails seen from above: wooden arms with red and cream sails made of
