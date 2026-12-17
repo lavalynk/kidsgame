@@ -25,6 +25,8 @@ with sync_playwright() as p:
             pg.evaluate("ArcadeMenus.tap('shop')") if False else None
             for scr in ['shop', 'garage']:
                 fresh(pg, {'wallet': 300, 'owned': ['bike:magnet', 'pattern:hearts', 'rim:#4cc9f0'], 'bike': 'magnet', 'look': {'pattern': 'hearts', 'rim': '#4cc9f0'}}); cm.tap(pg, scr); pg.wait_for_timeout(900); info(pg, scr); shot(pg, f'{scr}-{sz}')
+                if scr == 'shop':
+                    cm.scroll_to(pg, 'rim-ffd166'); pg.wait_for_timeout(400); shot(pg, f'shop2-{sz}')
             fresh(pg, {'bike': 'monster', 'owned': ['bike:monster'], 'look': {'pattern': 'zigzag', 'rim': '#ffd166', 'paint': '#06d6a0'}}); cm.tap(pg, 'start'); cm.into_game(pg)
             pg.wait_for_function('__bikeState().countdown <= 0', timeout=8000)
             pg.keyboard.down('ArrowRight'); pg.wait_for_timeout(1800); shot(pg, f'race1-{sz}')
