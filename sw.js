@@ -5,8 +5,16 @@
 // (car trips, planes), straight from that copy.
 //
 // When a new version is pushed, tools/bump_version.py changes VERSION
-// below (the same number as the ?v= on every script link). The browser
-// notices sw.js changed and downloads a fresh copy of every file.
+// below (the same number as the ?v= on every script link) and the
+// fingerprint of each file. The browser notices sw.js changed and gets
+// the new version ready in the background:
+//  * (Dec 17) only the files whose fingerprint changed are downloaded; the
+//    others are copied over from the copy already on the device. (Before,
+//    every push downloaded the whole arcade again, about 4 MB, on every tablet.)
+//  * every download is checked against its fingerprint, so a GitHub Pages
+//    update that is only half done never leaves a mix of old and new files;
+//    a file that doesn't match is asked for again a moment later.
+//  * the old copy is only thrown away once the new one is complete.
 //
 // Pages (the hub and each game's index.html) come from the internet FIRST
 // when there is internet, and from the saved copy only when offline (Keith,
@@ -16,129 +24,193 @@
 //
 // The list of files is written by tools/make_offline.py (don't edit by hand).
 // Friends races still need the internet (the switchboard); everything else works offline.
+// Test: tests/test_offline.py (and tests/test_offline_update.py for new versions).
 // =====================================================================
 // ---- generated: start ----
-const VERSION = '202612170420';
+const VERSION = '202612170422';
 const FILES = [
-  './',
-  'index.html',
-  'manifest.webmanifest',
-  'abc/index.html',
-  'archery/index.html',
-  'bike/index.html',
-  'bowl/index.html',
-  'claw/index.html',
-  'coloring/index.html',
-  'feed/index.html',
-  'fishing/index.html',
-  'golf/index.html',
-  'hoops/index.html',
-  'house/index.html',
-  'jukebox/index.html',
-  'jungle/index.html',
-  'maze/index.html',
-  'parent/index.html',
-  'piano/index.html',
-  'quest/index.html',
-  'rc/index.html',
-  'ski/index.html',
-  'space/index.html',
-  'stickers/index.html',
-  'trail/index.html',
-  'abc/abc.js',
-  'abc/trace.js',
-  'arcade/badges.js',
-  'arcade/band.js',
-  'arcade/buddy.js',
-  'arcade/canvasmenu.js',
-  'arcade/daily.js',
-  'arcade/devtools.js',
-  'arcade/gsap.min.js',
-  'arcade/idb-keyval.min.js',
-  'arcade/mascot.js',
-  'arcade/matter.min.js',
-  'arcade/motion.js',
-  'arcade/net.js',
-  'arcade/parent.js',
-  'arcade/phaser.min.js',
-  'arcade/previews.js',
-  'arcade/rexui.min.js',
-  'arcade/shared.js',
-  'arcade/sounds.js',
-  'arcade/stickers.js',
-  'arcade/swiper.min.js',
-  'arcade/three.min.js',
-  'arcade/tone.min.js',
-  'arcade/zzfx.js',
-  'archery/archery.js',
-  'bike/bike.js',
-  'bowl/art.js',
-  'bowl/bowl.js',
-  'claw/claw.js',
-  'claw/prizes.js',
-  'coloring/animals.js',
-  'coloring/coloring.js',
-  'coloring/fruit.js',
-  'coloring/gallery.js',
-  'coloring/render.js',
-  'coloring/things.js',
-  'feed/art.js',
-  'feed/feed.js',
-  'fishing/aquarium.js',
-  'fishing/fishing.js',
-  'golf/golf.js',
-  'hoops/hoops.js',
-  'house/house.js',
-  'house/pet.js',
-  'jukebox/jukebox.js',
-  'jukebox/songs.js',
-  'jungle/jungle.js',
-  'maze/duo.js',
-  'maze/maze.js',
-  'parent/parent.js',
-  'piano/notes.js',
-  'piano/piano.js',
-  'piano/songs.js',
-  'piano/sound.js',
-  'quest/art.js',
-  'quest/heroes.js',
-  'quest/quest.js',
-  'quest/scenery.js',
-  'rc/builder.js',
-  'rc/rc.js',
-  'ski/art.js',
-  'ski/ski.js',
-  'space/art.js',
-  'space/data.js',
-  'space/space.js',
-  'stickers/alive.js',
-  'stickers/book.js',
-  'trail/trail.js',
-  'arcade/shared.css',
-  'arcade/swiper.min.css',
-  'coloring/pages.css',
-  'css/style.css',
-  'arcade/fonts/Fredoka-600.woff2',
-  'arcade/fonts/Fredoka-OFL.txt',
-  'arcade/fonts/LilitaOne-OFL.txt',
-  'arcade/fonts/LilitaOne.woff2',
-  'icons/apple-touch-icon.png',
-  'icons/icon-192.png',
-  'icons/icon-512.png',
-  'icons/icon-maskable-512.png'
+  ['./', 'cd275cccb4efddaf'],
+  ['index.html', 'cd275cccb4efddaf'],
+  ['manifest.webmanifest', '37468fcb29f2b37c'],
+  ['abc/index.html', 'c4bc1275be746afb'],
+  ['archery/index.html', '2a749799387f2476'],
+  ['bike/index.html', '6dc3d62be2041a5f'],
+  ['bowl/index.html', 'a1520fc98e39589d'],
+  ['claw/index.html', '8075bb4cc88e3765'],
+  ['coloring/index.html', 'f44593f9bd948747'],
+  ['feed/index.html', '8f6f76f4abe761de'],
+  ['fishing/index.html', 'f5b8ea29f5ed4ecd'],
+  ['golf/index.html', '80467570e757f284'],
+  ['hoops/index.html', '68599713670c4831'],
+  ['house/index.html', 'd72833f511bfbb2e'],
+  ['jukebox/index.html', 'bfaf703881e24ce9'],
+  ['jungle/index.html', 'c7cf597bd60bc89d'],
+  ['maze/index.html', '77531ef44563ddc4'],
+  ['parent/index.html', '3da2eddd905df341'],
+  ['piano/index.html', 'd4e3ab11e6312406'],
+  ['quest/index.html', '3bc9c92d5f22a874'],
+  ['rc/index.html', '57f596641e88d22a'],
+  ['ski/index.html', '5ae5985079f1893f'],
+  ['space/index.html', '83de40c88d0ef18e'],
+  ['stickers/index.html', 'd9bae646ab904197'],
+  ['trail/index.html', '3bb46f050bbc1afc'],
+  ['abc/abc.js', 'e5b69e6c533c3c5d'],
+  ['abc/trace.js', 'c773971a06c1092a'],
+  ['arcade/badges.js', '47c57817ae569cd3'],
+  ['arcade/band.js', '3c5d2581c8be7277'],
+  ['arcade/buddy.js', '4ec9fd19ab64c6dc'],
+  ['arcade/canvasmenu.js', '65655ad5d9313c38'],
+  ['arcade/daily.js', 'aaad0648e86987f0'],
+  ['arcade/devtools.js', '5ed14584049d100d'],
+  ['arcade/gsap.min.js', '28033e449a31ebcc'],
+  ['arcade/idb-keyval.min.js', '1f890e0f76dbde2b'],
+  ['arcade/mascot.js', 'c01e35198c9aa76a'],
+  ['arcade/matter.min.js', '72d30be0f579eb02'],
+  ['arcade/motion.js', 'bb07778dc6c63e06'],
+  ['arcade/net.js', 'ee9496f839e2f15a'],
+  ['arcade/parent.js', 'bae2b981d905cff5'],
+  ['arcade/phaser.min.js', 'e4cc569dd6827499'],
+  ['arcade/previews.js', '7dc1bae0de815330'],
+  ['arcade/rexui.min.js', '4af4e98eafbc8149'],
+  ['arcade/shared.js', '0e8e0fa633c0eec5'],
+  ['arcade/sounds.js', 'f0427dfacd01ed17'],
+  ['arcade/stickers.js', '31ec504b8dc076df'],
+  ['arcade/swiper.min.js', '0fdfe6b6af0bae19'],
+  ['arcade/three.min.js', '83d17fb919c5cf34'],
+  ['arcade/tone.min.js', 'd080d2e19bb7c96c'],
+  ['arcade/zzfx.js', 'a1a46b11022991dd'],
+  ['archery/archery.js', 'c4c4a2a4d8a25e20'],
+  ['bike/bike.js', '8e799b05e18a2396'],
+  ['bowl/art.js', 'c61b7e08d4273a03'],
+  ['bowl/bowl.js', '1d4d4e65f0874900'],
+  ['claw/claw.js', '1115fb9215dbaa6a'],
+  ['claw/prizes.js', '80e73db47e45999b'],
+  ['coloring/animals.js', '74d117743a8526aa'],
+  ['coloring/coloring.js', '35b0813e6824d90e'],
+  ['coloring/fruit.js', 'aca74cb1fd31d9e0'],
+  ['coloring/gallery.js', 'ba70767cc5638566'],
+  ['coloring/render.js', '519078288905434e'],
+  ['coloring/things.js', 'fa77892839e57896'],
+  ['feed/art.js', 'a281d9ee43c926d8'],
+  ['feed/feed.js', '4d2668d8cee3ebee'],
+  ['fishing/aquarium.js', '216acb70365d8cb1'],
+  ['fishing/fishing.js', '1fef5902467e1564'],
+  ['golf/golf.js', '3a66b1e20ca33031'],
+  ['hoops/hoops.js', '9eefdc81e7ca83a0'],
+  ['house/house.js', '9ed3923d9ce657fe'],
+  ['house/pet.js', 'f9272d52b839e240'],
+  ['jukebox/jukebox.js', '972d78d90a809c14'],
+  ['jukebox/songs.js', '472a1abbc5b0d5b3'],
+  ['jungle/jungle.js', 'f8bb8e005858d3d5'],
+  ['maze/duo.js', '7bf254f01d186471'],
+  ['maze/maze.js', 'ac2fd572de68ae0c'],
+  ['parent/parent.js', '4ccd4e235926a480'],
+  ['piano/notes.js', '443a8dda77194a7f'],
+  ['piano/piano.js', '5b9c26580d3d56b6'],
+  ['piano/songs.js', 'e003ca21a0da573f'],
+  ['piano/sound.js', '8e271975703de2dc'],
+  ['quest/art.js', '1177e8e087e141bb'],
+  ['quest/heroes.js', '31023d51cea35600'],
+  ['quest/quest.js', '6b7374f1421b7ff0'],
+  ['quest/scenery.js', '558821930ddb7817'],
+  ['rc/builder.js', '0e9850c9102fe037'],
+  ['rc/rc.js', '62b6249e86ab4337'],
+  ['ski/art.js', '75075f23fcae6213'],
+  ['ski/ski.js', '4ed64fc7756d7794'],
+  ['space/art.js', '78e907e5af6660f2'],
+  ['space/data.js', 'a47b0dd342cfcd97'],
+  ['space/space.js', '7b80a29c9d81d6ee'],
+  ['stickers/alive.js', 'aa6eac8700f0abe0'],
+  ['stickers/book.js', '9fa9c4b99a64de34'],
+  ['trail/trail.js', 'e057d15aed56a51e'],
+  ['arcade/shared.css', 'd4858f20d8a532e8'],
+  ['arcade/swiper.min.css', 'e6792bc2356c88d7'],
+  ['coloring/pages.css', '606ccad4ba4761ff'],
+  ['css/style.css', 'dadb4583f763b0d7'],
+  ['arcade/fonts/Fredoka-600.woff2', 'b62f2898de150f01'],
+  ['arcade/fonts/Fredoka-OFL.txt', '9bbd4f5f107895d5'],
+  ['arcade/fonts/LilitaOne-OFL.txt', '18aabf190848725e'],
+  ['arcade/fonts/LilitaOne.woff2', 'd2575d4fa3632580'],
+  ['icons/apple-touch-icon.png', '1121bf5ebef9efb8'],
+  ['icons/icon-192.png', 'b10b3ac24d955cdf'],
+  ['icons/icon-512.png', 'aeb26eb575066b62'],
+  ['icons/icon-maskable-512.png', 'b6ec7554b2dcb75b']
 ];
 // ---- generated: end ----
 const CACHE = 'kids-arcade-' + VERSION;
 // scripts and styles are asked for as "rc.js?v=<VERSION>" by the pages: save them under that name
 const withV = (f) => /\.(js|css)$/.test(f) ? f + '?v=' + VERSION : f;
+const PRINT = new Map(FILES.map(([f, h]) => [new URL(f, self.registration.scope).pathname, h]));   // file -> fingerprint
+const HDR = 'x-arcade-print';
+const hex = (buf) => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+const printOf = async (buf) => hex(await crypto.subtle.digest('SHA-256', buf)).slice(0, 16);
+const pathOf = (u) => new URL(u, self.registration.scope).pathname.replace(/\/$/, '/index.html');
+const wait = (ms) => new Promise(r => setTimeout(r, ms));
+// a saved answer, with its fingerprint written on it (so the next version can tell it apart without reading it)
+const stamp = (res, buf, print) => {
+  const h = new Headers(res.headers); h.set(HDR, print);
+  h.delete('content-encoding'); h.delete('content-length');          // (the bytes saved are already unzipped)
+  return new Response(buf, { status: 200, statusText: 'OK', headers: h });
+};
 
-// install: save every file (fresh from the network, not an old browser copy)
+// download one file and check its fingerprint; once more after a moment if it doesn't match (GitHub Pages still
+// updating); after that, take what the site gives (better than nothing), and say so in the console
+async function download(f, want) {
+  for (let i = 0; i < 2; i++) {
+    const res = await fetch(new Request(withV(f), { cache: i ? 'no-store' : 'reload' }));
+    if (!res.ok) throw new Error(f + ' ' + res.status);
+    const buf = await res.arrayBuffer(), print = await printOf(buf);
+    if (print === want || i === 1) {
+      if (print !== want) console.warn('[offline] ' + f + ' does not match its fingerprint (sw.js not bumped?)');
+      return stamp(res, buf, print);
+    }
+    await wait(3000);
+  }
+}
+
+// install: copy every unchanged file from the old saved copy, download the rest (a few at a time, so the game
+// that's open stays quick), then take over
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE)
-    .then(c => Promise.all(FILES.map(f => c.add(new Request(withV(f), { cache: 'reload' })).catch(() => { /* skip one bad file */ }))))
-    .then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    // what the device already has: fingerprint + path -> answer (an older sw.js didn't write fingerprints: read those)
+    const have = new Map(), byPath = new Map();
+    for (const k of await caches.keys()) {
+      if (!k.startsWith('kids-arcade-') || k === CACHE) continue;
+      const old = await caches.open(k);
+      for (const req of await old.keys()) {
+        const p = pathOf(req.url);
+        if (!PRINT.has(p)) continue;
+        const res = await old.match(req);
+        if (!res || !res.ok) continue;
+        let print = res.headers.get(HDR);
+        if (!print) { const buf = await res.clone().arrayBuffer(); print = await printOf(buf); }
+        have.set(p + '#' + print, res); byPath.set(p, res);
+      }
+    }
+    const todo = FILES.slice();
+    const worker = async () => {
+      for (let job; (job = todo.shift());) {
+        const [f, want] = job, p = pathOf(f), key = withV(f);
+        const kept = have.get(p + '#' + want);
+        if (kept) {
+          const buf = await kept.clone().arrayBuffer();
+          await c.put(key, stamp(kept, buf, want)); continue;
+        }
+        try { await c.put(key, await download(f, want)); }
+        catch (err) {
+          // gone from the site, or no internet halfway: keep the old copy of that one file if there is one
+          const old = byPath.get(p);
+          if (old) await c.put(key, old.clone());
+          else if (!navigator.onLine) throw err;          // offline: try again next time, the old version stays
+        }
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    await self.skipWaiting();
+  })());
 });
-// activate: throw away copies of older versions
+// activate: throw away copies of older versions (only now that the new one is complete)
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()
     .then(keys => Promise.all(keys.filter(k => k.startsWith('kids-arcade-') && k !== CACHE).map(k => caches.delete(k))))
@@ -146,21 +218,32 @@ self.addEventListener('activate', (e) => {
 });
 // every request:
 //  * a page: the internet first (so the arcade always opens on the newest version), the saved copy when
-//    offline or when the internet is very slow (3 s)
+//    offline or when the internet is very slow (3 s). A page from the internet replaces the saved one only when it
+//    belongs to this version (its fingerprint matches), so the saved pages always fit the saved scripts.
 //  * anything else: the saved copy with exactly the same name (fast, works offline); otherwise the internet
-//    (and save it); offline and never saved under that name: any saved copy of that file (ignoring ?v=)
+//    (saved when it's this version's file); offline and never saved under that name: any saved copy of that file
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   e.respondWith(caches.open(CACHE).then(async (c) => {
-    const saved = async () => (await c.match(req)) || (await c.match(req, { ignoreSearch: true }));
+    const p = pathOf(req.url);
+    const saved = async () => (await c.match(req)) || (await c.match(req, { ignoreSearch: true }))
+      || (req.url.endsWith('/') ? await c.match(req.url + 'index.html') : undefined);
+    const keepIfMine = async (res) => {
+      const want = PRINT.get(p);
+      if (!want) return;
+      const v = new URL(req.url).searchParams.get('v');
+      if (v && v !== VERSION) return;
+      const buf = await res.clone().arrayBuffer();
+      if (await printOf(buf) === want) await c.put(req.mode === 'navigate' ? req : withV(p.slice(new URL(self.registration.scope).pathname.length)), stamp(res, buf, want));
+    };
     if (req.mode === 'navigate') {
       try {
         const res = await Promise.race([
           fetch(req, { cache: 'no-cache' }),
           new Promise((_, no) => setTimeout(() => no(new Error('slow')), 3000)),
         ]);
-        if (res.ok) { c.put(req, res.clone()); return res; }
+        if (res.ok) { e.waitUntil(keepIfMine(res).catch(() => {})); return res; }
       } catch (err) { /* offline or slow: the saved copy below */ }
       return (await saved()) || (await c.match('./index.html')) || Response.error();
     }
@@ -168,7 +251,7 @@ self.addEventListener('fetch', (e) => {
     if (hit) return hit;
     try {
       const res = await fetch(req);
-      if (res.ok) c.put(req, res.clone());
+      if (res.ok) e.waitUntil(keepIfMine(res).catch(() => {}));
       return res;
     } catch (err) {
       return (await saved()) || Response.error();

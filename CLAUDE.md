@@ -527,6 +527,16 @@ them alone unless Keith asks to bring traced art back.
   the file list + a new VERSION into `sw.js`, so a pushed update reaches installed phones. New pages/folders get picked up
   automatically (`*/index.html`, `*/*.js`, `*/*.css`); anything else a page needs must be added in `make_offline.py`.
   Test: `tests/test_offline.py`.
+  **Updates + speed** (Dec 17, speed helper): `make_offline.py` lists each file with a fingerprint (`['a.js', '<16 hex of sha256>']`).
+  sw.js install copies every file whose fingerprint is unchanged from the old saved copy (header `x-arcade-print`; an old
+  copy without it is hashed) and downloads only changed files, checks each download's fingerprint (once more after 3 s
+  if it doesn't match = GitHub Pages half-updated; then takes it with a console warning), keeps an old copy of a file
+  that's gone, and only then deletes the old cache. A page or script from the internet is saved only if it is THIS
+  version's (fingerprint), so saved pages always fit saved scripts. shared.js registers the worker after the loading
+  cover is gone + an idle moment (not at load: its download slowed the first menu). Test `tests/test_offline_update.py`.
+  Measure load time on a slow line: `python3 tools/loadtime.py` (gzip + slow-pipe server, CPU x4; first visit, next
+  visit, offline). Dec 17 numbers (CI, CPU x4): hub first visit 4.6 s on slow 4G / 14.5 s on 3G (0.66 MB), next visit
+  1.4-1.8 s, offline 1.2 s.
 - **Jukebox** (Nov 21, late night): `jukebox/` (hub bar button `juke`). `jukebox/songs.js` = every song recipe copied out of the
   games by `tools/make_jukebox.py` (bump_version.py runs it; never edit songs.js by hand; `test_jukebox` checks it's fresh; a game's
   new song file must be added to its `GAMES` list). One canvas screen `jukebox`: top = the stage (a `live` row `stage`: the player's

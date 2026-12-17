@@ -191,7 +191,18 @@
   // a web address like GitHub Pages, not when index.html is opened as a file.)
   const ROOT = new URL('..', document.currentScript ? document.currentScript.src : location.href);
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    addEventListener('load', () => navigator.serviceWorker.register(new URL('sw.js', ROOT).href, { scope: ROOT.href }).catch(() => { /* no offline, still fine */ }));
+    // (Dec 17, speed helper: it used to start at "load", while Phaser was still drawing the first menu, and its
+    //  download of the whole arcade slowed that first menu down on a slow tablet. Now it starts once the first screen is
+    //  up (the loading cover gone) and the browser has a quiet moment.)
+    const startWorker = () => navigator.serviceWorker.register(new URL('sw.js', ROOT).href, { scope: ROOT.href }).catch(() => { /* no offline, still fine */ });
+    addEventListener('load', () => {
+      let tries = 0;
+      const go = () => {
+        if (document.documentElement.classList.contains('ar-boot') && tries++ < 40) return setTimeout(go, 250);   // cover still up (at most 10 s)
+        if (window.requestIdleCallback) requestIdleCallback(startWorker, { timeout: 3000 }); else setTimeout(startWorker, 500);
+      };
+      setTimeout(go, 800);
+    });
     // A new version arrived while this page was open (Keith, Nov 21: the hub still showed the old Daily Surprise row):
     // the new service worker takes over, and on the HUB we reload once at once so the new version shows. (Not inside a
     // game: that would stop a round; the next page opened is the new one anyway. Not on the very first visit: then
