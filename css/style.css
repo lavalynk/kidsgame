@@ -121,6 +121,16 @@ html body .ar-toast { left: calc(10px + var(--safe-l, 0px)); top: calc(86px + va
   transition: transform 0.35s cubic-bezier(.3, 1.5, .5, 1), visibility 0s linear 0.35s; }
 html body .ar-toast.show { transform: translateX(0); visibility: visible; transition-delay: 0s; }
 html body .ar-toast svg.ar-stk { width: 44px; height: 44px; }
+/* Glossy news (Dec 17): the little message gets the same glossy look as the menus: a warm white-to-cream pill,
+   a gold rim, a shine across the top and the picture popping in. (Calm motion stops the pop: html.ar-calm.) */
+html body .ar-toast { background: linear-gradient(180deg, #ffffff 0%, #fff4cf 100%); overflow: hidden;
+  font-family: "Fredoka", "Comic Sans MS", "Chalkboard SE", "Trebuchet MS", sans-serif; font-weight: 700;
+  box-shadow: inset 0 -5px 0 rgba(214, 160, 40, 0.25), 0 0 0 3px #ffd34d, 0 6px 0 3px rgba(0, 0, 0, 0.22); }
+html body .ar-toast::after { content: ''; position: absolute; left: 12px; right: 12px; top: 3px; height: 42%; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0)); pointer-events: none; }
+html body .ar-toast > * { position: relative; z-index: 1; }
+html body .ar-toast.show > svg { animation: ar-toastpop 0.55s cubic-bezier(.3, 1.6, .5, 1) 0.15s both; }
+@keyframes ar-toastpop { 0% { transform: scale(0.3) rotate(-25deg); } 100% { transform: scale(1) rotate(0deg); } }
 
 /* ---------- The loading cover (Dec 16, Keith: "there is some lag when loading the game for the first time where it
    sometimes shows the game itself") ----------

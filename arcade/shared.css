@@ -592,6 +592,16 @@ html.ar-phone body .ar-toast { left: calc(6px + max(var(--ar-sx, 0px), var(--saf
 /* in a game: lower, below the games' score rows too */
 html body.ar-kitgame .ar-toast { top: calc(150px + var(--safe-t, 0px)); max-width: min(46vw, 300px); }
 html.ar-phone body.ar-kitgame .ar-toast { top: calc(112px + max(var(--ar-sy), var(--safe-t, 0px))); }
+/* Glossy news (Dec 17): the little message gets the same glossy look as the menus: a warm white-to-cream pill,
+   a gold rim, a shine across the top and the picture popping in. (Calm motion stops the pop: html.ar-calm.) */
+html body .ar-toast { background: linear-gradient(180deg, #ffffff 0%, #fff4cf 100%); overflow: hidden;
+  font-family: "Fredoka", "Comic Sans MS", "Chalkboard SE", "Trebuchet MS", sans-serif; font-weight: 700;
+  box-shadow: inset 0 -5px 0 rgba(214, 160, 40, 0.25), 0 0 0 3px #ffd34d, 0 6px 0 3px rgba(0, 0, 0, 0.22); }
+html body .ar-toast::after { content: ''; position: absolute; left: 12px; right: 12px; top: 3px; height: 42%; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0)); pointer-events: none; }
+html body .ar-toast > * { position: relative; z-index: 1; }
+html body .ar-toast.show > svg { animation: ar-toastpop 0.55s cubic-bezier(.3, 1.6, .5, 1) 0.15s both; }
+@keyframes ar-toastpop { 0% { transform: scale(0.3) rotate(-25deg); } 100% { transform: scale(1) rotate(0deg); } }
 
 /* ---------- phones held upright (Keith's plan, point 2) ---------- */
 /* a big "turn me sideways" picture over the game; the game waits until the phone turns */

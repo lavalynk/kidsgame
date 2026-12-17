@@ -392,7 +392,7 @@ them alone unless Keith asks to bring traced art back.
   lines / stickers / the size dots). A part's color is saved as `'~<name>'` (e.g. `~dots-pink`); `setFill()` keeps it in
   `data-f` and puts `ColorArt.magicCSS()` in `--fill` (+ `--fillp: url(#mg-<name>)` for the banana's SVG path, the page has
   hidden `<defs>`); `pageSVG()` adds `magicDefs()`. Fills make a "bloop" (`pop()`), magic ones twinkle (`twinkle()`).
-  `css/style.css` styles the kit's `.ar-toast` for pages without arcade/shared.css (coloring, maze).
+  `css/style.css` styles the kit's `.ar-toast` for pages without arcade/shared.css (coloring, maze). Glossy since Dec 17 ("Glossy news" in both files: gold rim, `::after` shine, the icon pops in with `ar-toastpop`): change both together.
 - Coloring tools (fill, brush, eraser, stickers), undo/redo, auto-save and the gallery live
   in `coloring/coloring.js` (saved under `kidsColoring.v1`). The picker and "Done!" are canvas menus (Nov 21, "Canvas menus"
   section near the end of coloring.js): screen `coloring-pick` (top row tabs `tab-animals/fruit/things/gallery`, tiles

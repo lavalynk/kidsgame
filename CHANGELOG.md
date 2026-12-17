@@ -6,6 +6,7 @@ Newest first. Written for humans.
 ## 2026-12-17 (Thursday, morning) — Maze: Home takes two taps while playing
 - Mini RC Racers: behind its menus there's now the back yard's painted grass instead of a flat green.
 - Turbo Bike and Jungle Jump: behind their menus the meadow with its grandstands, and the first jungle, now drift slowly by instead of a flat blue sky.
+- The little "New sticker!" (and trophy) message now has the same glossy look as the menus: a cream pill with a gold rim, a shine, and the picture popping in.
 
 - Like every other game, the Maze's Home button now asks "Tap again" (it grows with a yellow ring) while a maze is being played, so little kids don't leave by accident. On the map, in the Maze Maker and after a win, one tap still goes home.
 
