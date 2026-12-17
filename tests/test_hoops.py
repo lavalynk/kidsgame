@@ -55,7 +55,9 @@ with sync_playwright() as pw:
         pg.wait_for_function("__game.state === 'play' && __hoopsState().ready && __hoopsState().countdown <= 0", timeout=8000 * cm.SLOW)
         pg.mouse.move(sx, sy); pg.mouse.down()
         for i in range(1, 11): pg.mouse.move(sx, sy + pull * k * i / 10); pg.wait_for_timeout(16)
+        held = pg.evaluate(f"(() => {{ const e = document.elementFromPoint({sx}, {sy}); return {{ on: e && (e.tagName + '.' + e.className), pointer: __showMe().pointer, state: __game.state, ready: __hoopsState().ready }}; }})()")
         pg.mouse.up()
+        print(f'  (try {tries}: {held})')
         pg.wait_for_function('__hoopsState().balls.length === 0 || __hoopsState().balls.every(b => b.state !== "fly")', timeout=6000)
         if pg.evaluate('__hoopsState().made') > made0: break
     check(pg.evaluate('__hoopsState().made') > made0, f"a real mouse pull-back of the right length scores (try {tries}, {pg.evaluate('__hoopsState().shots')} balls thrown)")
