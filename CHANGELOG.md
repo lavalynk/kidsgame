@@ -48,6 +48,8 @@ Keith: "I find it redundant that there is a start screen, and then another start
 - **Menus on phones:** a tap now counts even when the browser bar slides in or out under the finger (the menu holds
   still until the finger lifts), and after the phone turns the menu looks at the size once more a moment later.
 - Tests: about 30 test files no longer wait for the tap-to-start screen or tap the middle of the screen first.
+- `tests/test_phones.py` measures the arcade's main screen once its games and bottom bar have popped in (it used to
+  catch them halfway, which read as tiny buttons).
 
 ## 2026-12-17 (Thursday, night) — Hoop Heroes: a crowd of kids cheers you on
 Visual plan, Phase 2 (living backgrounds).
