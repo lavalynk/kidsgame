@@ -726,6 +726,7 @@ them alone unless Keith asks to bring traced art back.
   as a landing). Trophies `raft`, `bounce`, `rainbow`. Hooks `__trailTest.raftAt/onRaft/boings`. Test `tests/test_trail_new.py`.
 - **Archery's springy bow** (Dec 16, visual plan): `shoot()` sets `twang = { t, p, n }`; `drawArcher()` bends the bow with the pull, the string overshoots (`twangVib()`) while the pulling hand (`handB`) follows through; flying arrows wobble (`a.age`), a stuck arrow quivers round its tip (`quiverOf(a)`, `a.hitAt`). None of it in Calm. Hooks `__archeryState().twang / .quiver`; checked in `tests/test_archery.py`.
 - **Archery slow-motion bullseye** (Dec 16, visual plan): `bullLookAhead()` (above `settle()`) flies a pretend copy of your arrow 0.24 s
+- **Golf hole-in-one close-up** (Dec 17, visual plan): `aceLook(g, h, o)` (above `update()`, called at the start of the `roll` branch) runs `step()` on a copy of the ball on stroke 1 near the cup; a 'cup' within 60 steps (0.5 s) = `g.film.slow` + `g.film.push` at the cup's screen spot (`zoomK(S.box, g.W)`); `S.aceLooked`, `__golfState().aceSlows`. Render calls `g.film.hud(ctx)` before the score.
   ahead; a stop worth 10 = `g.film.slow` + `g.film.push` (not in Friends; `__archeryState().bullSlows / .film`). Games call `g.film.hud(ctx)`
   before their score so it doesn't lean with the camera (archery, fishing, quest). Test `tests/test_archery.py` + `tests/test_motion.py`.
 - **Archery living backgrounds** (Nov 22, plan point 2): "Living backgrounds" section in archery.js: `paintScene()` paints

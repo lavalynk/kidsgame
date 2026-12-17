@@ -210,7 +210,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 ### Putt-Putt Park `golf/`  [ ]
 - Has: sand, ice, water, living scenery.
-- [x] Ball that visibly rolls, contact shadow (Dec 16: `rollBall()` turns `S.spin` by distance / radius, `drawBall()` draws the dimples that face up, round shading and a soft shadow; `__golfState().rolled / .spin`). [ ] Hole-in-one close-up. [ ] Water shimmer, flags in the wind, grass with depth.
+- [x] Ball that visibly rolls, contact shadow (Dec 16: `rollBall()` turns `S.spin` by distance / radius, `drawBall()` draws the dimples that face up, round shading and a soft shadow; `__golfState().rolled / .spin`). [x] Hole-in-one close-up (Dec 17: `aceLook()` above `update()` plays the first putt ahead; when it will drop in about half a second, slow motion + the camera leans in on the cup; `__golfState().aceSlows`). [ ] Water shimmer, flags in the wind, grass with depth.
 
 ### Treasure Trail `trail/`  [ ]
 - Has: living backgrounds, rafts, mushrooms.

@@ -2,6 +2,12 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, just after midnight) — Putt-Putt Park: the hole-in-one close-up
+Visual plan, Phase 4 (Putt-Putt Park).
+- When your very first putt on a hole is about to drop in, the game slows right down and the camera leans in on the cup, so the
+  hole-in-one feels like a big moment. The score at the top stays still. Every other putt stays normal speed.
+- Not with Calm motion on. `tests/test_golf.py` finds a real hole-in-one shot and checks it goes slow and leans in.
+
 ## 2026-12-16 (Wednesday, late night) — Archery: the slow-motion bullseye
 Visual plan, Phase 4 (Bullseye Adventure).
 - When an arrow is about to land in the very middle of a target, the whole world slows right down and the camera leans in on the

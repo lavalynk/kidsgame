@@ -311,7 +311,7 @@
     S.idx = idx; S.hole = h;
     S.ball = { x: h.tee[0], y: h.tee[1], vx: 0, vy: 0 };
     S.last = { x: h.tee[0], y: h.tee[1] };
-    S.strokes = 0; S.moving = false; S.state = 'aim'; S.stateT = 0;
+    S.strokes = 0; S.moving = false; S.state = 'aim'; S.stateT = 0; S.aceLooked = false;
     S.aim = null; S.keyAim = Math.atan2(h.cup[1] - h.tee[1], h.cup[0] - h.tee[0]); S.keyPower = 0; S.keys = false;
     S.walls = 0; S.bumps = 0; S.trail = []; S.squish = {}; S.msg = null; S.intro = 1.4;
     S.scene = sceneInfo(h, idx, S.crs);
@@ -334,6 +334,7 @@
     window.__golfState = () => ({
       hole: S.hole.id, idx: S.idx, strokes: S.strokes, par: S.hole.par, state: S.state, moving: S.moving, done: S.done, course: S.course, card: S.card.slice(),
       ball: { x: Math.round(S.ball.x), y: Math.round(S.ball.y) }, cup: S.hole.cup, cupR: cupOptions().cupR, magnetR: cupOptions().magnetR, holes: S.list.length, beach: S.beach, snow: S.snow, bumps: S.bumps || 0, crabs: S.crabs || 0,
+      aceSlows: S.aceSlows || 0, film: G.film && G.film.info(),
       rolled: S.rolled || 0, spin: S.spin ? S.spin.slice() : null,   // how far the ball has turned (radians) + its turn
     });
     // test helpers: putt (angle in radians, power 0..1); let the test bot pick a good putt
@@ -421,6 +422,35 @@
   // ---------------------------------------------------------------
   // Every 1/120 s
   // ---------------------------------------------------------------
+  // Hole-in-one close-up (Dec 16, visual plan): on the FIRST putt, once the ball is near the cup, a pretend copy rolls on
+  // ahead with the same steps; if it drops in, the world slows down and the camera leans in on the cup, so the child sees
+  // the ball wobble round the rim and fall. Only once per hole; nothing in "Show me" (g.film skips it) or Calm motion.
+  function aceLook(g, h, o) {
+    const b = S.ball;
+    if (S.aceLooked || S.strokes !== 1) return;
+    if (Math.hypot(b.x - h.cup[0], b.y - h.cup[1]) > 170) return;
+    const c = { x: b.x, y: b.y, vx: b.vx, vy: b.vy };
+    let t = S.t;
+    for (let n = 0; n < 150; n++) {                      // (up to 1.25 s ahead)
+      for (let i = 0; i < SUB; i++) {
+        const ev = step(c, h, t, DT / SUB, o);
+        if (ev === 'cup') {
+          if (n > 60) return;                            // (it gets there, but not yet: look again when it's half a second away)
+          S.aceLooked = true;
+          S.aceSlows = (S.aceSlows || 0) + 1;
+          g.film.slow(0.3, 0.45 + n * DT / 0.3);         // (slow until just after it drops)
+          const k = zoomK(S.box, g.W);                    // (the cup on the screen: the hole is zoomed to fit, see zoomTo)
+          g.film.push(g.W / 2 - k * S.box.cx + k * h.cup[0], 86 + (H - 92) / 2 - k * S.box.cy + k * h.cup[1], 1.18, 0.9 + n * DT / 0.3);
+          g.sfx('whoosh', { rate: 0.5 });
+          return;
+        }
+        if (ev) { S.aceLooked = true; return; }          // water, a pipe: no
+      }
+      t += DT;
+      if (Math.hypot(c.vx, c.vy) < 8 && !c.pushed) { S.aceLooked = true; return; }
+    }
+  }
+
   function update(g, dt) {
     S.t += dt; S.stateT += dt;
     if (S.intro > 0) S.intro -= dt;
@@ -432,6 +462,7 @@
     g.looks.trail(b.x, b.y, { on: S.state === 'roll' });
     if (S.state === 'aim') aiming(g, dt);
     else if (S.state === 'roll') {
+      aceLook(g, h, o);
       for (let i = 0; i < SUB; i++) {
         b.bounced = 0; b.bumped = -1; b.crabbed = -1;
         const wasSand = b.sand, wasIce = b.ice;
@@ -953,6 +984,7 @@
     drawAir(ctx, g.W, st, S.scene);
 
     // ---- the score, top middle: which hole, how many putts, par ----
+    if (g.state === 'play') g.film.hud(ctx);           // (the score stays put while the camera leans in on a hole in one)
     const cx = g.W / 2;
     draw.box(ctx, cx - 170, 12, 340, 54, 27, 'rgba(255,255,255,0.92)', 4);
     // (flag + hole number)
