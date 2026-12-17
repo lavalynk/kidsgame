@@ -19,7 +19,7 @@ with sync_playwright() as pw:
     pg.goto((ROOT / 'bowl' / 'index.html').as_uri())
     pl = {'id': 'p1', 'name': '', 'pet': 'cat', 'color': '#ef476f', 'age': 'big'}
     pg.evaluate("p => { localStorage.clear(); localStorage.setItem('kidsArcade.profiles', p); localStorage.setItem('kidsArcade.parent', '{\"gfx\": \"sharp\"}'); }", json.dumps({'active': 'p1', 'list': [pl]}))
-    pg.reload(); pg.clock.run_for(1500)
+    pg.reload(); pg.clock.run_for(1500); pg.clock.pause_at(pg.evaluate('Date.now()') + 500)
     for pid, x in [('sunny', 0.3), ('disco', 0.25)]:
         pg.evaluate(f'document.activeElement && document.activeElement.blur(); __game.play({{id: "{pid}"}})')
         ok = until(pg, "window.__bowlState && __bowlState() && __bowlState().place === '%s' && !ArcadeMenus.isOpen && __bowlState().state === 'aim' && __bowlState().clock > 1 && __game.state === 'play'" % pid)
@@ -30,6 +30,6 @@ with sync_playwright() as pw:
         ok = until(pg, "__bowlState().state === 'sweep'", step=50)
         print('sweep?', ok, pg.evaluate('JSON.stringify([__bowlState().state, __bowlState().banner])'))
         for i in range(9):
-            st = pg.evaluate('[__bowlState().sweep, __bowlState().clock, performance.now()]'); print('sweep', pid, i, st); emit(pg, f'bowl-{pid}-sweep{i}'); pg.clock.run_for(34)
+            st = pg.evaluate('[__bowlState().sweep, __bowlState().clock, performance.now()]'); print('sweep', pid, i, st); emit(pg, f'bowl-{pid}-sweep{i}'); pg.clock.run_for(150)
             print('after', pg.evaluate('[__bowlState().clock, performance.now()]'))
     print('ERRS', errs)
