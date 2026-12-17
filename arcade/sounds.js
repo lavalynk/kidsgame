@@ -40,7 +40,7 @@
   const tine = (vol, f, release, at) => ({ z: [vol, 0.02, f, 0, 0.005, release, 0], at: at || 0 });
   // the same layer, but that many seconds later
   const later = (L, at) => (Array.isArray(L) ? { z: L, at } : Object.assign({}, L, { at: (L.at || 0) + at }));
-  // real = play these layers on a real instrument from the music (Dec 17: 'glock', 'marimba', 'xylo', 'vibes';
+  // real = play these layers on a real instrument from the music (Dec 17: 'glock', 'marimba', 'xylo', 'vibes', 'harp';
   // arcade/band.js): same pitch, volume and timing; the ZzFX numbers stay as the stand-in until the recordings load
   const real = (inst, ring) => (L) => {
     const o = Array.isArray(L) ? { z: L } : Object.assign({}, L);
@@ -92,7 +92,9 @@
     // ---- endings ----
     win:    [].concat(...[[523, 659, 784], [587, 740, 880], [659, 831, 988], [784, 988, 1175, 1568]].map((ch, i) =>
                ch.map((f) => ({ z: [0.22, 0, f, 0.005, i === 3 ? 0.5 : 0.08, i === 3 ? 0.4 : 0.06, 5, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, -1700], at: i * 0.13 }))
-               .concat([{ z: [0.8, 0, [262, 294, 330, 392][i], 0.005, i === 3 ? 0.5 : 0.08, i === 3 ? 0.4 : 0.06, 1], at: i * 0.13 }]))),
+               .concat([{ z: [0.8, 0, [262, 294, 330, 392][i], 0.005, i === 3 ? 0.5 : 0.08, i === 3 ? 0.4 : 0.06, 1], at: i * 0.13 }])))
+               // (Dec 17) a real harp sweeps up under it and lands on the last chord, like a fairy-tale "ta-da"
+               .concat(notes([392, 440, 494, 587, 659, 784, 880, 988, 1175, 1319, 1568], 0.035, (f) => [0.18, 0, f, 0, 0.01, 0.25, 0]).map(real('harp', 0.9))),
     aww:    [[0.5, 0, 392, 0.02, 0.2, 0.1, 1, 1, -0.1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, -600], { z: [0.5, 0, 370, 0.02, 0.2, 0.1, 1, 1, -0.1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, -600], at: 0.3 },
              { z: [0.5, 0, 349, 0.02, 0.35, 0.45, 1, 1, -0.25, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, -600], at: 0.6 }],     // a sad little trombone, but soft
   };
