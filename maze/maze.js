@@ -980,7 +980,7 @@ function blip(n) { sound('patter', { rate: 1 + (n % 12) * 0.068 }); }
 // A tiptoe-and-explore tune on a ukulele with a whistle on top. It's a song recipe like every
 // game's (see the comment above `songs:` in arcade/shared.js); the Jukebox borrows it too.
 // (Dec 5, Keith's "new, catchier tunes": a sneaky "tip... toe... WHICH way?" uke hook, then a "this way! that way!" chorus that climbs)
-const MAZE_SONG = { tempo: 104, root: 55, scale: 'major', prog: [[1, 6, 2, 5], [4, 5, 3, 6], [6, 4, 1, 5]], drums: 'shuffle', bass: 'walk', lead: 'uke', harmony: 'whistle', swing: 0.12, pad: true, arp: 'B', arpSound: 'marimba', seed: 2201,
+const MAZE_SONG = { tempo: 104, root: 55, scale: 'major', prog: [[1, 6, 2, 5], [4, 5, 3, 6], [6, 4, 1, 5]], drums: 'shuffle', bass: 'walk', lead: 'uke', harmony: 'whistle', swing: 0.12, pad: true, arp: 'B', arpSound: 'kalimba', seed: 2201,
   tune: { A: '3/2 r 3 r 5/2 8/6 | 3/2 r 3 r 6/2 10/6 | 4/2 r 4 r 6/2 9/6 | 9/4 7/2 5 2/4 r/4',
           B: '8/4 6 11/6 r/2 | 9/4 7 12/6 r/2 | 10/4 7 12/6 r/2 | 13/4 10/2 8 6/8',
           C: '3/8 6/8 | 4/8 6/8 | 5/8 3/8 | 2/4 5/4 7/8' } };

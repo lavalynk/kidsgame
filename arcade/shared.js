@@ -716,7 +716,7 @@
       //     instruments: 'square' 'saw' 'triangle' 'bell' (music box) 'flute' 'brass'
       //                  'steel' (steel drum) 'marimba' 'choir' ("oooh") 'uke' (ukulele) 'whistle' 'kazoo'
       //   pad: true | false | 'choir'  (soft chords underneath)
-      //   arp: true | false | 'B' (chorus only); arpSound: 'marimba' | 'uke' | 'steel' (default: a soft pluck)
+      //   arp: true | false | 'B' (chorus only); arpSound: 'marimba' | 'uke' | 'steel' | 'kalimba' (thumb piano) (default: a soft pluck)
       //   swing (0-0.3), bells (sleigh bells), octave (move the tune up/down)
       happy:  { tempo: 124, root: 60, scale: 'major', prog: [[1, 5, 6, 4], [4, 5, 3, 6]], drums: 'disco', bass: 'octaves', lead: 'square', pad: true, arp: false, seed: 11 },
       race:   { tempo: 150, root: 57, scale: 'minor', prog: [[1, 6, 7, 5], [6, 7, 1, 1]], drums: 'rock', bass: 'eighths', lead: 'saw', pad: true, arp: true, seed: 23 },
@@ -820,7 +820,7 @@
       const g = c.createGain();
       // where it sits left/right in the band (hats a bit right, shaker left, arpeggio bounces around)
       const PANS = { hat: 0.3, open: 0.35, shaker: -0.4, bells: 0.25, pad: 0, pluck: (Math.round(freq) % 3 - 1) * 0.45, clap: -0.1,
-        'arp-marimba': (Math.round(freq) % 3 - 1) * 0.4, 'arp-uke': -0.25, 'arp-steel': 0.3 };
+        'arp-marimba': (Math.round(freq) % 3 - 1) * 0.4, 'arp-kalimba': (Math.round(freq) % 3 - 1) * 0.35, 'arp-uke': -0.25, 'arp-steel': 0.3 };
       const out = PANS[kind] ? this.pan(g, PANS[kind]) : g;
       // The "pump" (Nov 29): pads and bass go through a knob that dips a little on every kick and swells
       // back, so the beat breathes and the kick comes through clearly (how dance music gets its bounce).
@@ -858,7 +858,7 @@
       if (kind.startsWith('arp-')) kind = 'lead-' + kind.slice(4);
       // a real recorded instrument for this kind, once arcade/band.js has loaded (see loadBand)
       if (this.band && this.BAND_KINDS[kind] && this.bandOn() && this.bandNote(kind, freq, t, len, vol, g)) return;
-      kind = { 'lead-glock': 'lead-bell', 'lead-xylo': 'lead-marimba', 'lead-vibes': 'lead-pluck' }[kind] || kind;   // (their home-made stand-ins)
+      kind = { 'lead-glock': 'lead-bell', 'lead-xylo': 'lead-marimba', 'lead-vibes': 'lead-pluck', 'lead-kalimba': 'lead-pluck' }[kind] || kind;   // (their home-made stand-ins)
       // struck and plucked instruments fade fast, so they play a bit louder to match the others
       vol *= { 'lead-marimba': 2.2, 'lead-steel': 1.7, 'lead-uke': 1.3 }[kind] || 1;
       let end;
@@ -1074,14 +1074,14 @@
     // recordings instead of the home-made beeps for the kinds in BAND_KINDS. Until it has loaded, if it can't load,
     // or with the Parent corner's "Classic sounds", the home-made sounds play, so the music never waits.
     band: null, _bandP: null,
-    BAND_KINDS: { 'lead-marimba': 'marimba', 'lead-bell': 'glock', 'lead-glock': 'glock', 'lead-xylo': 'xylo', 'lead-vibes': 'vibes',
+    BAND_KINDS: { 'lead-marimba': 'marimba', 'lead-bell': 'glock', 'lead-glock': 'glock', 'lead-xylo': 'xylo', 'lead-vibes': 'vibes', 'lead-kalimba': 'kalimba',
       pluck: 'vibes', 'lead-pluck': 'vibes', snare: 'snare', clap: 'clap', hat: 'hat', open: 'open', shaker: 'shaker',
       bells: 'bells', tamb: 'tamb', tom: 'tom', crash: 'crash' },
     // how loud each recording plays next to the old sound at the same vol (measured by tests/test_band.py)
-    BAND_GAIN: { marimba: 3.4, glock: 2.5, xylo: 2.3, vibes: 1.55, snare: 0.6, clap: 0.75, hat: 0.7, open: 0.9, shaker: 0.7,
+    BAND_GAIN: { marimba: 3.4, kalimba: 1.5, glock: 2.5, xylo: 2.3, vibes: 1.55, snare: 0.6, clap: 0.75, hat: 0.7, open: 0.9, shaker: 0.7,
       bells: 0.8, tamb: 0.6, tom: 0.95, crash: 4.5 },
     // how long a tuned note may ring past its written length (seconds); real bars ring on, but not forever
-    BAND_RING: { marimba: 0.45, glock: 0.7, xylo: 0.3, vibes: 0.35, tom: 0.5 },
+    BAND_RING: { marimba: 0.45, kalimba: 0.5, glock: 0.7, xylo: 0.3, vibes: 0.35, tom: 0.5 },
     loadBand() {
       if (this._bandP) return this._bandP;
       this._bandP = new Promise((done) => {
@@ -1136,6 +1136,7 @@
       if (set[0].hz) {
         let f = freq || set[0].hz;
         if (name === 'glock' && f < 620) f *= 2;               // a glockenspiel plays an octave up (like a music box)
+        if (name === 'kalimba' && f < 400) f *= 2;             // so does a thumb piano (its lowest tine is about 480 Hz)
         if (name === 'tom') { s = set[0]; rate = Math.pow(f / s.hz, 0.7); }
         else {
           s = set[0];

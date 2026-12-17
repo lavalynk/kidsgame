@@ -2,6 +2,11 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday) — A real kalimba in the calm songs
+- The coloring, maze and feeding-menu songs now twinkle on a real kalimba (a thumb piano), soft and plinky, in place
+  of the marimba. Like the other real instruments it loads a moment after the music starts, and "Classic sounds" in
+  the Parent corner gives the old sound back.
+
 ## 2026-12-17 (Thursday) — Scores that count up
 
 - In Space Defender, the score now rolls up to its new number instead of jumping, like a real arcade machine. The combo number counts up too.
