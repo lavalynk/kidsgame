@@ -2,6 +2,13 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — The how-to card waits for the phone to turn
+- On a phone held upright, the big "turn me" picture used to cover the how-to card while the voice read it. Now the
+  card waits: it pops up (and the voice starts) once the phone is turned sideways, or "play upright" is pressed.
+- The ? button hides while the how-to card is up, so the card's speaker button never lands on top of it.
+- My House: the room's spot tiles keep their size (they got too small on the smallest phones) and just stand closer
+  together, so the whole shop row still fits.
+
 ## 2026-12-17 (Thursday) — A "NEW BEST!" moment in every game
 - When a child beats their own best score or time, the game pauses for under two seconds before the results: a big
   gold star pops up with soft rays behind it, "NEW BEST!" in pink, and the old number counts up to the new one,
