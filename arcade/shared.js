@@ -3580,14 +3580,39 @@
       p.appendChild(btns);
       show(p);
     }
+    // the trophy shelf (Dec 17): little cups in one row (two rows when there are more than 12; a filling bar past 24)
+    const TROPHY_STAR = '<svg viewBox="0 0 48 48"><path d="M24 4 L29.5 17 L43 18 L32.5 27 L36 41 L24 33.5 L12 41 L15.5 27 L5 18 L18.5 17 Z" fill="#ff8fb8" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round"/></svg>';
+    function trophyShelfSize(n) { return n > 24 ? 320 : Math.min(400, Math.max(160, Math.ceil(n / (n > 12 ? 2 : 1)) * 32 + 16)); }
+    function trophyShelf(got, n) {
+      if (n > 24) {
+        const w = 400, f = Math.round(352 * got / n);
+        return `<svg viewBox="0 0 ${w} 56"><rect x="40" y="16" width="352" height="24" rx="12" fill="#5b5766" stroke="#8d8896" stroke-width="4"/>` +
+          (f ? `<rect x="40" y="16" width="${Math.max(24, f)}" height="24" rx="12" fill="#ffc93c" stroke="#fff1b8" stroke-width="4"/>` : '') +
+          `<g transform="translate(2 6) scale(0.9)"><path d="M14 6 H34 V18 A10 10 0 0 1 14 18 Z" fill="#ffc93c" stroke="#fff1b8" stroke-width="4" stroke-linejoin="round"/><path d="M14 10 H6 Q6 22 16 22 M34 10 H42 Q42 22 32 22 M24 28 V36 M16 42 H32" fill="none" stroke="#fff1b8" stroke-width="4" stroke-linecap="round"/></g></svg>`;
+      }
+      const per = n > 12 ? Math.ceil(n / 2) : n, rows = Math.ceil(n / per), cw = 32, w = per * cw + 16, hgt = rows * 40 + 8;
+      let out = `<svg viewBox="0 0 ${w} ${hgt}">`;
+      for (let i = 0; i < n; i++) {
+        const on = i < got, x = 8 + (i % per) * cw, y = 6 + Math.floor(i / per) * 40;
+        const ink = on ? '#fff1b8' : '#8d8896', cup = on ? '#ffc93c' : '#5b5766';    // (on the frame's dark card: won = bright gold, the rest dim)
+        out += `<g transform="translate(${x} ${y}) scale(0.62)"><path d="M14 6 H34 V18 A10 10 0 0 1 14 18 Z" fill="${cup}" stroke="${ink}" stroke-width="5" stroke-linejoin="round"/>` +
+          `<path d="M14 10 H6 Q6 22 16 22 M34 10 H42 Q42 22 32 22 M24 28 V36 M16 42 H32" fill="none" stroke="${ink}" stroke-width="5" stroke-linecap="round"/></g>`;
+      }
+      return out + '</svg>';
+    }
     function trophyPanel() {
       const trophies = config.trophies || [];
       const got = trophies.filter(t => save.achievements.includes(t.id)).length;
       const SECRET = '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="18" fill="#cdb4db" stroke="#2b2b2b" stroke-width="4"/><text x="24" y="32" font-size="24" font-weight="900" text-anchor="middle" fill="#2b2b2b" font-family="sans-serif">?</text></svg>';
       if (CM) {
-        showScreen({ id: 'trophies', title: 'Trophies ' + got + '/' + trophies.length, rows: [{ t: 'tiles', w: 170, h: 170, items: trophies.map(t => {
+        // (Dec 17, Parent corner + sticker book polish, OK'd by the main chat: a shelf of little cups along the top, one
+        // per trophy, gold for each one won, so a kid who can't read "3/12" still sees how many they've got; the ones
+        // won come first, on gold tiles with a little star on the corner)
+        const won = trophies.filter(t => save.achievements.includes(t.id)), rest = trophies.filter(t => !save.achievements.includes(t.id));
+        showScreen({ id: 'trophies', title: 'Trophies ' + got + '/' + trophies.length, top: trophies.length > 1 ? { t: 'pics', size: trophyShelfSize(trophies.length), items: [{ svg: trophyShelf(got, trophies.length), frame: true }] } : undefined,
+          rows: [{ t: 'tiles', w: 170, h: 170, items: won.concat(rest).map(t => {
           const on = save.achievements.includes(t.id), hidden = t.secret && !on;
-          return { pic: hidden ? SECRET : icons.trophy, name: hidden ? 'Secret!' : t.name, meta: [{ text: hidden ? 'Keep exploring…' : t.how || '' }], picked: on, locked: !on };
+          return { pic: hidden ? SECRET : icons.trophy, name: hidden ? 'Secret!' : t.name, meta: [{ text: hidden ? 'Keep exploring…' : t.how || '' }], picked: on, locked: !on, badge: on ? TROPHY_STAR : undefined, attr: 'trophy-' + t.id };
         }) }], footer: { t: 'buttons', items: [{ icon: icons.left, label: 'Back', color: 'white', attr: 'back', onTap: () => { audio.sfx('click'); shellMenu(); } }] } });
         return;
       }
