@@ -249,7 +249,7 @@
   // ---------------------------------------------------------------
   // Game state
   // ---------------------------------------------------------------
-  let T, theme, bike, bikeDef, ghost, ghostRun, countdown, raceTime, finished, popups, stats, camX;
+  let T, theme, bike, bikeDef, ghost, ghostRun, countdown, raceTime, finished, popups, stats, camX, lastCount = '';
   let coinsGot = 0, shake = 0, wasTurbo = false, rushes = 0, ais = [];   // coins this race, camera shake, wind-line steps (tests), computer riders
 
   // ---- tricks (Keith's bike plan #1): in the air, Up = Superman, Down = No-hands ----
@@ -566,7 +566,7 @@
     };
     // peek hook for automated tests
     window.__bikeState = () => ({ hints: tapHints, wheelies, rushes, rushing: g.juice.info().rushing, wh: bike.wh || 0, rider: bike.anim ? Object.assign(bike.anim.info(), { shotsSeen: Object.assign({}, riderShots) }) : null, dirt: bike.dirt || 0, mud: { splats: stats.splats || 0, washes: stats.washes || 0, patches: T.feats.filter(f => f.kind === 'mud').map(f => [f.lane, f.x, f.end]), water: T.feats.filter(f => f.kind === 'splash').map(f => [f.x, f.end]) }, trick: bike.trick ? { kind: bike.trick.kind, p: bike.trick.p, done: bike.trick.done } : null, drifts: stats.drifts || 0, level: def.id, pieces: def.pieces, theme: def.theme, ride: { top: bikeDef.top, heat: bikeDef.heat, land: bikeDef.land, mud: bikeDef.mud, color: bikeDef.color, flames: !!bikeDef.flames, sticker: bikeDef.sticker }, wallet: shopData(g).wallet, cup: def.cup ? { key: def.cup, track: def.track, race: def.raceNo, state: (g.save.data.cups || {})[def.cup], best: (g.save.data.cupBest || {})[def.cup] || null } : null, diff: g.difficulty, par: def.par || null, dark: !!theme.dark && countdown <= 0 && bike.x > 1200,
-      lift: !bike.air && T.feats.some(f => f.move && bike.x > f.pts[1][0] && bike.x < f.pts[2][0]), bike, camX, raceTime, finished, stats, crowd: { up: fansUp, on: nowS() < hype.at + hype.len, x: Math.round(hype.x) }, slowmo: !!finSlow, film: g.film.info(), finishX: T.finish, countdown, coins: coinsGot, coinCount: T.coins.length, ais: ais.map(a => ({ x: Math.round(a.x), lane: a.lane, done: a.done })), wisp: wisp ? { t: wisp.t, target: wisp.target, x: Math.round(wispAt(raceTime).x) } : null, friends: Object.keys(riders).map(k => ({ x: Math.round(riders[k].x), fin: riders[k].fin })) });
+      lift: !bike.air && T.feats.some(f => f.move && bike.x > f.pts[1][0] && bike.x < f.pts[2][0]), bike, camX, raceTime, finished, stats, crowd: { up: fansUp, on: nowS() < hype.at + hype.len, x: Math.round(hype.x) }, slowmo: !!finSlow, film: g.film.info(), lastCount, finishX: T.finish, countdown, coins: coinsGot, coinCount: T.coins.length, ais: ais.map(a => ({ x: Math.round(a.x), lane: a.lane, done: a.done })), wisp: wisp ? { t: wisp.t, target: wisp.target, x: Math.round(wispAt(raceTime).x) } : null, friends: Object.keys(riders).map(k => ({ x: Math.round(riders[k].x), fin: riders[k].fin })) });
   }
 
   // ---------------------------------------------------------------
@@ -2566,10 +2566,7 @@
     for (const p of popups) D.popup(ctx, p, { life: 1.2, size: 30 });
     drawHUD(g, ctx);
 
-    if (countdown > 0) {
-      const n = Math.ceil(countdown - 0.2);
-      D.text(ctx, n >= 1 ? String(n) : 'GO!', W / 2, H / 2 - 60, { size: 110, color: n >= 1 ? '#ffd166' : '#06d6a0' });
-    }
+    if (countdown > 0 || raceTime < 0.8) lastCount = D.countdown(ctx, W / 2, H / 2 - 60, countdown, { size: 110, after: raceTime });   // (the shared look: pops + rings)
   }
 
   // ---------------------------------------------------------------

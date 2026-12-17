@@ -539,7 +539,7 @@
   let ghost = null, ghostRec = [], bestLapThisRun = 0, trialRecord = false, ghostAtStart = 0;
   let boo = null;   // Daily Ghost Race: Boo's whole race, worked out at the start (see makeBoo)   // Time Trial   // race mode, whose coins/upgrades, coin-bag coins this race
   let camLook = { x: 0, y: 0 };     // where the camera looks, ahead of you (glides, see follow())
-  let countdown, raceTime, laps, camX, camY, endTimer, finishOrder, autopilot, sawShortcut;
+  let countdown, raceTime, laps, camX, camY, endTimer, finishOrder, autopilot, sawShortcut, lastCount = '';
   let party = null;          // the finish-line party when you come in 1st-3rd (see partyTick)
   let zoom = 1, slowmo = 0, slowmoDone = false, movers = [], cupKey = 'cup';   // camera zoom, photo-finish slow motion, moving obstacles, which cup
   // Free Drive (no race): stars to find all round the track
@@ -981,7 +981,7 @@
       road: T ? { worn: !!T.wornPath, patches: (T.patches || []).length } : null,
       crowd: { fans: T ? T.crowd.length : 0, drawn: crowdInfo.drawn, cheering: crowdInfo.cheering, hypes: crowdInfo.hypes, joy: T && T.main ? crowdJoy() : 0 },
       cars: cars.map(c => c.live && { pitch: c.live.sus.pitch, roll: c.live.sus.roll, heave: c.live.sus.heave, steer: c.live.steer, spun: c.live.roll }), skids: skids.length,
-      track: T.def.id, laps, L: T.L, hw: T.hw, countdown, raceTime, finished: player.finished, over: g.state === 'over',
+      track: T.def.id, laps, L: T.L, hw: T.hw, countdown, lastCount, raceTime, finished: player.finished, over: g.state === 'over',
       player: snap(player),
       racers: cars.map(snap),
       finishOrder: finishOrder.map(c => c.name),
@@ -5871,9 +5871,9 @@
         const on = n >= 1 ? 3 - n >= i : true;
         D.circle(ctx, lx + 34 + i * 56, ly + 32, 20, on ? (n >= 1 ? '#ef476f' : '#06d6a0') : '#666', 4);
       }
-      D.text(ctx, n >= 1 ? String(n) : 'GO!', W / 2, H / 2 + 10, { size: 100, color: n >= 1 ? '#ffd166' : '#06d6a0' });
+      lastCount = D.countdown(ctx, W / 2, H / 2 + 10, countdown, { size: 100 });   // (the shared look: pops + rings)
     } else if (raceTime < 0.8) {
-      D.text(ctx, 'GO!', W / 2, H / 2 + 10, { size: 100 + raceTime * 40, color: '#06d6a0' });
+      lastCount = D.countdown(ctx, W / 2, H / 2 + 10, 0, { size: 100, after: raceTime });
     }
   }
 

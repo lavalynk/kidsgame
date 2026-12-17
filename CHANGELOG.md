@@ -2,6 +2,11 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, early morning) — A bouncier "3, 2, 1, GO!"
+- **Turbo Bike and Mini RC Racers** now count down the same way: each number pops in big and round (red 3, yellow 2,
+  green 1), a ring spreads out behind it, and "GO!" bursts with two rings. RC keeps its traffic light above it.
+  With Calm motion on, the numbers simply show, with no pop or rings.
+
 ## 2026-12-17 (Thursday, early morning) — A real ocarina plays the flute tunes
 - The songs that had a home-made flute playing the tune (Jungle Jump, Putt-Putt Park, Potion Quest, Bullseye
   Adventure, Feed the Animals, Claw Catch and Treasure Trail) now play it on a real recorded ocarina, a little clay flute, with a gentle wobble

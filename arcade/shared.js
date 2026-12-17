@@ -2038,6 +2038,46 @@
       this.text(ctx, p.text, p.x, p.y, { size: Math.round(size * k), color: p.color || '#ffd166' });
       ctx.restore();
     },
+    // The race start "3, 2, 1, GO!" (Dec 17, visual plan: one countdown look). left = the game's own countdown clock
+    // (seconds still to go, counting down; the number shown is ceil(left - 0.2), "GO!" for the last 0.2 s); o.after =
+    // seconds since it reached 0 (the race clock), so "GO!" can burst and fade out over 0.8 s. Each number pops in with
+    // a little overshoot, a ring of its color spreads out behind it, and it shrinks a touch before the next one. "GO!"
+    // grows, throws two rings and fades. o.size = the number's size (110). Calm motion: plain words, no pop, no rings.
+    // Returns what it drew ('3', '2', '1', 'GO!' or '') for tests.
+    countdown(ctx, x, y, left, o = {}) {
+      const size = o.size || 110, after = Math.max(0, o.after || 0), COL = { 3: '#ef476f', 2: '#ffd166', 1: '#06d6a0' };
+      let word, p;                                  // p = 0..1 through this number's second
+      if (left > 0.2) { const n = Math.ceil(left - 0.2); word = String(n); p = n - (left - 0.2); }
+      else { p = (0.2 - Math.max(0, left)) + after; word = p < 0.8 ? 'GO!' : ''; }
+      if (!word) return '';
+      const go = word === 'GO!', color = go ? '#06d6a0' : (COL[word] || '#ffd166');
+      if (calm()) {                                 // (as before: the word, "GO!" fades away)
+        ctx.save(); if (go) ctx.globalAlpha *= Math.max(0, Math.min(1, (0.8 - p) / 0.3));
+        this.text(ctx, word, x, y, { size, color }); ctx.restore(); return word;
+      }
+      const back = (u, c = 2.2) => 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2);   // (easeOutBack)
+      let k, a;
+      if (go) { k = p < 0.2 ? 0.5 + 0.7 * back(p / 0.2) : 1.2 + (p - 0.2) * 0.4; a = Math.max(0, Math.min(1, (0.8 - p) / 0.35)); }
+      else { k = p < 0.22 ? 0.4 + 0.6 * back(p / 0.22) : 1 - Math.max(0, p - 0.75) * 0.5; a = p > 0.88 ? (1 - p) / 0.12 : 1; }
+      ctx.save();
+      // rings spreading out (GO! throws a second one a moment later)
+      const rings = go ? [p, p - 0.12] : [p];
+      ctx.lineWidth = go ? 12 : 9; ctx.strokeStyle = color;
+      for (const r of rings) {
+        if (r <= 0 || r >= 0.7) continue;
+        ctx.globalAlpha = (1 - r / 0.7) * 0.55 * a;
+        ctx.beginPath(); ctx.arc(x, y, size * (0.45 + r * (go ? 1.6 : 1.1)), 0, Math.PI * 2); ctx.stroke();
+      }
+      // a soft dark glow behind the word, so it reads on any background
+      ctx.globalAlpha = 0.28 * a;
+      const gr = ctx.createRadialGradient(x, y, 0, x, y, size * 0.9);
+      gr.addColorStop(0, 'rgba(20,12,51,1)'); gr.addColorStop(1, 'rgba(20,12,51,0)');
+      ctx.fillStyle = gr; ctx.fillRect(x - size, y - size, size * 2, size * 2);
+      ctx.globalAlpha = a;
+      this.text(ctx, word, x, y, { size: Math.max(8, Math.round(size * k)), color });
+      ctx.restore();
+      return word;
+    },
     // A contact shadow (Dec 17, visual plan): a soft dark oval on the ground under a thing. o.up = how high the thing
     // is off the ground (px): the higher, the smaller and lighter the shadow, so a jump reads at a glance.
     // w = its half-width on the ground; o.ry = height / width (0.32 = seen from the side, ~0.7 = seen from above);
