@@ -884,6 +884,7 @@
     }
     if (L.kind === 'trace') renderTrace(g, ctx, t);   // (tracing: the slate with the big letter)
     // the answer bubbles
+    const still = Arcade.calm();
     for (const b of bubbles) {
       if (b.popped || b.grow <= 0 || b.alpha <= 0) continue;
       const sx = Math.sin(b.shake * 40) * 10 * (b.shake > 0 ? 1 : 0);
@@ -899,7 +900,9 @@
         gr.addColorStop(0, `rgba(255,214,102,${0.85 * gk})`); gr.addColorStop(1, 'rgba(255,214,102,0)');
         ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, b.r * 1.55, 0, Math.PI * 2); ctx.fill();
       }
-      drawBubble(ctx, 0, 0, b.r, 'rgba(255,255,255,0.18)');
+      const br = still ? 0 : Math.sin(b.wob * 1.3) * 0.025;   // (it breathes a little, wider then taller)
+      ctx.scale(1 + br, 1 - br);
+      drawBubble(ctx, 0, 0, b.r, 'rgba(255,255,255,0.18)', still ? 0.6 : t * 0.5 + b.wob * 0.2);
       if (q.kind === 'color') drawBlob(ctx, 0, 0, b.r * 0.6, colorOf(b.text), b.wob);   // a paint blob
       else if (q.kind === 'shape') drawShape(ctx, b.text, 0, 0, b.r * 0.64, q.tints[b.text], 4);
       else D.text(ctx, b.text, 0, 3, { size: b.text.length > 1 ? 46 : 54, color: '#ffffff', lineWidth: 9 });
@@ -924,9 +927,22 @@
     for (const p of popups) D.popup(ctx, p, { life: 1, size: 34 });   // (the kit's one look for floating words)
   }
 
-  function drawBubble(ctx, x, y, r, fill) {
+  // Dec 17 polish: a soft light inside (bright top-left, a little blue deep down) and a rainbow sheen round the
+  // edge that slowly turns (ph), like a real soap bubble.
+  const SHEEN = ['rgba(255,143,196,0.6)', 'rgba(255,214,102,0.55)', 'rgba(126,232,199,0.55)', 'rgba(116,192,252,0.6)', 'rgba(185,147,255,0.6)', 'rgba(255,143,196,0.6)'];
+  function drawBubble(ctx, x, y, r, fill, ph = 0) {
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fillStyle = fill; ctx.fill();
+    const lit = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+    lit.addColorStop(0, 'rgba(255,255,255,0.22)'); lit.addColorStop(0.7, 'rgba(255,255,255,0)'); lit.addColorStop(1, 'rgba(40,110,200,0.18)');
+    ctx.fillStyle = lit; ctx.fill();
+    // (the sheen: short arcs, one per color, so it works on every browser)
+    ctx.lineWidth = r * 0.1; ctx.lineCap = 'butt';
+    const n = SHEEN.length - 1, step = Math.PI * 2 / n;
+    for (let i = 0; i < n; i++) {
+      ctx.strokeStyle = SHEEN[i];
+      ctx.beginPath(); ctx.arc(x, y, r * 0.9, ph + i * step, ph + (i + 1) * step + 0.02); ctx.stroke();
+    }
     ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.stroke();
     ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(43,43,43,0.5)'; ctx.beginPath(); ctx.arc(x, y, r + 3, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,0.8)';
