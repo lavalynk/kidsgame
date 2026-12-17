@@ -41,7 +41,10 @@ with sync_playwright() as pw:
     pg = page({'width': 1280, 'height': 800}, (ROOT / 'index.html').as_uri())
     cm.wait_screen(pg, 'hub')
     check(cm.find(pg, 'juke') is not None, 'the hub bar has the jukebox button')
-    cm.tap(pg, 'juke'); pg.wait_for_timeout(1200)
+    cm.tap(pg, 'juke')
+    # (Dec 17: the hub glides into the next page; on a busy CI machine that took longer than a fixed 1.2 s)
+    try: pg.wait_for_url('**/jukebox/index.html', timeout=4000 * cm.SLOW)
+    except Exception: pass
     check(pg.url.endswith('jukebox/index.html'), 'the jukebox button opens the Jukebox')
     cm.wait_screen(pg, 'jukebox')
     J = lambda: pg.evaluate('__jukebox()')
