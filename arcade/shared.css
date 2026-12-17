@@ -50,6 +50,10 @@ body.ar-game {
 .ar-corner { top: calc(10px + var(--safe-t, 0px)); }
 .ar-back  { left: calc(10px + var(--safe-l, 0px)); }
 .ar-pause { right: calc(10px + var(--safe-r, 0px)); }
+/* the ? help button (Dec 17): right under pause, same soft round button, a sky-blue ? kids can spot */
+.ar-help { right: calc(10px + var(--safe-r, 0px)); top: calc(84px + var(--safe-t, 0px)); }
+.ar-help svg { width: 44px; height: 44px; }
+.ar-help[hidden], body.ar-demoing .ar-help { display: none; }
 
 /* On-screen touch buttons (only shown on touch screens) */
 .ar-pad {
@@ -456,6 +460,7 @@ html.ar-phone { --ar-sx: 5vw; --ar-sy: 5vh; }
 html.ar-phone .ar-corner { top: calc(6px + max(var(--ar-sy), var(--safe-t, 0px))); }
 html.ar-phone .ar-back { left: calc(6px + max(var(--ar-sx), var(--safe-l, 0px))); }
 html.ar-phone .ar-pause { right: calc(6px + max(var(--ar-sx), var(--safe-r, 0px))); }
+html.ar-phone .ar-help { right: calc(6px + max(var(--ar-sx), var(--safe-r, 0px))); top: calc(76px + max(var(--ar-sy), var(--safe-t, 0px))); }
 html.ar-phone .ar-pad { bottom: calc(8px + max(var(--ar-sy), var(--safe-b, 0px))); }
 html.ar-phone .ar-pad.left { left: calc(8px + max(var(--ar-sx), var(--safe-l, 0px))); }
 html.ar-phone .ar-pad.right { right: calc(8px + max(var(--ar-sx), var(--safe-r, 0px))); }
