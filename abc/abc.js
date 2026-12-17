@@ -245,6 +245,7 @@
   // ---------------------------------------------------------------
   // Game state
   // ---------------------------------------------------------------
+  let rayGrad = null;
   let L, q, qNum, bubbles, golden, firstTry, misses, wrongQs, wrongNow, streak, bestStreak, score, wait, popups, fx, clock,
     ollie, nGolden, fastCount, qTime, fishSeeds, friends, done, gref,
     tr = null, traceList = [],    // tracing: the character being traced (see "Tracing") + this round's characters
@@ -299,14 +300,14 @@
     qNum = 0; misses = 0; wrongQs = 0; streak = 0; bestStreak = 0; score = 0; wait = 0; popups = []; clock = 0;
     g.music.mood({ energy: 0.4 });           // calm music to start; it brightens as you get answers right
     fx = new Arcade.Particles(); golden = null; nGolden = 0; fastCount = 0; done = false;
-    ollie = { mood: 'idle', t: 0, taps: 0 };
+    ollie = { mood: 'idle', t: 0, taps: 0, anim: ollieAnimator(), v: {}, eyeX: 0, eyeY: 0, was: 'idle' };
     // the sea friends you've unlocked swim around in the background
     friends = FRIENDS.filter(f => friendOpen(g, f)).map((f, i) => ({ ...f, x: Math.random() * W, y: 150 + i * 42 % 260, dir: i % 2 ? -1 : 1, sp: 18 + Math.random() * 16, ph: Math.random() * 6 }));
     q = null; tr = null;
     traceList = L.kind === 'trace' ? traceRound(g) : [];
     nextQuestion(g);
 
-    window.__abcState = () => ({ level: L.id, q: qNum, answer: q && q.answer, kind: q && q.kind, choices: q && q.choices, show: q && q.show, tints: q && q.tints, score, misses, wrongQs, done,
+    window.__abcState = () => ({ ollie: { mood: ollie.mood, clip: ollie.anim && ollie.anim.now, shots: ollie.anim ? ollie.anim.shotsDone : 0, eyes: [ollie.eyeX, ollie.eyeY] }, seaBubbles: seaBubbles.length, level: L.id, q: qNum, answer: q && q.answer, kind: q && q.kind, choices: q && q.choices, show: q && q.show, tints: q && q.tints, score, misses, wrongQs, done,
       bubbles: bubbles.map(b => ({ text: b.text, x: Math.round(b.x), y: Math.round(b.y), popped: b.popped, tried: !!b.tried, hint: !!b.hint, grow: b.grow })),
       trace: traceInfo(), list: traceList.slice() });
     // the playtest robot (tools/playtest.py): a pretend child answers (kidThink), fast-forward with __abcStep
@@ -454,6 +455,8 @@
     for (const p of popups) { p.t += dt; p.y -= 40 * dt; }
     popups = popups.filter(p => p.t < 1);
     if (ollie.t > 0) { ollie.t -= dt; if (ollie.t <= 0) ollie.mood = 'idle'; }
+    stepOllie(g, dt);
+    stepSea(dt);
     for (const f of friends) { f.x += f.dir * f.sp * dt; if (f.x < -80) f.dir = 1; if (f.x > W + 80) f.dir = -1; }
 
     // question card: grows in, and fades out just before the next question
@@ -521,7 +524,7 @@
       return 'question';
     } else if (Math.hypot(pt.x - 80, pt.y - 470) < 60) {
       // tapping Ollie makes him giggle (5 times = secret trophy)
-      ollie.taps++; ollie.mood = 'happy'; ollie.t = 0.8; g.sfx('hehe');
+      ollie.taps++; ollie.mood = 'happy'; ollie.t = 0.8; g.sfx('hehe'); g.juice.squash('ollie').hit(0.3);
       if (ollie.taps >= 5) g.achieve('tickle');
       return 'ollie';
     } else {
@@ -858,27 +861,19 @@
   // ---------------------------------------------------------------
   function render(g, ctx) {
     const t = clock || 0;
-    // the sea
-    const sea = ctx.createLinearGradient(0, 0, 0, H);
-    sea.addColorStop(0, '#6fd3ff'); sea.addColorStop(0.5, '#2a9df4'); sea.addColorStop(1, '#1b5fbf');
-    ctx.fillStyle = sea; ctx.fillRect(0, 0, W, H);
-    // light rays from the surface
-    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    // the sea (painted once), then light rays from the surface that fade as they go down + breathe
+    ctx.drawImage(paintSea(ctx), 0, 0, W, H);
+    const tr0 = Arcade.calm && Arcade.calm() ? 0 : t;
+    if (!rayGrad) { rayGrad = ctx.createLinearGradient(0, 0, 0, H); rayGrad.addColorStop(0, 'rgba(255,255,255,0.16)'); rayGrad.addColorStop(1, 'rgba(255,255,255,0)'); }
+    ctx.fillStyle = rayGrad;
     for (let k = 0; k < 5; k++) {
-      const x = 120 + k * 190 + Math.sin(t * 0.4 + k) * 30;
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 70, 0); ctx.lineTo(x + 170, H); ctx.lineTo(x + 60, H); ctx.fill();
+      const x = 120 + k * 190 + Math.sin(tr0 * 0.4 + k) * 30, w0 = 60 + Math.sin(tr0 * 0.7 + k * 2) * 18;
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + w0, 0); ctx.lineTo(x + w0 + 110, H); ctx.lineTo(x + 60, H); ctx.fill();
     }
     if (!L) return;
     for (const f of friends) drawFriend(ctx, f.id, f.x, f.y + Math.sin(t + f.ph) * 10, f.dir, t, 0.85);
-    // sand and seaweed
-    ctx.fillStyle = '#f4d58d'; ctx.beginPath(); ctx.moveTo(0, H - 46);
-    for (let x = 0; x <= W; x += 40) ctx.lineTo(x, H - 46 + Math.sin(x * 0.02) * 6);
-    ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
-    for (const [x, h, c] of [[200, 110, '#2a9d8f'], [240, 80, '#52b788'], [700, 120, '#2a9d8f'], [740, 90, '#52b788'], [900, 100, '#2a9d8f']]) {
-      ctx.beginPath(); ctx.moveTo(x, H - 40);
-      for (let k = 1; k <= 6; k++) ctx.lineTo(x + Math.sin(t * 1.5 + k + x) * 10, H - 40 - h * k / 6);
-      ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 16; ctx.stroke(); ctx.strokeStyle = c; ctx.lineWidth = 9; ctx.stroke();
-    }
+    // the seaweed, the light on the sand, little bubbles rising
+    drawSeaLife(ctx, tr0);
     // golden starfish bubble
     if (golden) {
       const gy = golden.y + Math.sin(golden.wob) * 6;
@@ -1003,38 +998,201 @@
     }
   }
 
-  // Ollie the octopus (the teacher)
+  // ---------------------------------------------------------------
+  // Ollie the octopus (the teacher). Dec 17 (visual polish): on the Animator (arcade/motion.js): he breathes,
+  // blinks, looks at your finger, waves now and then, bounces + cheers with his arms up when you're right,
+  // tips his head and taps his chin when it's a "hmm"; his cap's tassel swings on a spring.
+  // ---------------------------------------------------------------
+  const OLLIE_CLIPS = {
+    idle: (t) => ({ lift: Math.sin(t * 2) * 4, sq: Math.sin(t * 2.4) * 0.025, lean: Math.sin(t * 0.7) * 0.03, legs: 1, speed: 3, arm: 0, chin: 0, smile: 1 }),
+    happy: (t) => { const h = Math.abs(Math.sin(t * 9)); return { lift: -h * 16, sq: (h - 0.5) * 0.14, lean: Math.sin(t * 4.5) * 0.08, legs: 1.8, speed: 9, arm: 1, chin: 0, smile: 1.5 }; },
+    think: (t) => ({ lift: Math.sin(t * 1.6) * 2, sq: 0, lean: 0.14, legs: 0.6, speed: 2, arm: 0, chin: 1, smile: 0 }),
+  };
+  const OLLIE_SHOTS = {
+    wave: { secs: 1.6, in: 0.25, out: 0.3, pose: (p, t) => ({ wave: 1, waveA: Math.sin(t * 12) }) },
+    wiggle: { secs: 1, in: 0.15, out: 0.25, pose: (p, t) => ({ legs: 2.2, speed: 14, sq: Math.sin(t * 20) * 0.05 }) },
+  };
+  function ollieAnimator() {
+    return Arcade.motion && Arcade.motion.Animator ? new Arcade.motion.Animator({ clips: OLLIE_CLIPS, shots: OLLIE_SHOTS, idle: ['wave', 'wiggle'], seed: 11, blend: 0.16 }) : null;
+  }
+  const OLLIE_AT = [80, 470];
+  function stepOllie(g, dt) {
+    const o = ollie; if (!o || !o.anim) return;
+    o.anim.play(o.mood === 'happy' ? 'happy' : o.mood === 'think' ? 'think' : 'idle');
+    if (o.mood === 'happy' && o.was !== 'happy') { o.anim.stopShot(); g.juice.squash('ollie').hit(-0.25); }
+    if (o.mood === 'think' && o.was !== 'think') g.juice.squash('ollie').hit(0.18);
+    o.was = o.mood;
+    o.v = o.anim.step(dt);
+    // the tassel lags behind his bounce + lean (a spring)
+    o.tassel = o.anim.follow('tassel', -(o.v.lean || 0) * 2.2 + (o.v.lift || 0) * 0.02, 90, 5);
+    // the eyes: on a finger that's down (or just moved), else on the newest bubble, else looking about
+    const pt = g.input && g.input.pointer;
+    let ex = o.anim.life.lookX, ey = o.anim.life.lookY;
+    if (pt && (pt.down || pt.justDown) && pt.x != null) { const dx = pt.x - OLLIE_AT[0], dy = pt.y - (OLLIE_AT[1] - 10), d = Math.hypot(dx, dy) || 1; ex = dx / d; ey = dy / d; o.lookT = 1.2; }
+    else if (o.lookT > 0) { o.lookT -= dt; ex = o.eyeX; ey = o.eyeY; }
+    else if (o.mood === 'think') { ex = 0.6; ey = -0.8; }
+    const k = Math.min(1, dt * 14);
+    o.eyeX += (ex - o.eyeX) * k; o.eyeY += (ey - o.eyeY) * k;
+  }
   function drawOllie(ctx, x, y, t) {
-    const bob = Math.sin(t * 2) * 4 + (ollie.mood === 'happy' ? -Math.abs(Math.sin(t * 12)) * 10 : 0);
-    ctx.save(); ctx.translate(x, y + bob);
-    // legs
-    ctx.lineCap = 'round';
-    for (let k = 0; k < 5; k++) {
-      const lx = -36 + k * 18;
-      ctx.beginPath(); ctx.moveTo(lx, 10); ctx.quadraticCurveTo(lx + Math.sin(t * 3 + k) * 14, 40, lx + Math.sin(t * 3 + k + 1) * 10, 58);
-      ctx.strokeStyle = INK; ctx.lineWidth = 18; ctx.stroke(); ctx.strokeStyle = '#c77dff'; ctx.lineWidth = 11; ctx.stroke();
-    }
-    // head
-    ctx.beginPath(); ctx.ellipse(0, -8, 46, 42, 0, 0, Math.PI * 2); ctx.fillStyle = '#c77dff'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
-    // graduation cap (he's a teacher!)
+    const o = ollie, v = o.v || {}, calmK = Arcade.calm && Arcade.calm() ? 0.4 : 1;
+    const jq = gref && gref.juice ? gref.juice.squash('ollie') : { sx: 1, sy: 1 };
+    const sq = (v.sq || 0) * calmK, lift = (v.lift == null ? Math.sin(t * 2) * 4 : v.lift) * calmK;
+    const legs = v.legs == null ? 1 : v.legs, sp = v.speed || 3, arm = v.arm || 0, wave = v.wave || 0, chin = v.chin || 0;
+    ctx.save(); ctx.translate(x, y + lift);
+    // his shadow on the sand (smaller when he bounces up)
+    ctx.save(); ctx.translate(0, -lift); ctx.fillStyle = 'rgba(10,40,90,0.18)'; ctx.beginPath(); ctx.ellipse(0, 62, 50 * (1 + lift / 90), 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    ctx.rotate((v.lean || 0) * calmK);
+    ctx.scale(jq.sx * (1 - sq), jq.sy * (1 + sq));
+    // 6 tentacles: a wave runs down each one, the tips curl. The two in front can do things (cheer, wave, chin).
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const leg = (k, front) => {
+      const lx = -40 + k * 16, side = lx < 0 ? -1 : 1;
+      let up = 0, out = 0;
+      if (front && arm) { up = arm; out = 1; }                                   // cheering: both front arms go up and out
+      if (front && wave && side > 0) { up = 1.2; out = 0.6 + (v.waveA || 0) * 0.35; }  // waving hello (his right arm)
+      if (front && chin && side > 0) { up = 0.9; out = -0.4; }                    // "hmm": a tip on his chin
+      const ph = t * sp + k * 0.9, a = Math.sin(ph) * 12 * legs * calmK, b = Math.sin(ph - 1.3) * 10 * legs * calmK;
+      const x0 = lx * 0.85, y0 = 14;
+      const x2 = lx + side * (out * 34) + b, y2 = 60 - up * 82;
+      const x1 = lx + a + side * out * 12, y1 = 38 - up * 30;
+      const cx = x2 + side * (6 + Math.sin(ph - 2) * 4) * (up ? -1 : 1), cy = y2 + (up ? -8 : 6);
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x1, y1, x2, y2); ctx.quadraticCurveTo(cx + side * 4, cy, cx, cy - 4);
+      ctx.strokeStyle = INK; ctx.lineWidth = 19; ctx.stroke();
+      ctx.strokeStyle = '#c77dff'; ctx.lineWidth = 11.5; ctx.stroke();
+      // two little suckers near the tip
+      ctx.fillStyle = '#f1d3ff';
+      for (const u of [0.62, 0.82]) {
+        const px = (1 - u) * (1 - u) * x0 + 2 * (1 - u) * u * x1 + u * u * x2, py = (1 - u) * (1 - u) * y0 + 2 * (1 - u) * u * y1 + u * u * y2;
+        ctx.beginPath(); ctx.arc(px, py, 2.4, 0, Math.PI * 2); ctx.fill();
+      }
+    };
+    for (const k of [0, 5, 1, 4]) leg(k, false);
+    // head (with a soft light on top and a few darker spots)
+    ctx.beginPath(); ctx.ellipse(0, -8, 46, 42, 0, 0, Math.PI * 2); ctx.fillStyle = '#c77dff'; ctx.fill();
+    ctx.save(); ctx.clip();
+    ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.ellipse(-12, -26, 30, 18, -0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(90,24,154,0.18)'; ctx.beginPath(); ctx.ellipse(6, 26, 52, 20, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#a95ee8';
+    for (const [sx, sy, r] of [[-30, -20, 5], [32, -18, 4], [-24, 18, 3.5], [36, 10, 3]]) { ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+    ctx.beginPath(); ctx.ellipse(0, -8, 46, 42, 0, 0, Math.PI * 2); ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
+    // graduation cap (he's a teacher!) + a tassel that swings
     ctx.fillStyle = '#2b2b2b'; ctx.beginPath(); ctx.moveTo(-34, -48); ctx.lineTo(0, -62); ctx.lineTo(34, -48); ctx.lineTo(0, -36); ctx.closePath(); ctx.fill();
     ctx.fillRect(-18, -46, 36, 12);
-    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, -50); ctx.lineTo(28, -40); ctx.lineTo(28, -26); ctx.stroke();
-    D.circle(ctx, 28, -24, 4, '#ffd166', 0);
+    ctx.save(); ctx.translate(0, -50); ctx.rotate((o.tassel || 0) * calmK);
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(28, 10); ctx.lineTo(28, 24); ctx.stroke();
+    D.circle(ctx, 28, 26, 4.5, '#ffd166', 0);
+    ctx.restore();
     // face
-    if (ollie.mood === 'happy') {
+    const blink = o.anim ? o.anim.life.blink : 0;
+    if (o.mood === 'happy') {
       ctx.strokeStyle = INK; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(-15, -8, 7, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
       ctx.beginPath(); ctx.arc(15, -8, 7, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+    } else if (blink > 0.5) {
+      ctx.strokeStyle = INK; ctx.lineWidth = 4;
+      for (const ex of [-15, 15]) { ctx.beginPath(); ctx.moveTo(ex - 8, -10); ctx.quadraticCurveTo(ex, -5, ex + 8, -10); ctx.stroke(); }
     } else {
-      D.circle(ctx, -15, -10, 8, INK, 0); D.circle(ctx, 15, -10, 8, INK, 0);
-      D.circle(ctx, -12, -13, 3, '#fff', 0); D.circle(ctx, 18, -13, 3, '#fff', 0);
+      const ox = (o.eyeX || 0) * 3, oy = (o.eyeY || 0) * 2.5;
+      for (const ex of [-15, 15]) {
+        D.circle(ctx, ex, -10, 10, '#ffffff', 0);
+        D.circle(ctx, ex + ox, -10 + oy, 7.5, INK, 0); D.circle(ctx, ex + ox + 2.6, -13 + oy, 2.6, '#fff', 0);
+      }
     }
-    D.circle(ctx, -28, 6, 6, '#ff8fab', 0); D.circle(ctx, 28, 6, 6, '#ff8fab', 0);
+    D.circle(ctx, -28, 6, 6 * (o.mood === 'happy' ? 1.3 : 1), '#ff8fab', 0); D.circle(ctx, 28, 6, 6 * (o.mood === 'happy' ? 1.3 : 1), '#ff8fab', 0);
     ctx.beginPath();
-    if (ollie.mood === 'think') { ctx.arc(0, 14, 5, 0, Math.PI * 2); ctx.fillStyle = INK; ctx.fill(); }
+    if (o.mood === 'think') { ctx.ellipse(-2, 13, 4.5, 5.5, 0, 0, Math.PI * 2); ctx.fillStyle = INK; ctx.fill(); }
+    else if (o.mood === 'happy') { ctx.moveTo(-13, 4); ctx.quadraticCurveTo(0, 26, 13, 4); ctx.closePath(); ctx.fillStyle = '#6b2737'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke(); }
     else { ctx.arc(0, 6, 12, 0.2, Math.PI - 0.2); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke(); }
+    // the two front tentacles last (so a cheer, a wave or a chin-tap shows in front of him)
+    for (const k of [2, 3]) leg(k, true);
     ctx.restore();
+  }
+
+  // ---------------------------------------------------------------
+  // The sea (Dec 17, visual polish): the still parts painted once (deep water, far rocks + coral, the sand with
+  // pebbles + shells); live: soft light rays, dancing light on the sand, seaweed with leaves, little bubbles rising.
+  // ---------------------------------------------------------------
+  let seaBg = null, seaKey = '', seaBubbles = [];
+  function paintSea(ctx) {
+    const k = Math.min(2, Math.max(1, Math.round((ctx.getTransform().a || 1) * 2) / 2));
+    if (seaBg && seaKey === String(k)) return seaBg;
+    const cv = document.createElement('canvas'); cv.width = W * k; cv.height = H * k;
+    const c = cv.getContext('2d'); c.scale(k, k);
+    const sea = c.createLinearGradient(0, 0, 0, H);
+    sea.addColorStop(0, '#7fdcff'); sea.addColorStop(0.45, '#2a9df4'); sea.addColorStop(1, '#1b5fbf');
+    c.fillStyle = sea; c.fillRect(0, 0, W, H);
+    // far rocks + coral, pale blue (far away in the water)
+    c.fillStyle = 'rgba(30,90,170,0.35)';
+    c.beginPath(); c.moveTo(0, H - 60);
+    for (const [x, y] of [[60, 400], [130, 380], [210, 420], [330, 405], [430, 430], [560, 395], [650, 375], [740, 410], [860, 390], [960, 420]]) c.quadraticCurveTo(x - 40, y - 20, x, y);
+    c.lineTo(W, H); c.lineTo(0, H); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(30,90,170,0.4)'; c.lineCap = 'round';
+    for (const [x, h] of [[300, 70], [620, 90], [845, 60]]) {
+      c.lineWidth = 10; c.beginPath(); c.moveTo(x, 440); c.lineTo(x, 440 - h); c.stroke();
+      c.lineWidth = 8; c.beginPath(); c.moveTo(x, 440 - h * 0.5); c.quadraticCurveTo(x - 26, 440 - h * 0.6, x - 24, 440 - h * 0.9); c.stroke();
+      c.beginPath(); c.moveTo(x, 440 - h * 0.35); c.quadraticCurveTo(x + 24, 440 - h * 0.45, x + 22, 440 - h * 0.8); c.stroke();
+    }
+    // the sand
+    c.fillStyle = '#f4d58d'; c.beginPath(); c.moveTo(0, H - 46);
+    for (let x = 0; x <= W; x += 40) c.lineTo(x, H - 46 + Math.sin(x * 0.02) * 6);
+    c.lineTo(W, H); c.lineTo(0, H); c.closePath(); c.fill();
+    c.save(); c.clip();
+    c.fillStyle = 'rgba(214,170,90,0.35)'; c.beginPath(); c.ellipse(W / 2, H + 10, W * 0.7, 30, 0, 0, Math.PI * 2); c.fill();
+    for (let i = 0; i < 26; i++) { const px = (i * 137) % W, py = H - 30 + (i * 53) % 26; c.fillStyle = i % 3 ? '#e3bd6f' : '#d9a95a'; c.beginPath(); c.ellipse(px, py, 4 + (i % 4), 3, 0, 0, Math.PI * 2); c.fill(); }
+    c.restore();
+    c.lineWidth = 4; c.strokeStyle = INK;
+    c.beginPath(); c.moveTo(0, H - 46); for (let x = 0; x <= W; x += 40) c.lineTo(x, H - 46 + Math.sin(x * 0.02) * 6); c.stroke();
+    // two shells + a pink starfish on the sand
+    const shell = (x, y, col) => {
+      c.beginPath(); c.moveTo(x - 14, y + 6); c.quadraticCurveTo(x - 16, y - 14, x, y - 16); c.quadraticCurveTo(x + 16, y - 14, x + 14, y + 6); c.closePath();
+      c.fillStyle = col; c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke();
+      c.lineWidth = 2; for (const dx of [-7, 0, 7]) { c.beginPath(); c.moveTo(x + dx * 0.4, y + 4); c.lineTo(x + dx, y - 11); c.stroke(); }
+    };
+    shell(470, H - 18, '#ffc8dd'); shell(812, H - 14, '#fff3b0');
+    D.star(c, 610, H - 20, 13, '#ff8fab', 3);
+    seaBg = cv; seaKey = String(k);
+    return cv;
+  }
+  function stepSea(dt) {
+    if (Arcade.calm && Arcade.calm()) { seaBubbles.length = 0; return; }
+    if (seaBubbles.length < 10 && Math.random() < dt * 2.2) {
+      const from = [200, 240, 700, 740, 900][Math.floor(Math.random() * 5)];
+      seaBubbles.push({ x: from + (Math.random() - 0.5) * 20, y: H - 50, r: 2.5 + Math.random() * 4, ph: Math.random() * 6, v: 40 + Math.random() * 30 });
+    }
+    for (const b of seaBubbles) { b.y -= b.v * dt; b.ph += dt * 3; }
+    seaBubbles = seaBubbles.filter(b => b.y > 170);
+  }
+  function drawSeaLife(ctx, t) {
+    // the light on the sand dances
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,250,210,0.12)';
+    for (let i = 0; i < 9; i++) {
+      const x = (i * 113 + Math.sin(t * 0.6 + i * 1.7) * 26) % W, y = H - 26 + Math.sin(t * 0.9 + i) * 6;
+      ctx.beginPath(); ctx.ellipse(x, y, 26 + Math.sin(t * 1.3 + i) * 8, 5, Math.sin(i) * 0.2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+    // seaweed: a wave runs up each strand, leaves on the sides
+    for (const [x, h, c] of [[200, 110, '#2a9d8f'], [240, 80, '#52b788'], [700, 120, '#2a9d8f'], [740, 90, '#52b788'], [900, 100, '#2a9d8f']]) {
+      const pts = [];
+      for (let k = 0; k <= 6; k++) pts.push([x + Math.sin(t * 1.5 - k * 0.55 + x) * 9 * (k / 6) * 1.6, H - 40 - h * k / 6]);
+      ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let k = 1; k < pts.length - 1; k++) { const mx = (pts[k][0] + pts[k + 1][0]) / 2, my = (pts[k][1] + pts[k + 1][1]) / 2; ctx.quadraticCurveTo(pts[k][0], pts[k][1], mx, my); }
+      ctx.lineTo(pts[6][0], pts[6][1]);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 16; ctx.stroke(); ctx.strokeStyle = c; ctx.lineWidth = 9; ctx.stroke();
+      for (let k = 2; k <= 5; k++) {
+        const [px, py] = pts[k], s = k % 2 ? 1 : -1, a = s * (0.9 + Math.sin(t * 2 + k + x) * 0.2);
+        ctx.save(); ctx.translate(px, py); ctx.rotate(a);
+        ctx.beginPath(); ctx.ellipse(0, -12, 6, 13, 0, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+        ctx.restore();
+      }
+    }
+    // little bubbles rising from the seaweed
+    ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.fillStyle = 'rgba(255,255,255,0.15)';
+    for (const b of seaBubbles) {
+      const bx = b.x + Math.sin(b.ph) * 4;
+      ctx.beginPath(); ctx.arc(bx, b.y, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
   }
 
   function drawFish(ctx, x, y, s, color) {
