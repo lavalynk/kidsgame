@@ -42,13 +42,15 @@ with sync_playwright() as pw:
     # (up to 3 pulls: on a slow test machine a real mouse drag can land a few dots off and rattle out; Nov 24, CI)
     made0 = pg.evaluate('__hoopsState().made'); tries = 0
     for tries in range(1, 4):
-        pg.wait_for_function('__hoopsState().ready', timeout=8000)
+        # (Dec 17: and after GO!: the game ignores a throw during the 3-2-1, and on the slow test computers the
+        # countdown could still be on, so all 3 pulls went nowhere)
+        pg.wait_for_function('__hoopsState().ready && __hoopsState().countdown <= 0', timeout=8000 * cm.SLOW)
         pg.mouse.move(sx, sy); pg.mouse.down()
         for i in range(1, 11): pg.mouse.move(sx, sy + pull * k * i / 10); pg.wait_for_timeout(16)
         pg.mouse.up()
         pg.wait_for_function('__hoopsState().balls.length === 0 || __hoopsState().balls.every(b => b.state !== "fly")', timeout=6000)
         if pg.evaluate('__hoopsState().made') > made0: break
-    check(pg.evaluate('__hoopsState().made') > made0, f'a real mouse pull-back of the right length scores (try {tries})')
+    check(pg.evaluate('__hoopsState().made') > made0, f"a real mouse pull-back of the right length scores (try {tries}, {pg.evaluate('__hoopsState().shots')} balls thrown)")
     pg.wait_for_function('__hoopsState().balls.length === 0', timeout=8000)
 
     # Keith, Nov 22: "the ball doesn't go the way the help line is saying": the dots must end where the ball really
