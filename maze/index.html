@@ -202,6 +202,13 @@
     .d-goal > .anim { animation: bob 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
     html.ar-phone body.duo { padding: 0; }
 
+    /* (Dec 17) while a maze is played, Home takes two taps, like every game: the first one grows it with a ring + "Tap again" */
+    .maze-home { position: relative; }
+    .maze-hometip { display: none; position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%); white-space: nowrap; z-index: 5;
+      font: 700 17px 'Fredoka', 'Arial Rounded MT Bold', sans-serif; color: #2b2b2b; background: #fff; border: 4px solid #2b2b2b;
+      border-radius: 999px; padding: 4px 14px; box-shadow: 0 4px 0 rgba(0,0,0,0.25); pointer-events: none; }
+    .maze-home.armed { transform: scale(1.15); box-shadow: 0 0 0 7px #ffd166, 0 5px 0 rgba(0,0,0,0.3); transition: transform 0.15s, box-shadow 0.15s; z-index: 5; }
+    .maze-home.armed .maze-hometip { display: block; }
     /* phones: use 90% of the screen, a 5% border all round (Keith) */
     html.ar-phone body { padding: 5vh 5vw; }
   </style>
