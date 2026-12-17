@@ -252,12 +252,18 @@
     window.__hoopsFans = () => ({ W, fans: fans.map(f => ({ x: Math.round(f.x), s: f.s, jump: f.jump, arms: f.arms })) });   // test-only: the crowd (Dec 17)
     window.__hoopsAimNow = () => { const pp = perfectPower(); shoot(g, pp, (hoop.x - START.x) / flightTime(pp)); };   // test-only (aimed at the hoop as it is NOW)
     window.__hoopsAimAhead = () => { const A = aimFor(clock); shoot(g, A.pp, A.x); };   // test-only: a perfect shot at where a moving hoop WILL be
-    window.__hoopsDaily = (shift) => { if (shift != null) { dayShift = shift; } const lv = refreshDaily(); return { day: lv.day, base: lv.base, court: lv.court, slide: lv.slide, move: lv.move || null, stars: lv.stars.slice(), best: dailyBest(g), saved: g.save.data.daily || null }; };   // test-only
     window.__hoopsBallOpen = (id) => { const bb = BALLS.find(x => x.id === id); return !!bb && ballUnlocked(g, bb); };   // test-only
     window.__hoopsSaid = () => heard.slice();                        // test-only: what the announcer called out
     window.__hoopsEnd = () => { started = true; timeLeft = Math.min(timeLeft, 0.05); };   // test-only: ring the buzzer
   }
 
+  // test hook: Today's Shootout (shift = pretend it's that many days from now)
+  window.__hoopsDaily = (shift) => {
+    const g = window.__game;
+    if (shift != null) dayShift = shift;
+    const lv = refreshDaily();
+    return { day: lv.day, base: lv.base, court: lv.court, slide: lv.slide, move: lv.move || null, stars: lv.stars.slice(), best: g ? dailyBest(g) : 0, saved: g ? g.save.data.daily || null : null };
+  };
   // test + preview hook: draw just the hall (windows, town, spotlights) of a level at a time t, w wide
   window.__hoopsScene = {
     W: 960, H,
