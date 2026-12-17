@@ -101,7 +101,10 @@ with sync_playwright() as pw:
         full, half = draws(False), draws(True)
         pg.evaluate('__game.liteTest.half(false); __game.setLite(0)')
         print(f'   (pictures a second: full {full:.0f}, even-30 {half:.0f})')
-        check(half <= 34 and half >= 18 and half < full * 0.75, f'the even 30 really draws every other refresh ({full:.0f} -> {half:.0f})')
+        # (a busy CI machine can draw only about 36 a second at full speed, so the even 30 can't cut it by a quarter there;
+        #  a capped 30 still shows the even 30 is on, and a broken one would read the same as full)
+        check(half <= 34 and half >= 18 and (half < full * 0.75 or (full < 45 and half <= 31 and half < full - 3)),
+              f'the even 30 really draws every other refresh ({full:.0f} -> {half:.0f})')
         pg.screenshot(path=str(OUT / 'frames-hoops-sharp.png'))
 
         # ---- 3. Arcade.draw.layer: only the painted rows, the same picture ----
