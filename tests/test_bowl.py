@@ -107,6 +107,17 @@ with sync_playwright() as pw:
     check(st['banner'] is not None and st['pinsDown'] == sum(p['down'] for p in st['pins']), f"the banner + count after the roll ({st['banner']}, {st['pinsDown']})")
     check(any(p['tilt'] > 1 for p in st['pins']) or st['pinsDown'] == 0, 'knocked pins really lie down (tumbled in 3D)')
     pg.screenshot(path=str(OUT / 'bowl-banner.png'))
+    # the pin machine (Dec 17): the bar comes down, sweeps the fallen pins to the back while the standing ones are lifted, then goes up
+    had = st['pinsDown']
+    sw = pg.evaluate('''() => { const out = []; for (let i = 0; i < 500; i++) { const s0 = __bowlState(); if (s0.state === 'aim' || s0.state === 'done') break;
+        __bowlTest.step(1 / 60); const s = __bowlState(); if (s.state === 'sweep' && s.sweep) out.push({ y: s.sweep.y, z: s.sweep.z, lift: s.sweep.lift, left: s.pins.filter(p => p.down && !p.gone).length }); }
+        return out; }''')
+    check(len(sw) > 20, f'the pin machine runs for a moment ({len(sw)} steps)')
+    if len(sw) > 20:
+        check(min(x['y'] for x in sw) < 0.3 and sw[-1]['y'] > 0.8, f"the sweep bar comes down and goes back up ({min(x['y'] for x in sw):.2f}, {sw[-1]['y']:.2f})")
+        check(sw[-1]['z'] < sw[0]['z'] - 2, f"the bar sweeps toward the back ({sw[0]['z']:.2f} -> {sw[-1]['z']:.2f})")
+        check(max(x['lift'] for x in sw) > 0.8 and sw[-1]['lift'] < 0.2, f"the standing pins are lifted out of the way and set back down ({max(x['lift'] for x in sw):.2f})")
+        check(had == 0 or sw[-1]['left'] == 0, f"every fallen pin is swept away ({sw[-1]['left']} left)")
     wait_state(pg, ['aim'])
     st = ST(pg)
     check((st['roll'] == 1 and st['standing'] == 6 - st['pinsDown']) or (st['frame'] == 1 and st['standing'] == 6),
@@ -156,6 +167,8 @@ with sync_playwright() as pw:
         play(pg, pid)
         st = ST(pg)
         check(st['gl'] and not_blank(pg) >= 5, f'{pid}: drawn in 3D')
+        pg.wait_for_timeout(300)
+        check(ST(pg)['cheer'] > 0, f'{pid}: the pins bob and cheer while you aim')
         pg.evaluate('__bowlTest.roll(9.5, 0, 0.1)'); pg.wait_for_timeout(1700)
         pg.screenshot(path=str(OUT / f'bowl-{pid}.png'))
     check(set(p['kind'] for p in ST(pg)['pins']) == {'penguin'}, 'Penguin Ice has penguin pins')

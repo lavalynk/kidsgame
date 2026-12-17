@@ -2,6 +2,16 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Bowling Buddies: a real pin machine, and pins that cheer
+Visual plan, Phase 4 (Bowling Buddies).
+- **Pin machine:** after each roll, a striped bar comes down in front of the pins. The pins still standing are lifted up
+  a little out of its way, the bar sweeps the fallen pins back into the pit, then it lifts away and the standing pins
+  are set back down. Before, the fallen pins just sank into the floor. It takes about a second.
+- **Cheering pins:** while your child is getting ready to roll, the pins bob and sway a little, like they're excited.
+  They bounce a bit more while a finger is on the ball. They stay still in Calm motion and during the strike replay.
+- Nothing about how the game plays or scores has changed. `tests/test_bowl.py` checks the bar comes down, sweeps every
+  fallen pin away, lifts the standing pins and goes back up, and that the pins cheer while you aim.
+
 ## 2026-12-17 (Thursday, night) — Claw Catch: ears always show
 
 - Bunny ears (and kitty ears, unicorn horns, alien antennae, duck tufts) are drawn again on top of the pile, so a toy next door can no longer hide them.

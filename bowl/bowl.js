@@ -95,6 +95,15 @@
     const mirror = new T.Group(); mirror.scale.y = -1; sc.add(mirror);
     const mBall = new T.Mesh(ball.userData.spin.geometry, ball.userData.mat); mirror.add(mBall);
     GL.mirror = mirror; GL.mBall = mBall;
+    // the pin machine's sweep bar (Dec 17): a striped bar on two rods, hidden until a sweep
+    const bar = new T.Group(), bw = (L.HALF + L.GUTTER) * 2 + 0.24;
+    const ink = new T.MeshBasicMaterial({ color: INK, side: T.BackSide }), trim = new T.MeshLambertMaterial({ color: place.trim || '#ffd166' });
+    const add = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); bar.add(m); return m; };
+    add(new T.BoxGeometry(bw, 0.2, 0.08), trim, 0, 0, 0); add(new T.BoxGeometry(bw + 0.04, 0.24, 0.12), ink, 0, 0, 0);
+    const stripe = new T.MeshLambertMaterial({ color: '#ffffff' });
+    for (let i = 0; i < 7; i++) add(new T.BoxGeometry(0.16, 0.2, 0.02), stripe, -bw / 2 + 0.3 + i * (bw - 0.6) / 6, 0, 0.045);
+    for (const sx of [-1, 1]) { add(new T.BoxGeometry(0.06, 2.2, 0.06), trim, sx * (bw / 2 - 0.08), 1.1, 0); add(new T.BoxGeometry(0.09, 2.24, 0.09), ink, sx * (bw / 2 - 0.08), 1.1, 0); }
+    bar.visible = false; alley.add(bar); GL.bar = bar;
     GL.scene = sc; GL.alley = alley; GL.ball = ball; GL.ballShadow = ballShadow; GL.placeId = place.id; GL.pins = []; GL.kinds = '';
   }
   // the pin meshes match S.pins (made again when the kinds change)
@@ -382,16 +391,46 @@
       if (S.state === 'settle' && ((S.t > 0.7 && !moving()) || S.t > 3.2)) countPins(g);
     } else if (S.state === 'show') {
       stepPins(g, dt);
-      if (S.t > (S.banner && S.banner.big ? 1.9 : 1.3)) { if (wantReplay(g)) startReplay(g); else { S.state = 'sweep'; S.t = 0; g.sfx('swish'); } }
+      if (S.t > (S.banner && S.banner.big ? 1.9 : 1.3)) { if (wantReplay(g)) startReplay(g); else startSweep(g); }
     } else if (S.state === 'replay') {
       stepReplay(g, dt);
     } else if (S.state === 'sweep') {
-      // the fallen pins sink away (the pin machine takes them)
-      for (const p of S.pins) if (isDown(p) && !p.gone) { p.sink = Math.min(1, S.t / 0.5); if (S.t > 0.5) p.gone = true; }
-      if (S.t > 0.65) nextRoll(g);
+      stepSweep(g);
+      if (S.t > SWEEP) nextRoll(g);
     }
     if (S.banner) S.banner.t += dt;
     moveCamera(dt);
+  }
+  // ---- the pin machine (Dec 17, visual plan) ----
+  // After each roll the machine above the pins does its job, like a real one: the pins still standing are lifted up out
+  // of the way, a bar comes down in front of the pins and sweeps the fallen ones back into the pit, then lifts again and
+  // the standing pins are set down where they were. Only looks: the same pins are gone / standing as before.
+  const SWEEP = 1.1;                                   // seconds (it was 0.65 when the pins just sank away)
+  const smooth = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+  function startSweep(g) {
+    S.state = 'sweep'; S.t = 0; g.sfx('swish');
+    const downZ = S.pins.filter(p => isDown(p) && !p.gone && p.out !== 'pit').map(p => p.z);
+    S.sw = { z0: Math.min(-8.6, Math.max(HEAD_Z + 0.55, ...downZ.map(z => z + 0.3))), clunk: false };
+    sweepPose();
+  }
+  // where the bar is (y up, z down the lane) and how far the standing pins are lifted (0..1), from the sweep clock
+  function sweepPose() {
+    const w = S.sw, ph = S.t / SWEEP;
+    w.y = 2.3 - 2.18 * smooth(0, 0.22, ph) + 2.18 * smooth(0.84, 1, ph);   // comes in from above the view
+    w.z = w.z0 + (L.PIT - 0.05 - w.z0) * smooth(0.24, 0.82, ph);
+    w.lift = smooth(0.06, 0.24, ph) * (1 - smooth(0.82, 0.98, ph));
+  }
+  function stepSweep(g) {
+    if (!S.sw) startSweep(g);
+    sweepPose();
+    const w = S.sw;
+    if (!w.clunk && S.t / SWEEP > 0.22) { w.clunk = true; g.sfx('thud', { rate: 0.8, vol: 0.5 }); }
+    for (const p of S.pins) {
+      if (!isDown(p) || p.gone) continue;
+      if (w.y < 0.4 && p.z > w.z - 0.22) p.z = w.z - 0.22;            // pushed back by the bar
+      if (p.z < L.PIT + 0.15 || p.out === 'pit') p.sink = Math.min(1, p.sink + 0.08);
+      if (p.sink >= 1 || S.t / SWEEP > 0.84) p.gone = true;
+    }
   }
   // ---- the strike replay (Dec 16, visual modernization) ----
   // While the ball is near the pins, Recorder (arcade/motion.js) writes down where everything is, 60 times a second. After
@@ -416,7 +455,7 @@
     const n = S.rec.at(R.t);
     R.ball = Object.assign({}, S.ball, { x: n[0], z: n[1], y: n[2], inPit: n[3] > 0.5, gutter: 0, rolling: true, vx: 0, vz: -8 * k });
     R.pins = S.pins.map((p, i) => { const o = 4 + i * 9; return Object.assign({}, p, { x: n[o], z: n[o + 1], y: n[o + 2], tilt: n[o + 3], dir: n[o + 4], spin: n[o + 5], lying: n[o + 6] > 0.5, gone: n[o + 7] > 0.5, out: n[o + 8] > 0.5 ? 'pit' : false, sink: 0, wob: 0 }); });
-    if (gone > R.len || (S.t > 0.25 && (g.input.pointer.justDown || g.input.hit('Space') || g.input.hit('Enter')))) { S.rep = null; S.state = 'sweep'; S.t = 0; g.sfx('swish'); }
+    if (gone > R.len || (S.t > 0.25 && (g.input.pointer.justDown || g.input.hit('Space') || g.input.hit('Enter')))) { S.rep = null; startSweep(g); }
   }
   function countPins(g) {
     const before = S.frameDown;
@@ -453,6 +492,7 @@
     }
   }
   function nextRoll(g) {
+    S.sw = null;
     const left = S.pins.filter(p => !p.gone).length;
     if (S.roll === 0 && left > 0) {
       // 2nd roll at the pins still standing (each stands up straight again where it is)
@@ -580,7 +620,10 @@
     if (GL.shine !== shine || GL.shineAt !== GL.placeId) { GL.shine = shine; GL.shineAt = GL.placeId; lm.transparent = shine; lm.needsUpdate = true; }
     GL.mirror.visible = shine;
     if (shine) { GL.mBall.visible = ball.visible && !b.gutter; GL.mBall.position.copy(ball.position); GL.mBall.scale.copy(ball.scale); GL.mBall.quaternion.copy(ball.userData.spin.quaternion); }
-    // the pins
+    // the pins (cheer: how much the standing pins bounce while you aim; more when your finger is on the ball)
+    const cheer = S.state === 'aim' && !S.rep && !Arcade.calm() && !g.demo ? (S.swipe ? 1 : 0.55) : 0;
+    GL.cheer = cheer;
+    if (GL.bar) { GL.bar.visible = !!(S.sw && S.state === 'sweep'); if (S.sw) GL.bar.position.set(0, S.sw.y + 0.1, S.sw.z); }
     V.pins.forEach((p, i) => {
       const m = GL.pins[i]; if (!m) return;
       m.g.visible = m.sh.visible = !p.gone; m.mg.visible = false;
@@ -590,12 +633,18 @@
       tmpV.set(dz, 0, -dx); m.g.quaternion.setFromAxisAngle(tmpV, p.tilt);
       if (p.lying) { tmpQ.setFromAxisAngle(tmpV.set(dx, 0, dz), p.spin * 0.15); m.g.quaternion.premultiply(tmpQ); }
       const lift = Math.sin(p.tilt) * PIN_R * 0.8;
-      m.g.position.set(p.x, p.y + lift - p.sink * 0.8, p.z);
+      // (Dec 17) the pin machine lifts the standing pins out of the bar's way; while you aim, they bob and sway, cheering
+      const up = S.sw && !isDown(p) ? S.sw.lift * 0.45 : 0;   // just high enough for the bar to pass under
+      let hop = 0, sway = 0;
+      if (cheer && !p.lying) { const ph = t * 5.2 + p.i * 0.85; hop = Math.pow(Math.max(0, Math.sin(ph)), 2) * 0.07 * cheer; sway = Math.sin(ph * 0.5 + p.i) * 0.08 * cheer; }
+      m.g.position.set(p.x, p.y + lift - p.sink * 0.8 + up + hop, p.z);
       // a standing pin wobbles happily when nudged
       const wob = p.wob > 0 && !p.lying ? Math.sin(p.wob * 30) * 0.04 * p.wob : 0;
-      m.g.rotation.z += wob;
+      m.g.rotation.z += wob + sway;
       m.sh.position.set(p.x + dx * Math.sin(p.tilt) * 0.3, Math.max(-0.12, p.y > 0 ? 0.005 : p.y + 0.005), p.z + dz * Math.sin(p.tilt) * 0.3);
       m.sh.visible = p.sink < 0.5 && p.out !== 'pit';
+      if (up) m.sh.scale.setScalar(PIN_R * 1.15 * (1 - up * 0.5));
+      else if (m.sh.scale.x !== PIN_R * 1.15) m.sh.scale.setScalar(PIN_R * 1.15);
       if (shine && p.y > -0.05 && !p.out) { m.mg.visible = true; m.mg.position.copy(m.g.position); m.mg.quaternion.copy(m.g.quaternion); }
     });
     // living bits: the lights on the arch twinkle, the big pin dances, the disco ball turns
@@ -816,6 +865,8 @@
     pins: S.pins.map(p => ({ kind: p.kind, x: p.x, z: p.z, tilt: p.tilt, down: isDown(p), gone: p.gone, out: p.out })),
     standing: S.pins.filter(p => !isDown(p)).length, lastRoll: S.lastRoll,
     screenBall: toScreen(S.ball.x, BALL_R, S.ball.z),
+    sweep: S.sw && { y: +S.sw.y.toFixed(3), z: +S.sw.z.toFixed(3), lift: +S.sw.lift.toFixed(3), bar: !!(GL && GL.bar && GL.bar.visible) },
+    cheer: GL ? GL.cheer || 0 : 0,
   });
   window.__bowlTest = {
     roll: (speed = 9, angle = 0, x) => { if (x != null) S.ball.x = x; roll(G, speed, angle); return S.state === 'roll'; },

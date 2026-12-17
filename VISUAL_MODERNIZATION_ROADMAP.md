@@ -167,7 +167,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 ### Bowling Buddies `bowl/`  [~]
 - [x] Four real places (a park, a snowy valley, a pond, a disco with a glowing floor), soft skies. [x] Polished lane with reflections of ball and pins.
 - [x] Slow-motion replay of the first strike, tap to skip. [x] Pins made of 2 pieces instead of ~25.
-- [ ] Curved shots (bend the flick). [ ] Pin machine that really comes down and sweeps. [ ] Pins: compare with Rapier on paper before any change. [ ] Pins cheer when you aim.
+- [ ] Curved shots (bend the flick). [x] Pin machine that really comes down and sweeps (Dec 17: `startSweep`/`stepSweep` in bowl.js, a striped bar `GL.bar` drops, pushes the fallen pins into the pit, standing pins lifted; 1.1 s). [ ] Pins: compare with Rapier on paper before any change. [x] Pins cheer when you aim (Dec 17: a bob + sway in `draw3D`, more while the finger is on the ball; off in Calm, replay and demo).
 
 ### Mini RC Racers `rc/`  [~]
 - Has: drifting, skid marks, podium, finish party, living backgrounds, camera zoom.
@@ -273,5 +273,6 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 | Dec 16 | Found by the tests: Bubble School's "Show me" hand gave up after missing a drifting bubble | `abc/abc.js` | `test_showme` |
 | Dec 16 | Potion Quest: brawler moves + 4-way pad, new heroes, places, baddies in motion. Draw 6.2 ms (was 6.2 on the same machine) | `quest/*`, `arcade/shared.js`, `arcade/shared.css` | `test_quest`, `test_touch` + everything that plays quest |
 | Dec 17 | Golf grass with depth (painted once per hole), Hoops seams on a round ball with backspin (sports helper) | `golf/golf.js`, `hoops/hoops.js` | `test_golf`, `test_hoops` (new seam checks), `test_living_scenery`, `test_frames` |
+| Dec 17 | Bowling pin machine sweep bar + cheering pins (sports helper) | `bowl/bowl.js` | `test_bowl` (new sweep + cheer checks), `test_playtest` |
 
 Pictures: `docs/visual/potion-quest.jpg`, `docs/visual/baseline-2026-12-16.jpg` (every game before), `docs/visual/2026-12-16.jpg` (before / after), `docs/visual/hero-poses.jpg`.
