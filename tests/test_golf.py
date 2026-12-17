@@ -192,7 +192,7 @@ with sync_playwright() as pw:
     pg.evaluate('window.__golfReplayTest = true')
     pg.evaluate('__golfShoot(Math.atan2(__golfState().cup[1] - __golfState().ball.y, __golfState().cup[0] - __golfState().ball.x), 0.1)')
     pg.wait_for_function(REST, timeout=15000)
-    far = pg.evaluate('''() => { for (let p = 0.3; p <= 1.001; p += 0.02) for (let d = -0.3; d <= 0.3; d += 0.01) {
+    far = pg.evaluate('''() => { for (let p = 0.3; p <= 1.001; p += 0.02) for (let d = -0.5; d <= 0.5; d += 0.01) {
         const s = __golfState(), a = Math.atan2(s.cup[1] - s.ball.y, s.cup[0] - s.ball.x) + d;
         if (__golfSim(a, p).end === 'cup') return [a, p]; } return null; }''')
     if far:
@@ -201,7 +201,7 @@ with sync_playwright() as pw:
           (function look() { const s = __golfState(), f = s.film || {};
             if (s.replay) { on = true; push = push || !!f.pushing; if (s.replay.drop >= 0) drop = true; }
             frames = Math.max(frames, s.recN || 0);
-            if ((on && !s.replay) || performance.now() - t0 > 12000) done({ on, drop, push, frames, replays: s.replays, done: s.done }); else requestAnimationFrame(look); })(); })''')
+            if ((on && !s.replay) || performance.now() - t0 > 12000) done({ on, drop, push, frames, replays: s.replays, done: s.done, dist: s.putDist, walls: s.walls }); else requestAnimationFrame(look); })(); })''')
         check(rp['on'] and rp['drop'] and rp['push'] and rp['replays'] == 1, f'a long putt that drops in plays again in slow motion, then drops in again ({rp})')
         pg.wait_for_function('__golfState().done', timeout=8000); pg.wait_for_timeout(900)
         check(cm.screen(pg) == 'results', 'then the results')

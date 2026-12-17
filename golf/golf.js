@@ -335,7 +335,7 @@
       hole: S.hole.id, idx: S.idx, strokes: S.strokes, par: S.hole.par, state: S.state, moving: S.moving, done: S.done, course: S.course, card: S.card.slice(),
       ball: { x: Math.round(S.ball.x), y: Math.round(S.ball.y) }, cup: S.hole.cup, cupR: cupOptions().cupR, magnetR: cupOptions().magnetR, holes: S.list.length, beach: S.beach, snow: S.snow, bumps: S.bumps || 0, crabs: S.crabs || 0,
       aceSlows: S.aceSlows || 0, film: G.film && G.film.info(),
-      replay: S.rp ? { t: S.rp.t, hit: S.rp.hit, age: S.rp.age, drop: S.rp.drop } : null, replays: S.replays || 0, recN: S.rec ? S.rec.length : 0,
+      replay: S.rp ? { t: S.rp.t, hit: S.rp.hit, age: S.rp.age, drop: S.rp.drop } : null, replays: S.replays || 0, recN: S.rec ? S.rec.length : 0, putDist: Math.round(S.putDist || 0), walls: S.walls || 0,
       rolled: S.rolled || 0, spin: S.spin ? S.spin.slice() : null,   // how far the ball has turned (radians) + its turn
     });
     // test helpers: putt (angle in radians, power 0..1); let the test bot pick a good putt
@@ -472,7 +472,7 @@
   function wantReplay(g) {
     if (S.rpDone || !S.rec || S.rec.length < 8 || g.demo || calmNow() || (g.lite && g.lite())) return false;
     if ((S.robot && !window.__golfReplayTest) || S.aceSlowed || S.strokes > S.hole.par) return false;
-    return S.walls >= 1 || S.bumps >= 1 || S.piped || S.crabHit || S.putDist > 380;
+    return S.walls >= 1 || S.bumps >= 1 || S.piped || S.crabHit || S.putDist > 320;
   }
   function recAt(rec, t) {
     let i = 0; while (i < rec.length - 2 && rec[i + 1][0] <= t) i++;
