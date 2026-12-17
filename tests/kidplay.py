@@ -18,12 +18,13 @@ ALL = ['index', 'bike', 'rc', 'hoops', 'golf', 'archery', 'jungle', 'trail', 'qu
        'fishing', 'piano', 'claw', 'feed', 'bowl', 'ski', 'stickers', 'house', 'parent', 'jukebox']
 args = sys.argv[1:]
 part = os.environ.get('PART') or (args.pop(0) if args and '/' in args[0] else '')
-PAGES = [a for a in args if a in ALL] or ALL
+PAGES = [a for a in args if a in ALL] or [a for a in os.environ.get('PAGES','').split(',') if a in ALL] or ALL
+ONLY = [o for o in os.environ.get('ONLY','').split(',') if o]
 if part:
     i, n = (int(v) for v in part.split('/'))
     PAGES = PAGES[i - 1::n]
 SHAPES = [('phone', 390, 844), ('tablet', 820, 1180)]
-random.seed(7)
+random.seed(int(os.environ.get('SEED', '7')))
 findings = []
 def note(page, shape, kind, what):
     findings.append({'page': page, 'shape': shape, 'kind': kind, 'what': what})
@@ -129,6 +130,7 @@ def mash(pg, w, h, n, gap=60, safe=True):
         x = random.uniform(10, w - 10); y = random.uniform(10, h - 10)
         if safe and y < 90 and (x < 90 or x > w - 90): y += 100
         try:
+            step(f'tap {k} at {int(x)},{int(y)} on {pg.url.split("/")[-2]}')
             pg.touchscreen.tap(x, y)
             if k % 9 == 4: pg.wait_for_timeout(70); pg.touchscreen.tap(x + 3, y + 2)       # a double tap
         except Exception: pass
@@ -172,6 +174,7 @@ with sync_playwright() as pw:
         for shape, W, H in SHAPES:
             for way, (w, h) in (('up', (W, H)), ('side', (H, W))):
                 tag = f'{page}-{shape}-{way}'; errs = []
+                if ONLY and f'{shape}-{way}' not in ONLY: continue
                 ctx = b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=1)
                 ctx.add_init_script(AUDIO)
                 pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append((str(e)[:120] + ' || ' + ' | '.join(l.strip() for l in (getattr(e, 'stack', '') or '').splitlines()[1:4]))[:400]))
