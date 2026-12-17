@@ -115,7 +115,7 @@
   let goals = [];      // the star marks for High Score (see setup)
   let bestShot = null, replay = null;   // (Dec 17) the round's best basket, and its slow-motion replay after the buzzer
   let L, balls, score, rival, timeLeft, started, over, endWait, streak, onFire, made, shots, swishes,
-    bestStreak, bonusMade, hoop, rimR, assist, popups, fx, aim, charge, drag, nextBall, ready, design,
+    bestStreak, bonusMade, hoop, rimR, assist, popups, fx, aim, charge, drag, wasDown = false, nextBall, ready, design,
     bigText, clock, net, buzzerBeater, crowd, neighbors;
   let countdown = 0;   // Friends games: "3, 2, 1, GO!" on every phone at once, then everyone's clock starts
 
@@ -394,7 +394,11 @@
     const pt = inp.pointer;
     // (Dec 17: from where the finger first touched, not where it is by this frame: on a slow tablet a quick
     //  pull could already be halfway down before the game looked, and the throw came out too weak)
-    if (pt.justDown && pt.startY > H * 0.25) drag = { x: pt.startX, y: pt.startY };
+    // (and from our own up-to-down check too: if the frame that saw the press was spent elsewhere, like a card
+    //  closing, the press still counts and the pull isn't lost)
+    const pressed = pt.justDown || (pt.down && !wasDown);
+    wasDown = pt.down;
+    if (pressed && !drag && pt.startY > H * 0.25) drag = { x: pt.startX, y: pt.startY };
     if (drag && !pt.down) {
       const dx = pt.x - drag.x, dy = pt.y - drag.y;
       if (dy > 20) shoot(g, math.clamp(dy / PULL, 0, 1.2), math.clamp(-dx / 160, -1.4, 1.4));
