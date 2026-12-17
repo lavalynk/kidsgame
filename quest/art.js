@@ -336,6 +336,75 @@ window.QuestArt = (function () {
   const BONK_SVG = `<svg viewBox="0 0 48 48"><path d="M24 3 L29 16 L42 10 L35 22 L46 28 L33 30 L34 44 L24 34 L14 44 L15 30 L2 28 L13 22 L6 10 L19 16 Z" fill="#ffd166" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round"/></svg>`;
 
   // a flying bit of a broken jar, or a coin from the chest
+  // ---------------------------------------------------------------
+  // Dec 17: what flies out of a hero (the Ranger's arrows, the power shots of a held Attack) and the big friend
+  // that a MEGA spell brings. All in world space: (x, y) = the spot on the ground under it, z = how high.
+  // ---------------------------------------------------------------
+  function shot(ctx, b, t) {
+    const d = b.vx >= 0 ? 1 : -1, y = b.y - (b.z || 52);
+    ctx.save(); ctx.translate(b.x, y); ctx.scale(d, 1);
+    if (b.kind === 'arrow' || b.kind === 'power') {
+      const big = b.kind === 'power' ? 1.6 : 1;
+      ctx.rotate(Math.atan2(b.vy || 0, Math.abs(b.vx)) * 0.6);
+      ctx.scale(big, big);
+      ctx.globalAlpha = 0.5; ctx.strokeStyle = b.kind === 'power' ? '#fff3b0' : '#ffffff'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-26, 0); ctx.lineTo(-70, 0); ctx.stroke(); ctx.globalAlpha = 1;
+      if (b.kind === 'power') { ctx.globalAlpha = 0.35 + Math.sin(t * 25) * 0.15; draw.circle(ctx, 4, 0, 20, '#ffd166', 0); ctx.globalAlpha = 1; }
+      ctx.beginPath(); ctx.moveTo(-24, 0); ctx.lineTo(16, 0); line(ctx, 7); ctx.strokeStyle = b.kind === 'power' ? '#ffd166' : '#a47148'; ctx.lineWidth = 3.4; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(28, 0); ctx.lineTo(14, -7); ctx.lineTo(14, 7); ctx.closePath(); blob(ctx, b.kind === 'power' ? '#fff' : '#dfe9f2', 2.4);
+      ctx.beginPath(); ctx.moveTo(-26, 0); ctx.lineTo(-16, -8); ctx.lineTo(-11, 0); ctx.lineTo(-16, 8); ctx.closePath(); blob(ctx, b.kind === 'power' ? '#06d6a0' : '#ef476f', 2);
+    } else if (b.kind === 'wave') {             // the Knight's star wave: a big blue crescent that slides along the ground
+      ctx.translate(0, (b.z || 52) - 50);
+      for (const [c, w, a] of [['#4cc9f0', 30, 0.75], ['#e3f8ff', 13, 1]]) {
+        ctx.globalAlpha = a; ctx.beginPath(); ctx.arc(-40, 0, 62, -1.25, 1.25); ctx.arc(-40 - w, 0, 62, 1.1, -1.1, true); ctx.closePath(); ctx.fillStyle = c; ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      for (let i = 0; i < 3; i++) draw.star(ctx, 2 - i * 18, -40 + i * 40 + Math.sin(t * 12 + i) * 4, 9, i === 1 ? '#fff' : '#ffd166', 2.4);
+    } else {                                    // the Wizard's big comet: a star with a rainbow tail
+      ['#ef476f', '#ffd166', '#06d6a0', '#4cc9f0', '#c77dff'].forEach((c, j) => { ctx.strokeStyle = c; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-14, (j - 2) * 7); ctx.lineTo(-90 - Math.sin(t * 20 + j) * 8, (j - 2) * 9); ctx.stroke(); });
+      ctx.globalAlpha = 0.4; draw.circle(ctx, 0, 0, 30 + Math.sin(t * 18) * 3, '#fff3b0', 0); ctx.globalAlpha = 1;
+      ctx.rotate(t * 8); draw.star(ctx, 0, 0, 24, '#fff', 3.5); draw.star(ctx, 0, 0, 12, '#ffd166', 0);
+    }
+    ctx.restore();
+  }
+
+  // the friend of a MEGA spell: a lion (Knight), a giant owl (Ranger), a little dragon (Wizard)
+  function friend(ctx, p, t) {
+    const y = p.y - p.z, fade = Math.min(1, p.life * 2, p.t * 3);
+    shadow(ctx, p.x, p.y, p.kind === 'lion' ? 40 : 32, p.kind === 'lion' ? 1 : 0.7);
+    ctx.save(); ctx.globalAlpha = fade; ctx.translate(p.x, y); ctx.scale(p.face, 1);
+    if (p.kind === 'lion') {
+      const run = Math.sin(t * 16);
+      for (const [lx, ph] of [[-22, 1], [-8, -1], [16, -1], [28, 1]]) { ctx.beginPath(); ctx.roundRect(lx - 6, -24 + Math.abs(run * ph) * -4, 12, 24, 5); blob(ctx, ph > 0 ? '#e9b04a' : '#f6c560', 3); }
+      ctx.beginPath(); ctx.moveTo(-38, -36); ctx.quadraticCurveTo(-60, -58 + run * 6, -54, -70); line(ctx, 5); draw.circle(ctx, -54, -72, 7, '#d9822b', 3);
+      ctx.beginPath(); ctx.ellipse(-4, -40, 42, 24, 0, 0, TAU); blob(ctx, '#f6c560');
+      ctx.beginPath(); ctx.ellipse(-8, -32, 26, 10, 0, 0, TAU); paint(ctx, '#ffe2a0');
+      for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; ctx.beginPath(); ctx.ellipse(32 + Math.cos(a) * 20, -62 + Math.sin(a) * 20, 12, 8, a, 0, TAU); blob(ctx, i % 2 ? '#d9822b' : '#ef8f2b', 3); }
+      draw.circle(ctx, 32, -62, 22, '#f6c560', 3.5);
+      eyes(ctx, 34, -68, 16, 4.5, 'happy'); smile(ctx, 36, -55, 12, 'happy');
+      draw.circle(ctx, 38, -60, 4, '#7a3b1a', 0);
+    } else if (p.kind === 'owl') {
+      const flap = Math.sin(t * 14);
+      for (const s of [-1, 1]) { ctx.save(); ctx.translate(s * 26, -30); ctx.rotate(s * (0.4 + flap * 0.6)); ctx.beginPath(); ctx.ellipse(s * 26, 0, 32, 14, 0, 0, TAU); blob(ctx, s < 0 ? '#8d5a2b' : '#a8703a', 3.5); ctx.restore(); }
+      ctx.beginPath(); ctx.ellipse(0, -28, 34, 38, 0, 0, TAU); blob(ctx, '#a8703a');
+      ctx.beginPath(); ctx.ellipse(0, -16, 22, 24, 0, 0, TAU); paint(ctx, '#f3dcc0');
+      for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 14, -60); ctx.lineTo(s * 26, -76); ctx.lineTo(s * 30, -56); ctx.closePath(); blob(ctx, '#8d5a2b', 3); draw.circle(ctx, s * 13, -40, 13, '#fff', 3); draw.circle(ctx, s * 13 + 3, -40, 6, '#2b2b2b', 0); draw.circle(ctx, s * 13 + 5, -43, 2.4, '#fff', 0); }
+      ctx.beginPath(); ctx.moveTo(-5, -32); ctx.lineTo(5, -32); ctx.lineTo(0, -22); ctx.closePath(); blob(ctx, '#ffb703', 2.5);
+      for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 10, 8); ctx.lineTo(s * 10, 16); line(ctx, 4); }
+    } else {
+      const flap = Math.sin(t * 11);
+      for (const s of [1, -1]) { ctx.beginPath(); ctx.moveTo(-6, -46); ctx.quadraticCurveTo(-30, -96 - flap * 14 * s, -62, -76 - flap * 10); ctx.quadraticCurveTo(-40, -64, -30, -46); ctx.closePath(); blob(ctx, s > 0 ? '#9b5de5' : '#7b3fd1', 3.5); }
+      ctx.beginPath(); ctx.moveTo(-30, -30); ctx.quadraticCurveTo(-64, -26, -70, -48 + flap * 5); ctx.lineTo(-62, -40); ctx.quadraticCurveTo(-52, -24, -28, -18); ctx.closePath(); blob(ctx, '#06d6a0', 3);
+      ctx.beginPath(); ctx.ellipse(-6, -32, 30, 22, -0.1, 0, TAU); blob(ctx, '#06d6a0');
+      ctx.beginPath(); ctx.ellipse(-4, -24, 18, 11, -0.1, 0, TAU); paint(ctx, '#bff5e0');
+      draw.circle(ctx, 24, -56, 20, '#06d6a0', 3.5);
+      for (const s of [-8, 6]) { ctx.beginPath(); ctx.moveTo(16 + s, -72); ctx.lineTo(20 + s, -88); ctx.lineTo(26 + s, -72); ctx.closePath(); blob(ctx, '#ffd166', 2.5); }
+      eyes(ctx, 27, -60, 13, 4, 'happy'); smile(ctx, 30, -48, 10, 'happy');
+      if (p.puff > 0) for (let i = 0; i < 5; i++) draw.star(ctx, 50 + i * 16, -50 + Math.sin(t * 20 + i) * 6, 8 - i, ['#fff', '#ffd166', '#ff8fab', '#4cc9f0', '#c77dff'][i], 2);
+    }
+    ctx.restore();
+  }
+
   function shard(ctx, q) {
     ctx.save(); ctx.globalAlpha = Math.min(1, (1.4 - q.t) * 4); ctx.translate(q.x, q.y - q.z - q.s); ctx.rotate(q.rot);
     ctx.beginPath(); if (q.kind === 'coin') ctx.ellipse(0, 0, q.s * Math.abs(Math.cos(q.rot * 2)) + 1.5, q.s, 0, 0, TAU); else { ctx.moveTo(-q.s, -q.s * 0.5); ctx.lineTo(q.s * 0.7, -q.s * 0.8); ctx.lineTo(q.s, q.s * 0.6); ctx.lineTo(-q.s * 0.3, q.s * 0.8); ctx.closePath(); }
@@ -349,5 +418,5 @@ window.QuestArt = (function () {
     ctx.restore();
   }
 
-  return { animator, COMBO, shard, hitStar, hero, swoosh, foe, snowball, snowLane, jar, potion, heart, pickup, chest, background, front, spell, THEMES, POTION_SVG, BONK_SVG };
+  return { animator, COMBO, shard, shot, friend, hitStar, hero, swoosh, foe, snowball, snowLane, jar, potion, heart, pickup, chest, background, front, spell, THEMES, POTION_SVG, BONK_SVG };
 })();

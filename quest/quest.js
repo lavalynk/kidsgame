@@ -47,7 +47,7 @@
   //   bolt: the bonk is a flying spark instead.  magic: extra oomph for spells.  hearts: extra hearts
   const HEROES = [
     { id: 'knight', name: 'Rowan', speed: 235, dmg: 2, range: 96, deep: 42, cool: 0.4, hearts: 1, magic: 0, color: '#ffd166', stats: [1, 3, 2] },
-    { id: 'ranger', name: 'Fern', speed: 310, dmg: 1, range: 80, deep: 30, cool: 0.22, hearts: 0, magic: 0, color: '#b9fbc0', stats: [3, 2, 2] },
+    { id: 'ranger', name: 'Fern', speed: 310, dmg: 1, range: 90, deep: 30, cool: 0.22, hearts: 0, magic: 0, bow: true, color: '#b9fbc0', stats: [3, 2, 2] },      // bow: arrows when nothing is close (Dec 17)
     { id: 'wizard', name: 'Pim', speed: 250, dmg: 1, range: 380, deep: 28, cool: 0.34, hearts: 0, magic: 3, bolt: true, color: '#e0aaff', stats: [2, 1, 3] },
   ];
   // ---- the baddies ----  hp = bonks to poof, r = size, pts = points
@@ -67,6 +67,17 @@
     snowking:{ hp: 30, r: 56, speed: 0, pts: 600, boss: 'The Frosty King!', color: '#4cc9f0' },   // the 2nd boss: rolls snowballs at you, slides away on the ice; loses a snowball every third
   };
   const isBoss = (f) => !!FOES[f.type].boss;
+  // ---- the magic (Dec 17, Keith: "Magic needs serious upgrades") ----
+  //   every spell still hits every baddie on the screen (harder than before), and then:
+  //   level 2+ gives a heart back; the Knight gets a star shield, the Ranger quick feet + 3 arrows at a time,
+  //   the Wizard freezes whoever is left; MEGA magic (level 3) also brings a big friend who helps for a while.
+  const SPELLS = {
+    knight: { name: ['', 'Star storm!', 'Big star storm!', 'MEGA STAR STORM!'], boost: 'shield', secs: [0, 4, 6, 10], friend: 'lion', hello: 'Lion friend!' },
+    ranger: { name: ['', 'Leaf storm!', 'Big leaf storm!', 'MEGA LEAF STORM!'], boost: 'haste', secs: [0, 5, 7, 10], friend: 'owl', hello: 'Owl friend!' },
+    wizard: { name: ['', 'Rainbow rain!', 'Big rainbow rain!', 'MEGA RAINBOW!'], boost: 'freeze', secs: [0, 2.5, 3.5, 5], friend: 'dragon', hello: 'Dragon friend!' },
+  };
+  const SPELL_DMG = [0, 4, 8, 16];
+  const CHARGE = 0.7;                    // hold Attack this long (after a swing) and let go = a power shot (Dec 17)
   // ---- the stages ----  waves: at = where the screen stops, foes = who comes: [type, seconds later, 'L' = from the left]
   //                        jars: [where, what's inside]
   const STAGES = [
@@ -134,6 +145,7 @@
       t: 0, shards: [], hits: 0, hitT: 0, flew: 0, jumps: 0, kicks: 0, boings: 0, st, phase: back || on || g.demo ? 'play' : 'pick', pick: Math.max(0, HEROES.indexOf(pickedHero(g))),
       cam: 0, wave: back ? back.wave : 0, locked: false, spawns: [], foes: [], bolts: [], puffs: [], rings: [], drops: [], poofs: [], texts: [], balls: [],
       jars: st.jars.map(([x, kind], i) => ({ x, y: Y0 + 18 + (i % 3) * 38, kind, wob: 0 })),
+      shots: [], friend: null, boost: null, arrows: 0, charged: 0, friendHits: 0,
       go: 0, score: 0, poofed: 0, bumps: 0, waveBumps: {}, waveT: {}, spell: null, won: false, lost: false, chest: false, endT: 0, bot: false, fast: 1, maxSpell: 0,
     };
     S.hero = makeHero(back || on ? HEROES.find(h => h.id === (back || on).hero) : pickedHero(g));
@@ -152,6 +164,8 @@
       balls: S.balls.map(b => ({ x: Math.round(b.x), y: Math.round(b.y), rolling: b.wait <= 0 })),
       z: Math.round(S.hero.z), swing: S.hero.bonk >= 0 ? S.hero.n : -1, hits: S.hits, flew: S.flew, jumps: S.jumps, kicks: S.kicks, boings: S.boings, pose: S.hero.anim.now, face: S.hero.face,
       waveBumps: S.waveBumps, waveT: S.waveT, difficulty: G.difficulty, little: !!G.little,
+      arrows: S.arrows, charged: S.charged, charge: +S.hero.charge.toFixed(2), shots: S.shots.map(b => b.kind), tool: S.hero.def.bow ? heroTool(S.hero) : '',
+      friend: S.friend ? S.friend.kind : '', friendHits: S.friendHits, boost: S.boost ? S.boost.kind : '', frozen: S.foes.filter(f => f.frozen > 0 && f.state !== 'poof').length,
       king: ((f) => (f ? { state: f.state, land: (f.state === 'windup' || f.state === 'hop') && f.landX != null ? [Math.round(f.landX), Math.round(f.landY)] : null } : null))(S.foes.find(q => q.type === 'king')),
     });
     // test helpers: pick hero number i, let a bot play, play n times faster, jump to wave n, give potions
@@ -176,6 +190,7 @@
       z: 0, vz: 0,                        // jumping: how high above the ground, and how fast up (+) / down (-)
       n: 0, chain: 0,                     // the combo: which swing this is (0, 1, 2 = the big one, 3 = the flying kick), and how long until it starts over
       wantB: 0, wantJ: 0,                 // a press a moment too early is remembered (so no tap is ever lost)
+      charge: 0, tool: 0, block: 0,         // holding Attack (seconds), how long the Ranger still holds her bow, the shield's "Blocked!" pause
       push: 0, ph: 0, moving: false, anim: Art.animator(HEROES.indexOf(def) * 5 + 3) };
   }
   function choose(i) {
@@ -221,6 +236,7 @@
       const dx = h.target.x - h.x, dy = h.target.y - h.y, d = Math.hypot(dx, dy);
       if (d < 8) h.target = null; else { mx = dx / d; my = dy / d; }
     }
+    const hold = inp.down('Space', 'KeyZ', 'KeyJ', 'Enter');
     const bonk = inp.hit('Space', 'KeyZ', 'KeyJ', 'Enter'), magic = inp.hit('KeyX', 'KeyM', 'KeyL'), jump = inp.hit('KeyC', 'KeyK', 'ShiftLeft', 'ShiftRight');
     // ONE THUMB (Nov 23, new plan point 4, part 3): just the Bonk button (for little kids).
     // The hero walks by himself (the test bot's walking: next to the nearest baddie, out of a
@@ -229,9 +245,9 @@
     // A finger on the ground or the arrow keys still win.
     if (g.oneThumb && !mx && !my && !h.target) {
       const a = botControls();
-      return { mx: a.mx, my: a.my, bonk, jump: jump || a.jump, magic: magic || a.magic, auto: true };
+      return { mx: a.mx, my: a.my, bonk, hold, jump: jump || a.jump, magic: magic || a.magic, auto: true };
     }
-    return { mx, my, bonk, jump, magic };
+    return { mx, my, bonk, hold, jump, magic };
   }
   // THE PLAYTEST ROBOT (Nov 23, new plan point 5): a pretend child, for tools/playtest.py.
   // It wants what the good bot wants, but a moment late (it only looks again every ~0.35 s, a
@@ -276,6 +292,13 @@
     return Math.abs(f.y - h.y) < h.def.deep + f.r * 0.35 && Math.abs(f.x - h.x) < h.def.range + f.r && f.x > S.cam - 20 && f.x < S.cam + W + 20;
   }
   function startBonk(h) {
+    // the Ranger: nothing close by = shoot an arrow (Dec 17)
+    if (h.def.bow && h.z <= 0) {
+      const close = alive().some(f => inReach(h, f)) || S.jars.some(q => Math.abs(q.y - h.y) < 46 && Math.abs(q.x - h.x) < 100) ||
+        S.balls.some(b => b.wait <= 0 && Math.abs(b.y - h.y) < 40 && Math.abs(b.x - h.x) < h.def.range + 40);
+      if (!close) { shootArrow(h); return; }
+      h.tool = 0;
+    }
     // turn to face the nearest baddie (or jar) in reach, so a bonk is never wasted
     const near = alive().filter(f => inReach(h, f)).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0];
     if (near) h.face = near.x >= h.x ? 1 : -1;
@@ -285,6 +308,7 @@
     const S3 = SWING[h.n];
     h.bonk = 0; h.hitDone = false; h.kicked = null; h.target = null; h.wantB = 0;
     h.cool = h.n === 2 ? h.def.cool + 0.2 : h.n === 3 ? S3.secs : Math.max(S3.secs, h.def.cool * 0.85);
+    if (boosted('haste')) h.cool *= 0.7;
     h.chain = h.n === 3 ? 0 : h.cool + 0.45;
     if (h.n < 3 && !h.def.bolt && !(near && Math.abs(near.x - h.x) < near.r + 46)) h.push = h.n === 2 ? 330 : 220;      // a quick step into the swing
     if (h.n === 3) { S.kicks++; h.vz = Math.min(h.vz, -40); h.push = 360; }        // the kick: forward and down
@@ -293,6 +317,91 @@
   }
   // how long each swing takes, when it hits (0..1 through it) and what it adds
   const SWING = [{ secs: 0.22, hit: 0.3, dmg: 0, range: 1, deep: 0 }, { secs: 0.22, hit: 0.3, dmg: 0, range: 1, deep: 4 }, { secs: 0.32, hit: 0.52, dmg: 1, range: 1.2, deep: 14 }, { secs: 0.5, hit: 0.1, dmg: 1 }];
+  // ---- the Ranger's bow, the power shots, the big friend, the spells' after-effects (Dec 17) ----
+  const boosted = (kind) => !!(S.boost && S.boost.kind === kind);
+  const heroTool = (h) => (h.def.bow && (h.charge > 0.15 || h.tool > 0) ? 'bow' : 'sword');
+  function nearestOnScreen(from) {
+    return alive().filter(f => f.x > S.cam + 10 && f.x < S.cam + W - 10).sort((a, b) => Math.hypot(a.x - from.x, (a.y - from.y) * 2) - Math.hypot(b.x - from.x, (b.y - from.y) * 2))[0];
+  }
+  // a normal arrow: it turns towards the nearest baddie and steers a little to its row (so little hands still hit)
+  function shootArrow(h) {
+    const aim = nearestOnScreen(h);
+    if (aim) h.face = aim.x >= h.x ? 1 : -1;
+    const fan = boosted('haste') ? [-1, 0, 1] : [0];          // quick feet (the Ranger's spell): 3 arrows at a time
+    for (const k of fan) S.shots.push({ kind: 'arrow', x: h.x + h.face * 40, y: math.clamp(h.y + k * 30, Y0, Y1), z: 52, vx: h.face * 820, vy: 0, left: W + 100, dmg: h.def.dmg, target: k === 0 ? aim : null, met: [], deep: 34 });
+    S.arrows++; h.tool = 0.6; h.cool = boosted('haste') ? 0.2 : 0.3; h.chain = 0; h.wantB = 0; h.target = null;
+    h.anim.shot('shoot'); G.sfx('shoot', { rate: 1.3 });
+  }
+  // held Attack: the Knight's star wave, the Ranger's power arrow, the Wizard's big comet
+  function powerShot(h) {
+    const id = h.def.id, aim = nearestOnScreen(h);
+    if (aim && Math.abs(aim.y - h.y) < 120) h.face = aim.x >= h.x ? 1 : -1;
+    const b = { x: h.x + h.face * 50, y: h.y, z: 52, vy: 0, dmg: 3, pierce: true, big: true, met: [], t: 0 };
+    if (id === 'knight') Object.assign(b, { kind: 'wave', vx: h.face * 640, left: 560, deep: 60 });
+    else if (id === 'ranger') Object.assign(b, { kind: 'power', vx: h.face * 980, left: W + 200, deep: 44 });
+    else Object.assign(b, { kind: 'comet', vx: h.face * 580, left: 640, deep: 44, dmg: 4, pierce: false });
+    S.shots.push(b); S.charged++;
+    h.cool = 0.45; h.chain = 0; h.charge = 0;
+    if (id === 'ranger') h.tool = 0.6;
+    h.anim.shot(id === 'ranger' ? 'shoot' : id === 'knight' ? 'twirl' : 'push');
+    G.sfx(id === 'wizard' ? 'zap' : 'whoosh', { rate: 0.8 }); G.sfx('boost'); G.juice.shake(3); squash(h).hit(-0.25);
+    say(['Star wave!', 'Power arrow!', 'Big comet!'][HEROES.indexOf(h.def)], h.x, h.y - 160, '#fff3b0', 30);
+  }
+  function boom(b) {                   // the comet bursts: everyone close by gets hit
+    b.left = 0; G.sfx('crash'); G.juice.shake(6); S.rings.push({ x: b.x, y: b.y, t: 0, max: 130 });
+    sparkle(b.x, b.y - 50, { count: 24, shape: 'star', speed: 320, size: 10, life: 0.7, gravity: 100, colors: ['#fff', '#ffd166', '#c77dff', '#4cc9f0'] });
+    for (const f of alive()) if (Math.hypot(f.x - b.x, (f.y - b.y) * 1.6) < 130) hitFoe(f, b.dmg, b.x, false, true);
+    for (const j of S.jars.slice()) if (Math.hypot(j.x - b.x, (j.y - b.y) * 1.6) < 130) breakJar(j);
+    for (const q of S.balls.slice()) if (q.wait <= 0 && Math.hypot(q.x - b.x, (q.y - b.y) * 1.6) < 130) breakBall(q, true);
+  }
+  function updateShots(dt) {
+    for (const b of S.shots) {
+      b.t = (b.t || 0) + dt;
+      const tg = b.target;
+      b.vy = tg && tg.state !== 'poof' && S.foes.includes(tg) && (tg.x - b.x) * b.vx > 0 ? math.clamp((tg.y - b.y) * 6, -320, 320) : 0;
+      const stepX = b.vx * dt; b.x += stepX; b.y = math.clamp(b.y + b.vy * dt, Y0 - 10, Y1 + 10); b.left -= Math.abs(stepX);
+      for (const f of alive()) {
+        if (b.met.includes(f) || Math.abs(f.x - b.x) > f.r + 12 || Math.abs(f.y - b.y) > b.deep + f.r * 0.35) continue;
+        if (b.kind === 'comet') { boom(b); break; }
+        b.met.push(f); hitFoe(f, b.dmg, b.x - b.vx, false, b.big);
+        if (!b.pierce) { b.left = 0; break; }
+      }
+      if (b.left <= 0) continue;
+      const j = S.jars.find(q => Math.abs(q.x - b.x) < 24 && Math.abs(q.y - b.y) < 46);
+      const sb = S.balls.find(q => q.wait <= 0 && Math.abs(q.x - b.x) < q.r + 12 && Math.abs(q.y - b.y) < 30);
+      if (j || sb) { if (b.kind === 'comet') { boom(b); continue; } if (j) breakJar(j); else breakBall(sb, true); if (!b.pierce) b.left = 0; }
+      if (b.left <= 0 && b.kind === 'comet') boom(b);
+    }
+    S.shots = S.shots.filter(b => b.left > 0 && b.x > S.cam - 120 && b.x < S.cam + W + 120);
+  }
+  // what a spell leaves behind
+  function afterSpell(h, level) {
+    const sp = SPELLS[h.def.id], secs = sp.secs[level];
+    if (sp.boost === 'freeze') { for (const f of alive()) if (f.hp > 0) f.frozen = isBoss(f) ? secs * 0.6 : secs; }
+    else S.boost = { kind: sp.boost, t: secs, max: secs };
+    if (level >= 2 && h.hearts < h.max) { h.hearts++; G.juice.pop('hearts', 0.4); say('+1', h.x - 40, h.y - 120, '#ff8fab', 28); }
+    if (level >= 3) {
+      S.friend = { kind: sp.friend, x: S.cam - 60, y: 440, z: sp.friend === 'lion' ? 0 : 110, face: 1, t: 0, life: G.little ? 10 : 8, cd: 0.5, target: null, puff: 0 };
+      say(sp.hello, S.cam + W / 2, 200, '#ffd166', 40); G.sfx('unlock');
+    }
+  }
+  // the big friend: dashes to the nearest baddie and bonks it hard, again and again, then waves goodbye (poof)
+  function updateFriend(dt) {
+    const p = S.friend, h = S.hero, fly = p.kind !== 'lion';
+    p.t += dt; p.cd -= dt; p.life -= dt; if (p.puff > 0) p.puff -= dt;
+    if (p.life <= 0 || S.won) { poofAt(p.x, p.y - p.z - 40, false); S.friend = null; return; }
+    if (p.target && (p.target.state === 'poof' || !S.foes.includes(p.target))) p.target = null;
+    if (!p.target && p.cd <= 0) p.target = nearestOnScreen(p) || null;
+    const go = (x, y, z, speed) => { const d = Math.hypot(x - p.x, y - p.y), k = Math.min(1, speed * dt / (d || 1)); if (Math.abs(x - p.x) > 4) p.face = x > p.x ? 1 : -1; p.x += (x - p.x) * k; p.y += (y - p.y) * k; p.z += (z - p.z) * Math.min(1, dt * 8); return d * (1 - k); };
+    if (p.target) {
+      const f = p.target, side = f.x > p.x ? -1 : 1;
+      if (go(f.x + side * f.r * 0.6, f.y, fly ? f.r + (f.z || 0) : 0, 780) < 18) {
+        hitFoe(f, 3, p.x, true, true); S.friendHits++; p.cd = 0.65; p.target = null; p.puff = 0.4;
+        G.sfx(p.kind === 'lion' ? 'thud' : 'whoosh'); sparkle(f.x, f.y - f.r, { count: 10, shape: 'star', speed: 220, size: 9, life: 0.5, gravity: 200 });
+      }
+    } else go(h.x - h.face * 100, math.clamp(h.y - 24, Y0, Y1), fly ? 110 + Math.sin(p.t * 3) * 10 : 0, 420);
+    p.x = math.clamp(p.x, S.cam - 80, S.cam + W + 80);
+  }
   // ---- jumping (Dec 16) ---- up = JUMP.v, then falling. While he's higher than JUMP.clear nothing on the ground can bump him.
   const JUMP = { v: 640, g: 1750, clear: 30, bounce: 520 };
   function startJump(h) {
@@ -430,6 +539,7 @@
   function hurtHero(fromX) {
     const h = S.hero;
     if (h.hurt > 0 || h.z > JUMP.clear || S.spell || S.won || S.lost) return;       // (up in the air: it goes by underneath)
+    if (boosted('shield')) { if (h.block <= 0) { h.block = 0.6; G.sfx('clang'); say('Blocked!', h.x, h.y - 150, '#ffd166', 26); squash(h).hit(0.15); } return; }      // the Knight's star shield
     h.hearts--; h.hurt = 1.5; h.anim.shot('hurt'); h.chain = 0; h.push = 0; S.bumps++; S.waveBumps[S.wave] = (S.waveBumps[S.wave] || 0) + 1; h.bonk = -1; h.target = null;
     h.x += (h.x >= fromX ? 1 : -1) * 46;
     G.sfx('bonk'); say('Oof!', h.x, h.y - 150, '#ffafcc', 30);
@@ -449,14 +559,15 @@
     S.potions = 0;
     G.sfx('power'); G.music.stinger('treasure');
     squash(h).hit(-0.3); G.juice.pop('potions', 0.5);
-    say(['', 'Magic!', 'Big magic!', 'MEGA MAGIC!'][level], h.x, h.y - 170, '#fff', 30 + level * 8);
+    say(SPELLS[h.def.id].name[level], h.x, h.y - 170, '#fff', 30 + level * 8);
+    h.charge = 0;
     if (level === 3) G.achieve('mega');
   }
 
   // the hero's skeleton (heroes.js + arcade/motion.js): what is he doing? It blends from one pose to the next
   function animateHero(dt) {
     const h = S.hero, a = h.anim;
-    a.play(S.lost ? 'nap' : S.won ? 'cheer' : S.spell ? 'cast' : h.z > 0 ? (h.vz > 0 ? 'jump' : 'fall') : h.moving ? 'run' : 'idle');
+    a.play(S.lost ? 'nap' : S.won ? 'cheer' : S.spell ? 'cast' : h.z > 0 ? (h.vz > 0 ? 'jump' : 'fall') : h.charge > 0.15 ? (h.def.bow ? 'aim' : 'charge') : h.moving ? 'run' : 'idle');
     a.step(dt, { ph: h.ph });
     // capes, scarves, plumes and ponytails trail behind him, a little late
     h.cape = a.follow('cape', math.clamp((h.vx || 0) * h.face / 260, -0.6, 1) + (h.z > 0 ? -h.vz / 1500 : 0) + (h.bonk >= 0 ? 0.5 : 0), 110, 10);
@@ -465,10 +576,13 @@
     const h = S.hero, c = controls(g);
     if (h.hurt > 0) h.hurt -= dt;
     if (h.cool > 0) h.cool -= dt;
+    if (h.tool > 0) h.tool -= dt;
+    if (h.block > 0) h.block -= dt;
     if (c.magic) castMagic();
     // little kids (and Easy, a bit): bonk by itself when a baddie is in reach
     let wantBonk = c.bonk;
-    if (g.little && h.cool <= 0 && (alive().some(f => inReach(h, f)) || S.balls.some(b => b.wait <= 0 && Math.abs(b.y - h.y) < 30 && (h.x - b.x) * b.dir > 0 && Math.abs(b.x - h.x) < h.def.range + 30))) {
+    const inRow = (f) => f.x > S.cam + 20 && f.x < S.cam + W - 20 && Math.abs(f.y - h.y) < 40 && Math.abs(f.x - h.x) < 520;     // (the Ranger's bow reaches far)
+    if (g.little && h.cool <= 0 && (alive().some(f => inReach(h, f) || (h.def.bow && inRow(f))) || S.balls.some(b => b.wait <= 0 && Math.abs(b.y - h.y) < 30 && (h.x - b.x) * b.dir > 0 && Math.abs(b.x - h.x) < h.def.range + 30))) {
       wantBonk = true;
       const b = S.balls.find(q => q.wait <= 0 && Math.abs(q.y - h.y) < 30 && Math.abs(q.x - h.x) < h.def.range + 30);
       if (b && !alive().some(f => inReach(h, f))) h.face = b.x >= h.x ? 1 : -1;     // turn to the snowball
@@ -476,6 +590,11 @@
     h.wantB = wantBonk ? 0.2 : h.wantB - dt; h.wantJ = c.jump ? 0.14 : h.wantJ - dt; h.chain -= dt;
     if (h.wantJ > 0 && h.z <= 0 && h.hurt < 1.2 && !(h.bonk >= 0 && h.n === 2 && h.bonk < 0.6)) startJump(h);
     if (h.wantB > 0 && h.cool <= 0 && h.bonk < 0 && h.hurt < 1.2) startBonk(h);
+    // holding Attack (after the swing): it fills up, and letting go = a power shot (Dec 17)
+    if (c.hold && h.bonk < 0 && h.z <= 0 && h.hurt < 1.2) {
+      const was = h.charge; h.charge += dt;
+      if (was < CHARGE && h.charge >= CHARGE) { G.sfx('sparkle'); sparkle(h.x + h.face * 30, h.y - 70, { count: 10, shape: 'star', speed: 160, size: 8, life: 0.5, gravity: 0, colors: ['#fff', h.def.color] }); }
+    } else if (h.charge > 0) { if (h.charge >= CHARGE && !c.hold && h.hurt < 1.2) powerShot(h); h.charge = 0; }
     if (h.bonk >= 0) {
       const w = SWING[h.n];
       h.bonk += dt / w.secs;
@@ -485,12 +604,12 @@
     }
     if (h.z > 0) updateJump(h, dt);
     if (h.push > 0) { h.x += h.face * h.push * dt; h.push = h.push > 12 ? h.push * Math.exp(-9 * dt) : 0; }
-    const slow = h.bonk >= 0 && h.z <= 0 ? 0.5 : 1, m = Math.hypot(c.mx, c.my);
+    const slow = (h.bonk >= 0 && h.z <= 0 ? 0.5 : h.charge > 0.15 ? 0.55 : 1) * (boosted('haste') ? 1.45 : 1), m = Math.hypot(c.mx, c.my);
     h.moving = false; h.vx = 0;
     if (m > 0.05 && h.hurt < 1.2) {
       const k = h.def.speed * slow / Math.max(1, m);
       h.x += c.mx * k * dt; h.y += c.my * k * 0.75 * dt; h.vx = c.mx * k;
-      if (Math.abs(c.mx) > 0.2 && h.bonk < 0) h.face = c.mx > 0 ? 1 : -1;
+      if (Math.abs(c.mx) > 0.2 && h.bonk < 0 && h.charge <= 0.15) h.face = c.mx > 0 ? 1 : -1;
       h.walk += dt; h.moving = true; h.ph += k * Math.min(1, m) * dt * 0.052;
       if (h.z <= 0 && Math.floor(h.ph / Math.PI) !== h.step) { h.step = Math.floor(h.ph / Math.PI); feetDust(h.x - h.face * 10, h.y, { count: 1, size: 9 }); }      // a puff at every step
     }
@@ -634,6 +753,7 @@
     f.t += dt; if (f.flash > 0) f.flash -= dt; if (f.rest > 0) f.rest -= dt;
     if (f.state === 'poof') return;
     if (f.state === 'fly') { updateFlying(f, dt); return; }
+    if (f.frozen > 0) { f.frozen -= dt; return; }                 // frozen by the Wizard's magic: an ice cube for a moment
     if (f.state === 'stun') { if (f.t > 0.45) { f.state = 'chase'; f.rest = 0.5; } return; }
     if (f.state === 'dizzy') { if (f.t > (isBoss(f) ? (f.type === 'snowking' ? 2.8 : 2.4) : 1.6)) { f.state = 'chase'; f.rest = 0.6; } return; }
     const dx = h.x - f.x, dy = h.y - f.y;
@@ -901,12 +1021,13 @@
       const sp = S.spell; sp.t += dt;
       if (!sp.hit && sp.t > 0.9) {
         sp.hit = true; g.juice.shake(10); g.juice.flash('#ffffff', 0.35);
-        const dmg = [0, 3, 6, 12][sp.level] + h.def.magic;
+        const dmg = SPELL_DMG[sp.level] + h.def.magic;
         let n = 0;
         for (const f of alive()) { hitFoe(f, dmg, f.x - f.face, true); n++; }      // (even one that is just walking in)
         S.puffs = []; S.balls = [];
         for (const j of S.jars.slice()) if (j.x > S.cam && j.x < S.cam + W) breakJar(j);
         if (n >= 4) g.achieve('sweep');
+        afterSpell(h, sp.level);
       }
       if (sp.t > 1.6) S.spell = null;
       return;
@@ -945,6 +1066,9 @@
       if (f) { hitFoe(f, b.dmg, b.x - b.vx, false, b.big); b.left = 0; } else if (j) { breakJar(j); b.left = 0; } else if (sb) { breakBall(sb, true); b.left = 0; }
     }
     S.bolts = S.bolts.filter(b => b.left > 0);
+    updateShots(dt);
+    if (S.friend) updateFriend(dt);
+    if (S.boost && (S.boost.t -= dt) <= 0) S.boost = null;
     // puffballs in the air (the ring on the ground shows where one will land)
     for (const p of S.puffs) {
       p.t += dt; const k = Math.min(1, p.t / p.T);
@@ -1022,6 +1146,27 @@
   // ---------------------------------------------------------------
   // Drawing
   // ---------------------------------------------------------------
+  // (Dec 17) the light of a held Attack; the Knight's star shield; a baddie frozen in an ice cube
+  function chargeGlow(ctx, h, t) {
+    if (h.charge <= 0.15 || h.def.bow) return;
+    const k = Math.min(1, h.charge / CHARGE), x = h.x + h.face * 26, y = h.y - 96 - h.z;
+    ctx.globalAlpha = 0.35 + k * 0.35; draw.circle(ctx, x, y, 10 + k * 22 + (k >= 1 ? Math.sin(t * 25) * 4 : 0), h.def.color, 0); ctx.globalAlpha = 1;
+    if (k >= 1) draw.star(ctx, x, y, 12, '#fff', 2.5);
+  }
+  function shieldBubble(ctx, h, t) {
+    const k = S.boost.t < 1.5 && Math.floor(t * 8) % 2 ? 0.3 : 1;          // it blinks when it's nearly over
+    ctx.globalAlpha = 0.22 * k; draw.circle(ctx, h.x, h.y - 50 - h.z, 70, '#ffd166', 0); ctx.globalAlpha = 0.8 * k;
+    ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(h.x, h.y - 50 - h.z, 70, 0, Math.PI * 2); ctx.stroke();
+    for (let i = 0; i < 4; i++) { const a = t * 2 + i * Math.PI / 2; draw.star(ctx, h.x + Math.cos(a) * 70, h.y - 50 - h.z + Math.sin(a) * 70, 8, '#ffd166', 2); }
+    ctx.globalAlpha = 1;
+  }
+  function iceCube(ctx, f, t) {
+    const R = f.r * (isBoss(f) ? 1.25 : 1.35), y = f.y - (f.z || 0) - R;
+    ctx.globalAlpha = Math.min(1, f.frozen * 2) * 0.45; ctx.fillStyle = '#bdefff'; draw.rr(ctx, f.x - R, y - R, R * 2, R * 2, 12); ctx.fill();
+    ctx.globalAlpha = Math.min(1, f.frozen * 2) * 0.9; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(f.x - R * 0.6, y - R * 0.5); ctx.lineTo(f.x - R * 0.2, y - R * 0.8); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
   function render(g, ctx) {
     if (!S) return;
     W = g.W;
@@ -1046,7 +1191,8 @@
     for (const j of S.jars) things.push({ y: j.y, d: () => Art.jar(ctx, j.x, j.y, t, j.wob) });
     for (const d of S.drops) if (!(S.pal && S.pal.act === 'carry' && S.pal.item === d)) things.push({ y: d.y, d: () => Art.pickup(ctx, d, t) });
     for (const b of S.balls) things.push({ y: b.y, d: () => Art.snowball(ctx, b, t) });
-    for (const f of S.foes) if (f.state !== 'poof') things.push({ y: f.y, d: () => squashed(f, f.x, f.y, () => Art.foe(ctx, f, t)) });
+    for (const f of S.foes) if (f.state !== 'poof') things.push({ y: f.y, d: () => { squashed(f, f.x, f.y, () => Art.foe(ctx, f, t)); if (f.frozen > 0) iceCube(ctx, f, t); } });
+    if (S.friend) { const p = S.friend; things.push({ y: p.y, d: () => Art.friend(ctx, p, t) }); }
     things.push({ y: 440, d: () => Art.chest(ctx, st.len - 110, 440, S.chest, t) });
     if (S.pal) { const p = S.pal; things.push({ y: p.y, d: () => {
       ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, 17, 6, 0, 0, 7); ctx.fill();
@@ -1055,14 +1201,18 @@
     } }); }
     things.push({ y: h.y, d: () => {
       const life = h.anim.life;
-      squashed(h, h.x, h.y, () => Art.hero(ctx, h.def.id, h.x, h.y, t, { face: h.face, pose: h.anim.v, z: h.z, cape: h.cape, hurt: h.hurt > 0, hat: g.looks.hat, blink: life.blink, lookX: life.lookX,
+      if (boosted('haste') && h.moving) for (let i = 0; i < 3; i++) { ctx.strokeStyle = 'rgba(185,251,192,0.8)'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); const yy = h.y - 30 - i * 26 - h.z; ctx.moveTo(h.x - h.face * (34 + i * 6), yy); ctx.lineTo(h.x - h.face * (80 + i * 14 + Math.sin(t * 30 + i) * 8), yy); ctx.stroke(); }
+      squashed(h, h.x, h.y, () => Art.hero(ctx, h.def.id, h.x, h.y, t, { tool: heroTool(h), pull: h.charge > 0.15 ? 0.35 + 0.65 * Math.min(1, h.charge / CHARGE) : 0, face: h.face, pose: h.anim.v, z: h.z, cape: h.cape, hurt: h.hurt > 0, hat: g.looks.hat, blink: life.blink, lookX: life.lookX,
         mood: S.lost ? 'nap' : S.won ? 'cheer' : h.hurt > 0.9 ? 'oops' : h.bonk >= 0 || S.spell ? 'brave' : 'happy' }));
       if (h.bonk >= 0) Art.swoosh(ctx, h.x, h.y - h.z, h.face, h.n === 3 ? 74 : h.def.bolt ? 62 : h.def.range, h.bonk, h.def.id, h.n);
+      chargeGlow(ctx, h, t);
+      if (boosted('shield')) shieldBubble(ctx, h, t);
       if (S.lost) draw.text(ctx, 'z z z', h.x + 30, h.y - 130 - Math.sin(t * 3) * 6, { size: 24, color: '#bde0fe' });
     } });
     lookFx.draw(ctx);                                        // (the Star Road trail: behind everyone)
     things.sort((a, b) => a.y - b.y).forEach(q => q.d());
     for (const q of S.shards) Art.shard(ctx, q);
+    for (const b of S.shots) Art.shot(ctx, b, t);
     for (const b of S.bolts) { draw.star(ctx, b.x, b.y - 52, b.big ? 22 : 13, '#ffd166', 3); draw.circle(ctx, b.x - Math.sign(b.vx) * 18, b.y - 52, 6, '#e0aaff', 0); draw.circle(ctx, b.x - Math.sign(b.vx) * 32, b.y - 52, 4, '#e0aaff', 0); }
     for (const p of S.puffs) { draw.circle(ctx, p.x, p.y - p.z, 13, '#fff3d6', 3.5); draw.circle(ctx, p.x - 4, p.y - p.z - 4, 3, '#ef476f', 0); }
     for (const p of S.poofs) if (p.hit) Art.hitStar(ctx, p.x, p.y, (p.t - 0.25) / 0.25, p.hit); else { const k = p.t / 0.5, r = (p.big ? 90 : 40) * (0.4 + k); ctx.globalAlpha = 1 - k; for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.4; draw.circle(ctx, p.x + Math.cos(a) * r * 0.6, p.y + Math.sin(a) * r * 0.5, r * 0.45, '#fff', 0); } ctx.globalAlpha = 1; }
@@ -1078,6 +1228,7 @@
     const L = g.padSide === 'side' ? 34 : 118, R = g.padSide === 'side' ? W - 24 : W - 110;        // (the corner buttons lie beside the picture then)
     for (let i = 0; i < h.max; i++) Art.heart(ctx, L + i * 34, 32, hk, i < h.hearts);
     for (let i = 0; i < MAX_POTIONS; i++) Art.potion(ctx, L + i * 30, 86, 0.8 * pk, i >= S.potions);
+    if (S.boost) draw.meter(ctx, L, 116, 150, 14, S.boost.t / S.boost.max, { shield: '#ffd166', haste: '#6cc04a' }[S.boost.kind]);
     if (S.potions > 0) { const lv = Math.min(3, Math.ceil(S.potions / 2)); for (let i = 0; i < lv; i++) draw.star(ctx, L + MAX_POTIONS * 30 + 14 + i * 24, 76, 10 + Math.sin(t * 6 + i) * 1.5, '#ffd166', 2.5); }
     draw.text(ctx, String(S.score), R, 36, { size: 32 * sk, color: '#ffd166', align: 'right' });
     if (S.hitT > 0 && S.hits >= 3 && !S.won) { ctx.globalAlpha = Math.min(1, S.hitT * 2); draw.text(ctx, S.hits + ' hits!', R, 84, { size: (26 + Math.min(14, S.hits)) * G.juice.size('hits'), color: S.hits >= 10 ? '#ff8fab' : '#fff', align: 'right' }); ctx.globalAlpha = 1; }

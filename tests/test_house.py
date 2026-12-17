@@ -71,7 +71,7 @@ with sync_playwright() as pw:
     check(s['canvas'] and s['rooms'] == ['bedroom', 'garden', 'garage', 'art'] and s['room'] == 'bedroom' and len(s['spots']) == 12, f"canvas page, 4 rooms, starts in the bedroom (12 spots) ({s['rooms']})")
     rooms = [i for i in items(a) if i['attr'].startswith('room-')]
     check(len(rooms) == 4 and [i for i in rooms if i['picked']][0]['attr'] == 'room-bedroom', 'four big room tiles, the bedroom is yellow')
-    check(len([i for i in items(a) if i['attr'].startswith('spot-')]) == 12 and find(a, 'home') and find(a, 'coins'), 'a tile per spot, home + coins tiles')
+    check(len([i for i in items(a) if i['attr'].startswith('spot-')]) == 12 and find(a, 'coins') and not find(a, 'home') and a.evaluate("(() => { const b = document.querySelector('.ar-corner.ar-back'); if (!b) return false; const r = b.getBoundingClientRect(); return r.width > 40 && r.left >= 0 && r.top >= 0; })()"), 'a tile per spot, a coins tile; home is the round corner button, not a tab')
     a.screenshot(path=str(OUT / 'house-bedroom.png'))
     go(a, 'room-garden'); ready(a)
     s = ST(a)

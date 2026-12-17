@@ -2,6 +2,42 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Hoop Heroes: the first-throw tip moves off the net
+- **Hoop Heroes:** "Pull back and let go!" used to sit in big white letters right over the hoop's net. It now sits
+  on a soft white card beside the ball, with a little ball that slides down and springs up to show the move, so the
+  hoop stays clear. It is the same card look as the Fishing Frenzy tip.
+
+## 2026-12-17 (Thursday, night) — Potion Quest: a bow and a sword, power shots, bigger magic
+- **The Ranger** now shoots arrows at baddies that are far away, and swings a little leafy sword when one is close.
+- **Hold the Attack button, then let go** for a power shot: the Knight throws a star wave, the Ranger a glowing power
+  arrow that flies through every baddie, the Wizard a big comet that goes boom. The hero glows when it's ready.
+- **Bigger magic:** after the spell, the Knight gets a star shield (bumps do nothing for a while), the Ranger gets quick
+  feet (and shoots 3 arrows at once), the Wizard freezes whoever is left in ice. Big spells also give back a heart, and
+  the MEGA spell brings a friend for a few seconds (a lion, an owl or a little dragon) who bonks baddies too.
+
+## 2026-12-17 (Thursday, night) — My House, coloring and the ? button, after a playtest
+- **My House:** the way back to the arcade is the round corner button, like in every game, not the first tile in the
+  row of room tabs (random taps kept leaving the game). Sideways, the room's spot tiles are a little smaller, so the
+  whole shop row fits on the panel instead of half of it.
+- **Coloring:** the picture picker stands in a warm orange glowing room instead of flat gray, and Home is the small
+  corner button instead of a big one under the pictures.
+- **The ? button** now sits left of pause in Mini Golf and RC (it covered the course edge and the mini map), under
+  home on a computer in RC, and Pip in Piano steps a little left so it no longer covers him.
+
+## 2026-12-17 (Thursday) — Space Defender's bosses arrive like a movie
+- When a boss flies in, thin black bars slide in at the top and bottom of the screen, a shiny plate with a pink
+  BOSS tag and the boss's name swoops in at the bottom, and the camera leans in a little as the boss lands. You
+  can keep flying the whole time; nothing to wait for. Calm motion and "Show me" keep the plain words.
+
+## 2026-12-17 (Thursday, night) — A parent lock that little kids can't get past
+- **The Parent corner** used to open when you held the Grown-ups button for 3 seconds. Kids aged 3 to 5 worked that
+  out. Now a small card asks a grown-up to tap three numbers that are written as words, like "seven, two, nine", on a
+  1 to 9 keypad. Reading the words is easy for a grown-up and hard for a child who can't read yet. A wrong tap just
+  asks new numbers. The X (or tapping outside the card) closes it.
+- **The same check** guards the "15 more minutes" button on the "All done for today!" and "Time for bed!" screens.
+- Once a grown-up passes, the arcade doesn't ask again for 10 minutes on that device.
+- The card fits every phone and tablet, upright or sideways (sideways, the keypad sits next to the question).
+
 ## 2026-12-17 (Thursday, night) — Bullseye Adventure fills wide phone screens
 - **Bullseye Adventure:** on wide phones and wide computer windows the meadow, beach, snow and autumn scenery now
   reaches the edges of the screen instead of leaving plain sky-colored bars at the sides. The targets, balloons and

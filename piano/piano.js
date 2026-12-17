@@ -733,7 +733,8 @@
   }
   // Pip, the little note friend on top of the music paper: he bobs to the beat of the song, hops (and turns the color of
   // the key) on every note, tips his head at a wrong key and does a big spin when the song is done.
-  const PIP = { x: 868, y: 88 };
+  // (Dec 17, playtest: he sat right under the ? help button by the pause button; now he and the score sit a step left)
+  const PIP = { x: 790, y: 88 };
   const pip = { y: 0, v: 0, tip: 0, tipV: 0, spin: 0, hops: 0, look: 0, col: '#ffd166', blink: 0, nextBlink: 2.5 };
   function pipHop(k, big) {
     const calmK = Arcade.calm && Arcade.calm() ? 0.45 : 1;
@@ -795,7 +796,7 @@
     if (!free) {
       // progress: a bar of how much of the song is played
       D.meter(ctx, W / 2 - 160, 54, 320, 18, notes.length ? idx / notes.length : 0, '#06d6a0');
-      D.text(ctx, String(score), W - 160, 42, { size: 30, color: '#fff' });
+      D.text(ctx, String(score), W - 230, 42, { size: 30, color: '#fff' });
       // the Listen button (an ear-ish speaker with sound waves)
       const on = mode === 'listen';
       D.circle(ctx, LISTEN.x, LISTEN.y, LISTEN.r, on ? '#ffd166' : '#fff', 4);

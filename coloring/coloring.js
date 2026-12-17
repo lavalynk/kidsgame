@@ -636,12 +636,25 @@ window.addEventListener('popstate', () => { cameFromPicker = false; route(); });
 // fit the screen like every game's menus. Without Phaser (an old browser) the HTML ones above still work.
 //   screen 'coloring-pick': top row = the 4 picture tabs (tab-animals / tab-fruit / tab-things /
 //     tab-gallery; the open one is yellow), then one tile per picture (page-<id>, or art-<n> in My pictures),
-//     and the green home button ('home') at the bottom.
+//     the music button at the bottom; home is the corner button (a.color-home), shown only here.
 //     My pictures has a trash button (attr 'remove'): then a tap on a picture marks it (yellow, big red X)
 //     and a second tap takes it off the wall.
 //   screen 'coloring-done': the finished picture + the big star; buttons 'hang' (save it) and 'ok'.
 const CM = window.ArcadeMenus && window.Phaser ? window.ArcadeMenus : null;
 if (CM) document.body.classList.add('cm');
+// (Dec 17, playtest) the way back to the arcade is a small round button in the top left corner, like in
+// every game, not a big button under the pictures (kids hit that one by accident). It shows only on the
+// picker (index.html "corner home"); the menus keep clear of it (class ar-corner, canvasmenu.js cornerBottom).
+if (CM) {
+  const cornerHome = document.createElement('a');
+  cornerHome.className = 'round-btn ar-corner color-home';
+  cornerHome.href = '../index.html';
+  cornerHome.setAttribute('aria-label', 'Back to the arcade');
+  const homeSvg = document.querySelector('.picker-screen a.round-btn svg');
+  if (homeSvg) cornerHome.appendChild(homeSvg.cloneNode(true));
+  cornerHome.addEventListener('click', (e) => { e.preventDefault(); beep(600); Arcade.goTo('../index.html', { wait: 0 }); });
+  document.body.appendChild(cornerHome);
+}
 const iconOf = (sel) => { const el = document.querySelector(sel); return el ? el.outerHTML.replace(/ aria-hidden="true"/g, '') : ''; };
 const ICONS = {
   home: iconOf('.picker-screen a.round-btn svg'),
@@ -663,12 +676,11 @@ function pickScreen() {
   const tabs = ['animals', 'fruit', 'things', 'gallery'];
   const top = { t: 'round', items: tabs.map(g => ({ icon: ICONS[g], label: '', attr: 'tab-' + g, picked: g === currentGroup,
     onTap: () => { removing = false; sureId = null; if (g !== currentGroup) beep(660); showGrid(g); } })) };
-  // (the home button sits at the bottom: on a phone held upright 5 round buttons don't fit in one row)
-  const home = { icon: ICONS.home, label: '', attr: 'home', color: 'big', minW: 110, onTap: () => { Arcade.goTo('../index.html', { wait: 0 }); } };
+  // (Dec 17: home is the corner button now, see "Canvas menus" above)
   // the music button (Nov 22): the same switch as the note button on the coloring screen
   const tune = music ? [{ icon: music.icon(), label: '', attr: 'music', color: music.isOn() ? 'yellow' : 'white', minW: 96,
     onTap: () => { music.toggle(); pickScreen(); } }] : [];
-  let rows, footer = { t: 'buttons', items: [home, ...tune] };
+  let rows, footer = tune.length ? { t: 'buttons', items: tune } : null;
   if (currentGroup !== 'gallery') {
     const tiles = pagesIn(currentGroup).map((page, i) => ({
       pic: pagePic(page, saved.pages[page.id]), fill: true, attr: 'page-' + page.id, label: page.name,
@@ -696,10 +708,10 @@ function pickScreen() {
         } });
     }
     rows = [{ t: 'tiles', items: tiles, w: 120, h: 120 }];
-    footer = { t: 'buttons', items: [home, ...tune, { icon: ICONS.trash, label: '', attr: 'remove', color: removing ? 'yellow' : 'white', minW: 110,
+    footer = { t: 'buttons', items: [...tune, { icon: ICONS.trash, label: '', attr: 'remove', color: removing ? 'yellow' : 'white', minW: 110,
       onTap: () => { removing = !removing; sureId = null; beep(removing ? 520 : 760); pickScreen(); } }] };
   }
-  CM.open({ id: 'coloring-pick', tab: currentGroup, top, rows, footer,
+  CM.open({ id: 'coloring-pick', tab: currentGroup, top, rows, footer, backdrop: '#e8742c',
     onKey: (code) => { if (code === 'Escape' && removing) { removing = false; pickScreen(); } } });
 }
 function doneScreen() {

@@ -2368,6 +2368,13 @@
     // the ? help button under pause (Keith, Dec 17: the how-to pictures show once, then live behind a ? button)
     const helpBtn = h('button', { class: 'round-btn ar-corner ar-help', type: 'button', 'aria-label': 'How to play' }, icons.help);
     helpBtn.hidden = true; let helpOff = false;
+    // where it stands: under pause, unless the game says (config.helpSpot: 'left' of pause, right of 'home', 'homeBelow')
+    // or the list here (picked from pictures of every game: the spot that covers nothing of that game)
+    // (Dec 17 playtest: under pause it sat on the RC mini map and the edge of the golf course.) More than one word:
+    // 'wideHomeBelow' = under home on big wide screens (a computer), where RC's mini map reaches up to the top row.
+    const HELP_SPOT = { golf: 'left', rc: 'left wideHomeBelow' };
+    const helpSpot = config.helpSpot || HELP_SPOT[config.id];
+    if (helpSpot) for (const w of helpSpot.split(' ')) if (w !== 'below') helpBtn.classList.add('at-' + w);
     document.body.append(back, pauseBtn);
     if ((config.howTo || []).length && config.controlsCard !== false) document.body.append(helpBtn);
     const rotateHint = h('div', { class: 'ar-rotate' }, icons.rotate + '<span>Turn me sideways!</span>');

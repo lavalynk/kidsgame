@@ -46,6 +46,10 @@ window.QuestHeroes = (function () {
     // both arms up: the magic comes
     cast: (t) => P({ bob: -2 + sin(t * 9) * 1.5, lean: -0.1, hd: -0.2, f1x: 16, f2x: -16, a1: 2.5, e1: 0.4, a2: 2.4, e2: 0.4, w: 3.1 + sin(t * 12) * 0.12 }),
     cheer: (t) => { const j = abs(sin(t * 6.5)); return P({ bob: -j * 5, lean: -0.05, hd: -0.12, f1x: 12 + j * 4, f1y: -j * 13, f1r: j * 0.3, f2x: -12 - j * 4, f2y: -j * 13, f2r: j * 0.3, a1: 2.6 + sin(t * 13) * 0.15, e1: 0.25, a2: 2.5, e2: 0.5, w: 3.1 + sin(t * 13) * 0.2 }); },
+    // holding the attack button (Dec 17): crouched, the sword / staff up behind, shaking with power
+    charge: (t) => P({ bob: 8 + sin(t * 40) * 0.8, hx: -3, lean: 0.26, hd: -0.12, f1x: 22, f2x: -19, f2r: 0.3, a1: 2.6, e1: 0.4, w: 3.7 + sin(t * 30) * 0.05, a2: 0.9, e2: 0.8 }),
+    // the Ranger's bow, drawn back (Dec 17): front arm straight out, back hand pulls the string to the chin
+    aim: (t) => P({ bob: 4, hx: -2, lean: 0.05, hd: -0.06, f1x: 19, f2x: -16, f2r: 0.2, a1: 1.52, e1: 0.04, w: 1.57, a2: 1.45, e2: -2.95 + sin(t * 30) * 0.03 }),
     // out of hearts: sits down for a nap
     nap: (t) => P({ bob: 21 + sin(t * 2) * 0.8, hx: -4, lean: 0.12, hd: 0.36 + sin(t * 2) * 0.04, f1x: 27, f1r: -0.5, f2x: 19, f2r: -0.5, a1: 0.4, e1: 0.9, a2: 0.2, e2: 1.2, w: 1.75 }),
   };
@@ -73,6 +77,9 @@ window.QuestHeroes = (function () {
   const SHOTS = {
     chop: { secs: 0.3, in: 0.02, out: 0.12, pose: chop }, upcut: { secs: 0.3, in: 0.03, out: 0.12, pose: upcut }, twirl: { secs: 0.36, in: 0.02, out: 0.14, pose: twirl },
     jab: { secs: 0.26, in: 0.02, out: 0.1, pose: jab }, push: { secs: 0.42, in: 0.02, out: 0.14, pose: push }, kick: { secs: 0.56, in: 0.05, out: 0.1, pose: kick },
+    // the Ranger lets an arrow go: the back hand springs open
+    shoot: { secs: 0.3, in: 0.02, out: 0.12, pose: (p) => P({ bob: 4, hx: K(p, [0, -2], [0.2, -6], [1, 0]), lean: K(p, [0, 0.05], [0.2, -0.1], [1, 0.05]), hd: -0.06, f1x: 19, f2x: -16, f2r: 0.2,
+      a1: 1.52, e1: 0.04, w: 1.57, a2: K(p, [0, 1.45], [0.2, 0.7], [1, 0.4]), e2: K(p, [0, -2.95], [0.2, 0.4], [1, 1.0]) }) },
     hurt: { secs: 0.42, in: 0.03, out: 0.2, pose: (p) => P({ bob: 4, hx: -8, lean: -0.42 * (1 - p * 0.6), hd: -0.3, f1x: 17, f1y: -5 * (1 - p), f2x: -18, a1: 1.5, e1: 0.5, a2: 1.0, e2: 0.5, w: 2.6 }) },
     land: { secs: 0.2, in: 0.02, out: 0.12, pose: (p) => P({ bob: 12 * (1 - p), lean: 0.2, f1x: 16, f2x: -16, a1: 0.9, a2: -0.2, w: 1.9 }) },
     // standing still for a while: a look round, a wave, a stretch
@@ -154,6 +161,7 @@ window.QuestHeroes = (function () {
       ctx.save(); ctx.translate(cx - 5, cy + 12); ctx.rotate(lean - 0.45);
       for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-5 + i * 5, -14); ctx.lineTo(-5 + i * 5, -27); ink(ctx, 2.5); ctx.beginPath(); ctx.ellipse(-5 + i * 5, -29, 3.2, 5.5, 0, 0, TAU); blob(ctx, ['#ef476f', '#fff', '#ffd166'][i], 2.2); }
       ctx.beginPath(); ctx.roundRect(-9, -17, 18, 33, 5); blob(ctx, '#a47148', 3.5); ctx.beginPath(); ctx.rect(-8, -10, 16, 5); paint(ctx, '#ffd166');
+      if (o.tool !== 'bow') { ctx.rotate(0.9); ctx.beginPath(); ctx.moveTo(-34, -6); ctx.quadraticCurveTo(0, -26, 34, -6); ink(ctx, 9); ctx.strokeStyle = '#b98147'; ctx.lineWidth = 4.5; ctx.stroke(); ctx.beginPath(); ctx.moveTo(-34, -6); ctx.lineTo(34, -6); ctx.strokeStyle = '#fff8e6'; ctx.lineWidth = 1.6; ctx.stroke(); }    // the bow on her back (Dec 17)
       ctx.restore();
       for (const k of [0, 1]) {                                                           // the two ends of the scarf fly behind her
         ctx.beginPath(); ctx.moveTo(cx + 4, cy - 1); ctx.quadraticCurveTo(cx - 14 - trail * 0.7, cy - 2 + k * 8 + wave, cx - 24 - trail * 1.3, cy + 6 + k * 11 - abs(trail) * 0.4 - wave); ctx.lineTo(cx - 18 - trail * 1.2, cy + 14 + k * 11 - abs(trail) * 0.4 - wave); ctx.quadraticCurveTo(cx - 8, cy + 8, cx + 4, cy + 7); ctx.closePath(); blob(ctx, k ? '#ef476f' : '#c9304f', 3);
@@ -223,7 +231,7 @@ window.QuestHeroes = (function () {
 
     // ---- front arm + the sword / staff / wand ----
     const fs = sho(0, 21), fe = reach(fs[0], fs[1], p.a1, 15), hand = reach(fe[0], fe[1], p.a1 + p.e1, 14 + (p.ext || 0) * 0.4);
-    ctx.save(); ctx.translate(hand[0], hand[1]); ctx.rotate(PI / 2 - p.w); weapon(ctx, kind, t, p.ext || 0); ctx.restore();
+    ctx.save(); ctx.translate(hand[0], hand[1]); ctx.rotate(PI / 2 - p.w); weapon(ctx, kind, t, p.ext || 0, o); ctx.restore();
     limb(ctx, fs[0], fs[1], fe[0], fe[1], hand[0], hand[1], 9.5, L.sleeve, 'rgba(255,255,255,0.45)');
     if (kind === 'wizard') { ctx.beginPath(); ctx.ellipse((fe[0] + hand[0]) / 2, (fe[1] + hand[1]) / 2, 9, 7, -p.a1, 0, TAU); blob(ctx, L.sleeve, 3); }
     draw.circle(ctx, hand[0], hand[1], 7.4, L.glove, 3.4);
@@ -286,17 +294,32 @@ window.QuestHeroes = (function () {
   }
 
   // the thing in the hand: pointing right (+x) from the hand
-  function weapon(ctx, kind, t, ext) {
+  function weapon(ctx, kind, t, ext, o = {}) {
     if (kind === 'knight') {
       ctx.beginPath(); ctx.moveTo(9, -7); ctx.lineTo(58, -7); ctx.quadraticCurveTo(68, -4, 71, 0); ctx.quadraticCurveTo(68, 4, 58, 7); ctx.lineTo(9, 7); ctx.closePath(); blob(ctx, '#f4f8fb', 3.6);
       ctx.beginPath(); ctx.rect(11, 0.5, 50, 5); paint(ctx, '#b4c4d2'); ctx.beginPath(); ctx.rect(14, -5, 34, 2.4); paint(ctx, '#fff');
       ctx.beginPath(); ctx.roundRect(5, -15, 8, 30, 4); blob(ctx, '#ffd166', 3.4); draw.circle(ctx, 9, 0, 3, '#4cc9f0', 1.6);
       draw.circle(ctx, -12, 0, 4.5, '#ef476f', 2.6); ctx.beginPath(); ctx.rect(-9, -3, 13, 6); blob(ctx, '#8d5524', 2.6);
+    } else if (kind === 'ranger' && o.tool === 'bow') {
+      // (Dec 17, Keith: "Ranger should shoot a bow and arrow if far away or use a sword if close")
+      const pull = o.pull || 0, sx = -4 - pull * 24;
+      ctx.beginPath(); ctx.moveTo(-4, -46); ctx.quadraticCurveTo(30, 0, -4, 46); ink(ctx, 11); ctx.strokeStyle = '#b98147'; ctx.lineWidth = 6; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-1, -40); ctx.quadraticCurveTo(22, 0, -1, 40); ctx.strokeStyle = '#dcab72'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-4, -46); ctx.lineTo(sx, 0); ctx.lineTo(-4, 46); ctx.strokeStyle = '#fff8e6'; ctx.lineWidth = 2.2; ctx.stroke();
+      for (const e of [-46, 46]) { ctx.beginPath(); ctx.ellipse(-3, e, 7, 3.5, e < 0 ? -0.5 : 0.5, 0, TAU); blob(ctx, '#6cc04a', 2.4); }
+      ctx.beginPath(); ctx.roundRect(4, -8, 9, 16, 3); blob(ctx, '#7d4f2a', 2.6);
+      if (pull > 0.15) {                                  // an arrow, ready to go
+        ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(42, 0); ink(ctx, 6); ctx.strokeStyle = '#a47148'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(52, 0); ctx.lineTo(40, -6); ctx.lineTo(40, 6); ctx.closePath(); blob(ctx, '#dfe9f2', 2.4);
+        ctx.beginPath(); ctx.moveTo(sx + 2, 0); ctx.lineTo(sx + 12, -7); ctx.lineTo(sx + 16, 0); ctx.lineTo(sx + 12, 7); ctx.closePath(); blob(ctx, '#ef476f', 2);
+        if (pull > 0.95) { ctx.globalAlpha = 0.5 + sin(t * 20) * 0.3; draw.circle(ctx, 50, 0, 12, '#fff3b0', 0); ctx.globalAlpha = 1; }
+      }
     } else if (kind === 'ranger') {
-      ctx.beginPath(); ctx.roundRect(-38, -4.5, 92, 9, 4.5); blob(ctx, '#b98147', 3.4); ctx.beginPath(); ctx.rect(-34, -3, 84, 2.4); paint(ctx, '#dcab72');
-      for (const gx of [-9, -3, 3, 9]) { ctx.beginPath(); ctx.moveTo(gx - 2, -4); ctx.lineTo(gx + 2, 4); ctx.strokeStyle = '#6b4423'; ctx.lineWidth = 2.6; ctx.stroke(); }
-      ctx.beginPath(); ctx.ellipse(52, -10, 11, 5.5, -0.6, 0, TAU); blob(ctx, '#6cc04a', 3); ctx.beginPath(); ctx.ellipse(53, 10, 10, 5, 0.6, 0, TAU); blob(ctx, '#8fe07a', 3);
-      draw.circle(ctx, 59, 0, 7 + sin(t * 6), '#ffd166', 3); draw.circle(ctx, 57, -2, 2, '#fff', 0);
+      // a short leafy sword for up close
+      ctx.beginPath(); ctx.moveTo(10, -6); ctx.lineTo(46, -7); ctx.quadraticCurveTo(64, -6, 70, 0); ctx.quadraticCurveTo(64, 6, 46, 7); ctx.lineTo(10, 6); ctx.closePath(); blob(ctx, '#eefbe6', 3.4);
+      ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(62, 0); ctx.strokeStyle = '#a8d98f'; ctx.lineWidth = 2.6; ctx.stroke(); ctx.beginPath(); ctx.rect(14, -4.5, 30, 2); paint(ctx, '#fff');
+      ctx.beginPath(); ctx.ellipse(7, -9, 9, 4.5, -0.9, 0, TAU); blob(ctx, '#6cc04a', 2.6); ctx.beginPath(); ctx.ellipse(7, 9, 9, 4.5, 0.9, 0, TAU); blob(ctx, '#8fe07a', 2.6);
+      ctx.beginPath(); ctx.rect(-10, -3.5, 15, 7); blob(ctx, '#8d5524', 2.6); draw.circle(ctx, -13, 0, 5, '#ffd166', 2.6);
     } else {
       ctx.beginPath(); ctx.roundRect(-8, -3.5, 42, 7, 3); blob(ctx, '#8d5524', 3); ctx.beginPath(); ctx.roundRect(28, -5, 8, 10, 2); blob(ctx, '#ffd166', 2.6);
       ctx.globalAlpha = 0.35; draw.circle(ctx, 45, 0, 19 + sin(t * 8) * 2, '#fff3b0', 0); ctx.globalAlpha = 1;
