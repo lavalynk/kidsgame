@@ -2,6 +2,13 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, after midnight) — Putt-Putt Park: ponds that sparkle, flags that wave
+Visual plan, Phase 4 (Putt-Putt Park).
+- The ponds look deeper now: lighter in the middle, darker near the edge, with little glints that twinkle on and off.
+- The flag on every hole waves properly in the wind: the ripple runs from the pole out to the tip, with light and dark folds,
+  and the pole throws a little shadow on the grass.
+- With Calm motion on, the glints and the flag hold still.
+
 ## 2026-12-17 (Thursday, just after midnight) — Putt-Putt Park: the hole-in-one close-up
 Visual plan, Phase 4 (Putt-Putt Park).
 - When your very first putt on a hole is about to drop in, the game slows right down and the camera leans in on the cup, so the

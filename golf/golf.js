@@ -899,7 +899,12 @@
       for (let i = 0; i < 26; i++) { const a = rnd() * 7, r = Math.sqrt(rnd()) * 0.85; ctx.beginPath(); ctx.arc(s[0] + Math.cos(a) * r * s[2], s[1] + Math.sin(a) * r * s[3], 2.5, 0, 7); ctx.fill(); }
     }
     for (const s of h.water) {
-      oval(ctx, s); ctx.fillStyle = '#4cc9f0'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+      // the pond: deeper blue in the middle, a darker band just inside the edge, glints that twinkle (drawWaterShine)
+      const wg = ctx.createRadialGradient(s[0] - s[2] * 0.25, s[1] - s[3] * 0.3, 4, s[0], s[1], Math.max(s[2], s[3]));
+      wg.addColorStop(0, '#8be3fa'); wg.addColorStop(0.65, '#4cc9f0'); wg.addColorStop(1, '#2fa8da');
+      oval(ctx, s); ctx.fillStyle = wg; ctx.fill();
+      drawWaterShine(ctx, s, st);
+      oval(ctx, s); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
       ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
       for (let i = 0; i < 4; i++) { const x = s[0] - s[2] * 0.5 + i * s[2] * 0.33 + Math.sin(st * 1.3 + i) * 6, y = s[1] - s[3] * 0.4 + (i % 2) * s[3] * 0.6 + (i > 1 ? 14 : 0); ctx.beginPath(); ctx.moveTo(x - 16, y); ctx.quadraticCurveTo(x - 8, y - 7, x, y); ctx.quadraticCurveTo(x + 8, y + 7, x + 16, y); ctx.stroke(); }
       if (S.beach) drawFish(ctx, s[0] + Math.sin(st * 0.7) * s[2] * 0.35, s[1] + Math.cos(st * 0.7) * s[3] * 0.3, Math.cos(st * 0.7) > 0 ? 1 : -1, st);
@@ -975,9 +980,7 @@
     S.flagUp = math.lerp(S.flagUp || 0, near ? 1 : 0, 0.08);
     ctx.save(); ctx.translate(h.cup[0], h.cup[1] - S.flagUp * 26); ctx.globalAlpha = 1 - S.flagUp * 0.45;
     ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -58); ctx.stroke();
-    const wv = Math.sin(st * 5) * 4;
-    ctx.beginPath(); ctx.moveTo(0, -58); ctx.quadraticCurveTo(18, -56 + wv, 38, -46); ctx.quadraticCurveTo(18, -40 - wv, 0, -34); ctx.closePath();
-    ctx.fillStyle = L.flag; ctx.fill(); ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.stroke();
+    drawFlagCloth(ctx, L.flag, st);
     ctx.restore();
     ctx.restore();
     // cloud shadows, butterflies / gulls / fireflies and the time of day go over everything but the score
@@ -1036,6 +1039,53 @@
     S.spin = out;
     S.rolled = (S.rolled || 0) + th;
   }
+  // ---- Water + the flag, alive (visual plan) ----
+  // Glints on a pond: little four-point stars that twinkle at fixed spots, and a darker band just inside the edge
+  // (so the pond looks deep). `st` is the scenery clock: 0 in Calm motion, so the glints just sit still there.
+  function drawWaterShine(ctx, s, st) {
+    ctx.save(); oval(ctx, s); ctx.clip();
+    ctx.strokeStyle = 'rgba(10,70,130,0.18)'; ctx.lineWidth = 14; oval(ctx, s); ctx.stroke();
+    const rnd = math.seeded(s[0] * 7 + s[1]);
+    for (let i = 0; i < 6; i++) {
+      const a = rnd() * 6.28, r = 0.15 + rnd() * 0.6, x = s[0] + Math.cos(a) * r * s[2], y = s[1] + Math.sin(a) * r * s[3];
+      const k = Math.max(0, Math.sin(st * 2.2 + i * 1.9));      // 0..1: each glint shines, then fades
+      if (k < 0.05) continue;
+      const z = 3 + k * 5;
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.35 + k * 0.6).toFixed(2) + ')';
+      ctx.beginPath(); ctx.moveTo(x, y - z); ctx.quadraticCurveTo(x, y, x + z, y); ctx.quadraticCurveTo(x, y, x, y + z);
+      ctx.quadraticCurveTo(x, y, x - z, y); ctx.quadraticCurveTo(x, y, x, y - z); ctx.fill();
+    }
+    ctx.restore();
+  }
+  // The flag: a cloth with a wave running from the pole to its tip (the tip flaps most), a lighter fold
+  // and a soft shadow of the pole on the grass. Drawn at (0, 0) = the bottom of the pole.
+  function drawFlagCloth(ctx, color, st) {
+    ctx.strokeStyle = 'rgba(0,0,0,0.13)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(2, 2); ctx.lineTo(30, 12); ctx.stroke();               // the pole's shadow
+    ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -58); ctx.stroke();
+    const N = 6, W = 40, wave = (u) => Math.sin(st * 6 - u * 3.2) * (1.5 + u * 5);  // u 0..1 along the cloth
+    const top = [], bot = [];
+    for (let i = 0; i <= N; i++) {
+      const u = i / N, x = u * W * (0.94 + 0.06 * Math.cos(st * 6 - u * 3.2)), d = wave(u);
+      top.push([x, -58 + u * 10 + d]); bot.push([x, -34 - u * 10 + d]);
+    }
+    const path = () => {
+      ctx.beginPath(); ctx.moveTo(top[0][0], top[0][1]);
+      for (let i = 1; i <= N; i++) ctx.lineTo(top[i][0], top[i][1]);
+      for (let i = N; i >= 0; i--) ctx.lineTo(bot[i][0], bot[i][1]);
+      ctx.closePath();
+    };
+    path(); ctx.fillStyle = color; ctx.fill();
+    ctx.save(); path(); ctx.clip();                                  // a lighter fold that moves with the wave
+    for (let i = 0; i < N; i++) {
+      const sh = Math.sin(st * 6 - (i + 0.5) / N * 3.2);
+      if (sh > 0.2) { ctx.fillStyle = 'rgba(255,255,255,' + (sh * 0.28).toFixed(2) + ')'; ctx.fillRect(top[i][0], -70, W / N + 1, 50); }
+      else if (sh < -0.2) { ctx.fillStyle = 'rgba(0,0,0,' + (-sh * 0.12).toFixed(2) + ')'; ctx.fillRect(top[i][0], -70, W / N + 1, 50); }
+    }
+    ctx.restore();
+    path(); ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.stroke();
+  }
+
   function drawBall(ctx, x, y, r, color, t, spin) {
     // a soft shadow where the ball touches the grass (darkest right under it)
     const sh = ctx.createRadialGradient(x + 2, y + r * 0.55, 0, x + 2, y + r * 0.55, r * 1.35);
