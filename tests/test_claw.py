@@ -241,5 +241,21 @@ with sync_playwright() as pw:
         p2.close()
 
     check(not errors, f'no JavaScript errors {errors[:3]}')
+    # ---- Dec 17 (playtest): the results fit with no scrolling on a sideways phone, a sideways tablet, an upright phone
+    for name, w, h, mob in [('phone sideways', 844, 390, True), ('tablet sideways', 1180, 820, True), ('phone upright', 390, 844, True), ('computer', 1280, 800, False)]:
+        for n in (8, 4):
+            c2 = b.new_context(viewport={'width': w, 'height': h}, has_touch=mob, is_mobile=mob); p2 = c2.new_page()
+            p2.on('pageerror', lambda e: errors.append(str(e)))
+            p2.goto(URL); p2.evaluate("localStorage.clear(); sessionStorage.setItem('ar-upright', '1')")
+            p2.reload(); p2.wait_for_timeout(800); cm.to_title(p2); cm.tap(p2, 'start'); p2.wait_for_timeout(1200)
+            p2.evaluate("() => { const c = document.querySelector('.ar-controls'); if (c) c.remove(); }")
+            p2.wait_for_function("window.__clawState && __clawState() && __clawState().phase", timeout=8000)
+            p2.wait_for_timeout(500); p2.evaluate(f"__clawTest.results({n})")
+            cm.wait_screen(p2, 'results', timeout=10000); p2.wait_for_timeout(1500)
+            over = p2.evaluate("(() => { const s = ArcadeMenus.scroller; return s ? (s.isOverflow ? Math.round(-s.bottomChildOY) : 0) : -1; })()")
+            check(over == 0, f'{name}: {n} prizes, the results fit with no scrolling (over by {over})')
+            if over: print('   rows:', p2.evaluate("JSON.stringify((ArcadeMenus.current().rows || []).map(r => [r.t, r.size, r.text, r.items && r.items.length, r.cols && r.cols.length])) + ' footer ' + ((ArcadeMenus.current().footer || {}).items || []).length"))
+            if n == 8: p2.screenshot(path=str(OUT / f"claw-results-{name.replace(' ', '-')}.png"))
+            c2.close()
     b.close()
 print(f'\n{len(fails)} failed' if fails else '\nALL PASSED')

@@ -4,6 +4,9 @@ Newest first. Written for humans.
 
 - Bowling Buddies: the results screen fits on sideways phones and tablets with no scrolling (a smaller pins row with your counts beside it).
 - Hoop Heroes: a pull-back always counts now, even when the game was busy on the frame your finger first touched (on slow phones and in tests the first throw was sometimes lost).
+## Claw Catch: the prize screen fits on every screen
+- The results no longer scroll on a sideways phone or tablet: the prizes you won now sit beside the star count (up to 5 pictures, then a "+3" chip for the rest).
+
 ## 2026-12-17 (Thursday, morning) — Maze: Home takes two taps while playing
 - Mini RC Racers: behind its menus there's now the back yard's painted grass instead of a flat green.
 - Turbo Bike and Jungle Jump: behind their menus the meadow with its grandstands, and the first jungle, now drift slowly by instead of a flat blue sky.
