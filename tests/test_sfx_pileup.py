@@ -22,7 +22,7 @@ RENDER = """async (calls) => {
   a.sfx = function () { a.sfx = o; a._sfxRecent = null;
     for (const [n, op, t] of calls) { a._now = t - t0; o.call(a, n, Object.assign({}, op, { delay: (op && op.delay || 0) + (t - t0) })); }
     a._now = null; a._sfxRecent = null; };
-  const buf = await a.renderSfx('coin', 'new', '', 3, false); a.sfx = o;
+  const buf = await a.renderSfx('coin', 'new', 'bowl', 3, false); a.sfx = o;
   const L = buf.getChannelData(0), R = buf.getChannelData(1), W = 882; let peak = 0, best = 0;
   for (let i = 0; i < L.length; i++) peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
   for (let s = 0; s + W < L.length; s += 441) { let e = 0; for (let i = s; i < s + W; i++) e += (L[i] * L[i] + R[i] * R[i]) / 2; best = Math.max(best, e / W); }
