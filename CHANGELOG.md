@@ -2,6 +2,15 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — A parent lock that little kids can't get past
+- **The Parent corner** used to open when you held the Grown-ups button for 3 seconds. Kids aged 3 to 5 worked that
+  out. Now a small card asks a grown-up to tap three numbers that are written as words, like "seven, two, nine", on a
+  1 to 9 keypad. Reading the words is easy for a grown-up and hard for a child who can't read yet. A wrong tap just
+  asks new numbers. The X (or tapping outside the card) closes it.
+- **The same check** guards the "15 more minutes" button on the "All done for today!" and "Time for bed!" screens.
+- Once a grown-up passes, the arcade doesn't ask again for 10 minutes on that device.
+- The card fits every phone and tablet, upright or sideways (sideways, the keypad sits next to the question).
+
 ## 2026-12-17 (Thursday, night) — The how-to pictures talk
 - **Every game:** little kids can't read the how-to pictures yet, so now a friendly voice reads them out loud: the
   first time a game is played, and every time a child presses the **?** button. Each game got its own short, simple
