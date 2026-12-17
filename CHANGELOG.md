@@ -2,6 +2,15 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — My House, coloring and the ? button, after a playtest
+- **My House:** the way back to the arcade is the round corner button, like in every game, not the first tile in the
+  row of room tabs (random taps kept leaving the game). Sideways, the room's spot tiles are a little smaller, so the
+  whole shop row fits on the panel instead of half of it.
+- **Coloring:** the picture picker stands in a warm orange glowing room instead of flat gray, and Home is the small
+  corner button instead of a big one under the pictures.
+- **The ? button** now sits left of pause in Mini Golf and RC (it covered the course edge and the mini map), under
+  home on a computer in RC, and Pip in Piano steps a little left so it no longer covers him.
+
 ## 2026-12-17 (Thursday) — Space Defender's bosses arrive like a movie
 - When a boss flies in, thin black bars slide in at the top and bottom of the screen, a shiny plate with a pink
   BOSS tag and the boss's name swoops in at the bottom, and the camera leans in a little as the boss lands. You
