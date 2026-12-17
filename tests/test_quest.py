@@ -288,6 +288,7 @@ with sync_playwright() as pw:
         check(bool(ST(pg)['got']) == big, f"{sid}: {'a treasure to pick' if big else 'no treasure'} after {boss} ({ST(pg)['got']})")
         cm.wait_screen(pg, 'results')
     res = {'lines': ST(pg)['endLines']}
+    check(ST(pg)['happy'], "Grumbo's Tower: at the end of the story Grumbo is happy again")
     ach = pg.evaluate("JSON.parse(localStorage.getItem('kidsArcade.v1')).games.quest.achievements")
     check(all(a in ach for a in ['sub', 'stomp', 'cloud', 'grumbo']), f'trophies for a Big Boss, Chief Thunderstomp, the Cloud King and Grumbo ({ach})')
     check('Rainbow Potion' in ' '.join(res.get('lines') or []), f"Grumbo's Tower: the Rainbow Potion is back ({res.get('lines')})")
