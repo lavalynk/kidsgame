@@ -57,7 +57,7 @@ HUD = r"""() => {
     for (let p = el; p; p = p.parentElement) { const ps = getComputedStyle(p); if (ps.display === 'none' || ps.visibility === 'hidden' || +ps.opacity < 0.05) return false; }
     const r = el.getBoundingClientRect(); return r.width > 4 && r.height > 4; };
   const sel = 'button, [role=button], .ar-corner, .ar-help, .ar-toast, .ar-chip, .ar-ichip, .ar-progress, [class*=hud], [class*=score], [class*=timer], [class*=stars]';
-  const els = [...document.querySelectorAll(sel)].filter(vis).filter(el => !el.closest('[aria-hidden=true]') && !el.closest('.ar-cmenu'));
+  const els = [...document.querySelectorAll(sel)].filter(vis).filter(el => !el.classList.contains('ar-toast') || el.classList.contains('show')).filter(el => !el.closest('[aria-hidden=true]') && !el.closest('.ar-cmenu'));
   const nm = (el) => ((el.getAttribute('aria-label') || '') + ' ' + (typeof el.className === 'string' ? el.className : el.tagName)).trim().replace(/\s+/g, ' ').slice(0, 40);
   const R = els.map(el => ({ el, r: el.getBoundingClientRect(), n: nm(el) }));
   const off = [], over = [], tiny = [];
@@ -152,6 +152,19 @@ def audio(pg):
     except Exception: return {}
 
 summary = {}
+import threading
+_step = {'what': 'start', 't': time.time()}
+def step(what):
+    _step['what'] = what; _step['t'] = time.time(); print('STEP', what, flush=True)
+def _watch():
+    while True:
+        time.sleep(5)
+        if time.time() - _step['t'] > 75:
+            print(f"HANG {_step['what']}: no progress for 75 s (the page may be frozen)", flush=True)
+            print('SUMMARY ' + json.dumps(summary, separators=(',', ':')))
+            print('FINDINGS ' + json.dumps(findings + [{'page': _step['what'], 'shape': '', 'kind': 'hang', 'what': 'no progress for 75 s'}], separators=(',', ':')), flush=True)
+            os._exit(3)
+threading.Thread(target=_watch, daemon=True).start()
 with sync_playwright() as pw:
     b = pw.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
     for page in PAGES:
@@ -161,9 +174,10 @@ with sync_playwright() as pw:
                 tag = f'{page}-{shape}-{way}'; errs = []
                 ctx = b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=1)
                 ctx.add_init_script(AUDIO)
-                pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)[:160]))
+                pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append((str(e)[:120] + ' || ' + ' | '.join(l.strip() for l in (getattr(e, 'stack', '') or '').splitlines()[1:4]))[:400]))
+                route = []; pg.on('framenavigated', lambda f: route.append(f.url.split('/')[-2]) if f == pg.main_frame else None)
                 pg.on('console', lambda m: errs.append('console: ' + m.text[:160]) if m.type == 'error' and 'favicon' not in m.text else None)
-                t0 = time.time()
+                t0 = time.time(); step(tag + ' load')
                 try:
                     pg.goto(url.as_uri()); pg.evaluate("localStorage.clear(); sessionStorage.clear()"); pg.reload()
                     try: cm.wait_screen(pg, timeout=12000)
@@ -174,7 +188,7 @@ with sync_playwright() as pw:
                     shot(pg, tag + '-1menu', show=(shape == 'phone' or way == 'side'))
                     kit = pg.evaluate("!!window.__game")
                     if kit:
-                        ok = into_play(pg)
+                        step(tag + ' into play'); ok = into_play(pg)
                         if not ok:
                             note(page, shape, 'stuck', f'{way}: could not get from the menu into play (state {pg.evaluate("window.__game && __game.state")}, menu {pg.evaluate("window.ArcadeMenus && ArcadeMenus.isOpen ? ArcadeMenus.screen() : 0")})')
                         pg.wait_for_timeout(2500)
@@ -182,7 +196,10 @@ with sync_playwright() as pw:
                         blank = shot(pg, tag + '-2play')
                         if blank: note(page, shape, 'blank', f'{way}: screen is almost one flat color while playing')
                         size0 = L and L['canvas']
-                        # turn the device and back
+                        if size0 and h > w:
+                            cover = size0[2] * size0[3] / (w * h)
+                            print(f'COVER {tag}: game picture uses {cover:.0%} of the screen ({size0[2]}x{size0[3]} on {w}x{h}), turn sign shown: {L["turn"]}', flush=True)
+                        step(tag + ' turning')
                         pg.set_viewport_size({'width': h, 'height': w}); pg.wait_for_timeout(1800)
                         L2 = scan(pg, page, shape, f'{way}->turned playing')
                         shot(pg, tag + '-3turned')
@@ -191,7 +208,7 @@ with sync_playwright() as pw:
                         if size0 and L3 and L3['canvas'] and (abs(L3['canvas'][2] - size0[2]) > 3 or abs(L3['canvas'][3] - size0[3]) > 3):
                             note(page, shape, 'rotate', f'{way}: after turning and back the game picture is {L3["canvas"][2:]} not {size0[2:]}')
                             shot(pg, tag + '-4back')
-                        # kid mashing while playing, a long press, a turn in the middle
+                        step(tag + ' mashing')
                         mash(pg, w, h, 30, gap=50)
                         hold(pg, w / 2, h * 0.6, 1500)
                         pg.set_viewport_size({'width': h, 'height': w}); mash(pg, h, w, 12, gap=40)
@@ -203,7 +220,7 @@ with sync_playwright() as pw:
                         A = audio(pg)
                         summary[tag] = {'audio': A, 'state': L4 and L4['state'], 'menu': L4 and L4['menu'], 'url': L4 and L4['url']}
                     else:
-                        # calm / book pages: mash the page itself (stay away from the home corner)
+                        step(tag + ' mashing page')
                         mash(pg, w, h, 35, gap=60)
                         hold(pg, w / 2, h / 2, 1500)
                         pg.set_viewport_size({'width': h, 'height': w}); pg.wait_for_timeout(1500)
@@ -218,7 +235,8 @@ with sync_playwright() as pw:
                     note(page, shape, 'crash-test', f'{way}: test step failed: {str(e)[:150]}')
                     shot(pg, tag + '-x')
                 for e in sorted(set(errs))[:4]:
-                    note(page, shape, 'js-error', f'{way}: {e}')
+                    note(page, shape, 'js-error', f'{way}: {e} (pages visited: {" > ".join(route)})')
+                if len(set(route)) > 1: print(f'ROUTE {tag}: {" > ".join(route)}', flush=True)
                 ctx.close()
         print('DONE', page, flush=True)
     b.close()
