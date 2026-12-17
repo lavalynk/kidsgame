@@ -2,6 +2,14 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, evening) — Mini RC Racers: wheel colors
+
+- **A new Wheels tab on the My Car page**: pick the color of your car's tires. 10 colors are free from the start
+  (black, white, red, orange, yellow, green, blue, purple, pink, brown).
+- **3 special wheels to win**: Gold Wheels (win a race), Rainbow Wheels (play 3 Heart Battles, every tire a different
+  color) and Glow Wheels (drive 10 laps, tires that light up). Just looks, they don't change how the car drives.
+- Your car wears them in every race, in Heart Battle and when friends see your car.
+
 ## 2026-12-17 (Thursday, later afternoon) — Mini RC Racers: see how to win a car
 
 - **Tap a locked car on the My Car page** and a little screen shows how to win it: a picture of where to go, the car itself,

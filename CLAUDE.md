@@ -626,6 +626,7 @@ them alone unless Keith asks to bring traced art back.
   `rc-carwin` (the mode's picture -> the car, its `need` words, a chip `x / n` where `winWay()` lists a count (`prog`), footer `go`
   (sets `rcGroup`, opens the mode) + `back` = My Car). A new car needs a line in `winWay()` (else it goes to Free Play).
   **Try it!** (Dec 17): footer button `try` on `rc-carwin` sets `tryCar = { id, level: 'fd-' + TRACKS[0].id }` and plays that Free Drive; `setup()` sets `tryNow` only for that level, `pickedStyle()` returns the tried car while `tryNow`; both are cleared in mainMenu / mainScreen / carScreen. Nothing is saved.
+  **Wheels** (Dec 17, evening): `WHEELS` (next to PAINTS; `fx` gold / rainbow / glow, `ok` = won) + `pickedWheels(g)`, saved `data.wheels`; `drawCarShape` opt `wheels`, `carImg(style, color, decal, size, wheels)` (every picture of YOUR car passes `pickedWheels(g).id`, rivals never), `c.wheels` on your car + friends' cars (`car.wheels` in the Friends 'me' message). My Car tab `wheels` (tiles `wheels-<id>` show `wheelImg(wh)` = a big tire), NEW badge via `carNews().wheels` / `data.wheelsSeen`.
   **Bouncy Bunny + Turtle** (Dec 17, later): STYLES `bunny` (perk `bounce`: walls() reflects 1.6 with no 0.85 slowdown, arenaWalls() 1.8,
   `c.boings`; won by any `rushBest`) and `turtle` (perk `shell`: the spin countdown runs x2; won by any `followBest`); both `mine: true` and in
   `BATTLE_PERKS`. Hook `__rcWall(perk, vn)` = the speed after a wall bounce. Test `tests/test_rc_cars.py`.

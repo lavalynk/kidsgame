@@ -10,6 +10,7 @@ Checks:
   * Dragon: ROAR pushes a close car away (no heart lost, no boost for the dragon); rivals are never Ladybugs / Dragons
   * Bouncy Bunny (Coin Rush) keeps its speed off the edge; Turtle (Follow the Leader) spins out half as long
   * Paint: 14 free colors + 7 to win; a new color is saved
+  * Wheels: 10 free tire colors + 3 to win (Gold = a race win, Rainbow = 3 Heart Battles, Glow = 10 laps); the race car wears them
   * no JavaScript errors
 Screenshots land in tests/out/ (rc-cars-*.png).
 """
@@ -207,6 +208,30 @@ with sync_playwright() as pw:
         pg.evaluate('__rcStep(6)'); pg.wait_for_timeout(300)
         check(pg.evaluate('__rcState().style') == st, f'{st}: races')
     pg.screenshot(path=str(OUT / 'rc-cars-race.png'))
+
+    # ---- wheels (Dec 17): a 4th tab
+    open_rc(pg)
+    car_tab(pg, 'wheels')
+    wh = [i for i in cm.items(pg) if i['attr'].startswith('wheels-')]
+    free = [i for i in wh if not i['locked']]
+    check(len(wh) == 13 and len(free) == 10, f'Wheels: 13 colors, 10 free ({len(wh)}, {len(free)})')
+    check(cm.find(pg, 'wheels-black')['picked'], 'Wheels: black to start')
+    cm.tap_shown(pg, 'wheels-gold'); pg.wait_for_timeout(300)
+    check(pg.evaluate('__game.save.data.wheels') in (None, 'black'), 'Wheels: a locked one can not be picked')
+    cm.tap_shown(pg, 'wheels-yellow'); pg.wait_for_timeout(500)
+    check(pg.evaluate('__game.save.data.wheels') == 'yellow' and cm.find(pg, 'wheels-yellow')['picked'], 'Wheels: yellow saved and picked')
+    pg.screenshot(path=str(OUT / 'rc-cars-wheels.png'))
+    open_rc(pg, data={'feats': {'wins': 1, 'laps': 10}, 'battles': 3, 'wheels': 'rainbow'})
+    car_tab(pg, 'wheels')
+    check(not any(cm.find(pg, 'wheels-' + k)['locked'] for k in ['gold', 'rainbow', 'glow']), 'Wheels: a race win, 3 Heart Battles and 10 laps unlock Gold, Rainbow and Glow')
+    check(cm.find(pg, 'wheels-rainbow')['picked'], 'Wheels: Rainbow is worn')
+    pg.screenshot(path=str(OUT / 'rc-cars-wheels-won.png'))
+    pg.evaluate("__game.play({ id: 't1' })")
+    pg.wait_for_function("typeof __rcStep === 'function' && __rcState().track === 't1'", timeout=8000 * cm.SLOW)
+    pg.evaluate('__rcStep(4)'); pg.wait_for_timeout(300)
+    check(pg.evaluate('__rcCars().find(c => c.isPlayer).wheels') == 'rainbow', 'Wheels: your race car wears Rainbow Wheels')
+    check(pg.evaluate("__rcCars().filter(c => !c.isPlayer).every(c => !c.wheels || c.wheels === 'black')"), 'Wheels: the other racers keep black tires')
+    pg.screenshot(path=str(OUT / 'rc-cars-wheels-race.png'))
 
     check(not errors, 'no JavaScript errors' + (': ' + errors[0] if errors else ''))
     b.close()
