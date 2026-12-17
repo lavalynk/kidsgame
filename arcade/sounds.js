@@ -40,6 +40,12 @@
   const tine = (vol, f, release, at) => ({ z: [vol, 0.02, f, 0, 0.005, release, 0], at: at || 0 });
   // the same layer, but that many seconds later
   const later = (L, at) => (Array.isArray(L) ? { z: L, at } : Object.assign({}, L, { at: (L.at || 0) + at }));
+  // real = play these layers on a real instrument from the music (Dec 17: 'glock', 'marimba', 'xylo', 'vibes';
+  // arcade/band.js): same pitch, volume and timing; the ZzFX numbers stay as the stand-in until the recordings load
+  const real = (inst, ring) => (L) => {
+    const o = Array.isArray(L) ? { z: L } : Object.assign({}, L);
+    return Object.assign(o, { band: inst, f: o.z[2], vol: o.z[0], ring: ring || 0.5 });
+  };
   // drops = n little water drops after a splash
   const drops = (n, at, gap) => Array.from({ length: n }, (_, i) => ({ z: [0.18, 0.25, 800 + ((i * 370) % 900), 0, 0, 0.05, 0, 1, 24], at: at + i * gap, pan: i % 2 ? 0.4 : -0.4 }));
 
@@ -62,12 +68,13 @@
     boost:  [[0.5, 0.05, 180, 0.04, 0.2, 0.25, 2, 1, 4, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, -800], [0.3, 0.1, 300, 0.05, 0.2, 0.25, 4, 1, 8, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, -600]],
     // ---- collecting ----
     coin:   [[0.8, 0.02, 1047, 0, 0.05, 0.25, 1, 1.8, 0, 0, 522, 0.06], ping(3136, 0.06, 0.08)],               // C6 -> G6, the classic pick-up
-    star:   notes([1047, 1319, 1568, 2093, 2637], 0.045, (f) => [0.55, 0, f, 0, 0.02, 0.22, 1]).concat([ping(3136, 0.16, 0.08, 0.4), ping(2637, 0.22, 0.06, -0.4)]),
-    sparkle: notes([1568, 2093, 2637], 0.035, (f, i) => [0.35, 0, f, 0, 0.01, 0.18 + i * 0.03, 0]).concat([{ z: [0.12, 0, 3136, 0.02, 0.05, 0.25, 0, 1, 0, 0, 0, 0, 0.04, 0, 0, 0, 0, 1, 0, 0.6], at: 0.1, pan: 0.3 }]),
+    star:   notes([1047, 1319, 1568, 2093, 2637], 0.045, (f) => [0.55, 0, f, 0, 0.02, 0.22, 1]).map(real('glock', 0.55))       // a glockenspiel run
+             .concat([ping(3136, 0.16, 0.08, 0.4), ping(2637, 0.22, 0.06, -0.4)]),
+    sparkle: notes([1568, 2093, 2637], 0.035, (f, i) => [0.35, 0, f, 0, 0.01, 0.18 + i * 0.03, 0]).map(real('glock', 0.45)).concat([{ z: [0.12, 0, 3136, 0.02, 0.05, 0.25, 0, 1, 0, 0, 0, 0, 0.04, 0, 0, 0, 0, 1, 0, 0.6], at: 0.1, pan: 0.3 }]),
     power:  notes([523, 659, 784, 1047, 1319, 1568], 0.04, (f) => [0.35, 0, f, 0, 0.02, 0.1, 5, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, -1800])
              .concat([{ z: [0.4, 0, 2093, 0.01, 0.15, 0.3, 1, 1, 0, 0, 0, 0, 0.05, 0, 0, 0, 0, 1, 0, 0.3], at: 0.24 }]),
-    unlock: notes([659, 784, 988, 1319, 1568], 0.07, (f) => [0.55, 0, f, 0, 0.03, 0.25, 1])
-             .concat(notes([2093, 2349, 2637, 3136], 0.04, (f) => [0.1, 0, f, 0, 0, 0.2]).map((L, i) => Object.assign(L, { at: L.at + 0.3, pan: i % 2 ? 0.5 : -0.5 }))),
+    unlock: notes([659, 784, 988, 1319, 1568], 0.07, (f) => [0.55, 0, f, 0, 0.03, 0.25, 1]).map(real('marimba', 0.5))       // up the marimba, then bells
+             .concat(notes([2093, 2349, 2637, 3136], 0.04, (f) => [0.1, 0, f, 0, 0, 0.2]).map(real('glock', 0.4)).map((L, i) => Object.assign(L, { at: L.at + 0.3, pan: i % 2 ? 0.5 : -0.5 }))),
     // ---- bumps ----
     pop:    [[0.9, 0.05, 400, 0, 0.01, 0.06, 0, 1, 30], [0.25, 0.1, 2400, 0, 0, 0.02, 4, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1500]],   // a bubble "blip"
     hit:    [[0.8, 0.05, 220, 0, 0.03, 0.12, 1, 1, -5], [0.6, 0.1, 700, 0, 0, 0.07, 4, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, -800]],
@@ -501,7 +508,7 @@
     golf: { hit: 1.06, coin: 1.93, spring: 0.91, splash: 0.45, swish: 0.44, whoosh: 0.55, pop: 0.69, tap: 0.65, crab: 0.24, wall: 0.55, icy: 0.28 },
     archery: { whoosh: 0.59, coin: 1.46, star: 0.98, pop: 1.01, spring: 0.92, power: 0.74, creak: 0.39, twang: 0.72, earth: 0.47, thunk: 0.72 },
     trail: { jump: 0.59, land: 0.38, swish: 0.53, coin: 1.97, spring: 0.42, hurt: 1.11, splash: 0.37, whoosh: 0.48, bonk: 1.19, sink: 0.77 },
-    quest: { swish: 0.38, hit: 0.53, clang: 0.8, coin: 0.98, crash: 1.88, shoot: 0.35, zap: 0.72, power: 0.68, jump: 0.46, whoosh: 0.45 },
+    quest: { swish: 0.44, hit: 0.53, clang: 0.8, coin: 0.98, crash: 1.88, shoot: 0.35, zap: 0.72, power: 0.68, jump: 0.46, whoosh: 0.45 },
     fishing: { splash: 0.38, pop: 0.4, whoosh: 0.6, swish: 0.48, power: 0.76, coin: 0.94, bonk: 0.58, wait: 0.35, late: 0.48, jig: 0.49, nibble: 0.5, bite: 0.7, snap: 0.78 },
     feed: { pop: 0.79, plink: 0.81, swish: 0.38, whoosh: 0.42, nope: 0.68, munch: 1.2 },
     claw: { whoosh: 0.48, thud: 0.58, pop: 0.5, plink: 0.84, swish: 0.42, power: 0.86, bonk: 1.78, servo: 1.33 },

@@ -117,11 +117,16 @@ with sync_playwright() as pw:
     pg.click('#duoAgain'); pg.wait_for_timeout(300); st = ST(pg)
     check(st['finished'] == 0 and not st['both'] and all(not p['won'] and p['moves'] == 0 for p in st['players']), 'the arrow = a new race')
     # gems + one finger at a time: player 2 collects a gem, player 1 doesn't; player 2 wins, player 1 then gets help
-    gem = st['gems'][0]
-    r = pg.evaluate('([a, b]) => __mazeTest.route(a, b)', [st['start'], gem])
+    # (the way to a gem can run past the other gem, or even through the treat: pick the gem whose way does neither,
+    #  and count the gems that way really passes, so the check doesn't depend on how the maze came out)
+    ways = [(g, pg.evaluate('([a, b]) => __mazeTest.route(a, b)', [st['start'], g])) for g in st['gems']]
+    ways.sort(key=lambda w: (st['goal'] in w[1], sum(1 for o in st['gems'] if o in w[1])))
+    gem, r = ways[0]
+    if st['goal'] in r: r = r[:r.index(st['goal'])]
+    want = sum(1 for o in st['gems'] if o in r)
     for k in r: pg.evaluate('([i, k]) => __mazeDuo.step(i, k)', [1, k])
     st = ST(pg)
-    check(st['players'][1]['gems'] == 1 and st['players'][0]['gems'] == 0, 'a gem is collected only in that player\'s maze')
+    check(want >= 1 and st['players'][1]['gems'] == want and st['players'][0]['gems'] == 0, f'a gem is collected only in that player\'s maze ({st["players"][1]["gems"]} of {want})')
     for k in pg.evaluate('__mazeDuo.route(1)')[1:]: pg.evaluate('([i, k]) => __mazeDuo.step(i, k)', [1, k])
     st = ST(pg)
     check(st['players'][1]['won'] and st['players'][1]['place'] == 1 and not st['players'][0]['won'], 'player 2 first: gold, player 1 still going')

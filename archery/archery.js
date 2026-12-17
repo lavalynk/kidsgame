@@ -194,6 +194,7 @@
   let stats = null, popups = [], pops = [], banner = 0, pendingShot = null, ended = false;
   let hatId = 'cap', trailId = 'plain';
   let lastPath = null;  // (Nov 23, playtest) the last arrow's flight, shown as faint dots on Normal / Challenge
+  let bestArrow = null, replay = null, robotShot = false;   // (Dec 17) the level's best arrow, and its replay after the last one
 
   // Friends state (see FR_LEVELS above)
   const party = () => Arcade.net && Arcade.net.party;
@@ -295,6 +296,7 @@
     hatId = ownedPick(g, HATS, g.save.data.hat);
     trailId = ownedPick(g, TRAILS, g.save.data.trail);
     clock = 0; twang = null; arrows = []; flying = null; phase = 'ready'; drag = null; pendingShot = null; ended = false; lastPath = null;
+    bestArrow = null; replay = null; robotShot = false;
     aim = { angle: 20 * DEG, power: 0 };
     shots = 0; score = 0; waitT = 0; popups = []; pops = []; hatsOff = []; banner = 2.2;
     arrowsLeft = L.practice ? Infinity : friendsGame ? FR_ARROWS : L.arrows + g.pick(2, 0, 0);   // Easy: 2 extra arrows
@@ -326,6 +328,7 @@
       level: L.id, phase, score, friends: friendsGame && { order: order.slice(), mySeat, shots: Object.assign({}, frShots), scores: Object.assign({}, frScores), turn: shooterSeat(), queue: frQueue.length }, arrowsLeft: L.practice ? -1 : arrowsLeft, shots, wind, thresholds, stats: Object.assign({}, stats),
       aim: { angle: aim.angle / DEG, power: aim.power },
       bullSlows, film: g.film && g.film.info(),
+      best: bestArrow && { n: bestArrow.n, q: bestArrow.q, frames: bestArrow.rec.length }, replay: replay && { t: replay.t, end: replay.end, age: replay.age, landed: replay.landed },
       twang: twang && { t: twang.t, p: twang.p, n: twang.n, vib: twangVib() }, quiver: arrows.map(quiverOf),
       arrows: arrows.map(a => ({ state: a.state, x: Math.round(a.x), y: Math.round(a.y), on: a.on ? things.indexOf(a.on) : -1, points: a.points })),
       targets: things.map(t => { const p = posOf(t, clock); return { kind: t.kind, alive: t.alive, x: Math.round(p.x), y: Math.round(p.y), r: t.r || t.R, facing: p.face }; }),
@@ -488,6 +491,7 @@
   // Update (dt = 1/120 s)
   // ---------------------------------------------------------------
   function update(g, dt) {
+    if (replay) { stepReplay(g, dt); return; }
     clock += dt;
     banner = Math.max(0, banner - dt);
     for (const p of popups) { p.t += dt; p.y -= 34 * dt; }
@@ -528,12 +532,12 @@
     if (phase === 'ready' && myTurn()) {
       if (pendingShot) {                   // test helper
         aim.angle = math.clamp(pendingShot.angle, MIN_A, MAX_A); aim.power = math.clamp(pendingShot.power, 0, 1);
-        pendingShot = null; shoot(g); return;
+        pendingShot = null; robotShot = true; shoot(g); return;
       }
       if (ptr.down && !(L.practice && inDone(ptr.x, ptr.y))) {
-        drag = { mode: 'ptr', sx: ptr.x, sy: ptr.y }; phase = 'aim'; aim.power = 0;
+        drag = { mode: 'ptr', sx: ptr.x, sy: ptr.y }; phase = 'aim'; aim.power = 0; robotShot = false;
       } else if (inp.down('Space')) {
-        drag = { mode: 'key' }; phase = 'aim'; aim.power = 0;
+        drag = { mode: 'key' }; phase = 'aim'; aim.power = 0; robotShot = false;
       }
     }
     if (phase === 'aim') {
@@ -579,7 +583,7 @@
     }
     if (phase === 'end' && !ended) {
       waitT -= dt;
-      if (waitT <= 0) endLevel(g);
+      if (waitT <= 0) { if (wantReplay(g)) startReplay(g); else endLevel(g); }
     }
   }
 
@@ -591,6 +595,8 @@
   function shoot(g) {
     flying = makeArrow(aim.angle, aim.power);
     lastPath = flying.path = [];     // remember this flight: it shows as faint dots until the next shot (Normal / Challenge)
+    // (for the replay) where it flies, what it pops, what was still up when it left, the score before
+    Object.assign(flying, { n: arrows.length, c0: clock, rec: [], evs: [], alive0: things.map(t => t.alive), s0: score, angle: aim.angle, pw: aim.power, robot: robotShot });
     arrows.push(flying);
     phase = 'fly';
     if (friendsGame) {
@@ -604,6 +610,8 @@
     } else {
       shots++;
       if (!L.practice) arrowsLeft--;
+      // the last arrow: the music lifts (all the drums come in) while you aim it, then settles again at the results (music helper, Dec 17)
+      if (!L.practice && arrowsLeft === 1) g.music.mood({ energy: 2 });
     }
     // string twang + whoosh
     g.sfx('twang', { rate: 0.75 + aim.power * 0.5 });
@@ -622,20 +630,23 @@
     if (trailId === 'sparkle' && Math.random() < dt * 30) g.particles.burst(a.x, a.y, { count: 1, shape: 'star', colors: ['#ffd166', '#fff3b0'], speed: 40, gravity: 60, size: 9, life: 0.5 });
 
     if (!a.slowChecked && a.age > 0.08) bullLookAhead(g, a);
+    if (a.rec && a.rec.length < 1200) a.rec.push([clock, a.x, a.y, a.ang]);
     const r = probe(px, py, a.x, a.y, clock);
-    for (const pp of r.pops) popThing(g, pp.thing);
+    for (const pp of r.pops) { if (a.evs && pp.thing.alive) a.evs.push([clock, things.indexOf(pp.thing)]); popThing(g, pp.thing); }
     const s = r.stop;
     if (s) {
       a.state = 'stuck'; a.x = s.x; a.y = s.y; a.points = s.points; a.hitAt = clock;   // (it quivers for a moment: drawStuck)
       if (s.kind === 'ring' || s.kind === 'post') { a.on = s.thing; a.ly = s.ly; a.side = s.side; a.lang = a.ang; }
       else if (s.kind === 'wheel') { a.on = s.thing; a.la = s.la; a.lr = s.lr; a.lang = a.ang - posOf(s.thing, clock).rot; }
       landed(g, a, s);
+      noteBest(a);
       return;
     }
     if (a.x > W + 80 || a.x < -80 || a.y > H + 40 || a.age > 8) {
       a.state = 'gone';
       popup('Whoosh!', Math.min(a.x, W - 90), Math.min(a.y, H - 120), '#ffffff', 26);
       settle();
+      noteBest(a);
     }
   }
 
@@ -655,7 +666,7 @@
       if (r.stop) {
         a.slowChecked = true;
         if (r.stop.points >= 10) {
-          bullSlows++;
+          bullSlows++; a.slowed = true;
           g.film.slow(0.28, 1.05);
           g.film.push(r.stop.x, r.stop.y, 1.14, 1.7);
           g.sfx('whoosh', { rate: 0.45 });
@@ -663,6 +674,88 @@
         return;
       }
     }
+  }
+
+  // ---- the replay of the level's best arrow (Dec 17, visual plan) ----
+  // Every arrow writes down where it flies (and what it pops). After the last arrow, the level's best one (a bullseye, two
+  // balloons, a golden star, a hat: 10 points or more; the later one if two are as good) flies once more in slow motion,
+  // slowest just before it lands, with the camera leaning in and the film bars of the bowling replay. The level's clock is
+  // set back to then, so the targets move just as they did. A tap skips it. Not with friends, not in practice, not in Calm
+  // motion, not on slow devices, not in "Show me", not for the test robot's arrows, and not when the best arrow was the
+  // last one and already went in slow motion a moment ago.
+  function noteBest(a) {
+    if (!a.rec || friendsGame) return;
+    a.q = score - a.s0;
+    if (a.q >= 10 && a.rec.length > 4 && (!bestArrow || a.q >= bestArrow.q)) bestArrow = a;
+  }
+  function wantReplay(g) {
+    const b = bestArrow;
+    if (!b || ended || friendsGame || L.practice || g.demo || kid.on || calmNow() || (g.lite && g.lite())) return false;
+    if (b.robot && !window.__archeryReplayTest) return false;
+    return !(b.slowed && b.n === arrows.length - 1);
+  }
+  function recAt(rec, t) {
+    let i = 0; while (i < rec.length - 2 && rec[i + 1][0] <= t) i++;
+    const a = rec[i], b = rec[i + 1] || a, k = b[0] > a[0] ? math.clamp((t - a[0]) / (b[0] - a[0]), 0, 1) : 0;
+    return a.map((v, j) => v + (b[j] - v) * k);
+  }
+  function startReplay(g) {
+    const b = bestArrow, end = b.rec[b.rec.length - 1][0];
+    replay = { t: Math.max(b.rec[0][0] - 0.05, end - 1.5), end, age: 0, hold: 0, landed: false, clock, twang, aliveEnd: things.map(t => t.alive),
+      ghost: { x: b.rec[0][1], y: b.rec[0][2], ang: b.rec[0][3], age: 0, trail: [], owner: b.owner } };
+    // everything as it was when the arrow left the bow, except what it popped before the replay starts
+    things.forEach((t, i) => { t.alive = b.alive0[i]; });
+    for (const [et, i] of b.evs) if (et <= replay.t) things[i].alive = false;
+    clock = replay.t; popups = []; pops = []; banner = 0;
+    twang = { t: b.c0, p: b.pw, n: (twang ? twang.n : 0) + 1 };      // (the string snaps again if the replay starts at the release)
+    g.sfx('whoosh', { rate: 0.6 });
+    const sx = (b.rec[0][1] + b.x * 2) / 3, sy = (b.rec[0][2] + b.y * 2) / 3;
+    g.film.push(sx, sy, 1.12, 6);
+  }
+  function stepReplay(g, dt) {
+    const R = replay, b = bestArrow;
+    R.age += dt;
+    for (const p of popups) { p.t += dt; p.y -= 34 * dt; }
+    popups = popups.filter(p => p.t < 1.3);
+    for (const q of pops) q.t += dt;
+    pops = pops.filter(q => q.t < 0.35);
+    const skip = R.age > 0.3 && (g.input.pointer.justDown || g.input.hit('Space') || g.input.hit('Enter'));
+    if (!R.landed) {
+      const t0 = R.t, sp = R.end - R.t < 0.3 ? 0.28 : 0.5;
+      R.t = Math.min(R.end, R.t + dt * sp); clock = R.t;
+      for (const [et, i] of b.evs) {
+        if (et <= t0 || et > R.t) continue;
+        const t = things[i], p = posOf(t, clock);
+        t.alive = false;
+        if (t.kind === 'balloon') { pops.push({ x: p.x, y: p.y, color: t.color, t: 0 }); g.sfx('pop', { rate: 0.8 }); g.particles.burst(p.x, p.y, { count: 16, shape: 'square', speed: 180, size: 10, gravity: 220, life: 0.9 }); }
+        else { g.sfx('poof', { rate: 0.8 }); g.particles.burst(p.x, p.y, { count: 16, shape: 'star', colors: ['#ffd166', '#fff3b0', '#ffffff'], speed: 200, size: 12, gravity: 200 }); }
+      }
+      const p = recAt(b.rec, R.t), G2 = R.ghost;
+      G2.x = p[1]; G2.y = p[2]; G2.ang = p[3]; G2.age = R.t - b.c0;
+      G2.trail = b.rec.filter(e => e[0] <= R.t && e[0] > R.t - 0.4).filter((e, i) => i % 2 === 0).map(e => ({ x: e[1], y: e[2] }));
+      if (R.t >= R.end) {
+        R.landed = true;
+        if (b.state === 'stuck') {
+          g.sfx('thunk');
+          if (b.points >= 10) { g.sfx('star', { rate: 0.85 }); popup('Bullseye!', b.x, b.y - 80, '#ffd166', 46); g.particles.burst(b.x, b.y, { count: 22, shape: 'star', speed: 240, size: 14, gravity: 250 }); }
+        }
+      }
+    } else { R.hold += dt; clock = R.end + R.hold * 0.5; }      // (the arrow quivers in the target again)
+    if (R.hold > 1.1 || skip) {
+      things.forEach((t, i) => { t.alive = R.aliveEnd[i]; });
+      clock = R.clock; twang = R.twang; popups = []; pops = []; replay = null;
+      g.film.reset();
+      endLevel(g);
+    }
+  }
+  // during the replay: arrows shot after the best one aren't there yet, and the best one is still flying
+  const notYet = (a) => replay && (a.n > bestArrow.n || (a === bestArrow && !replay.landed));
+  // film bars + a turning arrow: "look again!" (the same look as the bowling and Hoop Heroes replays)
+  function drawReplayBars(ctx) {
+    const u = Math.min(1, replay.age * 5), bar = 46 * u;
+    ctx.fillStyle = '#16132b'; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
+    ctx.save(); ctx.translate(W / 2, H - 23); ctx.globalAlpha = u; ctx.rotate(-replay.age * 2); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(0, 0, 11, -0.4, 4.2); ctx.stroke(); ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.moveTo(17, -8); ctx.lineTo(4, -7); ctx.lineTo(12, 3); ctx.closePath(); ctx.fill(); ctx.restore();
   }
 
   function settle() {
@@ -696,6 +789,7 @@
     if (s.points >= 10) {
       if (mine()) { stats.bullseyes++; if (stats.bullseyes >= 5) g.achieve('eagle'); }
       g.sfx('star');
+      g.music.stinger('treasure');          // (music helper, Dec 17: the band plays a little sparkle on top of the song)
       popup('Bullseye!', s.x, s.y - 80, '#ffd166', 46);
       g.particles.burst(s.x, s.y, { count: 30, shape: 'star', speed: 300, size: 16, gravity: 250 });
       if (mine()) g.achieve('bullseye', 'First bullseye!');
@@ -1677,6 +1771,7 @@
   // an arrow stuck in something (follows moving / spinning targets)
   const ownerColor = (a) => friendsGame && a.owner != null ? seatColor(a.owner) : null;
   function drawStuck(ctx, a) {
+    if (notYet(a)) return;
     let x = a.x, y = a.y, ang = a.ang, sx = 1;
     if (a.on) {
       const p = posOf(a.on, clock);
@@ -1965,7 +2060,7 @@
   function render(g, ctx) {
     if (!L) { L = LEVELS[0]; theme = THEMES.meadow; things = []; }
     drawBackground(g, ctx);
-    for (const a of arrows) if (a.state === 'stuck' && !a.on) drawStuck(ctx, a);   // in the ground
+    for (const a of arrows) if (a.state === 'stuck' && !a.on) drawStuck(ctx, a);   // in the ground (drawStuck skips the ones not shot yet in a replay)
     for (const t of things) drawThing(ctx, t);
     drawPops(ctx);
     drawHatsOff(ctx, g.state === 'play' ? 1 / 60 : 0);
@@ -1977,13 +2072,15 @@
       const cur = shooterSeat(), who = flying ? owner : cur;
       const col = who === null ? '#2fbf71' : seatColor(who);
       drawArcher(ctx, aim.angle, phase === 'aim' ? aim.power : 0, (phase === 'ready' || phase === 'aim') && cur !== null, col, col);
-    } else drawArcher(ctx, aim.angle, phase === 'aim' ? aim.power : 0, canShoot && (L.practice || arrowsLeft > 0));
+    } else drawArcher(ctx, replay ? bestArrow.angle : aim.angle, phase === 'aim' ? aim.power : 0, canShoot && (L.practice || arrowsLeft > 0));
     // power meter under Pip while pulling
     if (phase === 'aim') D.meter(ctx, AX - 60, GROUND + 46, 120, 16, aim.power, aim.power > 0.85 ? '#ef476f' : aim.power > 0.5 ? '#ff8c42' : '#06d6a0');
     if (flying) drawFlying(ctx, flying);
+    if (replay && !replay.landed) drawFlying(ctx, replay.ghost);
     drawPull(g, ctx);
     for (const p of popups) D.popup(ctx, p, { life: 1.3 });
     if (g.state === 'play') g.film.hud(ctx);       // (the score stays put while the camera leans in on a bullseye)
+    if (replay) { drawReplayBars(ctx); return; }   // (the replay: film bars, no score)
     if (g.state !== 'menu') { if (friendsGame) drawFriendsHUD(g, ctx); else drawHUD(g, ctx); }
     // level name at the start
     if (banner > 0 && g.state === 'play') {

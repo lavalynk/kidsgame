@@ -2,6 +2,40 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Putt-Putt Park: a slow-motion replay of a great putt
+Visual plan, Phase 5 (cinematic moments).
+- **Putt-Putt Park:** when a great putt drops in at par or better (off a wall, off a bumper or a crab, through a pipe,
+  or from far away), the last moments play again in slow motion: the camera leans in, the bumpers boing again a little
+  slower, and it slows right down just before the ball drops in with a sparkle. Film bars and a little turning arrow show
+  it's a replay, like in Bowling Buddies and Hoop Heroes. A tap skips it.
+- No replay after the hole-in-one close-up (that one was already slow), in Calm motion, on slow devices, or in "Show me".
+- `tests/test_golf.py` checks a long putt off the wall plays again, drops in again, and the results follow.
+
+## 2026-12-17 (Thursday) — Sound effects on real bells
+- The star, sparkle and "unlocked!" sounds now play on the same real glockenspiel and marimba as the music, so they
+  fit together. They're as loud as before. "Classic sounds" in the Parent corner still gives the old ones.
+
+## 2026-12-17 (Thursday) — Snowy Slopes: a skier who moves
+
+- The skier has real arms now, with blue mittens holding the poles, and they bob along as they ski.
+- Holding Down they crouch into a low racing tuck with the poles tucked under their arms. Holding Up they push their hands out to slow down.
+- When a turn swaps sides, the pole on the inside taps the snow, like a real skier.
+- Over a jump their arms go out wide for balance, and their knees bend when they land.
+- At the finish line both arms go up and wave. When Fluff catches them, they open their arms for the hug.
+- Only how it looks: the skiing and the controls are the same.
+
+## 2026-12-17 (Thursday) — Archery Meadow: the music cheers you on
+- A bullseye now gets a little sparkle of bells on top of the song.
+- For your last arrow the music lifts (all the drums come in) while you aim, then settles again at the results.
+
+## 2026-12-17 (Thursday) — Turbo Bike: a rider who moves
+
+- Before the start the rider waits with one foot down on the ground, looking about.
+- Riding along they sit and bob with the bumps. Holding Turbo they tuck down low over the tank.
+- Over a jump they stand up on the pegs, and their knees soak up the landing.
+- Land a flip or a spin and they punch the air. At the finish line both arms go up.
+- Only how it looks: the riding and the controls are the same.
+
 ## 2026-12-17 (Thursday) — The music plays real instruments
 Keith: "can we upgrade the music somehow?"
 - The songs now use recordings of real instruments instead of computer beeps: a wooden marimba, a glockenspiel (the
