@@ -2,6 +2,12 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, afternoon) — Turbo Bike: more colors
+- **8 more paint colors** in the Bike Shop (yellow, mint, bright blue, hot pink, silver, aqua, plum, orange): 16 in all.
+- **Patterns for the bike's tank:** stripes, dots, checks, stars, hearts, zigzag and rainbow, 20 coins each.
+- **Colored wheels:** yellow, pink, blue, green, purple or orange wheel middles, 10 coins each.
+- New trophy: Snazzy (buy a pattern).
+
 ## 2026-12-17 (Thursday, afternoon) — Mini RC Racers: Sandy Bay, a 4th Heart Battle arena
 
 - Heart Battle has a new place to play: **Sandy Bay**, a sandy island with seashells all round the edge.
