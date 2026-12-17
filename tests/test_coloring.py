@@ -20,7 +20,7 @@ Screenshots land in tests/out/ (coloring_<tab>_<size>.png, coloring_tools.png).
 import sys, json, pathlib
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from cmenu import wait_screen, items, find, tap
+from cmenu import wait_screen, items, find, tap, settled
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'tests' / 'out'; OUT.mkdir(exist_ok=True)
 URL = (ROOT / 'coloring' / 'index.html').as_uri()
@@ -271,7 +271,12 @@ with sync_playwright() as pw:
         tap(pp, 'remove', touch); tap(pp, arts[0], touch)
         check(pp.evaluate("__coloringMenus().gallery") == 1 and find(pp, arts[0])['picked'], f'{size}: the first tap only marks it')
         pp.screenshot(path=str(OUT / f'coloring_remove_{size}.png'))
-        tap(pp, arts[0], touch); pp.wait_for_timeout(300)
+        # (Dec 17: steadier. The first tap redraws the picker, and on a slow computer the new one is still popping in
+        #  300 ms later, when a tap doesn't land yet: wait for it to stand still, then give the removal a moment)
+        settled(pp); pp.wait_for_timeout(500)
+        tap(pp, arts[0], touch)
+        try: pp.wait_for_function("__coloringMenus().gallery === 0", timeout=2000)
+        except Exception: pass
         check(pp.evaluate("__coloringMenus().gallery") == 0, f'{size}: the second tap takes it off the wall')
         check(pp.is_visible('a.color-home'), f'{size}: the corner home button shows on the picker')
         if touch: pp.tap('a.color-home')
