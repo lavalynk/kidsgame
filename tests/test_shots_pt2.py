@@ -1,3 +1,4 @@
 import os, runpy, pathlib
-os.environ["PART"] = "2/6"
+os.environ["PAGES"] = "index"
+os.environ["ONLY"] = "tablet-up,tablet-side"
 runpy.run_path(str(pathlib.Path(__file__).resolve().parent / "kidplay.py"), run_name="__main__")
