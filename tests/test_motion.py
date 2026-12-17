@@ -48,6 +48,12 @@ with sync_playwright() as pw:
       const q = new Arcade.motion.Recorder(1, 60); for (let i = 0; i < 100; i++) q.add(i / 60, [i, -i]); return { a, rest: [s.pitch, s.roll, s.heave], n: q.list.length, mid: q.at(1.5 + 1 / 120)[0] }; }""")
     check(r['a'][0] > 0.6 and r['a'][1] < -0.6 and max(map(abs, r['rest'])) < 0.01, f'Suspension leans and settles {r}')
     check(r['n'] == 60 and abs(r['mid'] - 90.5) < 0.02, 'Recorder keeps the last second and fills in between')
+    # contact shadows (Dec 17): smaller + lighter the higher the thing is, soft unless lite
+    r = pg.evaluate("""() => { const c = document.createElement('canvas'); c.width = c.height = 200; const x = c.getContext('2d'), D = Arcade.draw;
+      const n0 = D.shadows, a = D.shadow(x, 100, 100, 40), b = D.shadow(x, 100, 100, 40, { up: 140 }), z = D.shadow(x, 100, 100, 40, { up: 2000 });
+      const px = x.getImageData(100, 100, 1, 1).data[3], edge = x.getImageData(139, 100, 1, 1).data[3]; return { a, b, z, n: D.shadows - n0, px, edge }; }""")
+    check(r['a']['w'] == 40 and r['b']['w'] < r['a']['w'] and r['b']['a'] < r['a']['a'] and r['z']['w'] < 22 and r['n'] == 3 and r['px'] > r['edge'],
+          f'contact shadows shrink and fade as things go up, with a soft edge {r}')
     # slow motion
     pg.evaluate('__game.film.slow(0.3, 1.2)'); pg.wait_for_timeout(250); a = pg.evaluate('[__game.time, performance.now()]'); pg.wait_for_timeout(600); c = pg.evaluate('[__game.time, performance.now()]')
     k = (c[0] - a[0]) / ((c[1] - a[1]) / 1000); check(0.2 < k < 0.5, f'film.slow: the game clock runs at {k:.2f}')

@@ -94,6 +94,7 @@ with sync_playwright() as pw:
     sk = K(); check(sk and sk['shotsSeen']['land'] >= 1, f"landing the hop bends the knees ({sk and sk['shotsSeen']})")
     pg.keyboard.down('ArrowDown'); pg.wait_for_timeout(500); sk = K(); pg.screenshot(path=str(OUT / 'ski_tuck.png')); pg.keyboard.up('ArrowDown')
     check(sk['now'] == 'tuck' and sk['pose']['c'] > 0.7, f"Down = a tuck, crouched low ({sk['now']}, c {sk['pose'].get('c', 0):.2f})")
+    check(S(pg)['rushes'] > 0, f"tucked and fast: wind lines rush up the sides ({S(pg)['rushes']})")
     pg.wait_for_timeout(400); check(K()['now'] == 'ride' and K()['pose']['c'] < 0.4, 'let go = standing up again')
     pg.keyboard.down('ArrowUp'); pg.wait_for_timeout(400); sk = K(); pg.keyboard.up('ArrowUp')
     check(sk['now'] == 'brake', f"Up = slowing down, hands out ({sk['now']})")

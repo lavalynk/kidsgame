@@ -76,7 +76,9 @@ with sync_playwright() as pw:
     pg.wait_for_function('__bikeState().countdown <= 0', timeout=6000)
     pg.keyboard.down('ArrowRight'); pg.keyboard.down('Space'); pg.wait_for_timeout(2500)
     pg.screenshot(path=str(OUT / 'bike-race.png'))
+    st = pg.evaluate('__bikeState()')
     pg.keyboard.up('Space'); pg.keyboard.up('ArrowRight')
+    check(st['rushes'] > 0, f"flying along on Turbo: the kit's wind lines rush past ({st['rushes']} steps)")
 
     # little kid: the bike rides itself, lands flat and never overheats
     start(pg, little=True)

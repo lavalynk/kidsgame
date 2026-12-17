@@ -2,6 +2,26 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Hoop Heroes: a crowd of kids cheers you on
+Visual plan, Phase 2 (living backgrounds).
+- **Hoop Heroes:** a few kids now stand beside your machine (in front of the machines next door), seen from behind,
+  watching you play: puffs, a ponytail, a cap, a bun, curls, a number 7 shirt. A basket = they jump and throw their arms
+  up one after the other, like a little wave; while the net is on fire they keep waving; a miss = hands on their heads,
+  "ohh!". They're a little darker later in the day, fit 3 a side on a computer and 4 a side on a wide phone, and never
+  stand in front of your machine. Calm motion: no jumping or swaying.
+- `tests/test_hoops.py` checks where they stand on two screen sizes, the cheer on a basket and the "ohh" on a miss.
+
+## 2026-12-17 (Thursday) — Soft shadows that shrink when you jump
+
+- Turbo Bike, Snowy Slopes and Mini RC Racers now have a soft round shadow on the ground under the bike, the skier, Fluff and the cars. When they jump, the shadow gets smaller and lighter, so you can see how high they are.
+- On the snow the shadow is a cool blue and long like the skis, and it slides away a little while you are in the air.
+
+## 2026-12-17 (Thursday) — Turbo Bike + Snowy Slopes: wind lines when really fast
+
+- When the bike flies along at top speed or on Turbo, soft wind lines now rush past the edges of the picture, the same ones Mini RC Racers has. They replaced the bike's old plain speed streaks.
+- On the ski hill, tucking down fast (or flying off a big ramp) makes the wind lines rush up the sides, going the way you ski.
+- They are switched off in Calm motion.
+
 ## 2026-12-17 (Thursday, night) — Bullseye Adventure: a slow-motion replay of the level's best arrow
 Visual plan, Phase 5 (cinematic moments).
 - **Bullseye Adventure:** after the last arrow of a level, the best shot (a bullseye, or one that popped balloons on the
