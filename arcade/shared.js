@@ -2683,6 +2683,9 @@
       if (config.view.flex && config.padsClear && !g.padSide) g.W = config.view.maxW;      // (no touch buttons = always the whole view)
       else if (config.view.flex) g.W = Math.round(Math.max(config.view.w, Math.min(config.view.maxW || config.view.w * 1.4, g.H * availW / availH)));
       scale = Math.min(availW / g.W, availH / g.H);
+      // (Dec 17) a screen much taller than the picture (an iPad): the picture fills the width edge to edge, with the
+      //  bands carrying it on above and below (see "bands" below), so no thin strip of plain color is left at the sides
+      if (!isPhone() && g.padSide !== 'side' && availH - g.H * scale > 48) scale = Math.min((availW + 8) / g.W, availH / g.H);
       const cssW = Math.floor(g.W * scale), cssH = Math.floor(g.H * scale);
       canvas.style.width = cssW + 'px';
       canvas.style.height = cssH + 'px';
@@ -2720,11 +2723,13 @@
       bands = r.width > 0 && Math.min(above, below) > 24;
       document.body.classList.toggle('ar-bands', bands);
       if (!bands) return;
+      // (each band reaches 12 px past every edge, under the picture and off the screen, so its soft blurred edge
+      //  never shows as a thin dark line)
       const put = (b, y, hh) => {
-        Object.assign(b.style, { left: r.left + 'px', width: r.width + 'px', top: y + 'px', height: (hh + 1) + 'px' });
-        b.width = Math.max(1, Math.round(canvas.width / 4)); b.height = 1;
+        Object.assign(b.style, { left: (r.left - 12) + 'px', width: (r.width + 24) + 'px', top: (y - 12) + 'px', height: (hh + 24) + 'px' });
+        b.width = Math.max(1, Math.round(canvas.width / 24)); b.height = 1;   // (coarse + blurred: something passing the edge leaves a soft trace, not a streak)
       };
-      put(bandTop, -1, above); put(bandBot, Math.floor(r.bottom), below);
+      put(bandTop, 0, above); put(bandBot, Math.floor(r.bottom), below);
       bandAt = 0;
     }
     function paintBands() {
