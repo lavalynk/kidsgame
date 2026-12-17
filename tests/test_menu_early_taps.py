@@ -43,7 +43,7 @@ EARLY = """(() => { window.__earlyTaps = 0; const t0 = performance.now();
   requestAnimationFrame(tick);
 })();"""
 
-PAGES = ['', 'archery/', 'bowl/', 'bike/']
+PAGES = ['', 'archery/', 'bowl/', 'bike/', 'golf/']
 with sync_playwright() as pw:
     b = pw.chromium.launch()
     for page in PAGES:

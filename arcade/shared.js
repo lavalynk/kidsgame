@@ -2428,7 +2428,12 @@
     // the big "turn me" picture only covers the game while playing (menus work fine upright)
     const turnShowing = () => {
       const on = tallPhone && !upright && g.state === 'play';
-      if (on !== document.body.classList.contains('ar-turnshow')) document.body.classList.toggle('ar-turnshow', on);
+      // (Dec 17) body.ar-turnshow is on while the picture covers the game, and an 'ar-turn' event says when it comes or
+      //  goes (detail.on), so the how-to card and its voice can wait for the phone to be turned
+      if (on !== document.body.classList.contains('ar-turnshow')) {
+        document.body.classList.toggle('ar-turnshow', on);
+        try { dispatchEvent(new CustomEvent('ar-turn', { detail: { on } })); } catch (e) {}
+      }
       return on;
     };
 
@@ -2738,8 +2743,9 @@
       else if (config.view.flex) g.W = Math.round(Math.max(config.view.w, Math.min(config.view.maxW || config.view.w * 1.4, g.H * availW / availH)));
       scale = Math.min(availW / g.W, availH / g.H);
       // (Dec 17) a screen much taller than the picture (an iPad): the picture fills the width edge to edge, with the
-      //  bands carrying it on above and below (see "bands" below), so no thin strip of plain color is left at the sides
-      if (!isPhone() && g.padSide !== 'side' && availH - g.H * scale > 48) scale = Math.min((availW + 8) / g.W, availH / g.H);
+      //  bands carrying it on above and below (see "bands" below), so no thin strip of plain color is left at the sides.
+      //  Touch screens only: a computer's window keeps its framed picture (and its frame timing stays as it was)
+      if (isTouch && !isPhone() && g.padSide !== 'side' && availH - g.H * scale > 48) scale = Math.min((availW + 8) / g.W, availH / g.H);
       const cssW = Math.floor(g.W * scale), cssH = Math.floor(g.H * scale);
       canvas.style.width = cssW + 'px';
       canvas.style.height = cssH + 'px';
@@ -2776,7 +2782,7 @@
       if (!bandTop) return;
       const r = canvas.getBoundingClientRect();
       const above = Math.round(r.top), below = Math.round(innerHeight - r.bottom);
-      bands = r.width > 0 && Math.min(above, below) > 24;
+      bands = isTouch && r.width > 0 && Math.min(above, below) > 24;   // (touch screens: phones, tablets)
       document.body.classList.toggle('ar-bands', bands);
       if (!bands) { document.body.style.removeProperty('background'); return; }
       document.body.style.setProperty('--band-split', Math.round((r.top + r.bottom) / 2) + 'px');
