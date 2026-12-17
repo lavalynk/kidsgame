@@ -120,15 +120,19 @@ with sync_playwright() as pw:
     pg.evaluate("""(() => { const cs = __rcCars(), p = cs.find(c => c.isPlayer); p.vx = p.vy = 0;
       cs.filter(c => !c.isPlayer).forEach((o, i) => { o.x = p.x + Math.cos(p.a) * (250 + i * 60) - Math.sin(p.a) * (i - 1) * 40; o.y = p.y + Math.sin(p.a) * (250 + i * 60) + Math.cos(p.a) * (i - 1) * 40;
         o.vx = o.vy = 0; o.wob = 0; o.spin = 0; o.shield = 0; o.ghost = 0; o.progress = p.progress + 300; }); })()""")
-    pg.evaluate("__rcGive('fireworks'); __rcExtras.use(); __rcStep(0.05)")
-    check(len([s for s in pg.evaluate('__rcExtras.shots()') if s['kind'] == 'firework']) == 3, 'Firework Party: 3 rockets')
+    # (Dec 17: the rockets fly in one go inside the page: between separate calls from here the race kept going
+    # by itself, so the rivals drove off and a slow test computer could leave a rocket behind)
+    rockets, hits = pg.evaluate("""(() => { __rcGive('fireworks'); __rcExtras.use(); __rcStep(0.05);
+      const n = __rcExtras.shots().filter(s => s.kind === 'firework').length, hit = new Set();
+      for (let i = 0; i < 15; i++) {
+        __rcStep(0.1);
+        for (const s of __rcExtras.shots()) for (const h of s.hit) hit.add(h);
+        for (const c of __rcCars()) if (!c.isPlayer && (c.wob > 0 || c.spin > 0)) hit.add(c.name);
+      }
+      return [n, [...hit]]; })()""")
+    check(rockets == 3, 'Firework Party: 3 rockets')
     pg.screenshot(path=str(OUT / 'rc-items-fireworks.png'))
-    hit = set()
-    for _ in range(15):
-        pg.evaluate('__rcStep(0.1)')
-        for s in pg.evaluate('__rcExtras.shots()'): hit.update(s['hit'])
-        for n, w in pg.evaluate("__rcCars().filter(c => !c.isPlayer).map(c => [c.name, c.wob > 0 || c.spin > 0])"):
-            if w: hit.add(n)
+    hit = set(hits)
     check(len(hit) == 3, f'each rocket pops on its car ({sorted(hit)})')
 
     # ---- Heart Battle: a firework takes a heart
