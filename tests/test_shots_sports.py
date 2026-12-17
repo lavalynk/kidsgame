@@ -20,8 +20,13 @@ with sync_playwright() as pw:
         pg.clock.pause_at(pg.evaluate('Date.now()') + 200)
         pg.clock.run_for(500); emit(pg, f'hoops-{name}-play')
         pg.evaluate('__hoopsAimNow()')
-        for i in range(8):
-            pg.clock.run_for(150); 
-        emit(pg, f'hoops-{name}-score')
+        for i in range(14):
+            pg.clock.run_for(100); f = pg.evaluate('__hoopsFans().fans.map(f => f.arms[0] + Math.round(f.jump)).join(" ")'); print(name, i, f)
+            if i in (7, 9, 11): emit(pg, f'hoops-{name}-score{i}')
+        pg.clock.run_for(2500)
+        pg.evaluate('__hoopsShoot(__hoopsPerfect() * 0.55, 0)')
+        for i in range(14):
+            pg.clock.run_for(100); f = pg.evaluate('__hoopsFans().fans.map(f => f.arms[0]).join("")')
+            if 'h' in f: print('miss at', i); emit(pg, f'hoops-{name}-miss'); break
         print('state', name, pg.evaluate('JSON.stringify({made:__hoopsState().made, W: __game.W})'))
         print('ERRS', errs)
