@@ -8,6 +8,7 @@ Visual plan, Phase 4 (Mini RC Racers).
 - They wave when cars come near, and hop and cheer every time a car crosses the line. When you finish 1st to 3rd, the whole crowd jumps for you.
 - At night (Moon track) a few of them wave glow sticks. Trees and rocks no longer stand on top of them.
 - Calm motion: the fans put their arms up but don't hop. `tests/test_rc_feel.py` checks the crowd is there and cheers.
+
 ## 2026-12-17 (Thursday, night) — Bubble School, Piano Star, Claw Catch, Maze, My House pet come alive
 Visual plan, Phase 4 (calm games).
 - **Bubble School:** Ollie the octopus breathes, blinks, follows your finger with his eyes, waves hello, cheers with both
