@@ -136,8 +136,16 @@ with sync_playwright() as pw:
     check(heard(pg)[-1:] == ['Sticker book'], 'switched back on: it speaks again')
     # (Nov 27, later) a little speech bubble pops up on the button while it talks
     pg.reload(); cm.wait_screen(pg, 'hub')
-    x, y = center(cm.find(pg, 'house')); pg.mouse.move(x, y); pg.mouse.down(); pg.wait_for_timeout(950)
-    check(pg.evaluate('ArcadeMenus.bubbles') >= 1, 'a speech bubble pops up on the button while it talks')
+    # (Dec 17, the test helper: the hub's tiles now pop in one by one, and the bubble picture is made a moment after
+    #  the menu opens. On GitHub's slow machines a fixed 950 ms hold right after the reload could start before either
+    #  was ready, so wait for the pop-in, then hold until the bubble shows; one more hold if the picture wasn't ready.)
+    pg.wait_for_function("ArcadeMenus.cascadeInfo.done >= ArcadeMenus.cascadeInfo.tiles", timeout=8000 * cm.SLOW)
+    x, y = center(cm.find(pg, 'house'))
+    for _ in range(2):
+        pg.mouse.move(x, y); pg.mouse.down()
+        try: pg.wait_for_function('ArcadeMenus.bubbles >= 1', timeout=2000 * cm.SLOW); break
+        except Exception: pg.mouse.up(); pg.wait_for_timeout(600)
+    check(pg.evaluate('ArcadeMenus.bubbles') >= 1, f'a speech bubble pops up on the button while it talks (heard {heard(pg)[-2:]})')
     pg.screenshot(path=str(OUT / 'hold_hear_bubble.png')); pg.mouse.up(); pg.wait_for_timeout(300)
     b.close()
 
