@@ -496,7 +496,7 @@ function placeExtras() {
     const onPath = new Set(path);
     const side = [...reachable(start)].filter(k => !onPath.has(k) && !isBridge(k));
     const deadEnds = side.filter(k => open[k].length === 1);
-    keyCell = (deadEnds.length ? shuffle(deadEnds)[0] : side.length ? shuffle(side)[0] : path[Math.max(1, i - 2)]);
+    keyCell = (deadEnds.length ? shuffle(deadEnds)[0] : side.length ? shuffle(side)[0] : (path.slice(1, i).filter(k => !isBridge(k)).pop() || path[Math.max(1, i - 2)]));
   }
   // Gems: dead ends first (fun to explore), never on the start, treat or key.
   const want = { easy: 2, normal: 3, challenge: 3 }[saved.diff] || 2;
@@ -1008,8 +1008,13 @@ function newMaze() {
   if (hintEl) { hintEl.remove(); hintEl = null; }
   N = gridSize(level);
   cell = 100 / N;
-  makeMaze(SHAPES[level % SHAPES.length]);
-  placeExtras();
+  // (Dec 17: now and then the door or the key still landed on a bridge or in its tunnel, when the way to
+  //  the treat had no plain spot left: make a new maze then, a few tries, it's quick)
+  for (let t = 0; t < 12; t++) {
+    makeMaze(SHAPES[level % SHAPES.length]);
+    placeExtras();
+    if (![start, goal, keyCell, ...gems.map(g => g.k), ...(door ? [door.a, door.b] : [])].some(k => k && isBridge(k))) break;
+  }
   hopsLeft = chaseHops();
   trail = [start];
   draw();
