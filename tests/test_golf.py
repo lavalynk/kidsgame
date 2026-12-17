@@ -189,7 +189,7 @@ with sync_playwright() as pw:
     else: check(False, 'found a hole-in-one putt on hole 1')
     # replay of a great putt (Dec 17): a long putt that drops in at par plays again in slow motion, with the camera leaning in
     play(pg, {'id': 'h1'})
-    pg.evaluate('window.__golfReplayTest = true')
+    pg.evaluate('window.__golfReplayTest = true; __game.setLite && __game.setLite(0)')     # (a slow test computer may have stepped down to fast pictures: no replays there)
     pg.evaluate('__golfShoot(Math.atan2(__golfState().cup[1] - __golfState().ball.y, __golfState().cup[0] - __golfState().ball.x), 0.1)')
     pg.wait_for_function(REST, timeout=15000)
     far = pg.evaluate('''() => { for (let p = 0.3; p <= 1.001; p += 0.02) for (let d = -0.5; d <= 0.5; d += 0.01) {
@@ -201,7 +201,7 @@ with sync_playwright() as pw:
           (function look() { const s = __golfState(), f = s.film || {};
             if (s.replay) { on = true; push = push || !!f.pushing; if (s.replay.drop >= 0) drop = true; }
             frames = Math.max(frames, s.recN || 0);
-            if ((on && !s.replay) || performance.now() - t0 > 12000) done({ on, drop, push, frames, replays: s.replays, done: s.done, dist: s.putDist, walls: s.walls }); else requestAnimationFrame(look); })(); })''')
+            if ((on && !s.replay) || performance.now() - t0 > 12000) done({ on, drop, push, frames, replays: s.replays, done: s.done, dist: s.putDist, walls: s.walls, lite: __game.lite() }); else requestAnimationFrame(look); })(); })''')
         check(rp['on'] and rp['drop'] and rp['push'] and rp['replays'] == 1, f'a long putt that drops in plays again in slow motion, then drops in again ({rp})')
         pg.wait_for_function('__golfState().done', timeout=8000); pg.wait_for_timeout(900)
         check(cm.screen(pg) == 'results', 'then the results')
