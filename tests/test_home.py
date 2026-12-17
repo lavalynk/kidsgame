@@ -46,6 +46,13 @@ with sync_playwright() as pw:
                 elif how == 'corner while playing': check(vis == 'visible', f'{game}: the pause button is there while playing')
                 bx = pg.locator('.ar-back').bounding_box()
                 pg.touchscreen.tap(bx['x'] + bx['width'] / 2, bx['y'] + bx['height'] / 2)
+                if how == 'corner while playing':
+                    # (Dec 17: while playing, Home takes two taps, so random taps don't leave the game)
+                    pg.wait_for_timeout(500)
+                    check(pg.url.split('/')[-2] == game and pg.evaluate("document.querySelector('.ar-back').classList.contains('ar-armed')"),
+                          f'{game}: one tap on the corner while playing asks for a second tap')
+                    bx = pg.locator('.ar-back').bounding_box()
+                    pg.touchscreen.tap(bx['x'] + bx['width'] / 2, bx['y'] + bx['height'] / 2)
             pg.wait_for_timeout(900)
             check(pg.url.endswith('/index.html') and pg.url.split('/')[-2] != game, f'{game}: {how} goes home')
             ctx.close()
