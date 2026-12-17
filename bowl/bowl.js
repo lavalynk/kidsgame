@@ -34,7 +34,7 @@
   const A = window.BowlArt;
   const { clamp } = Arcade.math;
   const INK = '#2b2b2b';
-  const W = 960, H = 540;
+  let W = 960; const H = 540;    // (Dec 17, sports helper: the width grows on wide phones (view.flex), read from g.W each frame)
 
   // ---- the alley (lane units: about a big step each) ----
   const L = { HALF: 1.1, GUTTER: 0.34, NEAR: 1.4, FAR: -13.6, PIT: -14.0 };
@@ -378,6 +378,7 @@
   // The game: aim -> roll -> settle -> show -> sweep
   // ---------------------------------------------------------------
   function update(g, dt) {
+    W = g.W || 960;
     if (!S) return;
     S.clock += dt; S.t += dt;
     if (S.state === 'aim') { S.idle += dt; aimInput(g, dt); }
@@ -573,6 +574,7 @@
   // ---------------------------------------------------------------
   const tmpQ = T ? new T.Quaternion() : null, tmpV = T ? new T.Vector3() : null;
   function render(g, ctx) {
+    W = g.W || 960;
     if (!S) setup(g, null);
     const t = Arcade.calm && Arcade.calm() ? 0 : S.clock;
     if (!tooSlow3D(g) && startGL() && GL.scene) draw3D(g, ctx, t);
@@ -597,8 +599,8 @@
     const k = Math.min(2, Math.max(0.5, ctx.getTransform().a || 1));
     const k3 = g.lite() ? k * 0.7 : k;
     const w = Math.round(W * k3), h = Math.round(H * k3);
-    if (GL.w !== w || GL.h !== h) { GL.renderer.setSize(w, h, false); GL.w = w; GL.h = h; }
     const cam = GL.camera, c = S.cam;
+    if (GL.w !== w || GL.h !== h) { GL.renderer.setSize(w, h, false); GL.w = w; GL.h = h; cam.aspect = W / H; cam.updateProjectionMatrix(); }
     cam.position.set(c.x, c.y, c.z); cam.lookAt(c.lx, c.ly, c.lz);
     GL.alley.userData.bumpers.visible = bumpersOn(g);
     // the ball: rolls the way it moves
@@ -925,7 +927,7 @@
     logo: Arcade.logo({
       badge: Arcade.badges.bowl,
       title: 'Bowling', title2: 'Buddies', colors: ['#ffffff', '#4cc9f0'], bg: '#9fd8ff' }),
-    view: { w: W, h: H },
+    view: { w: 960, h: H, flex: true, maxW: 1300 },     // (wide phones: the alley fills the screen, no bars at the sides)
     background: '#2a1e5c',
     littleSpeed: 1,
     // a bouncy "roll-it... CRASH-bang!" hook that climbs, then a chorus that tumbles down like pins
