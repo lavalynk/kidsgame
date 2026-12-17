@@ -28,6 +28,7 @@ def archery(pg):
     pg.wait_for_timeout(2400)
     for _ in range(12):
         s = pg.evaluate('__archeryState()')
+        print('STATE', json.dumps({k: v for k, v in s.items() if not isinstance(v, (list, dict))})[:500], 'menu', pg.evaluate('ArcadeMenus.isOpen && ArcadeMenus.screen()'), 'game', pg.evaluate('__game.state'), flush=True)
         if s['phase'] == 'end' or s['arrowsLeft'] <= 0: break
         pg.evaluate('__archeryFire(-5, 0.3)')
         try: pg.wait_for_function("__archeryState().phase === 'ready' || __archeryState().phase === 'end'", timeout=10000)
@@ -36,7 +37,7 @@ def archery(pg):
             print('B64|archery-stuck.jpg|' + base64.b64encode(pg.screenshot(type='jpeg', quality=70)).decode(), flush=True); raise
 with sync_playwright() as pw:
     b = pw.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
-    for game, fn in (('archery', archery), ('archery', archery)):
+    for game, fn in (('archery', archery),):
         for name, (w, h) in SIZES.items():
             ctx = b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=1)
             pg = ctx.new_page(); errs = []
