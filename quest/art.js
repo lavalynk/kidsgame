@@ -19,6 +19,47 @@ window.QuestArt = (function () {
   const INK = '#2b2b2b';
   const TAU = Math.PI * 2;
 
+  // (Dec 17) the new monster colors use the canvas color filter (hue-rotate). Older iPads and
+  // Safaris ignore canvas filters, so there every baddie would look the same. There we turn the
+  // colors ourselves instead: while a tinted baddie is painted, each fill and line color is turned
+  // round the color wheel with the same math as the CSS hue-rotate filter.
+  const FILTER_OK = (() => {
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = 2;
+      const x = c.getContext('2d'); x.filter = 'hue-rotate(120deg)'; x.fillStyle = '#ff0000'; x.fillRect(0, 0, 2, 2);
+      const p = x.getImageData(0, 0, 1, 1).data; return !(p[0] > 200 && p[1] < 60);       // still red: no filter
+    } catch (e) { return false; }
+  })();
+  let tintDeg = 0;
+  const tinted = new Map();
+  function hueTurn(col, deg) {
+    if (typeof col !== 'string') return col;
+    const key = col + '|' + deg; if (tinted.has(key)) return tinted.get(key);
+    let r, g, b, a = null, m;
+    if ((m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(col))) {
+      let h = m[1]; if (h.length === 3) h = h.split('').map(c => c + c).join('');
+      r = parseInt(h.slice(0, 2), 16); g = parseInt(h.slice(2, 4), 16); b = parseInt(h.slice(4, 6), 16);
+    } else if ((m = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/i.exec(col))) {
+      r = +m[1]; g = +m[2]; b = +m[3]; a = m[4] == null ? null : +m[4];
+    } else { tinted.set(key, col); return col; }
+    const t = deg * Math.PI / 180, c = Math.cos(t), s = Math.sin(t);       // the filter's own color matrix
+    const k = (v) => Math.max(0, Math.min(255, Math.round(v)));
+    const R2 = k(r * (0.213 + c * 0.787 - s * 0.213) + g * (0.715 - c * 0.715 - s * 0.715) + b * (0.072 - c * 0.072 + s * 0.928));
+    const G2 = k(r * (0.213 - c * 0.213 + s * 0.143) + g * (0.715 + c * 0.285 + s * 0.140) + b * (0.072 - c * 0.072 - s * 0.283));
+    const B2 = k(r * (0.213 - c * 0.213 - s * 0.787) + g * (0.715 - c * 0.715 + s * 0.715) + b * (0.072 + c * 0.928 + s * 0.072));
+    const out = a == null ? `rgb(${R2},${G2},${B2})` : `rgba(${R2},${G2},${B2},${a})`;
+    tinted.set(key, out); return out;
+  }
+  const hooked = new WeakSet();
+  function hookColors(ctx) {          // this canvas: fill and line colors go through hueTurn while tintDeg is set
+    if (hooked.has(ctx)) return; hooked.add(ctx);
+    const P = Object.getPrototypeOf(ctx);
+    for (const prop of ['fillStyle', 'strokeStyle']) {
+      const d = Object.getOwnPropertyDescriptor(P, prop); if (!d || !d.set) continue;
+      Object.defineProperty(ctx, prop, { configurable: true, get() { return d.get.call(this); }, set(v) { d.set.call(this, tintDeg ? hueTurn(v, tintDeg) : v); } });
+    }
+  }
+
   function line(ctx, w = 4) { ctx.lineWidth = w; ctx.strokeStyle = INK; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke(); }
   function blob(ctx, fill, w = 4) { ctx.fillStyle = fill; ctx.fill(); line(ctx, w); }
   function paint(ctx, fill) { ctx.fillStyle = fill; ctx.fill(); }                 // a shape with no outline (shading, shine)
@@ -95,7 +136,8 @@ window.QuestArt = (function () {
     if (going && gait > 0) ctx.translate(0, -gait * R * 0.22);
     if (f.state === 'lunge' || f.state === 'swoop' || f.state === 'slide') ctx.transform(1, 0, -f.face * 0.22, 1, 0, 0);      // leaning into it
     ctx.scale(f.face * (2 - sq) * pop, sq * pop);
-    if (f.hue) ctx.filter = 'hue-rotate(' + f.hue + 'deg)';           // (Dec 17: one of the 100 kinds = a new color)
+    if (f.hue && (FILTER_OK && !api.noFilter)) ctx.filter = 'hue-rotate(' + f.hue + 'deg)';           // (Dec 17: one of the 100 kinds = a new color)
+    else if (f.hue) { hookColors(ctx); tintDeg = f.hue; }                // (older Safari: turn the colors ourselves)
     const type = look(f);
     if (JELLY[type]) {
       const [c, dark] = JELLY[type], king = type === 'king';
@@ -177,7 +219,7 @@ window.QuestArt = (function () {
     } else if (type === 'snowpal' || type === 'snowking') {
       snowman(ctx, f, R, t, mood, wind);
     }
-    if (f.hue) ctx.filter = 'none';
+    if (f.hue) { if (FILTER_OK && !api.noFilter) ctx.filter = 'none'; tintDeg = 0; }
     if (f.acc) dressUp(ctx, f, R, t);
     ctx.restore();
     // "!" just before it bumps, little stars going round when it's dizzy
@@ -490,5 +532,6 @@ window.QuestArt = (function () {
     else if (id === 'frosthat') { ctx.beginPath(); ctx.moveTo(-40, 26); ctx.quadraticCurveTo(0, 36, 40, 26); ctx.lineTo(4, -44); ctx.closePath(); ctx.fillStyle = '#4cc9f0'; ctx.fill(); line(ctx, 4); for (const [px, py] of [[-6, 0], [12, 14], [0, -22]]) draw.star(ctx, px, py, 7, '#fff', 2); }
     ctx.restore();
   }
-  return { animator, COMBO, shard, shot, friend, gear, hitStar, hero, swoosh, foe, snowball, snowLane, jar, potion, heart, pickup, chest, background, front, spell, THEMES, POTION_SVG, BONK_SVG };
+  const api = { FILTER_OK, noFilter: false, hueTurn, animator, COMBO, shard, shot, friend, gear, hitStar, hero, swoosh, foe, snowball, snowLane, jar, potion, heart, pickup, chest, background, front, spell, THEMES, POTION_SVG, BONK_SVG };
+  return api;
 })();
