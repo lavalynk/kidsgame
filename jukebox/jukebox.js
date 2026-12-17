@@ -95,7 +95,7 @@
     const go = () => { if (playing === s) A.play(s.song, { quick: true, fade: 0.4 }); };
     const now = performance.now(), quick = now - lastPlay < 300;
     lastPlay = now;
-    if (quick) playT = setTimeout(go, 300); else go();
+    go();
   }
   function stopSong() { playing = null; A.stop(0.5); }
   // the next 16th note from now (so a pad tapped a little early still lands on the beat)
