@@ -3,6 +3,10 @@
 Newest first. Written for humans.
 
 - Hoop Heroes: a pull-back always counts now, even when the game was busy on the frame your finger first touched (on slow phones and in tests the first throw was sometimes lost).
+## 2026-12-17 (Thursday, morning) — Maze: nothing sits on a bridge
+
+- The locked door, its key and the gems never land on a bridge or in the tunnel under it. Now and then one did, and it was hard to see which way to go.
+
 ## 2026-12-17 (Thursday, morning) — Bubble School's "Show me" hand never looks stuck
 
 - Jungle Jump's ending: when you reach the hot-air balloon it really lifts off now (before, it stood still while the results came), the film bars close in, and streamers and little stars puff out of the basket while your animal waves.
