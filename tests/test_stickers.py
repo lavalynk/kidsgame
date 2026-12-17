@@ -49,7 +49,10 @@ with sync_playwright() as pw:
       return { x: r.left, r: r.right, y: r.top, homeB: h.bottom, pe: getComputedStyle(t).pointerEvents }; })()''')
     check(box['x'] >= 0 and box['r'] < 1280 * 0.42 and box['y'] >= box['homeB'] + 40 and box['pe'] == 'none',
           f'the toast sits at the left below the home button and the score rows, out of the top middle, and lets taps through ({box})')
-    pg.wait_for_function("!document.querySelector('.ar-toast.show')", timeout=8000); pg.wait_for_timeout(600)
+    pg.wait_for_function("!document.querySelector('.ar-toast.show')", timeout=8000)
+    # (Dec 17, the test helper: wait for the slide to end. On GitHub's slow machines it was still part way out after 0.6 s)
+    try: pg.wait_for_function("(() => { const t = document.querySelector('.ar-toast'); return t.getBoundingClientRect().right <= 0 && getComputedStyle(t).visibility === 'hidden'; })()", timeout=3000 * cm.SLOW)
+    except Exception: pass
     gone = pg.evaluate("(() => { const t = document.querySelector('.ar-toast'); return { r: t.getBoundingClientRect().right, v: getComputedStyle(t).visibility }; })()")
     check(gone['r'] <= 0 and gone['v'] == 'hidden', f'once it slides away nothing of it peeks in at the left edge ({gone})')
 

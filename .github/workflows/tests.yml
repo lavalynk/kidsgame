@@ -108,10 +108,12 @@ jobs:
       - name: Install the test browser
         run: |
           pip install playwright pillow      # (pillow: test_calm reads the screenshots' colors)
-          # (the Ubuntu package download now and then fails for a moment, exit code 100: try up to 3 times)
-          for try in 1 2 3; do
+          # (the Ubuntu package download now and then fails for a moment, exit code 100: try up to 5 times,
+          #  with a fresh package list between tries, since a stale list is what usually breaks it)
+          for try in 1 2 3 4 5; do
             python -m playwright install --with-deps chromium && exit 0
-            echo "(the browser install failed, try $try of 3)"; sleep 15
+            echo "(the browser install failed, try $try of 5)"; sleep $((try * 15))
+            sudo apt-get update -q || true
           done
           exit 1
       - name: Run ${{ matrix.name }}

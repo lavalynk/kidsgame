@@ -69,7 +69,7 @@ with sync_playwright() as pw:
 
     # ---- behind the tiles: a tile's middle is the same picture over time (things fall behind it) ----
     ctx, pg = fresh(b, DESK, season='winter')
-    pg.evaluate("ArcadeMenus.current().rows")
+    cmenu.settled(pg); pg.wait_for_timeout(500)    # (Dec 17: the tiles pop in one by one now; a popping tile isn't snow)
     tile = cmenu.find(pg, 'game-hoops')
     clip = {'x': tile['x'] + tile['w'] * 0.3, 'y': tile['y'] + tile['h'] * 0.25, 'width': tile['w'] * 0.4, 'height': tile['h'] * 0.3}
     shots = []

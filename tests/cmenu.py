@@ -24,6 +24,11 @@ def wait_screen(pg, sid=None, timeout=8000):
     pg.wait_for_function(f"ArcadeMenus.isOpen && {cond} && ArcadeMenus.list().length > 0", timeout=timeout * SLOW)
     pg.wait_for_timeout(350)                                     # (the pop-in)
 
+def settled(pg, timeout=8000):
+    """Wait until the hub's tiles have all popped in (canvasmenu cascadeIn, Dec 17); right away on other menus."""
+    pg.wait_for_function("!window.ArcadeMenus || !ArcadeMenus.cascadeInfo || ArcadeMenus.cascadeInfo.done >= ArcadeMenus.cascadeInfo.tiles",
+                         timeout=timeout * SLOW)
+
 def items(pg):
     return pg.evaluate('ArcadeMenus.list()')
 
