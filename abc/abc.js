@@ -1519,7 +1519,10 @@
   let demoQ = -1, demoWait = 0, demoTaps = 0;
   function demoThink(g, hand, t) {
     if (L && L.kind === 'trace') { demoTrace(g, hand, t); return; }
-    if (t < 0.1) { demoQ = -1; demoTaps = 0; }
+    // (Dec 17: the hand floats in from below at the start and lifts away after each tap, so it always glides
+    //  to the next bubble; before, when the right answer sat in the same spot again, it just pressed in place
+    //  and looked stuck)
+    if (t < 0.1) { demoQ = -1; demoTaps = 0; if (!hand.busy()) hand.rest(W / 2 + 90, H - 70); }
     if (wait > 0 || done || !q || hand.busy() || demoTaps >= 4) return;
     if (demoQ !== qNum) { demoQ = qNum; demoWait = 1.3; return; }   // (listen to the question first)
     demoWait -= 1 / 120;
@@ -1527,6 +1530,7 @@
     const b = bubbles.find(x => !x.popped && !x.vy && x.grow >= 1 && x.text === q.answer);
     if (!b) return;
     hand.tap(b.x, b.y);
+    hand.rest(b.x + (b.x < W / 2 ? 70 : -70), Math.min(H - 60, b.y + 130));   // (then lifts off down to the side, out of the way)
     demoTaps++;
     demoWait = 1.2;                               // (missed it, the bubbles bob about? try again; a right answer brings the next question)
   }
