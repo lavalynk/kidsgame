@@ -1,6 +1,8 @@
 """Long play (Dec 17, visual plan Phase 6: "long-play memory test"): Turbo Bike, Mini RC Racers, Space Defender and
 Snowy Slopes each play for a while with their pretend-child robots (round after round, partly sped up), and the page
 must not keep growing: the JavaScript memory after a clean-up, the number of canvases and of page elements.
+(The party confetti is its own short-lived canvas that removes itself; races here end seconds apart, so a few
+can overlap. They are not counted.)
 A leak here = an old phone or tablet that slows down and stutters the longer a child plays.
 Run: python3 tests/test_longplay.py [bike rc space ski]   (CI: about 6 minutes)
 """
@@ -26,7 +28,7 @@ PLAY = 60 * min(cm.SLOW, 1.5)      # seconds of real play per game
 def mem(pg):
     pg.evaluate("window.gc && (gc(), gc())")
     return pg.evaluate("""({ heap: performance.memory ? performance.memory.usedJSHeapSize : 0,
-        canvases: document.querySelectorAll('canvas').length, nodes: document.getElementsByTagName('*').length,
+        canvases: document.querySelectorAll('canvas:not(.ar-confetti)').length, nodes: document.getElementsByTagName('*').length,
         state: __game.state })""")
 
 want = [a for a in sys.argv[1:] if a in GAMES] or list(GAMES)

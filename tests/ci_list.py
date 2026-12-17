@@ -87,6 +87,9 @@ OWNER_PREFIX = [   # (first match wins: the longer names first)
     ('test_scroll', 'title-screen'), ('test_tapguard', 'title-screen'), ('test_hold_hear', 'title-screen'), ('test_mascot', 'title-screen'),
     ('test_parent', 'parent corner'), ('test_speed', 'speed'), ('test_offline', 'speed'), ('test_frames', 'speed'),
     ('test_playtest', 'playtester'),
+    ('test_voice', 'voice'), ('test_howto_seen', 'voice'), ('test_longplay', 'speed'), ('test_jungle', 'original'),
+    ('test_countdown', 'original'), ('test_best_moment', 'original'), ('test_sticker_book_fit', 'parent corner'),
+    ('test_daily', 'title-screen'), ('test_seasons', 'title-screen'), ('test_previews', 'title-screen'), ('test_menu_early_taps', 'title-screen'),
 ]
 def owner(n): return next((o for pre, o in OWNER_PREFIX if n.startswith(pre)), 'tests')
 

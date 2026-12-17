@@ -119,6 +119,10 @@ with sync_playwright() as pw:
     check({0, 1, 2} <= set(sw), f"3 taps = three different swings ({sorted(sw)})")
     pg.wait_for_timeout(700)
     s0 = ST(pg); pg.keyboard.down('ArrowRight'); pg.keyboard.press('c'); pg.wait_for_timeout(120); pg.keyboard.up('ArrowRight'); pg.wait_for_timeout(700)
+    for _ in range(3):                                                   # (the combo can send every baddie flying: then put one right under the hero and jump again)
+        if ST(pg)['boings'] >= 1: break
+        s1 = ST(pg); pg.evaluate(f"__questTest.foe('bigblob', {s1['x'] + 20}, {s1['y']})"); pg.wait_for_timeout(150)
+        pg.keyboard.press('c'); pg.wait_for_timeout(900)
     check(ST(pg)['boings'] >= 1, 'landing on a head: boing!')
     play(pg, 's1'); pg.evaluate('__questPick(1); __questWave(1)'); pg.wait_for_timeout(300)
     s0 = ST(pg); pg.evaluate(f"__questTest.foe('bigblob', {s0['x'] + 60}, {s0['y']}); __questTest.foe('bigblob', {s0['x'] + 200}, {s0['y']})")
