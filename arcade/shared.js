@@ -768,9 +768,9 @@
       // rather than scary for 3 to 5 year olds. Brass "bum bum ... BUM" with a kazoo answering, marimba sparkles on top.
       // Games switch to it with g.music.boss(true) and back with g.music.boss(false).
       boss:   { tempo: 138, root: 55, scale: 'dorian', prog: [[1, 6, 7, 1], [4, 5, 1, 1], [6, 7, 4, 5]], drums: 'march', bass: 'bounce', lead: 'brass', harmony: 'kazoo', pad: true, arp: true, arpSound: 'marimba', seed: 1903,
-        tune: { A: '1/2 1 r 1 3/2 r 5/4 | 7/2 7 r 7 6/2 r 5/4 | 6/2 5 4 3 2/4 5/4 | 8/2 r 8 r 8/8',
-                B: '8/3 8 8/2 10/4 8/4 | 7/3 7 7/2 9/4 7/4 | 6/3 6 6/2 8/4 9/4 | 8/6 r/2 5/2 6 7 8',
-                C: '4/8 6/8 | 5/8 7/8 | 6/4 8/4 9/4 10/4 | 12/8 r/8' } },
+        tune: { A: '1/2 1 r 1 3/2 r 5/4 | 6/2 6 r 6 8/2 r 6/4 | 7/2 5 4 3 2/4 5/4 | 8/2 r 8 r 8/8',
+                B: '8/3 8 8/2 11/4 8/4 | 7/3 7 7/2 9/4 7/4 | 5/3 5 5/2 8/4 10/4 | 8/6 r/2 5/2 6 7 8',
+                C: '6/8 8/8 | 7/8 9/8 | 6/4 8/4 8/4 10/4 | 12/8 r/8' } },
       jungle: { tempo: 132, root: 55, scale: 'mixolydian', prog: [[1, 7, 4, 1], [4, 5, 1, 7]], drums: 'latin', bass: 'bounce', lead: 'square', pad: false, arp: true, seed: 53 },
     },
     // instruments & scales
