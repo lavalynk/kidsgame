@@ -18,6 +18,7 @@ Newest first. Written for humans.
 - Soft sunbeams now shine down through the trees in the Treetop Trail levels, golden in the evening one.
 - The grass on those levels sways a little and bends out of the way as your hero and the critters walk through it.
 - Little leafy vines hang under the treetops in Treetop Trail and swing when your hero runs or jumps through them.
+- Far behind the trees in both forest levels, a waterfall now pours down a mossy cliff.
 - Nothing about how the game plays changed, only how they look.
 
 ## 2026-12-17 (Thursday, morning) — A check that the racing games stay smooth over long play

@@ -1916,6 +1916,7 @@
         hillPath(cx, w, h, 20, 110, 3); cx.fillStyle = '#b4e2cf'; cx.fill();
         hillPath(cx, w, h, 80, 80, 2, 1.7); cx.fillStyle = '#93d2ad'; cx.fill();
       }, '#93d2ad');
+      drawWaterfall(ctx, camX, t, 118 + yOff(0.08));                      // (Dec 17) a far waterfall, between the hills and the treetops
       layer(ctx, 'f2', 720, 300, 0.16, 181 + yOff(0.12), (cx, w, h) => {   // a far line of treetops
         cx.fillStyle = '#66b878';
         wrap3(w, (o) => { for (let i = 0; i < 9; i++) { const x = o + i * 80 + 20, r = 42 + (i * 37) % 22; cx.beginPath(); cx.arc(x, 104 - (i * 53) % 30, r, 0, Math.PI * 2); cx.fill(); } });
@@ -2029,6 +2030,63 @@
     if (kind === 'forest') drawSunbeams(ctx, time, t, camX);
     // things floating about (leaves, fireflies, glow dots, snowflakes, bubbles); none in Calm motion
     if (!calm) drawFloaters(ctx, floatN);
+  }
+
+  // A waterfall far away (Dec 17, visual plan): in the treetop world a mossy cliff stands behind the far
+  // treetops every so often, with water pouring down it into the trees. The cliff is painted once into a strip
+  // (so the evening color wash works like the other strips); the water is drawn live on top: a soft blue sheet
+  // with lighter streaks that slide down and a little spray where it comes over the edge. In Calm motion the
+  // scenery clock stops, so the water stands still. Cheap: a few rectangles and lines a picture.
+  const FALL = { period: 1700, speed: 0.1, x: 420, w: 54, top: 34, h: 222 };
+  const fallInfo = { drawn: 0 };
+  function drawWaterfall(ctx, camX, t, y) {
+    const F = FALL;
+    layer(ctx, 'fw', F.period, F.h, F.speed, y, (cx) => {
+      const x = F.x, top = F.top, R = 74;
+      // the cliff: a rounded rock with a mossy top, lit from the left, hazy blue-green like the far hills
+      const cliff = new Path2D();
+      cliff.moveTo(x - R, F.h); cliff.quadraticCurveTo(x - R + 2, top + 30, x - 40, top + 8); cliff.quadraticCurveTo(x + F.w / 2, top - 12, x + F.w + 40, top + 6);
+      cliff.quadraticCurveTo(x + F.w + R - 2, top + 34, x + F.w + R, F.h); cliff.closePath();
+      const rock = cx.createLinearGradient(x - R, 0, x + F.w + R, 0);
+      rock.addColorStop(0, '#b9dccf'); rock.addColorStop(0.5, '#a1c9ba'); rock.addColorStop(1, '#8ab7a8');
+      cx.fillStyle = rock; cx.fill(cliff);
+      cx.save(); cx.clip(cliff);
+      cx.fillStyle = '#93d2ad'; cx.beginPath(); cx.ellipse(x + F.w / 2, top + 4, F.w / 2 + R, 18, 0, 0, Math.PI * 2); cx.fill();   // moss on top
+      cx.fillStyle = 'rgba(255,255,255,0.22)'; for (let k = 0; k < 4; k++) cx.fillRect(x - 58 + k * 7, top + 54 + k * 30, 22, 4);   // little ledges
+      cx.fillStyle = 'rgba(40,80,70,0.12)'; for (let k = 0; k < 4; k++) cx.fillRect(x + F.w + 18 + k * 5, top + 64 + k * 28, 24, 5);
+      cx.fillStyle = '#86b0a3'; cx.fillRect(x - 5, top + 6, F.w + 10, F.h);                     // the groove the water falls in
+      cx.restore();
+      cx.lineWidth = 3; cx.strokeStyle = 'rgba(43,70,60,0.28)'; cx.stroke(cliff);
+    });
+    // where the strip's waterfall is on screen (the same sum layer() uses)
+    const o = Math.round(((camX * F.speed) % F.period + F.period) % F.period);
+    let sx = F.x - o; if (sx + F.w < -40) sx += F.period;
+    fallInfo.drawn = 0;
+    if (sx > W + 40 || sx + F.w < -40) return;
+    const top = y + F.top + 4, bot = y + F.h, wd = F.w;
+    ctx.save();
+    const sheet = ctx.createLinearGradient(0, top, 0, bot);
+    sheet.addColorStop(0, 'rgba(235,250,255,0.92)'); sheet.addColorStop(0.25, 'rgba(178,226,248,0.88)'); sheet.addColorStop(1, 'rgba(150,212,240,0.85)');
+    ctx.fillStyle = sheet; ctx.fillRect(sx, top, wd, bot - top);
+    // streaks sliding down (each its own speed and length, wrapping round)
+    ctx.beginPath(); ctx.rect(sx, top, wd, bot - top); ctx.clip();
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 7; i++) {
+      const lx = sx + 5 + i * (wd - 10) / 6, len = 26 + (i * 17) % 30, sp = 70 + (i * 29) % 50;
+      const u = ((t * sp + i * 53) % (bot - top + len));
+      ctx.strokeStyle = i % 2 ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.45)'; ctx.lineWidth = i % 3 ? 3 : 4;
+      ctx.beginPath(); ctx.moveTo(lx, top + u - len); ctx.lineTo(lx, top + u); ctx.stroke();
+    }
+    ctx.restore();
+    // a little spray where it comes over the edge
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    for (let i = 0; i < 4; i++) {
+      const bx = sx + 8 + i * (wd - 16) / 3, by = top + 2 + Math.sin(t * 5 + i * 1.7) * 2;
+      ctx.beginPath(); ctx.arc(bx, by, 5 + (i % 2) * 2, 0, Math.PI * 2); ctx.fill();
+    }
+    const tm = TIMES[SC.time];
+    if (tm) { ctx.globalAlpha = tm.tint[1] * (1.2 - F.speed * 1.4); ctx.fillStyle = tm.tint[0]; ctx.fillRect(sx, top, wd, bot - top); ctx.globalAlpha = 1; }
+    fallInfo.drawn = 1;
   }
 
   // Light through the leaves (Dec 17, visual plan): in the treetop world a few soft slanted sunbeams come down
@@ -3954,6 +4012,7 @@
     draw(ctx, level, camX, t, n) { const was = floatN; floatN = n || 12; drawBackground(ctx, { level, camX, t }); floatN = was; },
     cached: () => Object.keys(layerCache), canvas: (k) => layerCache[k],
     beams: () => beamsDrawn,
+    fall: () => Object.assign({ at: FALL }, fallInfo),                               // (the far waterfall, Dec 17)
     vines: () => Object.assign({}, vineInfo),                                       // (swinging vines in the last picture, Dec 17)
     grass: () => Object.assign({}, grassInfo),                                       // (live grass tufts in the last picture, Dec 17)                                                         // (sunbeams drawn so far, Dec 17)
   };
