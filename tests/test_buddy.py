@@ -35,7 +35,11 @@ with sync_playwright() as pw:
     step(1.5); p, s = pal(), pg.evaluate('__spaceState()')
     check(p and abs(p['x'] - s['x']) < 90 and abs(p['y'] - s['y']) < 90, f'space, little kid: Dot flies along next to the ship ({p})')
     pg.evaluate('__spaceTest.god(true); __game.save.data.autofire = false'); step(14)
-    n = pal()['shots']; check(2 <= n <= 9, f'Dot shoots a little star now and then ({n} in 14 s)')
+    # (Dec 17: steadier. Dot only shoots when a robot is near and she isn't off fetching a present, so in a slow
+    #  stretch 14 s can hold just 1 star: play on, up to 40 s, until she has shot twice; never faster than 1 per 1.5 s)
+    secs = 14
+    while pal()['shots'] < 2 and secs < 40: step(2); secs += 2
+    n = pal()['shots']; check(2 <= n <= secs / 1.5 + 1, f'Dot shoots a little star now and then ({n} in {secs} s)')
     pg.screenshot(path=str(OUT / 'buddy_space.png'))
     # a weapon capsule the child doesn't get to
     pg.evaluate("__spaceTest.clear(); const s = __spaceTest.ship(); s.x = 120; s.y = 420; __spaceTest.pal().rest = 0; __spaceTest.give('shield'); ")
