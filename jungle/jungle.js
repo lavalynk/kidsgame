@@ -3731,9 +3731,16 @@
   // ---------------------------------------------------------------
   // Draw everything
   // ---------------------------------------------------------------
+  let menuBg = false;                                // (tests: the menus have the jungle picture behind them)
   function render(g, ctx) {
     W = g.W;
-    if (!world) { ctx.fillStyle = '#8fdcff'; ctx.fillRect(0, 0, W, H); return; }
+    if (!world) {                                   // no level yet (the menus): the first jungle, drifting slowly by
+      ctx.fillStyle = '#8fdcff'; ctx.fillRect(0, 0, W, H);
+      const mt = calmNow() ? 0 : performance.now() / 1000;
+      try { floatN = 8; drawBackground(ctx, { level: LEVELS[0].id, camX: mt * 14, t: mt }); menuBg = true; } catch (e) { menuBg = false; }
+      return;
+    }
+    menuBg = false;
     const t = now();
     floatN = g.lite && g.lite() ? 6 : 12;
     drawBackground(ctx);
@@ -4040,6 +4047,7 @@
     draw(ctx, level, camX, t, n) { const was = floatN; floatN = n || 12; drawBackground(ctx, { level, camX, t }); floatN = was; },
     cached: () => Object.keys(layerCache), canvas: (k) => layerCache[k],
     beams: () => beamsDrawn,
+    menuBg: () => menuBg,                                                           // (the jungle behind the menus, Dec 17)
     fall: () => Object.assign({ at: FALL }, fallInfo),                               // (the far waterfall, Dec 17)
     vines: () => Object.assign({}, vineInfo),                                       // (swinging vines in the last picture, Dec 17)
     grass: () => Object.assign({}, grassInfo),                                       // (live grass tufts in the last picture, Dec 17)                                                         // (sunbeams drawn so far, Dec 17)

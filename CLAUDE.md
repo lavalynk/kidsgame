@@ -705,7 +705,7 @@ them alone unless Keith asks to bring traced art back.
   (ladybug / firefly / snow puff / gumdrop / cloud lamb, one per world); `window.__jungleArt` + `tools/preview_jungle.py` show them all.
   Maps are text (one letter per tile; `L` leafy treetop, `t` trunk (picture only), `u` wind: hold jump to rise, `@` bouncy cloud).
   Finishing a world's 1st level unlocks its 2nd level and the next world. Each level's difficulty is its `diff` in `LEVELS`
-  (`config.levelDifficulty`, Dec 12: before that the kit worked it out from the position in the list). Never rename a level id (saves). Test hooks: `__jungleState()`,
+  (`config.levelDifficulty`, Dec 12: before that the kit worked it out from the position in the list). Never rename a level id (saves). Menu backdrop (Dec 17): with no `world`, render draws `drawBackground()` of `LEVELS[0]` drifting; `__jungleScene.menuBg()`. Test hooks: `__jungleState()`,
   `__jungleBot(on, fast, route)` (a greedy robot; `ROUTES` in `tests/test_jungle.py` must follow map edits).
   In tests go through the menu before pressing Space (the title screen listens for it).
 - **Parent corner** (Nov 16): `arcade/parent.js` (loaded after daily.js on EVERY page; a new page needs the script tag) counts
@@ -775,6 +775,7 @@ them alone unless Keith asks to bring traced art back.
   (drawBike opt `ghost`). `ghostFinish()`: `data.ghostDay` / `ghostWins` / `ghostDays` (newest 30), first win a day = 1 house
   coin, trophies `ghost` + secret `ghostweek`; results = `ghostResultSVG()` (row kind 'ghost'). Hooks `__bikeGhost`
   (track / sim / play), `__bikeState().wisp`. Test: `tests/test_bike_ghost.py`.
+  **Menu backdrop** (Dec 17): with no race (`!T`) render draws `drawBg()` (last place, else meadow) drifting + a ground strip; `__bikeScene.menuBg()`.
 - **Treasure Trail** (`trail/trail.js`): `ADVENTURES` (rooms left to right) + `THEMES`; each room's still art is painted once
   (`buildArt()`: `cvFar` / `cvMid` / `cvGround`). **Living backgrounds** (Nov 22): "Living backgrounds" section above `drawBackground()`:
   `drawFloaters()` per theme (river butterflies + leaves, deep leaves + mist, temple dust; dusk fireflies), `drawBeams()` (temple),
