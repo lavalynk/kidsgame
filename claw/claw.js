@@ -848,7 +848,9 @@
   function drawToy(ctx, t) {
     const im = toyImg(t.id), s = t.r * PIC, foot = t.r * BODY;
     // the squish (plush!): squashed from its bottom, wider + lower when it lands, narrower + taller when squeezed
-    ctx.save(); ctx.translate(t.x, t.y + foot); ctx.scale(1 + t.sq, 1 - t.sq); ctx.translate(0, -foot + t.r * 0.08); ctx.rotate(t.rot + lookLean(t));
+    // (Dec 17: resting toys breathe a little, each in its own time, so the pile feels soft and alive; not in calm motion)
+    const br = t.held || (Arcade.calm && Arcade.calm()) ? 0 : Math.sin(S.glow * 2.2 + t.x * 0.05 + t.y * 0.03) * 0.022;
+    ctx.save(); ctx.translate(t.x, t.y + foot); ctx.scale(1 + t.sq + br, 1 - t.sq - br); ctx.translate(0, -foot + t.r * 0.08); ctx.rotate(t.rot + lookLean(t));
     if (P.byId(t.id).rare) {   // a soft golden glow round the rare toy
       ctx.fillStyle = `rgba(255,209,102,${0.35 + 0.15 * Math.sin(S.glow * 4)})`;
       ctx.beginPath(); ctx.arc(0, 0, t.r * 1.3, 0, Math.PI * 2); ctx.fill();
