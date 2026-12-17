@@ -167,12 +167,12 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 ### Bowling Buddies `bowl/`  [~]
 - [x] Four real places (a park, a snowy valley, a pond, a disco with a glowing floor), soft skies. [x] Polished lane with reflections of ball and pins.
 - [x] Slow-motion replay of the first strike, tap to skip. [x] Pins made of 2 pieces instead of ~25.
-- [ ] Curved shots (bend the flick). [ ] Pin machine that really comes down and sweeps. [ ] Pins: compare with Rapier on paper before any change. [ ] Pins cheer when you aim.
+- [ ] Curved shots (bend the flick). [x] Pin machine that really comes down and sweeps (Dec 17: `startSweep`/`stepSweep` in bowl.js, a striped bar `GL.bar` drops, pushes the fallen pins into the pit, standing pins lifted; 1.1 s). [ ] Pins: compare with Rapier on paper before any change. [x] Pins cheer when you aim (Dec 17: a bob + sway in `draw3D`, more while the finger is on the ball; off in Calm, replay and demo).
 
 ### Mini RC Racers `rc/`  [~]
 - Has: drifting, skid marks, podium, finish party, living backgrounds, camera zoom.
 - [x] Bodies lean and dip on springs, front wheels steer, tires roll, exhaust puffs, boost flames, torn-up grass, skid marks fade, wind lines.
-- [ ] Road surface: patches, tire-worn racing line, curbs with depth. [ ] Trees and fences with height (they sway, and shift as you pass). [ ] Crowd at the finish line. [ ] Smoother camera that looks into the bend.
+- [x] Road surface: patches, tire-worn racing line, curbs with depth (Dec 17: the worn line cuts to the inside of each bend; patched bits of road; curbs throw a shadow, have a lit top and shade the road edge; worked out once per track). [x] Trees and fences with height (they sway, and shift as you pass) (Dec 17: bushes, cacti, pines, lollipops, snowmen and the soft-wall posts are drawn in layers that lean away from the middle of the screen, so they seem to stand up as you drive past; tree tops sway gently; Calm = no sway). [x] Crowd at the finish line (Dec 17: two rows of fans past the wall on both sides; they wave as cars come near and hop and cheer when a car crosses the line, everyone at your party; Calm = arms up, no hops). [x] Smoother camera that looks into the bend (Dec 17: half the look-ahead follows the road further on, and the look glides).
 
 ### Jungle Jump `jungle/`  [~]
 - Has: living backgrounds, squash and stretch, 5 worlds.
@@ -181,11 +181,11 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 ### Snowy Slopes `ski/`  [ ]
 - Has: ski tracks, spins, Fluff. Very empty.
-- [ ] Skier on the Animator (lean, tuck, arms, landing). [x] Snow spray from the edges, deeper tracks (Dec 17: an arc of snow to the outside of each turn and on landings; tracks are a groove with a white edge, fading at the old end). [~] Slope shading, drifts (Dec 17: soft drifts + wind streaks painted once per hill, glints that twinkle), [ ] a mountain edge, ski-lift, flags that flap. [ ] Wind.
+- [ ] Skier on the Animator (lean, tuck, arms, landing). [x] Snow spray from the edges, deeper tracks (Dec 17: an arc of snow to the outside of each turn and on landings; tracks are a groove with a white edge, fading at the old end). [x] Slope shading, drifts (Dec 17: soft drifts + wind streaks painted once per hill, glints that twinkle), a mountain edge, ski-lift, flags that flap (Dec 17: a bumpy snowbank along both edges; a chair lift on the right bank with towers, sagging cables, swinging chairs, some with a little skier; gate flags drawn live so they flap). [x] Wind (Dec 17: a gust every few seconds, looks only: lines rush across, snow blows off the trees, flags flap harder, chairs swing; none in Calm).
 
 ### Turbo Bike `bike/`  [ ]
 - Has: flips, rider poses, crowd, living backgrounds, dust.
-- [x] `Suspension` on both wheels (Dec 17: the frame tips and sinks, a yellow back shock squeezes, the rider dips). [ ] Rider on the Animator. [x] Wheelies (Dec 17: a fresh Turbo press pops the front wheel up, held Turbo keeps the nose a little high, it drops back with a bounce). [ ] Mud that sticks and flies. [ ] Crowd that jumps when you land a trick. [ ] Finish-line slow motion.
+- [x] `Suspension` on both wheels (Dec 17: the frame tips and sinks, a yellow back shock squeezes, the rider dips). [ ] Rider on the Animator. [x] Wheelies (Dec 17: a fresh Turbo press pops the front wheel up, held Turbo keeps the nose a little high, it drops back with a bounce). [ ] Mud that sticks and flies. [x] Crowd that jumps when you land a trick (Dec 17: fans with shirts + faces jump up, arms in the air, in a wave that starts by the bike; a perfect landing too). [x] Finish-line slow motion (Dec 17: the last few metres slow right down, the camera leans in and every fan jumps).
 
 ### Space Defender `space/`  [ ]
 - Has: 6 ships with flames, bosses, poofs.
@@ -218,21 +218,21 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 ### Claw Catch `claw/`  [ ]
 - Has: Matter.js, toys that squish, spring grab.
-- [ ] Glass reflections, running lights. [ ] Toys look at the claw. [ ] Prize pops out of the door with a spotlight.
+- [x] Glass reflections, running lights. [x] Toys look at the claw. [x] Prize pops out of the door with a spotlight (Dec 17).
 
 ### Feed the Animals `feed/`  [ ]
 - Has: 5 faces, dancing, gulping.
 - [x] Animals on the Animator (Dec 17: tails wag, breathing, heads lean to the food, eyes follow it, chewing bob, a head-shake no; `feed/art.js` draws each animal in layers). [x] Swaying grass, clouds, a picnic with more to see (Dec 17: puffy clouds painted once, grass + flowers sway in front, two butterflies that land on calm animals).
 
 ### Bubble School `abc/`, Piano Star `piano/`  [ ]
-- [ ] Ollie the octopus on the Animator; he reacts to each answer. [ ] Seaweed and light that move. [ ] Piano: keys with depth, a dancing mascot on the beat.
+- [x] Ollie the octopus on the Animator; he reacts to each answer (Dec 17: breathes, blinks, eyes follow the finger, waves, cheers, taps his chin). [x] Seaweed and light that move (Dec 17: sea painted once, light on the sand, rising bubbles). [x] Piano: keys with depth, a dancing mascot on the beat (Dec 17: Pip the note friend).
 
 ### Maze Explorer `maze/`, Coloring Book `coloring/`  [ ]
-- [ ] Maze friends walk instead of sliding. [ ] Coloring: paint that spreads out from the finger. Both stay calm and simple on purpose.
+- [x] Maze friends walk instead of sliding (Dec 17: a waddle each step, turns to face the way it goes). [x] Coloring: paint that spreads out from the finger (Dec 17). Both stay calm and simple on purpose.
 
 ### Hub, My House, Sticker Book, Jukebox  [ ]
 - Has: Bop, seasons, tile previews, the pet, dancing stickers.
-- [ ] Bop and the pet on the Animator. [x] Bop looks at the tile you touch (Dec 16: his eyes are their own picture and slide toward a touch, the mouse or the keyboard ring). [x] Smooth change from tile to game (Dec 16: `Arcade.goTo(url)` in shared.js grows the loading cover's purple room out of the touched spot, `#ar-leave` in css/style.css; `tests/test_leave.py`).
+- [ ] Bop and [x] the pet on the Animator (Dec 17: `house/pet.js` draws the pet in layers, tail wag + head on a spring). [x] Bop looks at the tile you touch (Dec 16: his eyes are their own picture and slide toward a touch, the mouse or the keyboard ring). [x] Smooth change from tile to game (Dec 16: `Arcade.goTo(url)` in shared.js grows the loading cover's purple room out of the touched spot, `#ar-leave` in css/style.css; `tests/test_leave.py`).
 
 ---
 
@@ -273,5 +273,6 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 | Dec 16 | Found by the tests: Bubble School's "Show me" hand gave up after missing a drifting bubble | `abc/abc.js` | `test_showme` |
 | Dec 16 | Potion Quest: brawler moves + 4-way pad, new heroes, places, baddies in motion. Draw 6.2 ms (was 6.2 on the same machine) | `quest/*`, `arcade/shared.js`, `arcade/shared.css` | `test_quest`, `test_touch` + everything that plays quest |
 | Dec 17 | Golf grass with depth (painted once per hole), Hoops seams on a round ball with backspin (sports helper) | `golf/golf.js`, `hoops/hoops.js` | `test_golf`, `test_hoops` (new seam checks), `test_living_scenery`, `test_frames` |
+| Dec 17 | Bowling pin machine sweep bar + cheering pins (sports helper) | `bowl/bowl.js` | `test_bowl` (new sweep + cheer checks), `test_playtest` |
 
 Pictures: `docs/visual/potion-quest.jpg`, `docs/visual/baseline-2026-12-16.jpg` (every game before), `docs/visual/2026-12-16.jpg` (before / after), `docs/visual/hero-poses.jpg`.

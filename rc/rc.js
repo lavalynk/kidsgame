@@ -439,6 +439,32 @@
     const toPath = (P) => { const p = new Path2D(); P.pts.forEach(([x, y], i) => i ? p.lineTo(x, y) : p.moveTo(x, y)); if (P.closed) p.closePath(); return p; };
     T.mainPath = toPath(main);
     if (T.short) T.shortPath = toPath(T.short);
+    // The road's wear (Dec 17, visual plan): a tire-worn racing line that cuts to the inside of each bend, and a few
+    // patched bits of road. Worked out once here, drawn in drawWorld (not in the Heart Battle arena).
+    if (!def.arena) {
+      const cnt = main.pts.length, ang = (k) => Math.atan2(main.ty[(k + cnt) % cnt], main.tx[(k + cnt) % cnt]);
+      let bend = [];
+      for (let k = 0; k < cnt; k++) bend.push(math.angleDiff(ang(k - 3), ang(k + 3)) / (6 * main.step));   // + = turning one way
+      const smooth = (a, r) => a.map((_, k) => { let t = 0; for (let j = -r; j <= r; j++) t += a[(k + j + cnt) % cnt]; return t / (2 * r + 1); });
+      bend = smooth(bend, 10);
+      // full lean to the inside for a bend tighter than ~300 px across; drifts back to the middle on straights
+      const lat = smooth(bend.map(b => math.clamp(b * 300, -1, 1) * T.hw * 0.5), 8);
+      const wp = new Path2D();
+      for (let k = 0; k <= cnt; k++) {
+        const i = k % cnt, [x, y] = main.pts[i];
+        const ox = x - main.ty[i] * lat[i], oy = y + main.tx[i] * lat[i];
+        k ? wp.lineTo(ox, oy) : wp.moveTo(ox, oy);
+      }
+      T.wornPath = wp;
+      const prnd = math.seeded(def.id.charCodeAt(1) * 313 + 7);
+      T.patches = [];
+      for (let k = 0; k < T.L / 520; k++) {
+        const ps = 160 + prnd() * (T.L - 320), pt = pointAt(main, ps), pl = (prnd() * 2 - 1) * T.hw * 0.55;
+        if (T.bridge && lapDist(ps, T.bridge.s, T.L) < T.bridge.flat + T.bridge.ramp + 60) { prnd(); prnd(); prnd(); continue; }
+        if (T.cross && T.cross.some(cs => lapDist(ps, cs, T.L) < T.hw + 120)) { prnd(); prnd(); prnd(); continue; }
+        T.patches.push({ x: pt.x - pt.ty * pl, y: pt.y + pt.tx * pl, a: Math.atan2(pt.ty, pt.tx), w: 40 + prnd() * 60, h: 26 + prnd() * 34, dark: prnd() < 0.6 });
+      }
+    }
     // How far a spot is from any drivable surface (used for scenery)
     const far = (x, y) => {
       const dm = nearest(main, x, y).dist - T.hw - BOUND;
@@ -471,6 +497,29 @@
       if (f.d > 46) T.decor.push({ x, y, r: 0.8 + rnd() * 0.5, k: rnd(), a: rnd() * 6.28 });
       else if (f.dm < -18 && f.dm > -(BOUND - 28) && f.ds > -SHORT_BOUND + 10 && rnd() < 0.5) T.small.push({ x, y, k: rnd(), a: rnd() * 6.28 });
     }
+    // The crowd at the finish line (Dec 17): two rows of little fans just past the soft wall on each side of the
+    // start line. A spot that would land on another bit of road (or on a shortcut) is skipped, and big scenery that
+    // would sit on top of the fans is moved out of the way. Drawn by drawCrowd(); they cheer in crowdJoy().
+    T.crowd = [];
+    if (!def.arena) {
+      const p0 = pointAt(main, 0), nx = -p0.ty, ny = p0.tx;
+      const crnd = math.seeded(def.id.length * 131 + def.id.charCodeAt(def.id.length - 1));
+      const COATS = ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#9b5de5', '#f15bb5', '#ff8c42', '#00bbf9'];
+      const SKIN = ['#ffd6b0', '#f1b27a', '#c68642', '#8d5524', '#ffe0c2'];
+      for (const side of [-1, 1]) for (let row = 0; row < 2; row++) {
+        const off = T.hw + BOUND + 38 + row * 40;
+        for (let k = -5; k <= 5; k++) {
+          const along = k * 34 + (row ? 17 : 0);
+          const x = p0.x + nx * side * off + p0.tx * along, y = p0.y + ny * side * off + p0.ty * along;
+          if (far(x, y).d < 22) continue;
+          T.crowd.push({ x, y, row, side, k: crnd(), coat: COATS[Math.floor(crnd() * COATS.length)],
+            skin: SKIN[Math.floor(crnd() * SKIN.length)], hat: crnd() < 0.35 ? COATS[Math.floor(crnd() * COATS.length)] : null });
+        }
+      }
+      // big scenery standing on a fan goes
+      T.decor = T.decor.filter(d => !T.crowd.some(f => Math.hypot(f.x - d.x, f.y - d.y) < 48 * d.r + 16));
+      T.crowd.sort((a, b) => a.y - b.y);          // further up the screen first, so nearer fans overlap them
+    }
     // little picture of the track for the menu tile and the minimap
     T.pic = (wpx, hpx, pad) => {
       const sc = Math.min((wpx - pad * 2) / (x1 - x0), (hpx - pad * 2) / (y1 - y0));
@@ -489,6 +538,7 @@
   let weather = 'sun', wind = null, trackCoins = [], pads = [], coinStreak = 0, coinStreakT = 0;
   let ghost = null, ghostRec = [], bestLapThisRun = 0, trialRecord = false, ghostAtStart = 0;
   let boo = null;   // Daily Ghost Race: Boo's whole race, worked out at the start (see makeBoo)   // Time Trial   // race mode, whose coins/upgrades, coin-bag coins this race
+  let camLook = { x: 0, y: 0 };     // where the camera looks, ahead of you (glides, see follow())
   let countdown, raceTime, laps, camX, camY, endTimer, finishOrder, autopilot, sawShortcut;
   let party = null;          // the finish-line party when you come in 1st-3rd (see partyTick)
   let zoom = 1, slowmo = 0, slowmoDone = false, movers = [], cupKey = 'cup';   // camera zoom, photo-finish slow motion, moving obstacles, which cup
@@ -922,11 +972,14 @@
     }   // (end of "not Heart Battle")
 
     for (const c of cars) locate(c, true);
-    camX = player.x - W / 2; camY = player.y - H / 2;
+    camX = player.x - W / 2; camY = player.y - H / 2; camLook = { x: 0, y: 0 }; crowdUntil = 0; crowdBig = 0;
     rankCars();
 
     // ---- peek hooks for automated tests ----
     window.__rcState = () => ({
+      look: { x: camLook.x, y: camLook.y },
+      road: T ? { worn: !!T.wornPath, patches: (T.patches || []).length } : null,
+      crowd: { fans: T ? T.crowd.length : 0, drawn: crowdInfo.drawn, cheering: crowdInfo.cheering, hypes: crowdInfo.hypes, joy: T && T.main ? crowdJoy() : 0 },
       cars: cars.map(c => c.live && { pitch: c.live.sus.pitch, roll: c.live.sus.roll, heave: c.live.sus.heave, steer: c.live.steer, spun: c.live.roll }), skids: skids.length,
       track: T.def.id, laps, L: T.L, hw: T.hw, countdown, raceTime, finished: player.finished, over: g.state === 'over',
       player: snap(player),
@@ -946,6 +999,7 @@
     });
     // test-only: the living backgrounds (draw the whole view at a pretend scene time)
     window.__rcScene = { W, H, tracks: TRACKS.map(t => ({ id: t.id, theme: t.theme, time: t.time || null })), time: () => curTime(),
+      lean: (dx, dy, h) => lean(viewX + dx, viewY + dy, h),       // test-only: how far a tall thing's top shifts
       tiles: () => Object.keys(tiles), draw: (ctx, t, noTime) => { sceneClock = t; timeOff = !!noTime; try { drawWorld(g, ctx); } finally { sceneClock = null; timeOff = false; } } };
     window.__rcRush = () => rush && rush.coins;                   // test-only: Coin Rush coins + clocks
     window.__rcFollow = { notes: () => lead && lead.notes, pip: () => lead && pipAt() };   // test-only
@@ -1027,6 +1081,7 @@
   function onLap(c) {
     const g = gRef;
     if (c.lap >= 2) c.lapTimes.push(Math.round((raceTime - c.lapStart) * 100) / 100);
+    if (c.lap >= 2) hypeCrowd(c, c.lap > laps ? 4 : c.isPlayer ? 2.2 : 1.2);   // the fans cheer as a car comes over the line
     if (c.isPlayer && c.lap >= 2) addFeat(g, f => { f.laps = (f.laps || 0) + 1; });   // (for the Tractor)
     // Time Trial: was that your best lap ever? Then it becomes the new ghost.
     if (mode === 'trial' && c.isPlayer && c.lap >= 2) {
@@ -2056,7 +2111,10 @@
         const tg = sh.target;
         if (tg && cars.includes(tg) && !tg.finished) {
           const want = Math.atan2(tg.y - sh.y, tg.x - sh.x), cur = Math.atan2(sh.vy, sh.vx);
-          const na = cur + math.clamp(math.angleDiff(cur, want), -4 * dt, 4 * dt) + Math.sin(sh.t * 14) * 0.08, sp = Math.min(1100, 300 + sh.t * 500);
+          // (Dec 17) it turns sharper when it's close: at full speed a bee that only turned 4 a second could
+          // circle round its car and fizzle out (about 1 throw in 12, and 1 in 8 took over 4 s to arrive)
+          const dd = Math.hypot(tg.x - sh.x, tg.y - sh.y), turn = (dd < 400 ? 4 + (400 - dd) / 50 : 4) * dt;
+          const na = cur + math.clamp(math.angleDiff(cur, want), -turn, turn) + Math.sin(sh.t * 14) * 0.08, sp = Math.min(1100, 300 + sh.t * 500);
           sh.vx = Math.cos(na) * sp; sh.vy = Math.sin(na) * sp;
         } else sh.life = Math.min(sh.life, 0.3);
         sh.x += sh.vx * dt; sh.y += sh.vy * dt;
@@ -3765,7 +3823,21 @@
     if (slowmo > 0) zt = 1.2;
     if (party && party.won) zt = 1.2;                    // (a win: a close look at the party)
     zoom += (zt - zoom) * Math.min(1, dt * (slowmo > 0 ? 6 : 1.6));
-    const tx = player.x + player.vx * 0.35 - W / 2, ty = player.y + player.vy * 0.35 - H / 2;
+    // Look into the bend (visual plan): half the look-ahead goes where you're driving, half to the road a little
+    // further on (so in a turn the view already shows what's round it). The look itself glides (camLook), so a
+    // sudden steer or a bump never jerks the picture. On the shortcut, off the road or in Heart Battle: just your speed.
+    let lx = player.vx * 0.35, ly = player.vy * 0.35;
+    const n = player.near;
+    if (n && mode !== 'battle' && !player.onShort && n.dist < T.hw * 1.5 && T.main && T.main.closed) {
+      const p0 = pointAt(T.main, n.s), fwd = player.vx * p0.tx + player.vy * p0.ty;
+      if (fwd > 40) {                                     // (going the right way round)
+        const ahead = pointAt(T.main, n.s + math.clamp(sp * 0.45, 40, 240));
+        lx = lx * 0.5 + (ahead.x - player.x) * 0.35; ly = ly * 0.5 + (ahead.y - player.y) * 0.35;
+      }
+    }
+    const kL = Math.min(1, dt * 2.6);
+    camLook.x += (lx - camLook.x) * kL; camLook.y += (ly - camLook.y) * kL;
+    const tx = player.x + camLook.x - W / 2, ty = player.y + camLook.y - H / 2;
     camX += (tx - camX) * Math.min(1, dt * 5);
     camY += (ty - camY) * Math.min(1, dt * 5);
     const hw = W / zoom / 2, hh = H / zoom / 2;           // half the visible world
@@ -4347,6 +4419,7 @@
     ctx.translate(W / 2, H / 2); ctx.scale(zoom, zoom); ctx.translate(-Math.round(camX + W / 2), -Math.round(camY + H / 2));
     const vw = W / zoom / 2, vh = H / zoom / 2, mx = camX + W / 2, my = camY + H / 2;
     const vis = (x, y, m = 80) => Math.abs(x - mx) < vw + m && Math.abs(y - my) < vh + m;
+    viewX = mx; viewY = my;
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     scNow = scT(g);
     drawGround(ctx, g, mx, my, vw, vh);           // the ground's texture (living backgrounds)
@@ -4371,7 +4444,10 @@
     // soft-wall markers along the outline
     for (const [x, y] of T.edge) {
       if (!vis(x, y)) continue;
+      const [lx, ly] = lean(x, y, 0.012);                     // (Dec 17: a little height: foot, then a lifted top)
       D.circle(ctx, x, y, 11, theme.edge, 3);
+      D.circle(ctx, x, y, 9, 'rgba(0,0,0,0.22)', 0);
+      D.circle(ctx, x + lx, y + ly, 10, theme.edge, 3);
     }
     // the shortcut sign: an arrow pointing the way in
     if (T.sign && vis(T.sign.x, T.sign.y)) drawSign(ctx, T.sign, g.time);
@@ -4379,13 +4455,21 @@
     for (const d of T.small) { if (vis(d.x, d.y)) drawSmall(ctx, d); }
     // big scenery beyond the wall
     for (const d of T.decor) { if (vis(d.x, d.y, 120)) drawDecor(ctx, d); }
+    // the fans at the finish line
+    if (T.crowd.length && vis(T.crowd[0].x, T.crowd[0].y, 500)) drawCrowd(ctx, g, vis);
 
     // curbs: outline, white, colored stripes
+    // (Dec 17: the curb stands up off the grass: a soft shadow down-right, then a lit inner edge on the stripes)
+    if (!T.def.arena) { ctx.save(); ctx.translate(4, 6); ctx.strokeStyle = 'rgba(0,0,0,0.16)'; ctx.lineWidth = 2 * T.hw + 34; ctx.stroke(T.mainPath); ctx.restore(); }
     ctx.strokeStyle = INK; ctx.lineWidth = 2 * T.hw + 30; ctx.stroke(T.mainPath);
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2 * T.hw + 22; ctx.stroke(T.mainPath);
     ctx.setLineDash([34, 34]); ctx.lineCap = 'butt';
     ctx.strokeStyle = theme.curb; ctx.stroke(T.mainPath);
     ctx.setLineDash([]); ctx.lineCap = 'round';
+    if (!T.def.arena) {
+      ctx.strokeStyle = 'rgba(0,0,0,0.14)'; ctx.lineWidth = 2 * T.hw + 22; ctx.stroke(T.mainPath);      // the outer side in shade...
+      ctx.strokeStyle = 'rgba(255,255,255,0.32)'; ctx.lineWidth = 2 * T.hw + 12; ctx.stroke(T.mainPath); // ...the top in the light
+    }
     // shortcut surface (dirt, planks, or ice)
     if (T.short) {
       ctx.strokeStyle = INK; ctx.lineWidth = 2 * T.shw + 8; ctx.stroke(T.shortPath);
@@ -4401,7 +4485,25 @@
     }
     // the road itself + dashed middle line
     ctx.strokeStyle = theme.road; ctx.lineWidth = 2 * T.hw; ctx.stroke(T.mainPath);
-    if (!T.def.arena) { ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 6; ctx.setLineDash([40, 40]); ctx.stroke(T.mainPath); ctx.setLineDash([]); }
+    if (!T.def.arena) {
+      // (Dec 17) the curb's shadow on the road edge, the tire-worn racing line, patched bits of road
+      ctx.strokeStyle = 'rgba(0,0,0,0.13)'; ctx.lineWidth = 2 * T.hw; ctx.stroke(T.mainPath);
+      ctx.strokeStyle = theme.road; ctx.lineWidth = 2 * T.hw - 12; ctx.stroke(T.mainPath);
+      if (!(g.lite && g.lite() >= 2)) {
+        ctx.strokeStyle = 'rgba(20,20,30,0.08)'; ctx.lineWidth = T.hw * 0.9; ctx.stroke(T.wornPath);
+        ctx.strokeStyle = 'rgba(20,20,30,0.07)'; ctx.lineWidth = T.hw * 0.42; ctx.stroke(T.wornPath);
+      }
+      ctx.lineWidth = 2;
+      for (const pc of T.patches) {
+        if (!vis(pc.x, pc.y, 60)) continue;
+        ctx.save(); ctx.translate(pc.x, pc.y); ctx.rotate(pc.a);
+        ctx.fillStyle = pc.dark ? 'rgba(20,20,35,0.12)' : 'rgba(255,255,255,0.08)';
+        ctx.strokeStyle = 'rgba(20,20,35,0.16)';
+        ctx.beginPath(); ctx.roundRect(-pc.w / 2, -pc.h / 2, pc.w, pc.h, 6); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 6; ctx.setLineDash([40, 40]); ctx.stroke(T.mainPath); ctx.setLineDash([]);
+    }
 
     // start / finish line: a checkered strip across the road (not in the Heart Battle arena)
     const p0 = pointAt(T.main, 0);
@@ -4779,6 +4881,82 @@
     }
   }
 
+  // ---- The crowd at the finish line (Dec 17) ----
+  // crowdHype = until when the fans cheer hard (a car crossed the line, your finish party); fans also get
+  // excited while any car is close to the line. In Calm motion they don't hop; they only put their arms up.
+  let crowdUntil = 0, crowdBig = 0;
+  function hypeCrowd(c, sec) {
+    if (raceTime + sec > crowdUntil) crowdUntil = raceTime + sec;
+    if (c && c.isPlayer) crowdBig = raceTime + sec;
+    crowdInfo.hypes++;
+  }
+  const crowdInfo = { drawn: 0, hypes: 0, cheering: 0 };
+  function crowdJoy() {
+    if (party || raceTime < crowdUntil) return 1;
+    const p0 = pointAt(T.main, 0);
+    let near = Infinity;
+    for (const c of cars) near = Math.min(near, Math.hypot(c.x - p0.x, c.y - p0.y));
+    return near < 420 ? 0.5 : 0;
+  }
+  function drawCrowd(ctx, g, vis) {
+    const joy = crowdJoy(), calm = Arcade.calm(), t = scNow || g.time, big = party || raceTime < crowdBig;
+    const night = theme.night;
+    let n = 0, cheering = 0;
+    for (const f of T.crowd) {
+      if (!vis(f.x, f.y, 40)) continue;
+      // each fan has their own beat; how high they hop depends on how excited the crowd is
+      const ph = t * (5 + f.k * 3) + f.k * 20;
+      const want = joy >= 1 ? 1 : joy > 0 ? (f.k < 0.55 ? 1 : 0) : (f.k < 0.12 ? 1 : 0);   // a few always wave
+      const hop = calm ? 0 : want ? Math.abs(Math.sin(ph)) * (joy >= 1 ? (big ? 12 : 8) : 5) : Math.sin(ph * 0.3) * 1.2;
+      const x = f.x, y = f.y - hop;
+      // shadow on the ground (stays put while they hop)
+      ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(f.x + 3, f.y + 15, 13, 5, 0, 0, 7); ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = INK;
+      // arms: up and waving when cheering, down at the sides otherwise
+      const wave = calm ? 0 : Math.sin(ph * 1.3) * 0.5;
+      for (const sd of [-1, 1]) {
+        const up = want ? 1 : 0;
+        const a = up ? -Math.PI / 2 + sd * (0.55 + wave * sd) : Math.PI / 2 - sd * 0.5;
+        const sx = x + sd * 9, sy = y + 2, ex = sx + Math.cos(a) * 15, ey = sy + Math.sin(a) * 15;
+        ctx.strokeStyle = INK; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+        ctx.strokeStyle = f.coat; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+        D.circle(ctx, ex, ey, 3.6, f.skin, 2);
+      }
+      // body + head
+      ctx.lineWidth = 3; ctx.strokeStyle = INK;
+      ctx.fillStyle = f.coat; ctx.beginPath(); ctx.ellipse(x, y + 6, 11, 12, 0, 0, 7); ctx.fill(); ctx.stroke();
+      D.circle(ctx, x, y - 10, 9, f.skin, 3);
+      if (f.hat) { ctx.fillStyle = f.hat; ctx.beginPath(); ctx.arc(x, y - 12, 9.5, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      // face: two dots + a smile (a big open "O" while cheering hard)
+      ctx.fillStyle = INK;
+      ctx.beginPath(); ctx.arc(x - 3.2, y - 10, 1.5, 0, 7); ctx.arc(x + 3.2, y - 10, 1.5, 0, 7); ctx.fill();
+      if (want && joy >= 1) { ctx.beginPath(); ctx.ellipse(x, y - 5.5, 2.4, 2.8, 0, 0, 7); ctx.fill(); }
+      else { ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y - 7.5, 3, 0.2, Math.PI - 0.2); ctx.stroke(); }
+      // little flags in some hands at night: glow sticks
+      if (night && want && f.k > 0.7) { ctx.fillStyle = 'rgba(255,240,120,0.85)'; ctx.beginPath(); ctx.arc(x + 9 + 15 * Math.cos(-1.2), y - 13, 4, 0, 7); ctx.fill(); }
+      n++; if (want) cheering++;
+    }
+    crowdInfo.drawn = n; crowdInfo.cheering = cheering;
+  }
+
+  // Height (Dec 17, visual plan): tall scenery is drawn in two layers, its foot and its top. The top is pushed away
+  // from the middle of the view (more the further it is), so as you drive past, trees and cacti seem to stand up
+  // and shift like real tall things. Trees also sway a little in the breeze (scNow = 0 in Calm motion).
+  let viewX = 0, viewY = 0;
+  const HEIGHT_MAX = 26;
+  function lean(x, y, h) {
+    let lx = (x - viewX) * h, ly = (y - viewY) * h;
+    const l = Math.hypot(lx, ly);
+    if (l > HEIGHT_MAX) { lx *= HEIGHT_MAX / l; ly *= HEIGHT_MAX / l; }
+    return [lx, ly];
+  }
+  const sway = (d, amt) => Math.sin(scNow * 1.1 + d.x * 0.013) * amt * d.r;
+  // the dark "side" of a tall thing: its shape again at the foot, shaded
+  function footShade(ctx, parts, x, y, r, fill) {
+    for (const [ox, oy, rr] of parts) D.circle(ctx, x + ox * r, y + oy * r, rr * r, fill, 4);
+    for (const [ox, oy, rr] of parts) D.circle(ctx, x + ox * r, y + oy * r, rr * r - 2, 'rgba(0,0,0,0.28)', 0);
+  }
+
   function drawDecor(ctx, d) {
     const t = theme.kind, x = d.x, r = d.r;
     let y = d.y;
@@ -4786,9 +4964,11 @@
     if (t === 'yard') {
       if (d.k < 0.7) {           // round bush (top view)
         ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.beginPath(); ctx.arc(x + 6, y + 8, 34 * r, 0, 7); ctx.fill();
-        for (const [ox, oy, rr] of [[-14, 4, 22], [14, 6, 22], [0, -10, 24]]) D.circle(ctx, x + ox * r, y + oy * r, rr * r, theme.bush || '#3f8f3a', 4);
-        D.circle(ctx, x - 6 * r, y - 14 * r, 7 * r, theme.bush2 || '#5cb85c', 0);
-        if (d.k < 0.25) for (let i = 0; i < 3; i++) D.circle(ctx, x + (i - 1) * 12 * r, y + 4 * r, 5, '#ef476f', 2);
+        const BUSH = [[-14, 4, 22], [14, 6, 22], [0, -10, 24]], [lx, ly] = lean(x, y, 0.035 * r), sx = x + lx + sway(d, 2.5), sy = y + ly;
+        footShade(ctx, BUSH, x + lx * 0.4, y + ly * 0.4, r * 0.92, theme.bush || '#3f8f3a');
+        for (const [ox, oy, rr] of BUSH) D.circle(ctx, sx + ox * r, sy + oy * r, rr * r, theme.bush || '#3f8f3a', 4);
+        D.circle(ctx, sx - 6 * r, sy - 14 * r, 7 * r, theme.bush2 || '#5cb85c', 0);
+        if (d.k < 0.25) for (let i = 0; i < 3; i++) D.circle(ctx, sx + (i - 1) * 12 * r, sy + 4 * r, 5, '#ef476f', 2);
       } else if (d.k < 0.85) {   // stepping stone
         ctx.beginPath(); ctx.ellipse(x, y, 26 * r, 19 * r, d.a, 0, 7); ctx.fillStyle = '#c9c3b6'; ctx.fill(); ctx.stroke();
       } else {                   // big flower (nods a little in the breeze)
@@ -4810,11 +4990,14 @@
     } else if (t === 'desert') {
       if (theme.plant && d.k < 0.55) {   // round cactus (from above) with arms
         ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.beginPath(); ctx.arc(x + 6, y + 8, 28 * r, 0, 7); ctx.fill();
-        D.circle(ctx, x - 22 * r, y - 4 * r, 10 * r, theme.plant, 4);
-        D.circle(ctx, x + 20 * r, y + 6 * r, 10 * r, theme.plant, 4);
-        D.circle(ctx, x, y, 20 * r, theme.plant, 4);
-        for (let i = 0; i < 6; i++) D.circle(ctx, x + Math.cos(d.a + i) * 12 * r, y + Math.sin(d.a + i) * 12 * r, 2, '#ffffff', 0);
-        if (d.k < 0.15) D.circle(ctx, x, y, 7 * r, '#f15bb5', 2);
+        const [lx, ly] = lean(x, y, 0.03 * r);
+        footShade(ctx, [[0, 0, 18]], x + lx * 0.35, y + ly * 0.35, r, theme.plant);
+        D.circle(ctx, x - 22 * r + lx * 0.7, y - 4 * r + ly * 0.7, 10 * r, theme.plant, 4);
+        D.circle(ctx, x + 20 * r + lx * 0.7, y + 6 * r + ly * 0.7, 10 * r, theme.plant, 4);
+        const cx = x + lx, cy = y + ly;
+        D.circle(ctx, cx, cy, 20 * r, theme.plant, 4);
+        for (let i = 0; i < 6; i++) D.circle(ctx, cx + Math.cos(d.a + i) * 12 * r, cy + Math.sin(d.a + i) * 12 * r, 2, '#ffffff', 0);
+        if (d.k < 0.15) D.circle(ctx, cx, cy, 7 * r, '#f15bb5', 2);
       } else if (theme.lava && d.k > 0.7) { // bubbling lava pool
         ctx.beginPath(); ctx.ellipse(x, y, 34 * r, 24 * r, d.a, 0, 7); ctx.fillStyle = '#ff7b00'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
         ctx.beginPath(); ctx.ellipse(x, y, 18 * r, 12 * r, d.a, 0, 7); ctx.fillStyle = '#ffd166'; ctx.fill();
@@ -4840,10 +5023,14 @@
         D.circle(ctx, x - 5 * r, y - 7 * r, 4 * r, 'rgba(255,255,255,0.7)', 0);
       }
     } else if (t === 'candy') {
-      if (d.k < 0.45) {          // lollipop (from above: a swirly circle)
-        D.circle(ctx, x, y, 26 * r, ['#ef476f', '#9b5de5', '#06d6a0'][(d.k * 6.6) | 0] || '#ef476f', 4);
+      if (d.k < 0.45) {          // lollipop (from above: a swirly circle on a stick that stands up)
+        const [lx, ly] = lean(x, y, 0.045 * r), cx = x + lx + sway(d, 1.5), cy = y + ly;
+        ctx.fillStyle = 'rgba(0,0,0,0.14)'; ctx.beginPath(); ctx.arc(x + 5, y + 7, 24 * r, 0, 7); ctx.fill();
+        ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 9 * r; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(cx, cy); ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5 * r; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(cx, cy); ctx.stroke();
+        D.circle(ctx, cx, cy, 26 * r, ['#ef476f', '#9b5de5', '#06d6a0'][(d.k * 6.6) | 0] || '#ef476f', 4);
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5 * r;
-        ctx.beginPath(); for (let a = 0; a < 12; a += 0.3) { const rr = a * 1.9 * r; ctx.lineTo(x + Math.cos(a + d.a) * rr, y + Math.sin(a + d.a) * rr); } ctx.stroke();
+        ctx.beginPath(); for (let a = 0; a < 12; a += 0.3) { const rr = a * 1.9 * r; ctx.lineTo(cx + Math.cos(a + d.a) * rr, cy + Math.sin(a + d.a) * rr); } ctx.stroke();
       } else if (d.k < 0.8) {    // gumdrops
         for (const [ox, oy, c] of [[-14, 4, '#ffd166'], [14, 6, '#06d6a0'], [0, -12, '#f15bb5']]) D.circle(ctx, x + ox * r, y + oy * r, 14 * r, c, 4);
       } else {                   // donut
@@ -4854,15 +5041,21 @@
     } else {
       if (d.k < 0.75) {          // pine tree from above
         ctx.fillStyle = 'rgba(0,0,0,0.13)'; ctx.beginPath(); ctx.arc(x + 7, y + 9, 36 * r, 0, 7); ctx.fill();
-        D.starPath(ctx, x, y, 38 * r, 24 * r, 8); ctx.fillStyle = '#2d6a4f'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
-        D.starPath(ctx, x, y, 24 * r, 14 * r, 8); ctx.fillStyle = '#40916c'; ctx.fill(); ctx.lineWidth = 3; ctx.stroke();
-        for (let i = 0; i < 4; i++) D.circle(ctx, x + Math.cos(d.a + i * 1.6) * 18 * r, y + Math.sin(d.a + i * 1.6) * 18 * r, 5 * r, '#ffffff', 0);
-        D.circle(ctx, x, y, 6 * r, '#ffffff', 2);
+        const [lx, ly] = lean(x, y, 0.05 * r), sw = sway(d, 2);
+        // three layers of branches, each a little higher: the tree stands up as you pass
+        D.starPath(ctx, x + lx * 0.3, y + ly * 0.3, 40 * r, 26 * r, 8); ctx.fillStyle = '#1f5640'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+        D.starPath(ctx, x + lx * 0.65 + sw * 0.5, y + ly * 0.65, 34 * r, 21 * r, 8); ctx.fillStyle = '#2d6a4f'; ctx.fill(); ctx.lineWidth = 4; ctx.stroke();
+        const tx = x + lx + sw, ty = y + ly;
+        D.starPath(ctx, tx, ty, 24 * r, 14 * r, 8); ctx.fillStyle = '#40916c'; ctx.fill(); ctx.lineWidth = 3; ctx.stroke();
+        for (let i = 0; i < 4; i++) D.circle(ctx, x + lx * 0.65 + Math.cos(d.a + i * 1.6) * 22 * r, y + ly * 0.65 + Math.sin(d.a + i * 1.6) * 22 * r, 5 * r, '#ffffff', 0);
+        D.circle(ctx, tx, ty, 6 * r, '#ffffff', 2);
       } else {                   // snowman from above (with a hat and carrot nose)
+        const [lx, ly] = lean(x, y, 0.04 * r), hx = x + lx, hy = y + ly;
         D.circle(ctx, x, y + 4, 26 * r, '#ffffff', 4);
-        D.circle(ctx, x, y - 4, 17 * r, '#ffffff', 4);
-        D.circle(ctx, x, y - 6, 9 * r, '#2b2b2b', 3);
-        ctx.beginPath(); ctx.moveTo(x + 12 * r, y - 2); ctx.lineTo(x + 26 * r, y + 2); ctx.lineTo(x + 12 * r, y + 6); ctx.closePath();
+        D.circle(ctx, x, y + 4, 24 * r, 'rgba(120,150,190,0.18)', 0);
+        D.circle(ctx, hx, hy - 4, 17 * r, '#ffffff', 4);
+        D.circle(ctx, hx, hy - 6, 9 * r, '#2b2b2b', 3);
+        ctx.beginPath(); ctx.moveTo(hx + 12 * r, hy - 2); ctx.lineTo(hx + 26 * r, hy + 2); ctx.lineTo(hx + 12 * r, hy + 6); ctx.closePath();
         ctx.fillStyle = '#ff8c42'; ctx.fill(); ctx.lineWidth = 2.5; ctx.stroke();
       }
     }

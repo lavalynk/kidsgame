@@ -22,6 +22,7 @@
   const W = 960, H = 540;
   const YOU_Y = 205;                      // where you are on the screen (from the top)
   const HALF = 640;                       // the slope is 2 x HALF wide; the woods beyond the edges
+  const LIFT_X = HALF + 45, LIFT_ROOM = 80;  // the chair lift stands on the right-hand snowbank; the woods there stand back
   const TURN = 1.15;                      // h = 1 means this many radians from straight down
   const GRAV = 900;                       // how fast you come down from a jump (px / s / s)
   const HOP_V = 240, RAMP_V = 470;        // up speed of a hop / a ramp jump
@@ -67,9 +68,10 @@
       }
     }
     const gateNear = (x, y) => gates.some(gt => Math.abs(gt.y - y) < 130 && Math.abs(gt.x - x) < gt.w / 2 + 70);
-    // the woods along both edges (so you stay on the slope)
+    // the woods along both edges (so you stay on the slope); on the right they stand back a little to leave room
+    // for the chair lift (LIFT_X) on the snowbank
     for (let y = -400; y < L + 600; y += 70) {
-      for (const s of [-1, 1]) { add('tree', s * (HALF + 30 + rnd() * 40), y + rnd() * 30, { edge: true }); add('tree', s * (HALF + 120 + rnd() * 70), y + 35, { edge: true }); }
+      for (const s of [-1, 1]) { const back = s > 0 ? LIFT_ROOM : 0; add('tree', s * (HALF + 30 + back + rnd() * 40), y + rnd() * 30, { edge: true }); add('tree', s * (HALF + 120 + back + rnd() * 70), y + 35, { edge: true }); }
     }
     // scattered things
     const scatter = (kind, per) => {
@@ -116,6 +118,7 @@
       hug: 0, tagged: false, finished: false, finT: 0, done: false,
       banner: null, idle: 0, tapStart: null,
       snow: [],                       // falling snowflakes (Big Mountain at night)
+      wind: { k: 0, dir: 1, next: 3 + Math.random() * 3, left: 0, len: 0, gusts: 0 },
     };
     for (let i = 0; i < 40; i++) S.snow.push({ x: Math.random() * W, y: Math.random() * H, s: 1 + Math.random() * 2.5, k: Math.random() });
   }
@@ -128,6 +131,7 @@
     S.clock += dt; S.t += dt;
     const y = S.you;
     fx.update(dt);
+    windTick(dt);
     if (S.state === 'ski') {
       steer(g, dt);
       move(g, dt);
@@ -414,7 +418,7 @@
   // ---------------------------------------------------------------
   function moveCamera(dt) {
     const y = S.you, c = S.cam;
-    const lookX = clamp(y.x + Math.sin(y.h * TURN) * 90, -HALF + W / 2 - 160, HALF - W / 2 + 160);
+    const lookX = clamp(y.x + Math.sin(y.h * TURN) * 90, -HALF + W / 2 - 160, HALF - W / 2 + 240);   // (a little further on the right: the lift)
     c.x += (lookX - c.x) * Math.min(1, dt * 3);
     c.y = y.y - YOU_Y;
   }
@@ -426,6 +430,7 @@
   function render(g, ctx) {
     if (!S) { ctx.fillStyle = '#f6fbff'; ctx.fillRect(0, 0, W, H); return; }
     const P = S.place, t = S.clock;
+    scene.flags = 0;
     // the snow: plain, with soft streaks that slide by
     ctx.fillStyle = P.snow; ctx.fillRect(0, 0, W, H);
     drawSlope(ctx);
@@ -436,6 +441,7 @@
       gr.addColorStop(0, 'rgba(160,190,230,0)'); gr.addColorStop(1, 'rgba(160,190,230,0.45)');
       ctx.fillStyle = gr; ctx.fillRect(s < 0 ? ex - 400 : ex, 0, 400, H);
     }
+    drawBanks(ctx);
     drawTracks(ctx);
     drawFinish(ctx, g);
     // everything that stands on the snow, back (up the hill) to front
@@ -452,7 +458,9 @@
     if (S.fluff.on) list.push({ y: S.fluff.y + (S.state === 'hug' ? 1 : 0), draw: () => drawFluff(ctx, g) });
     list.sort((a, b) => a.y - b.y);
     for (const it of list) it.draw();
+    drawLift(ctx);
     ctx.save(); ctx.translate(W / 2 - S.cam.x, -S.cam.y); fx.draw(ctx); ctx.restore();
+    drawWind(ctx);
     if (P.night) drawSnowfall(ctx, g);
     drawHUD(g, ctx);
   }
@@ -539,6 +547,7 @@
       const im = A.thingImg('flake'); if (im) ctx.drawImage(im, x - 28 * s, y - 28 * s - 18 + bob, 56 * s, 56 * s);
       return;
     }
+    if (th.kind === 'flagL' || th.kind === 'flagR') { drawFlag(ctx, th, x, y, t); return; }
     const im = A.thingImg(name); if (!im) return;
     // just bumped: a little wobble
     const since = t - th.hitT, wob = since < 0.6 ? Math.sin(since * 30) * (0.6 - since) * 0.25 : 0;
@@ -548,6 +557,171 @@
     ctx.save(); ctx.translate(x, y); ctx.rotate(wob);
     ctx.drawImage(im, -T.foot[0] * k, -T.foot[1] * k, w, h);
     ctx.restore();
+  }
+
+  // ---------------------------------------------------------------
+  // The mountain (visual plan): a snowbank along both edges, a chair lift beside the slope, flags that flap, wind
+  // ---------------------------------------------------------------
+  const sceneT = () => (Arcade.calm() ? 0 : S.clock);          // the scenery's clock: stands still in Calm motion
+  let scene = { chairs: 0, towers: 0, flags: 0, lines: 0, banks: 0 };
+  // a snowbank: a bumpy white lip at each edge of the slope, painted ONCE per place into a strip that repeats
+  // down the hill (light on top, a blue shadow on the slope side); the right edge is the same strip mirrored
+  const BANK_W = 110, banks = {};
+  function bankStrip(P) {
+    if (banks[P.id]) return banks[P.id];
+    const c = document.createElement('canvas'); c.width = BANK_W; c.height = TILE;
+    const x = c.getContext('2d');
+    let seed = P.id.length * 331 + 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const shadow = P.night ? '#b9b3ea' : '#c3d8f1', top = P.night ? '#eeeaff' : '#ffffff';
+    // the lip's edge (towards the slope) wobbles with a few sine waves that fit TILE exactly, so the strip joins up
+    const k1 = 2 + Math.floor(rnd() * 2), k2 = 5 + Math.floor(rnd() * 3), p1 = rnd() * 6, p2 = rnd() * 6;
+    const edge = (yy) => 60 + Math.sin(yy / TILE * Math.PI * 2 * k1 + p1) * 10 + Math.sin(yy / TILE * Math.PI * 2 * k2 + p2) * 5;
+    // the shadow side first (a little wider), then the bank on top of it
+    x.fillStyle = shadow; x.beginPath(); x.moveTo(0, 0);
+    for (let yy = 0; yy <= TILE; yy += 8) x.lineTo(edge(yy) + 12, yy);
+    x.lineTo(0, TILE); x.closePath(); x.fill();
+    x.fillStyle = top; x.beginPath(); x.moveTo(0, 0);
+    for (let yy = 0; yy <= TILE; yy += 8) x.lineTo(edge(yy), yy);
+    x.lineTo(0, TILE); x.closePath(); x.fill();
+    x.strokeStyle = P.night ? 'rgba(80,70,170,0.35)' : 'rgba(90,130,190,0.35)'; x.lineWidth = 3; x.lineJoin = 'round';
+    x.beginPath(); for (let yy = 0; yy <= TILE; yy += 8) (yy ? x.lineTo : x.moveTo).call(x, edge(yy) + 1, yy); x.stroke();
+    // soft lumps on the bank (a light top + a little shade under each), drawn again across the top / bottom edge
+    for (let i = 0; i < 7; i++) {
+      const py = rnd() * TILE, w = 16 + rnd() * 14, px = 18 + rnd() * 26;
+      for (const dy of [-TILE, 0, TILE]) {
+        x.fillStyle = shadow; x.beginPath(); x.ellipse(px + 3, py + dy + 5, w, w * 0.45, 0, 0, Math.PI * 2); x.fill();
+        x.fillStyle = top; x.beginPath(); x.ellipse(px, py + dy, w, w * 0.45, 0, 0, Math.PI * 2); x.fill();
+      }
+    }
+    return (banks[P.id] = c);
+  }
+  function drawBanks(ctx) {
+    const strip = bankStrip(S.place), oy = (S.cam.y % TILE + TILE) % TILE;
+    scene.banks = 0;
+    for (const side of [-1, 1]) {
+      const ex = sx(side * (HALF + 55));                    // the bank's outer side, under the first edge trees
+      if (side < 0 ? ex < -BANK_W : ex > W + BANK_W) continue;
+      ctx.save(); ctx.translate(ex, 0); if (side > 0) ctx.scale(-1, 1);
+      for (let yy = -oy; yy < H; yy += TILE) ctx.drawImage(strip, 0, yy);
+      ctx.restore(); scene.banks++;
+    }
+  }
+  // the chair lift, on the snowbank on the right (the woods stand back for it): towers every TOWER_GAP, two cables that sag between them, chairs
+  // going UP the hill on the inside cable and down on the outside one; some carry a little skier in a woolly hat.
+  // It's tall, so it's drawn over everything else, with its shadow on the snow.
+  const TOWER_GAP = 900, CHAIR_GAP = 180, LIFT_V = 70, LIFT_UP = 150, SAG = 34;
+  const cableH = (y) => { const u = ((y % TOWER_GAP) + TOWER_GAP) % TOWER_GAP / TOWER_GAP; return LIFT_UP - SAG * 4 * u * (1 - u); };
+  const COATS = ['#ef476f', '#3a86ff', '#ffd166', '#06d6a0', '#9b5de5'];
+  function drawLift(ctx) {
+    scene.chairs = 0; scene.towers = 0;
+    const lx = sx(LIFT_X);
+    if (lx - 60 > W || lx + 60 < 0) return;
+    const T = sceneT(), y0 = S.cam.y - 220, y1 = S.cam.y + H + 220, P = S.place;
+    const lines = [{ dx: -24, dir: -1 }, { dx: 24, dir: 1 }];  // up the hill (inside), down (outside)
+    // shadows on the snow: the cables + the towers (the sun is up and to the left)
+    ctx.strokeStyle = 'rgba(90,120,170,0.16)'; ctx.lineWidth = 3;
+    for (const L of lines) { ctx.beginPath(); ctx.moveTo(lx + L.dx + 40, 0); ctx.lineTo(lx + L.dx + 40, H); ctx.stroke(); }
+    const tFirst = Math.ceil(y0 / TOWER_GAP) * TOWER_GAP;
+    for (let ty = tFirst; ty < y1; ty += TOWER_GAP) {
+      if (ty < 0 || ty > S.course.len) continue;
+      ctx.fillStyle = 'rgba(90,120,170,0.18)'; ctx.beginPath(); ctx.ellipse(lx + 30, sy(ty) + 4, 46, 10, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    // the cables (raised LIFT_UP above the snow, sagging between towers)
+    ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    for (const L of lines) {
+      ctx.beginPath();
+      for (let wy = y0; wy <= y1; wy += 30) { const px = lx + L.dx, py = sy(wy) - cableH(wy); wy === y0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py); }
+      ctx.stroke();
+    }
+    // the towers: a grey pole with a cross-bar that holds both cables
+    for (let ty = tFirst; ty < y1; ty += TOWER_GAP) {
+      if (ty < 0 || ty > S.course.len) continue;
+      const by = sy(ty);
+      ctx.beginPath(); Arcade.draw.rr(ctx, lx - 7, by - LIFT_UP - 4, 14, LIFT_UP + 4, 5); ctx.fillStyle = '#8d99ae'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(lx - 3, by - LIFT_UP, 3, LIFT_UP - 4);
+      ctx.beginPath(); Arcade.draw.rr(ctx, lx - 36, by - LIFT_UP - 10, 72, 12, 5); ctx.fillStyle = '#ef476f'; ctx.fill(); ctx.stroke();
+      if (P.night) {                                             // little lamps at night
+        for (const s of [-1, 1]) { const gl = ctx.createRadialGradient(lx + s * 30, by - LIFT_UP - 4, 1, lx + s * 30, by - LIFT_UP - 4, 26);
+          gl.addColorStop(0, 'rgba(255,230,150,0.8)'); gl.addColorStop(1, 'rgba(255,230,150,0)'); ctx.fillStyle = gl; ctx.fillRect(lx + s * 30 - 26, by - LIFT_UP - 30, 52, 52); }
+      }
+      ctx.beginPath(); ctx.ellipse(lx, by, 16, 6, 0, 0, Math.PI * 2); ctx.fillStyle = P.snow; ctx.fill();   // snow piled round its foot
+      scene.towers++;
+    }
+    // the chairs: hanging from the cable, swinging a little (more in a gust)
+    const swing = Arcade.calm() ? 0 : 0.06 + S.wind.k * 0.12;
+    for (const L of lines) {
+      const off = ((T * LIFT_V * L.dir) % CHAIR_GAP + CHAIR_GAP) % CHAIR_GAP;
+      for (let wy = Math.floor((y0 - off) / CHAIR_GAP) * CHAIR_GAP + off; wy < y1; wy += CHAIR_GAP) {
+        const n = Math.round((wy - off) / CHAIR_GAP), px = lx + L.dx, py = sy(wy) - cableH(wy);
+        const a = Math.sin(T * 1.7 + n * 1.3) * swing + S.wind.dir * S.wind.k * 0.12;
+        ctx.fillStyle = 'rgba(90,120,170,0.16)'; ctx.beginPath(); ctx.ellipse(px + 40, sy(wy) + 2, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.save(); ctx.translate(px, py); ctx.rotate(a);
+        ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 26); ctx.moveTo(-17, 30); ctx.lineTo(-17, 44); ctx.moveTo(17, 30); ctx.lineTo(17, 44); ctx.stroke();
+        const rider = (n % 3 + 3) % 3 === 0 && L.dir < 0;          // every 3rd chair going up has someone on it
+        ctx.beginPath(); Arcade.draw.rr(ctx, -20, 26, 40, 9, 4); ctx.fillStyle = '#3a9fd0'; ctx.fill(); ctx.lineWidth = 3; ctx.stroke();   // the back
+        if (rider) {
+          const c = COATS[((n % 5) + 5) % 5];
+          ctx.beginPath(); ctx.ellipse(0, 38, 11, 13, 0, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 3; ctx.stroke();
+          ctx.beginPath(); ctx.arc(0, 22, 9, 0, Math.PI * 2); ctx.fillStyle = '#ffd7b5'; ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(0, 20, 9, Math.PI, 0); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(0, 10, 4, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();       // the bobble
+        }
+        ctx.beginPath(); Arcade.draw.rr(ctx, -21, 40, 42, 14, 6); ctx.fillStyle = '#4cc9f0'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fillRect(-15, 43, 30, 3);
+        ctx.restore(); scene.chairs++;
+      }
+    }
+  }
+  // gate flags, drawn live so the little pennant flaps (harder in a gust); green once you've been through
+  function drawFlag(ctx, th, x, y, t) {
+    const k = 0.9, s = th.kind === 'flagL' ? 1 : -1, passed = th.gate && th.gate.passed;
+    const since = t - th.hitT, wob = since < 0.6 ? Math.sin(since * 30) * (0.6 - since) * 0.25 : 0;
+    const T = sceneT(), amp = Arcade.calm() ? 0 : 2.5 + S.wind.k * 6, fast = 7 + S.wind.k * 8;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(wob); ctx.scale(k, k);
+    ctx.fillStyle = 'rgba(90,120,170,0.22)'; ctx.beginPath(); ctx.ellipse(0, 1, 9, 3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -76); ctx.stroke();
+    // the pennant: from the pole to a tip that waves, both edges rippling (a wave running out along it)
+    const ph = T * fast + th.y * 0.01, tipX = s * 28, tipY = -62 + Math.sin(ph) * amp;
+    const m1 = Math.sin(ph - 1.2) * amp * 0.7, m2 = Math.sin(ph - 1.4) * amp * 0.7;
+    ctx.beginPath(); ctx.moveTo(s * 2, -74);
+    ctx.quadraticCurveTo(s * 15, -70 + m1, tipX, tipY);
+    ctx.quadraticCurveTo(s * 15, -54 + m2, s * 2, -50);
+    ctx.closePath(); ctx.fillStyle = passed ? '#06d6a0' : '#3a86ff'; ctx.fill(); ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.restore(); scene.flags++;
+  }
+  // wind (looks only, it never pushes you): every few seconds a gust blows across; long soft lines rush over the
+  // snow, snow puffs off the trees, the flags flap harder and the chairs swing. None of it in Calm motion.
+  function windTick(dt) {
+    const w = S.wind;
+    if (w.left > 0) {
+      w.left -= dt;
+      const u = 1 - Math.max(0, w.left) / w.len;                // 0 -> 1 through the gust
+      w.k = Math.sin(Math.PI * u);
+      if (w.left <= 0) { w.k = 0; w.next = 5 + Math.random() * 5; }
+      // snow blowing off the tops of the trees on screen
+      if (!Arcade.calm() && !(G.lite && G.lite() >= 2) && Math.random() < dt * 14 * w.k) {
+        const near = S.course.things.filter(th => th.kind === 'tree' && Math.abs(th.y - S.cam.y - H / 2) < H / 2 && Math.abs(sx(th.x) - W / 2) < W / 2);
+        const th = near[Math.floor(Math.random() * near.length)];
+        if (th) fx.burst(th.x, th.y - 90, { count: 4, colors: ['#ffffff', '#e6f2ff'], speed: 50, angle: w.dir > 0 ? 0 : Math.PI, spread: 0.8, gravity: 30, life: 1.1, size: 4 });
+      }
+    } else if ((w.next -= dt) <= 0 && S.state === 'ski') {
+      w.len = w.left = 2.2 + Math.random() * 1.2; w.dir = Math.random() < 0.5 ? -1 : 1; w.gusts++;
+    }
+  }
+  function drawWind(ctx) {
+    const w = S.wind; scene.lines = 0;
+    if (w.k <= 0.02 || Arcade.calm()) return;
+    const n = (G.lite && G.lite()) ? 4 : 8, T = S.clock;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < n; i++) {
+      const hsh = Math.sin(i * 91.7 + w.gusts * 13.1) * 43758.5; const f = hsh - Math.floor(hsh);
+      const len = 120 + f * 160, yy = ((f * 997 + i * 67 - S.cam.y * 0.6) % (H + 80) + H + 80) % (H + 80) - 40;
+      const run = (T * (900 + f * 300) + f * 2000) % (W + len * 2) - len, xx = w.dir > 0 ? run : W - run;
+      ctx.strokeStyle = `rgba(130,168,222,${0.55 * w.k})`; ctx.lineWidth = 4 + f * 2.5;
+      ctx.beginPath(); ctx.moveTo(xx, yy);
+      ctx.bezierCurveTo(xx - w.dir * len * 0.33, yy - 8, xx - w.dir * len * 0.66, yy + 8, xx - w.dir * len, yy);
+      ctx.stroke(); scene.lines++;
+    }
   }
   function drawFinish(ctx, g) {
     const fy = sy(S.course.len - 260);
@@ -795,6 +969,7 @@
     flakes: S.flakes, allFlakes: S.course.flakes, gates: S.gates, allGates: S.course.gates.length, spins: S.spins, falls: S.falls, hops: S.hops,
     fluff: { on: S.fluff.on, x: S.fluff.x, y: S.fluff.y, puff: S.fluff.puff, puffs: S.fluff.puffs }, chaseAt: S.chaseAt, tagged: S.tagged, finished: S.finished, done: S.done,
     things: S.course.things.length, tracks: S.tracks.length, sprays, glints, tiles: Object.keys(tiles),
+    scene: Object.assign({ wind: S.wind.k, gusts: S.wind.gusts, strips: Object.keys(banks) }, scene),
   });
   window.__skiTest = {
     // run the rules for a while at once (no drawing)
@@ -806,6 +981,8 @@
     jump: (big) => jump(G, big), danger: () => danger(S.you.x, S.you.y, S.you.h), screen: (x, y) => ({ x: sx(x), y: sy(y) }),
     clear: () => { S.course.things = S.course.things.filter(t => t.edge || t.kind === 'flake' || t.kind === 'flagL' || t.kind === 'flagR'); },
     makeCourse: (id, md) => { const c = makeCourse(A.PLACES.find(p => p.id === id), md); return { n: c.things.length, flakes: c.flakes, gates: c.gates.length }; },
-    YOU_Y, HALF,
+    // start a gust now (dir -1 / 1); the lift is at LIFT_X
+    gust: (dir) => { const w = S.wind; w.len = w.left = 2.6; w.dir = dir || 1; w.gusts++; return true; },
+    YOU_Y, HALF, LIFT_X,
   };
 })();

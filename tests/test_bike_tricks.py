@@ -7,8 +7,9 @@ Run:  python3 tests/test_bike_tricks.py
   * Easy (+ little kids, one thumb): a flip started just before landing hurries and is always finished: never a tumble
   * Normal: landing halfway round = "Almost!" (a wobble), never a tumble; Challenge: a tumble
   * the "tap!" hint shows in the air for new riders, and stops after 3 landed flips / spins
+  * a landed trick makes the fans in the grandstands jump; the last metres before the line go in slow motion (Dec 17)
   * a real finger tap on a phone; "Show me" taps a flip; the playtest robot with taps never tumbles on Easy
-Screenshots in tests/out/bike-flip.png, bike-spin.png, bike-hint.png.
+Screenshots in tests/out/bike-flip.png, bike-spin.png, bike-hint.png, bike-crowd.png, bike-finish-slow.png.
 """
 import sys, json, pathlib
 from playwright.sync_api import sync_playwright
@@ -113,6 +114,33 @@ with sync_playwright() as pw:
     got = json.dumps(saved)
     check('flipper' in got and 'spinner' in got, 'trophies Flip! + Spin!')
     check((saved['data'].get('bigTricks') or 0) >= 2, f"big tricks counted in the save ({saved['data'].get('bigTricks')})")
+
+    # ---- the crowd jumps for a landed trick, and the last metres before the line go in slow motion (Dec 17) ----
+    play(pg, 't2', 'easy')
+    t0, st = fly_and_late_trick(pg, 'flip', None)
+    pg.wait_for_timeout(250)
+    cr = pg.evaluate('__bikeState().crowd')
+    print('   crowd after a flip:', cr, ' flips', st.get('flips'))
+    check((st.get('flips') or 0) >= 1 and cr['on'] and cr['up'] >= 10, f"a landed flip makes the fans jump up ({cr})")
+    pg.screenshot(path=str(OUT / 'bike-crowd.png'))
+    pg.wait_for_timeout(2600)
+    check(not pg.evaluate('__bikeState().crowd.on'), 'the fans sit down again after a moment')
+    pg.evaluate("(() => { const s = __bikeState(); s.bike.x = s.finishX - 1100; s.bike.v = 520; s.bike.air = false; s.bike.crash = 0; })()")
+    pg.keyboard.down('ArrowRight')
+    low, shot = 1, False
+    for _ in range(300 * cmenu.SLOW):
+        s = pg.evaluate("(() => { const s = __bikeState(); return { fin: s.finished, slow: s.slowmo, rate: s.film.rate, push: s.film.pushing, up: s.crowd.up }; })()")
+        low = min(low, s['rate'])
+        if s['slow'] and s['push'] and not shot and s['rate'] < 0.6: pg.screenshot(path=str(OUT / 'bike-finish-slow.png')); shot = True
+        if s['fin']: break
+        pg.wait_for_timeout(16)
+    pg.keyboard.up('ArrowRight')
+    s2 = pg.evaluate('__bikeState()')
+    check(s2['finished'] and s2['slowmo'] and low < 0.5, f"slow motion just before the finish line (slowest {low:.2f})")
+    check(s2['film']['push'] >= 1, 'the camera leans in at the finish')
+    pg.wait_for_timeout(200)
+    check(pg.evaluate('__bikeState().crowd.on'), 'the crowd is still cheering at the finish')
+    cmenu.wait_screen(pg, 'results')
 
     # ---- the "tap!" hint shows in the air for a new rider (no taps), and stops after 3 landed flips / spins ----
     pg.evaluate('__game.save.data.bigTricks = 0')

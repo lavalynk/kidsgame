@@ -68,8 +68,11 @@ with sync_playwright() as pw:
     for _ in range(12): pg.evaluate('__rcStep(3)')
     seen = pg.evaluate(f'{DATA}.itemsSeen || {{}}')
     check(sum(seen.values()) >= 1, f'gift boxes you open are counted ({seen})')
-    pg.evaluate('__rcItems.roll(50, true)')
-    check(pg.evaluate(f'Object.values({DATA}.itemsSeen).reduce((a, b) => a + b, 0)') == sum(seen.values()), "the rivals' gift boxes are not counted")
+    # (Dec 17: counted before and after in one go: the race keeps going between calls from here, and the
+    # pretend driver could open a box of its own in that moment)
+    n0, n1 = pg.evaluate(f"""(() => {{ const n = () => Object.values({DATA}.itemsSeen || {{}}).reduce((a, b) => a + b, 0);
+        const n0 = n(); __rcItems.roll(50, true); return [n0, n()]; }})()""")
+    check(n1 == n0, f"the rivals' gift boxes are not counted ({n0} -> {n1})")
     pg.evaluate('__rcItems.roll(300)')
     found = pg.evaluate(f"Object.keys({DATA}.itemsSeen).length")
     book(pg)

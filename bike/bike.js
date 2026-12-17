@@ -543,7 +543,7 @@
     countdown = g.demo ? 1.2 : 3.2;   // ("Show me" doesn't wait so long)
     demoLane = 1.6; demoFlip = false;
     raceTime = 0; clock = 0;
-    finished = false;
+    finished = false; finSlow = false; hype = { at: -99, len: 0, x: 0 };
     popups = [];
     stats = { perfect: 0, crashes: 0, bigAir: 0 };
     camX = 0;
@@ -565,7 +565,7 @@
     };
     // peek hook for automated tests
     window.__bikeState = () => ({ hints: tapHints, wheelies, wh: bike.wh || 0, trick: bike.trick ? { kind: bike.trick.kind, p: bike.trick.p, done: bike.trick.done } : null, drifts: stats.drifts || 0, level: def.id, pieces: def.pieces, theme: def.theme, ride: { top: bikeDef.top, heat: bikeDef.heat, land: bikeDef.land, mud: bikeDef.mud, color: bikeDef.color, flames: !!bikeDef.flames, sticker: bikeDef.sticker }, wallet: shopData(g).wallet, cup: def.cup ? { key: def.cup, track: def.track, race: def.raceNo, state: (g.save.data.cups || {})[def.cup], best: (g.save.data.cupBest || {})[def.cup] || null } : null, diff: g.difficulty, par: def.par || null, dark: !!theme.dark && countdown <= 0 && bike.x > 1200,
-      lift: !bike.air && T.feats.some(f => f.move && bike.x > f.pts[1][0] && bike.x < f.pts[2][0]), bike, raceTime, finished, stats, finishX: T.finish, countdown, coins: coinsGot, coinCount: T.coins.length, ais: ais.map(a => ({ x: Math.round(a.x), lane: a.lane, done: a.done })), wisp: wisp ? { t: wisp.t, target: wisp.target, x: Math.round(wispAt(raceTime).x) } : null, friends: Object.keys(riders).map(k => ({ x: Math.round(riders[k].x), fin: riders[k].fin })) });
+      lift: !bike.air && T.feats.some(f => f.move && bike.x > f.pts[1][0] && bike.x < f.pts[2][0]), bike, raceTime, finished, stats, crowd: { up: fansUp, on: nowS() < hype.at + hype.len, x: Math.round(hype.x) }, slowmo: !!finSlow, film: g.film.info(), finishX: T.finish, countdown, coins: coinsGot, coinCount: T.coins.length, ais: ais.map(a => ({ x: Math.round(a.x), lane: a.lane, done: a.done })), wisp: wisp ? { t: wisp.t, target: wisp.target, x: Math.round(wispAt(raceTime).x) } : null, friends: Object.keys(riders).map(k => ({ x: Math.round(riders[k].x), fin: riders[k].fin })) });
   }
 
   // ---------------------------------------------------------------
@@ -976,6 +976,7 @@
             popup('+' + coins, sx + 60, sy - 64, '#ffd166');
             g.particles.burst(sx, sy - 40, { count: 4 + coins * 2, colors: ['#ffc93c', '#ffe066'], speed: 240, gravity: 500, size: 11, life: 0.7, angle: -Math.PI / 2, spread: 1.4 });
             g.sfx('star'); cheer(g); if (flips + spins) setTimeout(() => g.sfx('coin'), 120);
+            hypeCrowd(flips + spins >= 2 ? 2.4 : 1.6, sx);          // (the fans jump up: the wave starts by the bike)
             if (flips + spins >= 2) cheer(g);                       // (a combo: the crowd cheers twice)
             if (flips + spins) { const d = g.save.data; d.bigTricks = (d.bigTricks || 0) + flips + spins; }
             if (flips) g.achieve('flipper'); if (spins) g.achieve('spinner');
@@ -988,7 +989,7 @@
           else if (bounced) g.sfx('land');                  // (a jelly landing: no slow-down, no "Perfect")
           else if (rawOff < 0.16 && b.airTime > 0.35) {
             b.v = Math.min(760, b.v + 70); stats.perfect++; g.sfx('star'); g.achieve('perfect'); if (stats.perfect >= 5) g.achieve('smooth');
-            popup('Perfect!', sx, sy - 90, '#06d6a0');
+            popup('Perfect!', sx, sy - 90, '#06d6a0'); hypeCrowd(1.0, sx);
             g.juice.sparkle(sx, sy - 20, { count: 12, colors: ['#06d6a0', '#ffd166', '#ffffff'], size: 13 });
           } else { b.v *= 0.93; g.sfx('hit'); }
           g.juice.dust(sx, sy, { count: 7, colors: [theme.dirt2, '#e6c39a'] });
@@ -1005,8 +1006,21 @@
 
     follow(dt);
 
+    // ---- the last few metres in slow motion (Dec 17) ----
+    // Just before the line the race slows right down and the camera leans in on the bike, and the whole crowd
+    // jumps (the wave starts by the bike). Not in Calm motion or "Show me" (g.film does nothing there), not after a
+    // tumble, not in Friends races (everyone's clock must keep the same pace).
+    if (!finished && !finSlow && b.crash <= 0 && b.v > 120 && b.x < T.finish && b.x >= T.finish - Math.max(90, b.v * 0.3) &&
+        !(g.level && g.level.friends)) {
+      finSlow = true; stats.slowmo = (stats.slowmo || 0) + 1;
+      g.film.slow(0.32, 0.95);
+      g.film.push(b.x - camX, laneY(b.laneF) - b.h - 50, 1.1, 1.0);    // (ends about when the bike reaches the line)
+      hypeCrowd(9, b.x - camX);                                      // (and they keep cheering while the results come up)
+    }
+
     // ---- finish line ----
     if (!finished && b.x >= T.finish) {
+      if (!finSlow) hypeCrowd(9, b.x - camX);
       finished = true;
       const time = Math.round(raceTime * 100) / 100;
       const slack = g.pick(1.25, 1.0, 0.9);
@@ -1098,6 +1112,26 @@
   const pickOk = () => ['I\'m OK!', 'Boing!', 'Whoops!', 'Back up!'][Math.floor(Math.random() * 4)];
   // the crowd cheers (a happy rising "yay")
   function cheer(g) { g.sfx('yay'); }
+
+  // The crowd jumps (Dec 17, visual modernization): land a trick (or a perfect landing, or reach the finish) and
+  // the fans in the grandstands jump up with their arms in the air. It runs as a WAVE: the fans nearest the bike
+  // go first, the ones further along a moment later. Real seconds (performance.now), so they keep jumping on the
+  // finish line while the results come up. hypeCrowd(secs, x): x = where on the screen the wave starts.
+  let hype = { at: -99, len: 0, x: 0 }, fansUp = 0, finSlow = false;
+  const nowS = () => performance.now() / 1000;
+  function hypeCrowd(secs, x) {
+    const t = nowS(), left = hype.at + hype.len - t;
+    if (left > secs) return;                                    // (already cheering longer: keep that)
+    hype = { at: t, len: secs, x };
+  }
+  // how high a fan at screen x jumps right now (0 = sitting), and whether their arms are up
+  function fanJump(x, seed, calm) {
+    const age = nowS() - hype.at - Math.abs(x - hype.x) / 1100;   // (the wave travels ~1100 px a second)
+    if (age < 0 || age > hype.len) return null;
+    if (calm) return 0;                                         // (Calm motion: arms up, no hopping)
+    const hz = 2.6 + (seed % 5) * 0.25;                         // (everyone at their own pace)
+    return Math.abs(Math.sin(age * hz * Math.PI)) * 11 * Math.min(1, (hype.len - age) * 3);
+  }
 
   // Coins: fly through them (right lane, right height). Every 25 coins you ever collect
   // = 1 coin for your house (see house/house.js).
@@ -1824,16 +1858,29 @@
       for (let i = Math.floor(camX * dsp / dw) - 1; i < Math.floor((camX * dsp + W) / dw) + 2; i++) drawDeco(ctx, i * dw - camX * dsp + (i % 2) * 70, i);
     }
     // grandstands with a cheering crowd
-    const sp = 0.6, sw = 360;
+    const sp = 0.6, sw = 360; fansUp = 0;
     for (let i = Math.floor(camX * sp / sw) - 1; i < Math.floor((camX * sp + W) / sw) + 1; i++) {
       const x = i * sw - camX * sp;
       if (i % 3 === 2) continue; // gaps between stands
       D.box(ctx, x + 10, 300, sw - 40, 62, 8, '#fff', 4);
+      // the fans: a shirt and a head each (back row first, so the rows in front hide the shirts behind them);
+      // when the crowd cheers (hypeCrowd) they jump up with their arms in the air
       for (let r = 0; r < 3; r++) for (let c = 0; c < 15; c++) {
-        const hue = ((i * 31 + r * 7 + c * 13) * 47) % 360;
-        const bob = calm ? 0 : Math.sin(performance.now() / 180 + c + r * 2 + i) * (finished ? 4 : 1.5);
-        ctx.fillStyle = `hsl(${hue} 75% 62%)`;
-        ctx.beginPath(); ctx.arc(x + 28 + c * 20, 316 + r * 16 + bob, 6, 0, Math.PI * 2); ctx.fill();
+        const seed = i * 31 + r * 7 + c * 13, hue = (seed * 47) % 360;
+        const fx = x + 28 + c * 20, jump = fanJump(fx, seed, calm);
+        const bob = calm ? 0 : Math.sin(performance.now() / 180 + c + r * 2 + i) * 1.5;
+        const hy = 316 + r * 16 + (jump == null ? bob : -jump);
+        const shirt = `hsl(${hue} 75% 58%)`;
+        if (jump != null) {                                     // arms up (a V), drawn behind the shirt
+          fansUp++;
+          ctx.strokeStyle = shirt; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+          const wave = calm ? 0 : Math.sin(performance.now() / 90 + seed) * 2;
+          ctx.beginPath(); ctx.moveTo(fx - 4, hy + 8); ctx.lineTo(fx - 9 - wave, hy - 6);
+          ctx.moveTo(fx + 4, hy + 8); ctx.lineTo(fx + 9 + wave, hy - 6); ctx.stroke();
+        }
+        ctx.fillStyle = shirt; ctx.beginPath(); ctx.roundRect(fx - 6, hy + 4, 12, 10, 4); ctx.fill();
+        ctx.fillStyle = FAN_SKIN[seed % FAN_SKIN.length];
+        ctx.beginPath(); ctx.arc(fx, hy, 5.5, 0, Math.PI * 2); ctx.fill();
       }
       ctx.fillStyle = '#ef476f'; ctx.fillRect(x + 10, 292, sw - 40, 10);
       ctx.lineWidth = 4; ctx.strokeStyle = '#2b2b2b'; ctx.strokeRect(x + 10, 292, sw - 40, 10);
@@ -1849,6 +1896,7 @@
     }
   }
   const LAMP_GAP = 420;
+  const FAN_SKIN = ['#f6d1b5', '#e0ac85', '#b9805a', '#8d5a3b', '#fde3cf'];
 
   // One background picture (i = which one, so they're not all the same).
   function drawDeco(ctx, x, i) {
@@ -2374,6 +2422,7 @@
       }
     }
 
+    if (g.state === 'play') g.film.hud(ctx);       // (the score + buttons stay put while the camera leans in at the finish)
     for (const p of popups) D.popup(ctx, p, { life: 1.2, size: 30 });
     drawHUD(g, ctx);
 

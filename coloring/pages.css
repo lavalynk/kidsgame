@@ -43,6 +43,8 @@
 .page > .r::after  { border: 2cqi solid var(--ink); }      /* 8 of 400 units: Keith's 8px outline */
 .page > .r.bg::after { display: none; }                     /* the sky has no outline */
 .page > .r.flat::after { border-width: 2cqi 0 0 0; }        /* roads: just the top edge */
+/* Dec 17: the paint spreading out from the finger (coloring.js spreadFill): over the old color, under the outline */
+.page > .r > .spread { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
 
 .page > .d    { background: var(--ink); pointer-events: none; }
 .page > .d.w  { background: #fff; }

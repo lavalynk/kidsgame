@@ -46,9 +46,9 @@
     return '#' + ch.map(v => Math.round(v + (t - v) * a).toString(16).padStart(2, '0')).join('');
   }
   // the pet's picture: the animal's own color swapped for the pet's
-  function svg(kind, color, face = 'idle') {
+  function svg(kind, color, face = 'idle', part) {
     const p = petById(kind), a = FA.animalById[p.id];
-    let s = FA.animalSVG(p.id, face);
+    let s = part && FA.layerSVG ? FA.layerSVG(p.id, part, face) : FA.animalSVG(p.id, face);
     if (color && color.toLowerCase() !== a.color.toLowerCase()) {
       s = s.split(a.color).join(color);
       if (a.belly && !/^#f+$/i.test(a.belly)) s = s.split(a.belly).join(mix(color, 0.45));
@@ -57,12 +57,12 @@
     return s;
   }
   const imgs = new Map();
-  function img(kind, color, face = 'idle') {
-    const key = kind + color + face;
+  function img(kind, color, face = 'idle', part) {
+    const key = kind + color + face + (part || '');
     let im = imgs.get(key);
     if (!im) {
       im = new Image();
-      const s = svg(kind, color, face);
+      const s = svg(kind, color, face, part);
       im.src = window.ArcadeMenus ? ArcadeMenus.svgURL(s, 400, 400) : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
       imgs.set(key, im);
     }
@@ -71,7 +71,7 @@
   const ok = (im) => im && im.complete && im.naturalWidth > 0;
   // every face at once (so a face change never shows a gap)
   const FACES = ['idle', 'blink', 'want', 'chew', 'happy'];
-  const warm = (kind, color) => FACES.forEach(f => img(kind, color, f));
+  const warm = (kind, color) => FACES.forEach(f => { img(kind, color, f); if (FA.layerSVG) img(kind, color, f, 'head'); });
 
   // ---- the pet's happy sound (its Feed the Animals voice) + a soft purr for pats ----
   function voice(kind, up = 1) {
@@ -156,19 +156,58 @@
     }
   }
 
+  // Dec 17 (visual polish): the pet on the Animator (arcade/motion.js). It's drawn in 3 layers (tail, body, head, from
+  // FeedArt): the tail wags (slow when it sits, fast when it's happy), the head nods + tips on a spring, the body breathes.
+  // The brain (what it does) is the same; until the layer pictures are ready it's drawn in one piece, as before.
+  const PET_CLIPS = {
+    idle: (t) => ({ wag: Math.sin(t * 4) * 0.16, nod: Math.sin(t * 1.3) * 0.04 }),
+    walk: (t) => ({ wag: Math.sin(t * 9) * 0.24, nod: Math.sin(t * 11) * 0.05 }),
+    happy: (t) => ({ wag: Math.sin(t * 16) * 0.38, nod: Math.sin(t * 8) * 0.09 }),
+    eat: (t) => ({ wag: Math.sin(t * 6) * 0.2, nod: 0.06 + Math.abs(Math.sin(t * 8)) * 0.08 }),
+  };
+  function animOf(br) {
+    if (br.__anim === undefined) br.__anim = Arcade.motion && Arcade.motion.Animator ? new Arcade.motion.Animator({ clips: PET_CLIPS, seed: 5, blend: 0.2 }) : null;
+    return br.__anim;
+  }
   // draw a pet (pet = { kind, color }) as its brain says, its feet at x, footY
   function draw(ctx, pet, br, x, footY, size) {
     const L = br.look();
     let im = img(pet.kind, pet.color, L.face);
     if (!ok(im)) im = img(pet.kind, pet.color, 'idle');
     const lift = -L.bob * size;
+    // the Animator: what clip, how far along (it keeps its own clock from the time between drawings)
+    const an = FA.layerSVG ? animOf(br) : null;
+    let v = null, head = 0;
+    if (an) {
+      const now = performance.now(), dt = br.__drawT ? Math.min(0.1, (now - br.__drawT) / 1000) : 0; br.__drawT = now;
+      const k = br.act, happy = L.face === 'happy';
+      an.play(k === 'eat' ? 'eat' : happy || k === 'play' || k === 'hop' ? 'happy' : k === 'walk' || k === 'run' ? 'walk' : 'idle');
+      v = an.step(dt);
+      head = an.follow('head', v.nod || 0, 150, 9) * (Arcade.calm && Arcade.calm() ? 0.4 : 1);
+    }
+    const tailI = v ? img(pet.kind, pet.color, 'idle', 'tail') : null, bodyI = v ? img(pet.kind, pet.color, 'idle', 'body') : null;
+    let headI = v ? img(pet.kind, pet.color, L.face, 'head') : null;
+    if (headI && !ok(headI)) headI = img(pet.kind, pet.color, 'idle', 'head');
+    const layered = v && ok(bodyI) && ok(headI) && ok(tailI);
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,0.15)';
     ctx.beginPath(); ctx.ellipse(x, footY, size * 0.3 * (1 - lift / size * 0.8), size * 0.06, 0, 0, Math.PI * 2); ctx.fill();
     ctx.translate(x, footY + L.bob * size);
     ctx.rotate(L.tilt);
     ctx.scale(L.sx * (L.flip ? -1 : 1), L.sy);
-    if (ok(im)) ctx.drawImage(im, -size / 2, -size, size, size);
+    if (layered) {
+      const a = FA.animalById[petById(pet.kind).id], at = (p) => [(p[0] - 100) / 200 * size, (p[1] - 200) / 200 * size];
+      const calmK = Arcade.calm && Arcade.calm() ? 0.4 : 1;
+      if (a.tail && a.tailAt) {
+        const [px, py] = at(a.tailAt);
+        ctx.save(); ctx.translate(px, py); ctx.rotate((v.wag || 0) * calmK); ctx.translate(-px, -py);
+        ctx.drawImage(tailI, -size / 2, -size, size, size); ctx.restore();
+      }
+      ctx.drawImage(bodyI, -size / 2, -size, size, size);
+      const [nx, ny] = at(FA.NECK);
+      ctx.save(); ctx.translate(nx, ny); ctx.rotate(head); ctx.translate(-nx, -ny);
+      ctx.drawImage(headI, -size / 2, -size, size, size); ctx.restore();
+    } else if (ok(im)) ctx.drawImage(im, -size / 2, -size, size, size);
     // a toy in its mouth
     if (br.carry && ok(br.carry)) {
       const m = FA.animalById[petById(pet.kind).id].mouth, s = size * 0.36;

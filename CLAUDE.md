@@ -598,6 +598,10 @@ them alone unless Keith asks to bring traced art back.
   space); `drawDecor()` reads `scNow` (lava bubbles + smoke, swim rings, balloons, flowers). Everything uses `scT(g)` (0 in Calm
   motion; floaters hide). Hook `__rcScene` (tracks / time / tiles / draw(ctx, t, noTime)), preview `tools/preview_rc_scenery.py`,
   test `tests/test_rc_scenery.py`.
+  **Camera** (Dec 17, visual plan): `follow()` looks half along your speed, half at the road `pointAt(T.main, s + lead)` further on (not in Heart Battle / on the shortcut / off-road); the look glides (`camLook`, `__rcState().look`). Test in `tests/test_rc_feel.py`.
+  **Crowd** (Dec 17, visual plan): `T.crowd` (built in `buildTrack()`, both sides of the start line past the wall, skipped where `far()` < 22; decor on a fan is removed), `drawCrowd(ctx, g, vis)` after the decor; `hypeCrowd(c, sec)` from `onLap()`, `crowdJoy()` = 1 while hyped / `party`, 0.5 while a car is near the line; `__rcState().crowd`. Test in `tests/test_rc_feel.py`.
+  **Road wear** (Dec 17, visual plan): `T.wornPath` (the centerline moved to the inside of bends, from the smoothed bend amount) + `T.patches` (none near a bridge / crossing), both in `buildTrack()`; drawn after the road with the curb's edge shade; curbs get a shadow + lit top. `__rcState().road`.
+  **Height** (Dec 17, visual plan): `lean(x, y, h)` (above `drawDecor()`) = how far a part `h` up shifts away from the view's middle (`viewX` / `viewY`, set in `drawWorld()`), capped at `HEIGHT_MAX` 26; `sway(d, amt)` (0 in Calm); `footShade()`. Bushes, cacti, pines, lollipops, snowmen + soft-wall posts are drawn base first, then lifted layers. Hook `__rcScene.lean(dx, dy, h)`.
   **Item upgrades** (Nov 30, Keith): `upgradeItem(c)` / `upgradeShow()` above `useItem()`: YOUR car through a gift box while holding an
   item = a random item of `NEXT_RARITY` (common -> uncommon -> rare; rare / special stay), races + Heart Battle. Hooks `__rcItems.upgrade(it)`,
   `.rarity(it)`, `.item(it)`, `.toBox()`, `.upgrades()`. Test: `tests/test_rc_upgrade.py`.
@@ -681,6 +685,7 @@ them alone unless Keith asks to bring traced art back.
   `drawFloaters()` (`FLOATERS` per theme, worked out from the clock), `drawSmoke()`. A track's `time` ('evening' / 'dawn', `TIMES`)
   changes the sky + tints the strips. Calm motion: the scenery clock stops and floaters hide. Hook `__bikeScene` (draw / info /
   time / canvases); preview `tools/preview_bike_scenery.py`; test `tests/test_bike_scenery.py`.
+  **The crowd + the finish** (Dec 17, visual plan): `hypeCrowd(secs, screenX)` (next to `cheer()`, real seconds) makes the grandstand fans (shirt + head, `FAN_SKIN`) jump with arms up in a wave from that x (`fanJump()`); trick landings 1.6 s (combo 2.4), a perfect landing 1.0 s. Just before `T.finish` (within `b.v * 0.3`, not Friends) `finSlow` = `g.film.slow(0.32, 0.95)` + `g.film.push(...)` + a 9 s cheer; render calls `g.film.hud(ctx)` before the HUD. Hook `__bikeState().crowd` (`up` = fans up last frame, `on`), `.slowmo`, `.film`. Test in `tests/test_bike_tricks.py`.
   **Big tricks** (Dec 9, 20-point plan #12): in the air a tap on the game picture (`tapTrick` = `pointer.justDown`, or F / Enter)
   starts `startTrick(g, 'tap')` = 'flip' / 'spin' in turn (`b.nextSpin`); a tap on / just before a ramp queues it (`b.queued.kind
   'tap'`). `b.trick.p` 0..1 at `BIG_TRICK[kind]` s; Easy / little / one thumb hurry it with `timeToLand(b)` so it always finishes,
@@ -827,6 +832,7 @@ them alone unless Keith asks to bring traced art back.
   Stars: 1 + half the flakes (gates on Flag Run) + finished. Camera: you at `YOU_Y` 205 from the top. Looks hat + trail (world
   `fx`). Hooks `__skiState()`, `__skiTest` (step, goTo(y, x), things(kind), gates, jump, danger, clear, makeCourse). Test
   `tests/test_ski.py`. Visual (Dec 17): snow spray in `move()` (`sprays`), `slopeTile(P)` (a 480 tile painted once per hill: drifts + streaks, `tiles`) + `drawSlope()` (glints, not in Calm / lite), `drawTracks()` = a groove that fades; `__skiState().sprays / .glints / .tiles`.
+  **The mountain** (Dec 17, visual plan; section "The mountain" above `drawFinish()`): `bankStrip()` (a snowbank strip painted once per place, mirrored for the right edge), `drawLift()` (`LIFT_X` on the right bank; the right-hand woods stand back `LIFT_ROOM`; towers every `TOWER_GAP`, `cableH(y)` = the sag; drawn after everything), `drawFlag()` (gate flags drawn live, they flap), `windTick()` / `drawWind()` (`S.wind`: gusts, looks only). `sceneT()` = 0 in Calm. Hooks `__skiState().scene`, `__skiTest.gust(dir)`.
 - **Feed the Animals** (`feed/`, Nov 29, 20-point plan #9: a game for the youngest, no reading, no losing): `feed/art.js`
   (`window.FeedArt`: `ANIMALS` (12, each `foods` = its 2 wishes, `mouth` = [x, y] in its 200 x 200 box, `top` = head top for hats,
   `voice`), `FOODS` (13, 100 x 100 SVG, no faces), `PLACES` (4 = the levels: farm / jungle / woods / pond, 3 animals each + `extra`

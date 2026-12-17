@@ -157,8 +157,12 @@ with sync_playwright() as pw:
                     pg.wait_for_timeout(4500)
                     s = pg.evaluate("__rcState().player")
                     check(s['speed'] > 60 or s['progress'] > 150, f'{tag}: the car drives itself (speed {s["speed"]}, progress {s["progress"]})')
-                    pg.evaluate("__rcGive('bubble')"); pg.wait_for_timeout(2500)
-                    check(pg.evaluate("__rcCars().find(c => c.isPlayer).item") is None, f'{tag}: a gift goes off by itself')
+                    pg.evaluate("__rcGive('bubble')")
+                    # (Dec 17: waits for it rather than a fixed 2.5 s: the game's clock runs slower than real time
+                    # on the slow test computers, so "a moment later" can take longer than 2.5 real seconds)
+                    try: pg.wait_for_function("__rcCars().find(c => c.isPlayer).item == null", timeout=2500 * cm.SLOW); gone = True
+                    except Exception: gone = False
+                    check(gone, f'{tag}: a gift goes off by itself')
                     pg.wait_for_timeout(5000)
                     s2 = pg.evaluate("__rcState().player")
                     check(s2['progress'] > s['progress'] + 300, f'{tag}: still driving along the road ({s["progress"]} -> {s2["progress"]})')
@@ -171,7 +175,10 @@ with sync_playwright() as pw:
                         # pull the lure right up (the Up key still works), let go: it goes back down to the fish by itself
                         pg.keyboard.down('ArrowUp'); pg.wait_for_timeout(1500); pg.keyboard.up('ArrowUp')
                         t0 = pg.evaluate("__fishingState().bobber.lureTarget")
-                        pg.wait_for_timeout(1500)
+                        # (Dec 17: the lure sinks 70 dots a second of game time, and on the slow test computers the
+                        # game's clock runs slower than real time: give it up to 3x as long, done as soon as it has gone)
+                        try: pg.wait_for_function(f"(() => {{ const s = __fishingState(); return s.phase !== 'waiting' || !s.bobber || s.bobber.lureTarget > {t0} + 40; }})()", timeout=1500 * cm.SLOW)
+                        except Exception: pass
                         st2 = pg.evaluate("__fishingState()")
                         t1 = st2['bobber'] and st2['bobber']['lureTarget']
                         # where the helper wants it: the depth of the fish nearest the bobber (a fish may already be close by)

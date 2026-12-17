@@ -95,6 +95,14 @@ with sync_playwright() as pw:
         r = pg.evaluate(TWO, [0, 4.1, False])
         check(r['diff'] == 0, f'{lid}: in Calm motion the scenery stands still ({r["diff"]:.3f})')
 
+    # ---- tall scenery stands up (Dec 17): its top shifts away from the middle of the view, more further out, never too far ----
+    play(pg, 't3')
+    L = pg.evaluate("[__rcScene.lean(0, 0, 0.05), __rcScene.lean(200, 0, 0.05), __rcScene.lean(400, 100, 0.05), __rcScene.lean(5000, 0, 0.05)]")
+    check(L[0] == [0, 0] and L[1][0] > 0 and abs(L[2][0]) > abs(L[1][0]) and L[2][1] > 0, f'tall things lean away from the middle of the view {L[:3]}')
+    check(abs(L[3][0]) <= 26.01, f'and never too far ({L[3]})')
+    pg.evaluate('__rcAuto(true)'); pg.wait_for_timeout(1500)
+    pg.screenshot(path=str(OUT / 'rc-height.png'))
+
     # ---- a real race on a phone held sideways ----
     ph = b.new_page(viewport={'width': 844, 'height': 390}, is_mobile=True, has_touch=True, device_scale_factor=1)
     ph.on('pageerror', lambda e: errors.append(str(e)))

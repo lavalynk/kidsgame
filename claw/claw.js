@@ -54,6 +54,16 @@
     im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(P.svg(id).replace('<svg ', '<svg width="256" height="256" '));
     return (imgs[id] = im);
   }
+  // the bits drawn before a toy's round body (ears, horns, antennae...): their own picture, drawn on top of the pile
+  const tops = {};
+  function topImg(id) {
+    if (id in tops) return tops[id];
+    const svg = P.svg(id), head = svg.indexOf('>') + 1, at = svg.indexOf('<circle cx="50" cy="56"');
+    if (at < 0 || !svg.slice(head, at).trim()) return (tops[id] = null);
+    const im = new Image();
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent((svg.slice(0, at) + '</svg>').replace('<svg ', '<svg width="256" height="256" '));
+    return (tops[id] = im);
+  }
   // a toy's body circle (r 34 in its 100 x 100 picture) is the toy's ball: the picture is this many radii wide
   const PIC = 100 / 34;
 
@@ -720,9 +730,7 @@
     if (!S) setup(g, null);          // (behind the first menus: a machine to look at)
     const m = S.m;
     // the room around the machine
-    const bg = ctx.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, m.dark); bg.addColorStop(1, '#2a1e66');
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(paintRoom(ctx, m), 0, 0, W, H);    // (painted once per machine)
     // little lights on the wall
     for (let i = 0; i < 9 && !F.on; i++) {     // (friends: the players' faces stand there instead)
       const on = (Math.floor(S.glow * 3) + i) % 3 === 0;
@@ -731,6 +739,10 @@
     }
     // the cabinet
     D.box(ctx, GX0 - 34, 8, GX1 - GX0 + 68, H - 8 + 20, 26, m.color, 6);
+    // (depth: a soft shade down the cabinet's right side, a soft light down its left)
+    ctx.fillStyle = 'rgba(0,0,0,0.12)'; D.rr(ctx, GX1 + 14, 20, 16, H - 20, 8); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.16)'; D.rr(ctx, GX0 - 28, 20, 10, H - 20, 5); ctx.fill();
+    drawBulbs(ctx);
     // the marquee (top sign): the machine's name between two plush pictures
     D.box(ctx, GX0 - 10, 14, GX1 - GX0 + 20, 44, 14, '#fff', 5);
     D.text(ctx, m.name, (GX0 + GX1) / 2, 37, { size: 26, color: m.color });
@@ -757,15 +769,16 @@
     }
     // the toys (the pile, then the chute)
     for (const t of S.toys) if (!t.held) drawToy(ctx, t);
+    // (Dec 17, Keith spotted it: a neighbor could cover a bunny's ear, so it looked one-eared. The bits that stick out
+    // over the top of a toy, like ears, horns and antennae, are drawn again after the whole pile, so they always show.)
+    for (const t of S.toys) if (!t.held && topImg(t.id)) drawToy(ctx, t, true);
     // the chute: a see-through box with a little wall
     ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(CH0, CH_TOP, CH1 - CH0, FLOOR - CH_TOP);
     D.box(ctx, WALL - 8, CH_TOP, 12, FLOOR - CH_TOP + 4, 4, m.dark, 4);
     // the claw (and the toy it holds)
     drawClaw(ctx);
-    // the glass shine on top
-    ctx.fillStyle = 'rgba(255,255,255,0.18)';
-    ctx.beginPath(); ctx.moveTo(GX0 + 40, RAIL_Y); ctx.lineTo(GX0 + 110, RAIL_Y); ctx.lineTo(GX0 + 20, FLOOR); ctx.lineTo(GX0, FLOOR); ctx.lineTo(GX0, RAIL_Y + 60); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(GX1 - 120, RAIL_Y); ctx.lineTo(GX1 - 96, RAIL_Y); ctx.lineTo(GX1 - 190, FLOOR); ctx.lineTo(GX1 - 214, FLOOR); ctx.fill();
+    // the glass shine on top (it slides a little the other way as the claw moves, like a real reflection)
+    drawGlass(ctx);
     ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.strokeRect(GX0, RAIL_Y - 6, GX1 - GX0, FLOOR - RAIL_Y + 6);
     // the bottom: the prize door (left) and the controls (right)
     D.box(ctx, CH0 + 6, FLOOR + 10, CH1 - CH0 - 12, 50, 12, '#2b2b2b', 4);
@@ -791,10 +804,73 @@
     if (F.on) drawFriends(g, ctx);
     if (S.show) drawShow(ctx);
   }
-  function drawToy(ctx, t) {
-    const im = toyImg(t.id), s = t.r * PIC, foot = t.r * BODY;
+  // ---------------------------------------------------------------
+  // Dec 17 (visual polish): the room painted once, running lights on the cabinet, a glass reflection that moves,
+  // toys that turn toward the claw (drawing only: the toys' real physics is the same) and the prize spotlight.
+  // ---------------------------------------------------------------
+  let roomPic = null, roomKey = '';
+  function paintRoom(ctx, m) {
+    const k = Math.min(2, Math.max(1, Math.round((ctx.getTransform().a || 1) * 2) / 2)), key = m.id + k;
+    if (roomPic && roomKey === key) return roomPic;
+    const cv = roomPic || document.createElement('canvas'); cv.width = W * k; cv.height = H * k;
+    const c = cv.getContext('2d'); c.setTransform(k, 0, 0, k, 0, 0);
+    const bg = c.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, m.dark); bg.addColorStop(1, '#2a1e66');
+    c.fillStyle = bg; c.fillRect(0, 0, W, H);
+    // a soft glow on the wall behind the machine, and the floor
+    const gl = c.createRadialGradient(W / 2, H * 0.45, 40, W / 2, H * 0.45, W * 0.6);
+    gl.addColorStop(0, 'rgba(255,255,255,0.14)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = gl; c.fillRect(0, 0, W, H);
+    c.fillStyle = 'rgba(0,0,0,0.22)'; c.fillRect(0, H - 40, W, 40);
+    c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(W / 2, H - 6, 420, 26, 0, 0, Math.PI * 2); c.fill();
+    roomPic = cv; roomKey = key;
+    return cv;
+  }
+  // little light bulbs down both sides of the cabinet: they chase down (faster + all flashing when you win)
+  function drawBulbs(ctx) {
+    const calm = Arcade.calm && Arcade.calm(), party = S.show && !calm;
+    const step = calm ? -1 : Math.floor(S.glow * (party ? 14 : 5));
+    for (const x of [GX0 - 17, GX1 + 17]) for (let i = 0, y = RAIL_Y + 6; y < FLOOR - 4; i++, y += 30) {
+      const on = calm ? i % 2 === 0 : party ? (i + step) % 2 === 0 : (i + step) % 4 === 0;
+      if (on) { ctx.fillStyle = 'rgba(255,214,102,0.35)'; ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2); ctx.fill(); }
+      D.circle(ctx, x, y, 5.5, on ? '#fff3b0' : 'rgba(255,255,255,0.45)', 2);
+    }
+  }
+  function drawGlass(ctx) {
+    const off = (S.cx - HOME) * -0.05;
+    ctx.save(); ctx.beginPath(); ctx.rect(GX0, RAIL_Y - 6, GX1 - GX0, FLOOR - RAIL_Y + 6); ctx.clip();
+    const top = ctx.createLinearGradient(0, RAIL_Y - 6, 0, RAIL_Y + 46);
+    top.addColorStop(0, 'rgba(255,255,255,0.28)'); top.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = top; ctx.fillRect(GX0, RAIL_Y - 6, GX1 - GX0, 52);
+    ctx.fillStyle = 'rgba(255,255,255,0.17)';
+    ctx.beginPath(); ctx.moveTo(GX0 + 40 + off, RAIL_Y); ctx.lineTo(GX0 + 110 + off, RAIL_Y); ctx.lineTo(GX0 + 20 + off, FLOOR); ctx.lineTo(GX0 - 50 + off, FLOOR); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.1)';
+    ctx.beginPath(); ctx.moveTo(GX0 + 124 + off, RAIL_Y); ctx.lineTo(GX0 + 138 + off, RAIL_Y); ctx.lineTo(GX0 + 48 + off, FLOOR); ctx.lineTo(GX0 + 34 + off, FLOOR); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.15)';
+    ctx.beginPath(); ctx.moveTo(GX1 - 120 + off, RAIL_Y); ctx.lineTo(GX1 - 96 + off, RAIL_Y); ctx.lineTo(GX1 - 190 + off, FLOOR); ctx.lineTo(GX1 - 214 + off, FLOOR); ctx.fill();
+    ctx.restore();
+  }
+  // a toy in the pile turns a little toward the claw (more when it's near), and the one right under it wiggles
+  function lookLean(t) {
+    if (t.held || !S.toys || S.phase === 'over') return 0;
+    const dx = S.cx - t.x, near = Math.max(0, 1 - Math.abs(dx) / 300), k = Arcade.calm && Arcade.calm() ? 0.5 : 1;
+    let a = Math.sign(dx) * Math.min(1, Math.abs(dx) / 80) * 0.16 * near;
+    if (S.phase === 'aim' && Math.abs(dx) < t.r) a += Math.sin(S.glow * 9 + t.x) * 0.05;
+    return a * k;
+  }
+  function drawToy(ctx, t, top) {
+    const im = top ? topImg(t.id) : toyImg(t.id), s = t.r * PIC, foot = t.r * BODY;
     // the squish (plush!): squashed from its bottom, wider + lower when it lands, narrower + taller when squeezed
-    ctx.save(); ctx.translate(t.x, t.y + foot); ctx.scale(1 + t.sq, 1 - t.sq); ctx.translate(0, -foot + t.r * 0.08); ctx.rotate(t.rot);
+    // (Dec 17: resting toys breathe a little, each in its own time, so the pile feels soft and alive; not in calm motion)
+    const br = t.held || (Arcade.calm && Arcade.calm()) ? 0 : Math.sin(S.glow * 2.2 + t.x * 0.05 + t.y * 0.03) * 0.022;
+    ctx.save(); ctx.translate(t.x, t.y + foot); ctx.scale(1 + t.sq + br, 1 - t.sq - br); ctx.translate(0, -foot + t.r * 0.08); ctx.rotate(t.rot + lookLean(t));
+    if (top) {                 // just the bits outside its own round body (so its head still covers where an ear starts)
+      if (im.complete && im.naturalWidth) {
+        ctx.beginPath(); ctx.rect(-s, -s * 1.2, s * 2, s * 2.4); ctx.arc(0, 0, s * 0.34, 0, Math.PI * 2); ctx.clip('evenodd');
+        ctx.drawImage(im, -s / 2, -s * 0.56, s, s);
+      }
+      ctx.restore(); return;
+    }
     if (P.byId(t.id).rare) {   // a soft golden glow round the rare toy
       ctx.fillStyle = `rgba(255,209,102,${0.35 + 0.15 * Math.sin(S.glow * 4)})`;
       ctx.beginPath(); ctx.arc(0, 0, t.r * 1.3, 0, Math.PI * 2); ctx.fill();
@@ -863,8 +939,20 @@
     const sh = S.show, u = Math.min(1, sh.t / 0.35), out = sh.t > 1.5 ? 1 - (sh.t - 1.5) / 0.3 : 1;
     const s = (0.4 + 0.6 * (1 + 1.6 * Math.pow(u - 1, 3) + 0.6 * Math.pow(u - 1, 2))) * 170 * Math.max(0, out);
     if (s <= 1) return;
-    const cx = W / 2 + 40, cy = 250;
+    // it pops out of the prize door and flies up in an arc into a spotlight
+    const e = 1 - Math.pow(1 - u, 3), tx = W / 2 + 40, ty = 250;
+    const cx = CHUTE_X + (tx - CHUTE_X) * e, cy = FLOOR + 35 + (ty - FLOOR - 35) * e - Math.sin(u * Math.PI) * 70;
     ctx.save();
+    ctx.globalAlpha = Math.max(0, out) * Math.min(1, sh.t / 0.25);
+    const cone = ctx.createLinearGradient(0, 0, 0, cy + s * 0.7);
+    cone.addColorStop(0, 'rgba(255,248,220,0.05)'); cone.addColorStop(1, sh.rare ? 'rgba(255,220,120,0.45)' : 'rgba(255,248,220,0.38)');
+    ctx.fillStyle = cone; ctx.beginPath(); ctx.moveTo(tx - 40, 0); ctx.lineTo(tx + 40, 0); ctx.lineTo(cx + s * 0.95, cy + s * 0.7); ctx.lineTo(cx - s * 0.95, cy + s * 0.7); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,248,220,0.3)'; ctx.beginPath(); ctx.ellipse(cx, cy + s * 0.7, s * 0.95, s * 0.16, 0, 0, Math.PI * 2); ctx.fill();
+    // little stars go round it
+    if (!(Arcade.calm && Arcade.calm())) for (let i = 0; i < 7; i++) {
+      const a = sh.t * 2.2 + i * Math.PI * 2 / 7, rr = s * (0.72 + 0.06 * Math.sin(sh.t * 5 + i));
+      D.star(ctx, cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.8, 7 + (i % 2) * 3, i % 2 ? '#ffd166' : '#fff', 2);
+    }
     ctx.globalAlpha = Math.max(0, out);
     const gl = ctx.createRadialGradient(cx, cy, 10, cx, cy, s);
     gl.addColorStop(0, sh.rare ? 'rgba(255,209,102,0.95)' : 'rgba(255,255,255,0.95)'); gl.addColorStop(1, 'rgba(255,255,255,0)');

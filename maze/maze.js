@@ -584,7 +584,31 @@ function sprite(id, art, k, size = 1.05) {
 
 function place(g, k) {
   const [x, y] = center(k);
+  if (g.id === 'hero' || g.classList.contains('d-hero')) walk(g, x, y);
   g.style.transform = `translate(${x}px, ${y}px)`;
+}
+// Dec 17 (visual polish): your friend walks instead of sliding. Each step is a little waddle (tip one way, then the
+// other way next step, with a small hop and squish), and the friend turns to face left or right the way it goes.
+// (Two wrappers, added the first time: .walk for the waddle, .face for the turn. CSS in index.html; calm motion = no waddle.)
+function walk(g, x, y) {
+  const m = /translate\(([-\d.e]+)px, ([-\d.e]+)px\)/.exec(g.style.transform || '');
+  if (!m) return;
+  const dx = x - parseFloat(m[1]), dy = y - parseFloat(m[2]);
+  if (Math.abs(dx) < 0.01 && Math.abs(dy) < 0.01) return;
+  const anim = g.querySelector('.anim');
+  if (!anim) return;
+  let w = anim.querySelector(':scope > .walk');
+  if (!w) {
+    w = document.createElementNS(NS, 'g'); w.setAttribute('class', 'walk');
+    const f = document.createElementNS(NS, 'g'); f.setAttribute('class', 'face');
+    while (anim.firstChild) f.appendChild(anim.firstChild);
+    w.appendChild(f); anim.appendChild(w);
+  }
+  const face = w.firstChild;
+  if (Math.abs(dx) > 0.01) face.classList.toggle('left', dx < 0);
+  const next = w.classList.contains('wa') ? 'wb' : 'wa';
+  w.classList.remove('wa', 'wb'); w.classList.add(next);
+  g.__steps = (g.__steps || 0) + 1;
 }
 
 // the shape and colors of the maze being played (your own maze: a big rounded square in the colors you picked)

@@ -113,6 +113,7 @@
   // Game state
   // ---------------------------------------------------------------
   let goals = [];      // the star marks for High Score (see setup)
+  let bestShot = null, replay = null;   // (Dec 17) the round's best basket, and its slow-motion replay after the buzzer
   let L, balls, score, rival, timeLeft, started, over, endWait, streak, onFire, made, shots, swishes,
     bestStreak, bonusMade, hoop, rimR, assist, popups, fx, aim, charge, drag, nextBall, ready, design,
     bigText, clock, net, buzzerBeater, crowd, neighbors;
@@ -167,6 +168,7 @@
     assist = g.pick(0.75, 0.5, 0.35);                // how much we gently help your aim
     balls = []; popups = []; fx = new Arcade.Particles();
     goldMade = 0;
+    bestShot = null; replay = null;
     score = 0; streak = 0; onFire = false; made = 0; shots = 0; swishes = 0; bestStreak = 0; bonusMade = 0;
     timeLeft = L.time; started = false; over = false; endWait = 0; clock = 0; buzzerBeater = false;
     hoop = { x: 0, z: HOOP_Z };
@@ -190,6 +192,8 @@
       // the spring net + the backboard shake (visual plan): how far the knots are from home, how they move, the shake
       netCloth: (() => { const kn = netCloth(net); let far = 0, sp = 0; for (const q of kn) { far = Math.max(far, Math.hypot(q.x, q.y)); sp = Math.max(sp, Math.hypot(q.vx, q.vy)); } return { knots: kn.length, far: +far.toFixed(4), speed: +sp.toFixed(4) }; })(),
       boardKick: +(net.kick || 0).toFixed(3),
+      best: bestShot && { q: bestShot.q, swish: bestShot.swish, frames: bestShot.rec.length },
+      replay: replay && { t: +(replay.t - replay.hit).toFixed(3), age: +replay.age.toFixed(3), inNet: replay.done },
     });
     window.__hoopsShoot = (power, aimX) => shoot(g, power, aimX);   // test-only
     window.__hoopsGuide = (power, aimX) => { const p = flightPath(power, aimX); return p[p.length - 1]; };   // test-only: where the dots end
@@ -313,7 +317,7 @@
     // aim needed to reach the hoop: on a moving hoop, where the hoop WILL be when the ball gets there (Nov 23,
     // playtest: the help used to aim at where it was, so on Wiggle Wes's fast hoop almost every shot missed)
     const v = helped(power, aimX);                    // (the same numbers the aim dots use)
-    balls.push({ x: START.x, h: START.h, z: START.z, ...v, state: 'fly', rim: false, spin: 0, trail: [], fire: onFire, scored: false, bonus: inBonus(), gold: goldNow() });
+    balls.push({ x: START.x, h: START.h, z: START.z, ...v, state: 'fly', rim: false, spin: 0, trail: [], fire: onFire, scored: false, bonus: inBonus(), gold: goldNow(), rec: [] });
     shots++; ready = false; nextBall = 0.45;
     g.sfx('whoosh');
     g.juice.squash(balls[balls.length - 1]).hit(-0.3);       // (game feel: the ball stretches as it leaves your hands)
@@ -332,6 +336,7 @@
     net.swish = Math.max(0, net.swish - dt * 3);
     stepNet(net, dt, balls);
     crowd = Math.max(0, crowd - dt);
+    if (replay) { stepReplay(g, dt); return; }
 
     // Friends: 3, 2, 1, GO! — the clock starts at GO for everyone (not at your first shot)
     if (countdown > 0) {
@@ -386,7 +391,9 @@
     // ---- controls ----
     // touch / mouse: pull back (drag down) and let go
     const pt = inp.pointer;
-    if (pt.justDown && pt.y > H * 0.25) drag = { x: pt.x, y: pt.y };
+    // (Dec 17: from where the finger first touched, not where it is by this frame: on a slow tablet a quick
+    //  pull could already be halfway down before the game looked, and the throw came out too weak)
+    if (pt.justDown && pt.startY > H * 0.25) drag = { x: pt.startX, y: pt.startY };
     if (drag && !pt.down) {
       const dx = pt.x - drag.x, dy = pt.y - drag.y;
       if (dy > 20) shoot(g, math.clamp(dy / PULL, 0, 1.2), math.clamp(-dx / 160, -1.4, 1.4));
@@ -409,7 +416,46 @@
     balls.forEach((b, i) => { if (b.state === 'fly') { const p = proj(b.x, b.h, b.z); g.looks.trail(p.x, p.y, { to: fx, key: 'ball' + i, scale: Math.max(0.6, BALL_R * p.s / 22) }); } });
     balls = balls.filter(b => b.state !== 'gone');
 
-    if (over) { endWait -= dt; if (endWait <= 0 && !balls.some(b => b.state === 'fly')) finishRound(g); }
+    if (over) { endWait -= dt; if (endWait <= 0 && !balls.some(b => b.state === 'fly')) { if (wantReplay(g)) startReplay(g); else finishRound(g); } }
+  }
+
+  // ---- the replay of the best basket (Dec 17, visual plan) ----
+  // Every ball writes down where it is (and where the hoop is) each frame while it flies and drops through the net. After the
+  // buzzer, the round's best basket plays once more in slow motion, slowest as it drops in, with the film bars of the bowling
+  // replay. A tap skips it. Not in Calm motion, not on slow devices, not with friends, not for the demo or the playtest robot.
+  const wantReplay = (g) => bestShot && !L._done && !L.friends && !g.demo && !kid.on && !Calm() && !(g.lite && g.lite());
+  function recAt(rec, t) {
+    let i = 0; while (i < rec.length - 2 && rec[i + 1][0] <= t) i++;
+    const a = rec[i], b = rec[i + 1] || a, k = b[0] > a[0] ? math.clamp((t - a[0]) / (b[0] - a[0]), 0, 1) : 0;
+    return a.map((v, j) => v + (b[j] - v) * k);
+  }
+  function startReplay(g) {
+    const s = bestShot, hit = s.rec[s.at][0];
+    replay = { t: Math.max(s.rec[0][0], hit - 1.3), hit, end: Math.min(s.rec[s.rec.length - 1][0], hit + 0.55), age: 0, done: false,
+      ball: { x: 0, h: 0, z: 0, spin: 0, state: 'fly', trail: [], fire: s.fire, gold: s.gold, scored: false } };
+    balls = [replay.ball]; popups = []; bigText = null; fx.clear && fx.clear();
+    g.sfx('whoosh', { rate: 0.6 });
+    const r = proj(hoop.x, RIM_H, hoop.z);
+    g.film.push(r.x, r.y + 40, 1.12, 4);
+    stepReplay(g, 0);
+  }
+  function stepReplay(g, dt) {
+    const R = replay, s = bestShot;
+    // quick on the way up, slow as it drops in, a little quicker through the net
+    const k = R.t < R.hit - 0.3 ? 0.7 : R.t < R.hit + 0.25 ? 0.32 : 0.55;
+    R.t += dt * k; R.age += dt;
+    const n = recAt(s.rec, R.t), b = R.ball;
+    b.x = n[1]; b.h = n[2]; b.z = n[3]; b.spin = n[4]; hoop.x = n[5]; hoop.z = n[6]; RIM_H = n[7];
+    b.state = R.t >= R.hit ? 'drop' : 'fly';
+    b.trail.push(proj(b.x, b.h, b.z)); if (b.trail.length > 10) b.trail.shift();
+    if (!R.done && R.t >= R.hit) {                   // in it goes, again: the net whips, a swish sound, sparkles
+      R.done = true; net.swish = 1; crowd = 0.6; whipNet(net, s.swish ? 1.2 : 0.9);
+      g.sfx(s.swish ? 'swish' : 'coin');
+      const r = proj(hoop.x, RIM_H, hoop.z);
+      g.juice.sparkle(r.x, r.y + 30, { to: fx, colors: s.swish ? ['#9bf6ff', '#ffffff', '#ffd166'] : ['#ffd166', '#fff3b0', '#ffffff'], count: 12 });
+    }
+    const skip = R.age > 0.3 && (g.input.pointer.justDown || g.input.hit('Space') || g.input.hit('Enter'));
+    if (R.t >= R.end || skip) { replay = null; balls = []; g.film.reset(); finishRound(g); }
   }
 
   // ---- the machines next door (just for show: simple flights, no rim bounces) ----
@@ -435,6 +481,7 @@
 
   function moveBall(g, b, dt) {
     b.spin += dt * 8;
+    if ((b.state === 'fly' || b.state === 'drop') && b.rec && b.rec.length < 400) b.rec.push([clock, b.x, b.h, b.z, b.spin, hoop.x, hoop.z, RIM_H]);
     if (b.state !== 'fly') { afterShot(b, dt, rimPos().x, g); return; }
     // flying: a few small steps so nothing is skipped
     const N = 4, h = dt / N;
@@ -536,6 +583,9 @@
     if (pts === 3) { bonusMade++; g.achieve('downtown'); }
     if (timeLeft <= 0) { buzzerBeater = true; g.achieve('buzzer'); bigText = { text: 'BUZZER BEATER!', t: 1.6, color: '#06d6a0' }; g.juice.pop('big', 0.5); g.juice.flash('#ffffff', 0.25); }
     if (swish) { swishes++; g.achieve('swish'); }
+    // (Dec 17) the round's best basket, for the replay after the buzzer: golden > swish > 3 points; the later one wins a tie
+    const q = (b.gold ? 4 : 0) + (swish ? 2 : 0) + (pts === 3 ? 1 : 0);
+    if (b.rec && b.rec.length > 8 && (!bestShot || q >= bestShot.q)) bestShot = { rec: b.rec, at: b.rec.length - 1, q, swish, fire: b.fire, gold: b.gold };
     net.swish = 1; crowd = 0.6; whipNet(net, swish ? 1.2 : 0.9);
     g.sfx(swish ? 'swish' : 'coin');
     const r = proj(hoop.x, RIM_H, hoop.z);
@@ -647,6 +697,7 @@
     drawCabinet(ctx);
     drawHandBall(ctx, t);
     fx.draw(ctx);
+    if (replay) { g.film.hud(ctx); drawReplayBars(ctx); return; }
     for (const q of popups) D.popup(ctx, q, { life: 1.1, size: 30 });   // (the kit's one look: pops in, settles, fades)
     drawScoreboard(ctx, t);
     if (bigText) {
@@ -661,6 +712,13 @@
   }
 
   // ---- little helpers for glowing neon ----
+  // film bars + a turning arrow: "look again!" (the same look as the bowling replay)
+  function drawReplayBars(ctx) {
+    const u = Math.min(1, replay.age * 5), bar = 46 * u;
+    ctx.fillStyle = '#16132b'; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
+    ctx.save(); ctx.translate(W / 2, H - 23); ctx.globalAlpha = u; ctx.rotate(-replay.age * 2); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(0, 0, 11, -0.4, 4.2); ctx.stroke(); ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.moveTo(17, -8); ctx.lineTo(4, -7); ctx.lineTo(12, 3); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
   function glow(ctx, color, blur) { ctx.shadowColor = color; ctx.shadowBlur = blur; }
   function noGlow(ctx) { ctx.shadowBlur = 0; ctx.shadowColor = 'transparent'; }
   // a thick metal tube: a dark stroke with a thin shiny line on top

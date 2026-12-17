@@ -29,6 +29,14 @@ with sync_playwright() as pw:
         else: pg.keyboard.press('Enter')
         pg.wait_for_timeout(500)
     pg.wait_for_function('window.__hoopsState && __hoopsState().ready', timeout=8000)
+    # (Dec 17: make sure a round is really going: the ball says "ready" on the menus too, and a throw there
+    # does nothing; on a slow test computer the 5 tries above could end before the game had started)
+    for _ in range(10):
+        if pg.evaluate("__game.state") == 'play': break
+        if pg.evaluate('ArcadeMenus.isOpen') and cm.find(pg, 'ok'): cm.tap(pg, 'ok')
+        else: pg.keyboard.press('Enter')
+        pg.wait_for_timeout(500 * cm.SLOW)
+    print('  (game:', pg.evaluate("__game.state"), ')')
     # Keith, Nov 21: the ball sat on the bottom edge, no room to pull back on a PC. Now it's higher, and a real
     # mouse pull-back of a sensible length scores (the waiting ball's middle is in the top 3/4 of the game picture)
     pg.wait_for_function('__hoopsState().ready', timeout=8000); pg.wait_for_timeout(300)
@@ -42,13 +50,17 @@ with sync_playwright() as pw:
     # (up to 3 pulls: on a slow test machine a real mouse drag can land a few dots off and rattle out; Nov 24, CI)
     made0 = pg.evaluate('__hoopsState().made'); tries = 0
     for tries in range(1, 4):
-        pg.wait_for_function('__hoopsState().ready', timeout=8000)
+        # (Dec 17: and after GO!: the game ignores a throw during the 3-2-1, and on the slow test computers the
+        # countdown could still be on, so all 3 pulls went nowhere)
+        pg.wait_for_function("__game.state === 'play' && __hoopsState().ready && __hoopsState().countdown <= 0", timeout=8000 * cm.SLOW)
         pg.mouse.move(sx, sy); pg.mouse.down()
         for i in range(1, 11): pg.mouse.move(sx, sy + pull * k * i / 10); pg.wait_for_timeout(16)
+        held = pg.evaluate(f"(() => {{ const e = document.elementFromPoint({sx}, {sy}); return {{ on: e && (e.tagName + '.' + e.className), pointer: __showMe().pointer, state: __game.state, ready: __hoopsState().ready }}; }})()")
         pg.mouse.up()
+        print(f'  (try {tries}: {held})')
         pg.wait_for_function('__hoopsState().balls.length === 0 || __hoopsState().balls.every(b => b.state !== "fly")', timeout=6000)
         if pg.evaluate('__hoopsState().made') > made0: break
-    check(pg.evaluate('__hoopsState().made') > made0, f'a real mouse pull-back of the right length scores (try {tries})')
+    check(pg.evaluate('__hoopsState().made') > made0, f"a real mouse pull-back of the right length scores (try {tries}, {pg.evaluate('__hoopsState().shots')} balls thrown)")
     pg.wait_for_function('__hoopsState().balls.length === 0', timeout=8000)
 
     # Keith, Nov 22: "the ball doesn't go the way the help line is saying": the dots must end where the ball really
@@ -109,6 +121,23 @@ with sync_playwright() as pw:
     kick = max(k for v in nets.values() for f, k in v)
     check(kick > 0.1, f"a ball that thumps the backboard makes it shake (up to {kick:.2f})")
     check(pg.evaluate('__hoopsState().boardKick') == 0, 'the backboard stops shaking')
+
+    # Dec 17 (visual plan): after the buzzer, the round's best basket plays again in slow motion, then the results
+    if pg.evaluate("__game.state") == 'play' and not pg.evaluate('__hoopsState().over'):
+        pg.wait_for_function('__hoopsState().ready && __hoopsState().balls.length === 0', timeout=15000)
+        made = pg.evaluate('__hoopsState().made'); pg.evaluate('__hoopsShoot(__hoopsPerfect(), 0)')
+        pg.wait_for_function('__hoopsState().balls.every(b => b.state !== "fly")', timeout=6000)
+        best = pg.evaluate('__hoopsState().best')
+        check(pg.evaluate('__hoopsState().made') == made + 1 and best and best['frames'] > 8, f'the basket was written down for the replay ({best})')
+        lite = pg.evaluate('__game.lite()')
+        pg.evaluate('__hoopsEnd()')
+        seen = pg.evaluate('''new Promise(res => { let s = { on: false, inNet: false, maxAge: 0 }; const t0 = performance.now();
+            const look = () => { const r = __hoopsState().replay; if (r) { s.on = true; s.inNet = s.inNet || r.inNet; s.maxAge = Math.max(s.maxAge, r.age); }
+              if ((s.on && !r) || performance.now() - t0 > 12000) return res(s); requestAnimationFrame(look); }; look(); })''')
+        check(seen['on'] and seen['inNet'] and seen['maxAge'] > 1.5 or lite, f'the best basket plays again in slow motion and drops in ({seen}, lite {lite})')
+        cm.wait_screen(pg, 'results', 12000)
+        check(cm.screen(pg) == 'results', 'then the results')
+    else: print('  (the round had already ended: no replay check)')
     b.close()
 
 check(not errors, f'no JavaScript errors ({errors[:3]})')

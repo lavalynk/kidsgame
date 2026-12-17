@@ -251,6 +251,13 @@
     const calm = () => !!(Arcade.calm && Arcade.calm());
     let start = -1, alive = true, raf = 0, last = 0, bits = [], times = 1, second = false;
     const SIZE = PX * 0.56, FOOT = PX * 0.8;            // (the sticker's size; where its bottom stands)
+    // Dec 17 polish: it pops in on a spring, a soft glow in its own color behind it, a shine slides across
+    // it now and then (like light on a shiny sticker), and a ring pops out when it dances. Calm: none of these.
+    const born = performance.now() / 1000;
+    let rings = [], shineAt = born + 0.7;
+    const shineCv = document.createElement('canvas'); shineCv.width = shineCv.height = Math.ceil(SIZE);
+    const shineCtx = shineCv.getContext('2d');
+    const glowCol = s.color || '#ffd166';
 
     function burst(n) {
       const cols = BITS[bkind] || BITS.stars;
@@ -268,6 +275,7 @@
       start = performance.now() / 1000; times = opt.party ? 2 : 1; second = false;
       play(s);
       burst(opt.party ? 22 : 14);
+      if (!calm()) { rings.push({ age: 0 }); shineAt = start + 0.15; }
       info.dances++; info.last = { id: s.id, dance: calm() ? 'hop' : dname, party: !!opt.party };
       if (!raf) loop();
     }
@@ -288,6 +296,20 @@
       const q = pose(now);
       const breathe = start < 0 && !calm() ? Math.sin(now * 2.4) * 0.025 : 0;
       const y = (q.y || 0) * SIZE, x = (q.x || 0) * SIZE;
+      const still = calm();
+      // the soft glow behind it (its own color), breathing slowly; brighter while it dances
+      const gy = FOOT - SIZE * 0.5;
+      const glow = ctx.createRadialGradient(PX / 2, gy, SIZE * 0.1, PX / 2, gy, SIZE * 0.85);
+      ctx.globalAlpha = still ? 0.45 : 0.42 + Math.sin(now * 1.6) * 0.08 + (start >= 0 ? 0.18 : 0);
+      glow.addColorStop(0, glowCol); glow.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = glow; ctx.fillRect(0, 0, PX, PX); ctx.globalAlpha = 1;
+      // rings that pop out when it dances
+      for (const r of rings) {
+        r.age += dt; const k = r.age / 0.7;
+        ctx.globalAlpha = Math.max(0, 1 - k) * 0.7; ctx.lineWidth = PX * 0.018 * (1 - k * 0.6); ctx.strokeStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(PX / 2, gy, SIZE * (0.35 + k * 0.6), 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.globalAlpha = 1; rings = rings.filter(r => r.age < 0.7);
       // the shadow on the floor: smaller while it's up in the air
       const up = Math.max(0, -y) / SIZE;
       ctx.fillStyle = 'rgba(0,0,0,0.28)';
@@ -300,8 +322,24 @@
         const py = top ? FOOT - SIZE : mid ? FOOT - SIZE / 2 : FOOT;
         ctx.translate(PX / 2 + x, py + y);
         ctx.rotate(q.rot || 0);
-        ctx.scale((q.sx || 1) * (1 + breathe), (q.sy || 1) * (1 - breathe));
-        ctx.drawImage(img, -SIZE / 2, top ? 0 : mid ? -SIZE / 2 : -SIZE, SIZE, SIZE);
+        // pops in on a spring the first half second (a little too big, then settles)
+        const t = now - born, pop = still || t > 0.55 ? 1 : 1 - Math.exp(-t * 9) * Math.cos(t * 16) * 0.9;
+        ctx.scale((q.sx || 1) * (1 + breathe) * pop, (q.sy || 1) * (1 - breathe) * pop);
+        // the shine: a soft white band slides across the sticker (only on the sticker itself)
+        let pic = img;
+        const sp = (now - shineAt) / 0.75;
+        if (!still && sp >= 0 && sp <= 1) {
+          const S = shineCv.width;
+          shineCtx.globalCompositeOperation = 'source-over'; shineCtx.clearRect(0, 0, S, S);
+          shineCtx.drawImage(img, 0, 0, S, S);
+          shineCtx.globalCompositeOperation = 'source-atop';
+          const cx = -S * 0.6 + sp * S * 2.2;
+          const band = shineCtx.createLinearGradient(cx - S * 0.25, 0, cx + S * 0.25, S * 0.5);
+          band.addColorStop(0, 'rgba(255,255,255,0)'); band.addColorStop(0.5, 'rgba(255,255,255,0.6)'); band.addColorStop(1, 'rgba(255,255,255,0)');
+          shineCtx.fillStyle = band; shineCtx.fillRect(0, 0, S, S);
+          pic = shineCv;
+        } else if (sp > 1) shineAt = now + 3 + Math.random() * 2;
+        ctx.drawImage(pic, -SIZE / 2, top ? 0 : mid ? -SIZE / 2 : -SIZE, SIZE, SIZE);
         ctx.restore();
       }
       if (star && star.complete && star.naturalWidth) {
@@ -328,7 +366,7 @@
       const now = performance.now() / 1000;
       draw(now);
       // keep moving while dancing / bits fly / breathing (not in Calm motion: then it rests once still)
-      if (start >= 0 || bits.length || !calm()) raf = requestAnimationFrame(loop);
+      if (start >= 0 || bits.length || rings.length || !calm()) raf = requestAnimationFrame(loop);
       else raf = 0;
     }
     img.onload = () => { if (alive && !raf) loop(); };
