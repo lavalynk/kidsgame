@@ -155,8 +155,12 @@ with sync_playwright() as pw:
         # tap the floor: it trots there
         pg.wait_for_function("__housePet().stage.act === 'idle' || __housePet().stage.act === 'sit'", timeout=12000 * SLOW)
         x = P(pg)['stage']['x']; tx = 300 if x > 420 else 540
-        stage_click(pg, tx * 2, 345 * 2, name == 'phone'); pg.wait_for_timeout(2500)
-        check(abs(P(pg)['stage']['x'] - tx) < 20, 'tapping the floor: the pet trots there')
+        stage_click(pg, tx * 2, 345 * 2, name == 'phone')
+        # (Dec 17: wait for it to get there instead of a fixed 2.5 s: on GitHub's slow test machines the big desktop
+        #  stage draws few pictures a second, and the pet's clock runs slower than the real one, so it was still on its way)
+        try: pg.wait_for_function(f"Math.abs(__housePet().stage.x - {tx}) < 20", timeout=4000 * SLOW); arrived = True
+        except Exception: arrived = False
+        check(arrived, f"tapping the floor: the pet trots there ({P(pg)['stage']['x']:.0f} -> {tx})")
 
         # ---- another pet keeps the days ----
         tap(pg, 'swap'); wait_screen(pg, 'house-pick')

@@ -53,7 +53,7 @@ with sync_playwright() as pw:
     check(lv and abs(lv['x'] - cx) < 4 and abs(lv['y'] - cy) < 4, f'it grows out of the tapped tile ({lv and (lv["x"], lv["y"])} vs {round(cx), round(cy)})')
     check(lv and lv['w'] >= 1280 and lv['h'] >= 800 and lv['z'] > 1000, 'it covers the whole screen, on top of the menu')
     pg.wait_for_timeout(200)
-    pg.screenshot(path=str(OUT / 'leave-hub.png'))
+    cmenu.shot(pg, OUT / 'leave-hub.png')       # (mid-change: may be skipped)
     pg.wait_for_url('**/jungle/index.html', timeout=8000)
     check('/jungle/' in pg.url, f'then the game opens ({pg.url})')
     cmenu.wait_screen(pg)

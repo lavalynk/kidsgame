@@ -386,7 +386,9 @@
     // ---- controls ----
     // touch / mouse: pull back (drag down) and let go
     const pt = inp.pointer;
-    if (pt.justDown && pt.y > H * 0.25) drag = { x: pt.x, y: pt.y };
+    // (Dec 17: from where the finger first touched, not where it is by this frame: on a slow tablet a quick
+    //  pull could already be halfway down before the game looked, and the throw came out too weak)
+    if (pt.justDown && pt.startY > H * 0.25) drag = { x: pt.startX, y: pt.startY };
     if (drag && !pt.down) {
       const dx = pt.x - drag.x, dy = pt.y - drag.y;
       if (dy > 20) shoot(g, math.clamp(dy / PULL, 0, 1.2), math.clamp(-dx / 160, -1.4, 1.4));

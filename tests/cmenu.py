@@ -4,7 +4,7 @@ ArcadeMenus.list() says what can be tapped on the open menu and where it is (CSS
 these helpers tap there for real, with the mouse or a finger, like a child would.
 """
 
-import os
+import os, pathlib
 
 # GitHub's test machines are slow (no graphics card, 2 busy processors): wait longer there before giving up
 SLOW = 3 if os.environ.get('CI') else 1
@@ -202,3 +202,10 @@ def tap_shown(pg, what, touch=False):
     scroll_to(pg, what)
     pg.wait_for_timeout(150)
     tap(pg, what, touch)
+
+def shot(pg, path, **kw):
+    """A screenshot that is only a picture, not a check (Dec 17): when the page is already changing to the next one,
+    Chrome can't take it ("Unable to capture screenshot"), and that used to stop the whole test. Then skip the picture."""
+    try: pg.screenshot(path=str(path), **kw); return True
+    except Exception as e:
+        print(f'      (no picture {pathlib.Path(str(path)).name}: {str(e).splitlines()[0][:80]})'); return False
