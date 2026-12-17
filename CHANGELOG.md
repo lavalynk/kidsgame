@@ -2,6 +2,10 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, morning) — Bubble School's "Show me" hand never looks stuck
+
+- The see-through helper hand now floats in from below, taps the right bubble, then lifts off to the side before the next one. Before, when the right answer sat in the same spot twice, the hand just pressed in place and looked frozen.
+
 ## 2026-12-17 (Thursday, morning) — clearer words on the small sideways start screen
 
 - On a phone held sideways, the words under each game's start buttons (Play, Levels, Prizes, Friends) grow with the bigger buttons, so they're easier to read.
