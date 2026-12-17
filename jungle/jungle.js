@@ -945,6 +945,7 @@
     W = g.W;
     const def = level || LEVELS[0];
     world = buildWorld(def, g.difficulty);
+    vineState.clear(); vineClock = -1;          // (the swinging vines start still on a new go, Dec 17)
     theme = WORLDS[def.world];
     document.body.style.setProperty('--ar-bg', theme.bg);
     heroDef = pickedHero(g);
@@ -2571,6 +2572,64 @@
     ctx.restore();
   }
 
+  // Vines that swing (Dec 17, visual plan): short leafy vines hang under some of the treetops (forest world, a
+  // treetop 'L' with air under it). Each is a little spring: the breeze sways it a bit (not in Calm motion) and when
+  // the hero brushes through it swings away and wobbles back. Looks only: you can't grab these (Treasure Trail's
+  // vines are the grabbing kind). The swing is worked out from the game clock, so a paused game keeps it still.
+  const vineState = new Map(), vineInfo = { vines: 0, swinging: 0, maxA: 0, list: [] };
+  let vineClock = -1;
+  function drawVines(ctx, c0, c1, r0, r1) {
+    vineInfo.vines = 0; vineInfo.swinging = 0; vineInfo.maxA = 0; vineInfo.list = [];
+    if (world.def.world !== 'forest') return;
+    const g = (c, r) => tileAt(world, c, r), t = sceneClock();
+    const dt = vineClock < 0 || clock < vineClock ? 0 : Math.min(0.05, clock - vineClock);
+    vineClock = clock;
+    const calm = Arcade.calm && Arcade.calm();
+    const hx0 = p.x, hx1 = p.x + PW, hy0 = p.y, hy1 = p.y + p.h, hero = !finished && p.dead <= 0;
+    const ink = new Path2D(), green = new Path2D(), leaves = [];
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+      if (g(c, r) !== 'L' || groundLike(g(c, r + 1)) || g(c, r + 1) === 't') continue;
+      const hsh = hash(c, r * 7 + 3);
+      if (hsh % 3 === 1) continue;                                  // not under every treetop
+      const x0 = c * T + 10 + hsh % 28, y0 = r * T + T - 6, len = 34 + (hsh >>> 3) % 30;
+      const key = c * 4096 + r;
+      let v = vineState.get(key);
+      const rest = calm ? 0 : Math.sin(t * 1.3 + c * 0.9) * 0.08;
+      if (!v) { v = { a: rest, w: 0, seen: clock }; vineState.set(key, v); }
+      if (clock - v.seen > 0.4) { v.a = rest; v.w = 0; }              // it settled while out of sight
+      v.seen = clock;
+      if (dt > 0) {
+        if (hero && hx1 > x0 - 10 && hx0 < x0 + 10 && hy1 > y0 && hy0 < y0 + len) {
+          const push = Math.max(-1.5, Math.min(1.5, p.vx / 300)) || (p.x + PW / 2 < x0 ? 0.6 : -0.6) * Math.sign(p.vy || 1) * 0.5;
+          v.w += push * 38 * dt * (calm ? 0.5 : 1);
+        }
+        v.w += (-22 * (v.a - rest) - 2.4 * v.w) * dt;             // the spring back + a little friction
+        v.a = Math.max(-1.1, Math.min(1.1, v.a + v.w * dt));
+      }
+      if (Math.abs(v.w) > 0.3 || Math.abs(v.a - rest) > 0.1) vineInfo.swinging++;
+      vineInfo.maxA = Math.max(vineInfo.maxA, Math.abs(v.a));
+      vineInfo.vines++; vineInfo.list.push([x0, y0, len]);
+      // a curve that bends more toward the tip, like a hanging rope
+      const tx = x0 + Math.sin(v.a) * len, ty = y0 + Math.cos(v.a) * len;
+      const qx = x0 + Math.sin(v.a * 0.35) * len * 0.55, qy = y0 + len * 0.55;
+      for (const path of [ink, green]) { path.moveTo(x0, y0); path.quadraticCurveTo(qx, qy, tx, ty); }
+      const at = (u) => [(1 - u) * (1 - u) * x0 + 2 * u * (1 - u) * qx + u * u * tx, (1 - u) * (1 - u) * y0 + 2 * u * (1 - u) * qy + u * u * ty];
+      leaves.push([...at(0.42), 1, v.a], [...at(0.74), -1, v.a], [...at(1), 0, v.a]);
+    }
+    if (!vineInfo.vines) return;
+    ctx.save(); ctx.lineCap = 'round';
+    ctx.strokeStyle = INK; ctx.lineWidth = 7; ctx.stroke(ink);
+    ctx.strokeStyle = '#3f9a3e'; ctx.lineWidth = 3.5; ctx.stroke(green);
+    ctx.lineWidth = 2.5;
+    for (const [x, y, side, a] of leaves) {                         // little leaves: one each side, one at the tip
+      ctx.save(); ctx.translate(x, y); ctx.rotate(side ? side * 0.9 - a : -a);
+      ctx.beginPath(); ctx.ellipse(side * 6, side ? 0 : 5, side ? 7 : 5, side ? 4 : 7, 0, 0, 7);
+      ctx.fillStyle = '#62c25e'; ctx.fill(); ctx.strokeStyle = INK; ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   // The colorful top of the ground: grass, moss, snow or pink frosting.
   function topCap(ctx, c, r, leftEnd, rightEnd) {
     const x = c * T, y = r * T, kind = world.def.world;
@@ -3619,6 +3678,7 @@
     (window.__jungleNoStrips ? drawTiles : drawTilesFast)(ctx, Math.max(0, c0), Math.min(world.cols - 1, c1), r0, r1);
     drawWind(ctx, Math.max(0, c0), Math.min(world.cols - 1, c1), r0, r1, t);
     drawGrass(ctx, Math.max(0, c0), Math.min(world.cols - 1, c1), r0, r1);
+    drawVines(ctx, Math.max(0, c0), Math.min(world.cols - 1, c1), r0, r1);
     for (const pl of world.plats) if (visible(pl.x, 300)) drawPlatform(ctx, pl);
     for (const s of world.springs) if (visible(s.x)) drawSpring(ctx, s);
     for (const c of world.chests) if (visible(c.x)) drawChest(ctx, c, t);
@@ -3894,6 +3954,7 @@
     draw(ctx, level, camX, t, n) { const was = floatN; floatN = n || 12; drawBackground(ctx, { level, camX, t }); floatN = was; },
     cached: () => Object.keys(layerCache), canvas: (k) => layerCache[k],
     beams: () => beamsDrawn,
+    vines: () => Object.assign({}, vineInfo),                                       // (swinging vines in the last picture, Dec 17)
     grass: () => Object.assign({}, grassInfo),                                       // (live grass tufts in the last picture, Dec 17)                                                         // (sunbeams drawn so far, Dec 17)
   };
   window.__jungleDebug = { T, PW, PH, PLAT_W, PHYS, MAPS, LEVELS, buildWorld, newPlayer, stepPlayer, updatePlats, thornHit, overlap };

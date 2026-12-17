@@ -5,7 +5,7 @@ Run:  python3 tests/test_motion.py   (~2 min)
     they mention, blinking + looking happen by themselves, an idle hero does something, Calm motion = no idle moves
   * Suspension settles, Recorder gives smooth in-between values, film slows the game clock and comes back
   * sparkles are reused and never more than the cap; the phone buzz goes off on big hits, not when switched off
-  * Jungle Jump: run / jump / land / wave through the real game; the hero turns round smoothly; critters notice him + turn smoothly; grass bends
+  * Jungle Jump: run / jump / land / wave through the real game; the hero turns round smoothly; critters notice him + turn smoothly; grass bends; vines swing
   * Turbo Bike: the body sinks on its springs when it lands and tips when it speeds up
   * Mini RC Racers: bodies lean, tires roll, skid marks, wind lines on a boost; the driving itself is untouched by it
   * Bowling Buddies: a strike gives a replay (once a game), a tap skips it, none in Calm motion; changing place frees memory
@@ -118,6 +118,18 @@ with sync_playwright() as pw:
       return { far, sees, surp, look, faces: faces.map(f => Math.round(f * 100) / 100), dir: cr.dir }; }""")
     check(not r['far'] and r['sees'] and r['surp'] > 0.5 and r['look'] > 1, f'Jungle critters notice the hero: a little jump, eyes on him {r["far"], r["sees"], r["surp"], r["look"]}')
     check(any(abs(f) < 0.9 for f in r['faces']) and r['faces'][-1] * r['dir'] > 0.95, f'a critter turns round with a squeeze, not a flip {r["faces"]}')
+    # vines (Dec 17): under Treetop Trail's treetops; the hero brushing through makes one swing, then it settles
+    pg.evaluate("__game.play(__jungleDebug.LEVELS.find(l => l.id === 'forest2'))"); pg.wait_for_timeout(1500)
+    r = pg.evaluate("""async () => { const T = __jungleTest, P = T.player(), S = __jungleScene, wait = (ms) => new Promise(r => setTimeout(r, ms));
+      let still = S.vines(), tries = 0;
+      while (!still.vines && tries++ < 40) { T.teleport(P.x + 400, P.y); await wait(60); still = S.vines(); }
+      if (!still.vines) return { still };
+      const [x0, y0, len] = still.list[0]; T.teleport(x0 - 8 - 40, y0 + 10); await wait(50); P.vx = 450;
+      let maxA = 0, swung = 0; for (let i = 0; i < 20; i++) { await wait(16); const v = S.vines(); maxA = Math.max(maxA, v.maxA); swung = Math.max(swung, v.swinging); }
+      T.teleport(x0 - 900, y0 - 300); await wait(2500);
+      T.teleport(x0 - 60, y0 - 200); await wait(80);
+      return { still: { vines: still.vines }, maxA, swung, after: S.vines().maxA }; }""")
+    check(r['still']['vines'] >= 1 and r.get('maxA', 0) > 0.25 and r.get('after', 9) < 0.2, f'Jungle: a vine swings when the hero brushes through, then settles {r}')
 
     # ---- Mini RC Racers ----
     open_game(pg, 'rc', "{ id: 't1' }"); pg.evaluate('__rcKid(true, 1)')
