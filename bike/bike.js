@@ -133,7 +133,7 @@
   // track. Saved in g.save.data:
   //   wallet  = coins you can spend (every track coin goes in; old saves start with all they ever got)
   //   up      = { engine: 0-3, cool: 0-3, tires: 0-3 }   upgrade levels
-  //   look    = { paint: '' or a color, flames: bool, sticker: '' or a STICKERS id }
+  //   look    = { paint: '' or a color, flames: bool, sticker: '' or a STICKERS id, pattern: '' or a PATTERNS id, rim: '' or a color }
   //   owned   = ['paint:#ff70a6', 'flames', 'sticker:star', ...]   looks you've bought
   // Upgrades work on every bike (they're added on top of the bike's own stats).
   // ---------------------------------------------------------------
@@ -142,14 +142,20 @@
     { id: 'cool',   name: 'Cooler', does: 'Turbo longer', cost: [15, 30, 55] }, // heats up 12% slower a level
     { id: 'tires',  name: 'Tires',  does: 'Grip + mud', cost: [15, 30, 55] },    // easier landings, less slow in mud
   ];
-  const PAINTS = ['#ff70a6', '#9b5de5', '#4cc9f0', '#ff8c42', '#2b2d42', '#ffffff', '#8ac926', '#f15bb5'];
+  const PAINTS = ['#ff70a6', '#9b5de5', '#4cc9f0', '#ff8c42', '#2b2d42', '#ffffff', '#8ac926', '#f15bb5',
+    // (Dec 17, Keith: "more colors")
+    '#ffd166', '#06d6a0', '#3a86ff', '#ff006e', '#c0c0c0', '#80ffdb', '#b5179e', '#fb5607'];
+  // (Dec 17) patterns on the tank + colored wheel hubs
+  const PATTERNS = ['stripes', 'dots', 'checks', 'stars', 'hearts', 'zigzag', 'rainbow'];
+  const RIMS = ['#ffd166', '#ff70a6', '#4cc9f0', '#8ac926', '#9b5de5', '#ff8c42'];
+  const PATTERN_COST = 20, RIM_COST = 10;
   const PAINT_COST = 12, FLAMES_COST = 25, STICKER_COST = 10;
   const STICKERS = ['star', 'heart', 'bolt', 'smile'];
   function shopData(g) {
     const d = g.save.data;
     if (d.wallet == null) d.wallet = d.coinsAll || 0;          // old saves: every coin you ever got
     d.up = Object.assign({ engine: 0, cool: 0, tires: 0 }, d.up);
-    d.look = Object.assign({ paint: '', flames: false, sticker: '' }, d.look);
+    d.look = Object.assign({ paint: '', flames: false, sticker: '', pattern: '', rim: '' }, d.look);
     d.owned = d.owned || [];
     return d;
   }
@@ -162,7 +168,7 @@
       land: b.land + 0.06 * u.tires,
       lean: b.lean * (1 + 0.08 * u.tires),
       mud: hasPower(b, 'mud') ? 1 : 0.5 + 0.08 * u.tires,   // how fast you can go in mud (0.5 = half speed; Mud Monster: full speed)
-      color: d.look.paint || b.color, flames: d.look.flames, sticker: d.look.sticker, kind: b.id, pattern: d.look.pattern || '' };
+      color: d.look.paint || b.color, flames: d.look.flames, sticker: d.look.sticker, kind: b.id, pattern: d.look.pattern || '', rim: d.look.rim || '' };
   }
 
   // Build features (with x positions) from a list of piece names.
@@ -596,7 +602,7 @@
         perfect: stats.perfect, tricks: stats.tricks || 0, coins: coinsGot, diff: g.difficulty, where: stats.where || [] };
     };
     // peek hook for automated tests
-    window.__bikeState = () => ({ hints: tapHints, wheelies, rushes, rushing: g.juice.info().rushing, wh: bike.wh || 0, rider: bike.anim ? Object.assign(bike.anim.info(), { shotsSeen: Object.assign({}, riderShots) }) : null, dirt: bike.dirt || 0, mud: { splats: stats.splats || 0, washes: stats.washes || 0, patches: T.feats.filter(f => f.kind === 'mud').map(f => [f.lane, f.x, f.end]), water: T.feats.filter(f => f.kind === 'splash').map(f => [f.x, f.end]) }, trick: bike.trick ? { kind: bike.trick.kind, p: bike.trick.p, done: bike.trick.done } : null, drifts: stats.drifts || 0, level: def.id, pieces: def.pieces, theme: def.theme, ride: { kind: bikeDef.kind, power: bikeDef.power || '', top: bikeDef.top, heat: bikeDef.heat, land: bikeDef.land, mud: bikeDef.mud, color: bikeDef.color, flames: !!bikeDef.flames, sticker: bikeDef.sticker }, wallet: shopData(g).wallet, cup: def.cup ? { key: def.cup, track: def.track, race: def.raceNo, state: (g.save.data.cups || {})[def.cup], best: (g.save.data.cupBest || {})[def.cup] || null } : null, diff: g.difficulty, par: def.par || null, dark: !!theme.dark && countdown <= 0 && bike.x > 1200,
+    window.__bikeState = () => ({ hints: tapHints, wheelies, rushes, rushing: g.juice.info().rushing, wh: bike.wh || 0, rider: bike.anim ? Object.assign(bike.anim.info(), { shotsSeen: Object.assign({}, riderShots) }) : null, dirt: bike.dirt || 0, mud: { splats: stats.splats || 0, washes: stats.washes || 0, patches: T.feats.filter(f => f.kind === 'mud').map(f => [f.lane, f.x, f.end]), water: T.feats.filter(f => f.kind === 'splash').map(f => [f.x, f.end]) }, trick: bike.trick ? { kind: bike.trick.kind, p: bike.trick.p, done: bike.trick.done } : null, drifts: stats.drifts || 0, level: def.id, pieces: def.pieces, theme: def.theme, ride: { kind: bikeDef.kind, power: bikeDef.power || '', top: bikeDef.top, heat: bikeDef.heat, land: bikeDef.land, mud: bikeDef.mud, color: bikeDef.color, flames: !!bikeDef.flames, sticker: bikeDef.sticker, pattern: bikeDef.pattern || '', rim: bikeDef.rim || '' }, wallet: shopData(g).wallet, cup: def.cup ? { key: def.cup, track: def.track, race: def.raceNo, state: (g.save.data.cups || {})[def.cup], best: (g.save.data.cupBest || {})[def.cup] || null } : null, diff: g.difficulty, par: def.par || null, dark: !!theme.dark && countdown <= 0 && bike.x > 1200,
       lift: !bike.air && T.feats.some(f => f.move && bike.x > f.pts[1][0] && bike.x < f.pts[2][0]), bike, camX, raceTime, finished, stats, crowd: { up: fansUp, on: nowS() < hype.at + hype.len, x: Math.round(hype.x) }, slowmo: !!finSlow, film: g.film.info(), lastCount, intro: { on: introOn, name: introName, peek: introPeek }, finishX: T.finish, countdown, coins: coinsGot, coinCount: T.coins.length, ais: ais.map(a => ({ x: Math.round(a.x), lane: a.lane, done: a.done })), wisp: wisp ? { t: wisp.t, target: wisp.target, x: Math.round(wispAt(raceTime).x) } : null, friends: Object.keys(riders).map(k => ({ x: Math.round(riders[k].x), fin: riders[k].fin })) });
   }
 
@@ -2375,7 +2381,7 @@
     // wheels with spinning spokes
     for (const wx of [-21, 21]) {
       D.circle(ctx, wx, -12, 12, '#3a3a3a', L);
-      D.circle(ctx, wx, -12, 6, '#ddd', 2.5);
+      D.circle(ctx, wx, -12, 6, opts.rim || '#ddd', 2.5);
       ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 2;
       for (let k = 0; k < 3; k++) {
         const a = (opts.wheel || 0) + k * Math.PI / 3;
@@ -2531,6 +2537,11 @@
   }
   // tank patterns (the rainbow bike's stripes; the Bike Shop's patterns use this too)
   const RAINBOW = ['#ef476f', '#ff8c42', '#ffd166', '#06d6a0', '#4cc9f0', '#9b5de5'];
+  function heart(ctx, x, y, r) {
+    ctx.beginPath(); ctx.moveTo(x, y + r);
+    ctx.bezierCurveTo(x - r * 1.6, y - r * 0.2, x - r * 0.6, y - r * 1.4, x, y - r * 0.4);
+    ctx.bezierCurveTo(x + r * 0.6, y - r * 1.4, x + r * 1.6, y - r * 0.2, x, y + r); ctx.fill();
+  }
   function drawPattern(ctx, pat, color) {
     ctx.save(); D.rr(ctx, -16, -32, 30, 12, 6); ctx.clip();
     if (pat === 'rainbow') RAINBOW.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(-16, -32 + i * 2, 30, 2.2); });
@@ -2538,6 +2549,8 @@
     else if (pat === 'dots') { ctx.fillStyle = '#ffffff'; for (const [x, y] of [[-11, -28], [-3, -24], [5, -28], [11, -24], [-9, -22]]) { ctx.beginPath(); ctx.arc(x, y, 2, 0, 7); ctx.fill(); } }
     else if (pat === 'checks') { ctx.fillStyle = '#2b2b2b'; for (let x = -16; x < 14; x += 4) for (let y = -32; y < -20; y += 4) if (((x + y) / 4) % 2 === 0) ctx.fillRect(x, y, 4, 4); }
     else if (pat === 'stars') { for (const [x, y] of [[-9, -26], [2, -27], [10, -25]]) D.star(ctx, x, y, 3.6, '#ffd166', 0); }
+    else if (pat === 'hearts') { ctx.fillStyle = '#ff4d8d'; for (const [x, y] of [[-9, -26], [1, -27], [10, -25]]) heart(ctx, x, y, 3.4); }
+    else if (pat === 'zigzag') { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(-17, -24); for (let x = -13, up = true; x <= 17; x += 4, up = !up) ctx.lineTo(x, up ? -29 : -24); ctx.stroke(); }
     ctx.restore();
     D.rr(ctx, -16, -32, 30, 12, 6); ctx.lineWidth = 3.5; ctx.strokeStyle = '#2b2b2b'; ctx.stroke();
   }
@@ -2667,7 +2680,7 @@
     const hop = b.hop > 0 ? Math.sin(Math.PI * b.hop / 0.35) * 22 : 0;
     ctx.save();
     g.juice.squash('bike').apply(ctx, b.x - camX, laneY(b.laneF) - b.h - hop);   // (game feel: squash + stretch round the wheels)
-    drawBike(ctx, b.x - camX, laneY(b.laneF) - b.h - hop, b.angle, g.looks.paint() || bikeDef.color, { kind: bikeDef.kind, pattern: bikeDef.pattern, boost: wasTurbo && b.over <= 0 && b.crash <= 0 && !finished, t: g.time, flames: bikeDef.flames, sticker: bikeDef.sticker, wheel: b.wheel, lean: b.lean, spin: b.crash > 0 ? b.crashSpin : 0, trick: b.trick, hat: g.looks.hat, sus: b.crash > 0 ? null : b.sus, wheelie: b.wh || 0, mud: b.dirt || 0, rider: b.crash > 0 ? null : b.rider });
+    drawBike(ctx, b.x - camX, laneY(b.laneF) - b.h - hop, b.angle, g.looks.paint() || bikeDef.color, { kind: bikeDef.kind, pattern: bikeDef.pattern, rim: bikeDef.rim, boost: wasTurbo && b.over <= 0 && b.crash <= 0 && !finished, t: g.time, flames: bikeDef.flames, sticker: bikeDef.sticker, wheel: b.wheel, lean: b.lean, spin: b.crash > 0 ? b.crashSpin : 0, trick: b.trick, hat: g.looks.hat, sus: b.crash > 0 ? null : b.sus, wheelie: b.wh || 0, mud: b.dirt || 0, rider: b.crash > 0 ? null : b.rider });
     // "tap!" hint (Dec 9): high in the air with no trick going, a pulsing finger-tap picture over the bike
     // shows a new rider they can tap for a flip (until they've landed 3 flips / spins)
     if (b.air && !b.loop && !b.bounce && !b.trick && b.crash <= 0 && !finished && (g.save.data.bigTricks || 0) < 3 && b.airTime > 0.08 &&
@@ -2789,7 +2802,7 @@
   // a bike picture with given looks
   const bikePic = (look, w = 150, h = 110, s = 1.1) => canvasPic(w, h, (ctx) => {
     ctx.translate(w / 2, h - 6); ctx.scale(s, s);
-    drawBike(ctx, 0, 0, 0, look.color, { flames: look.flames, sticker: look.sticker, kind: look.kind || look.id, pattern: look.pattern });
+    drawBike(ctx, 0, 0, 0, look.color, { flames: look.flames, sticker: look.sticker, kind: look.kind || look.id, pattern: look.pattern, rim: look.rim });
   });
   const COIN = (n) => `<svg viewBox="0 0 40 40" style="width:22px;height:22px;vertical-align:-5px"><circle cx="20" cy="20" r="15" fill="#ffc93c" stroke="#2b2b2b" stroke-width="3.5"/><circle cx="20" cy="20" r="8" fill="none" stroke="#e09f3e" stroke-width="2.5"/></svg>${n != null ? ' ' + n : ''}`;
   const TICK = '<svg viewBox="0 0 24 24" style="width:24px;height:24px;vertical-align:middle"><path d="M4 13 L10 19 L20 6" fill="none" stroke="#06d6a0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -3018,6 +3031,29 @@
       }), d.look.sticker === id, own('sticker:' + id), STICKER_COST,
       (bought) => { if (bought) d.owned.push('sticker:' + id); d.look.sticker = bought || d.look.sticker !== id ? id : ''; });
     }
+    // ---- patterns on the tank (Dec 17): buy each one; tap yours again to take it off ----
+    const fx = items.splice(0);
+    items.push({ heading: 'Patterns' });
+    const col = myBike(g).color;
+    for (const id of PATTERNS) {
+      look('pattern-' + id, canvasPic(96, 56, (ctx) => {
+        ctx.translate(48, 28); ctx.scale(2.6, 2.6); ctx.translate(1, 26);
+        D.rr(ctx, -16, -32, 30, 12, 6); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 3.5; ctx.stroke();
+        drawPattern(ctx, id, col);
+      }), d.look.pattern === id, own('pattern:' + id), PATTERN_COST,
+      (bought) => { if (bought) { d.owned.push('pattern:' + id); g.achieve('patterns'); } d.look.pattern = bought || d.look.pattern !== id ? id : ''; });
+    }
+    // ---- colored wheel hubs (Dec 17); tap yours again for plain silver ----
+    const pats = items.splice(0);
+    items.push({ heading: 'Wheels' });
+    for (const rc of RIMS) {
+      look('rim-' + rc.slice(1), canvasPic(64, 64, (ctx) => {
+        D.circle(ctx, 32, 32, 26, '#3a3a3a', 4); D.circle(ctx, 32, 32, 13, rc, 3.5);
+        ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 3;
+        for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; ctx.beginPath(); ctx.moveTo(32 + Math.cos(a) * 13, 32 + Math.sin(a) * 13); ctx.lineTo(32 - Math.cos(a) * 13, 32 - Math.sin(a) * 13); ctx.stroke(); }
+      }), d.look.rim === rc, own('rim:' + rc), RIM_COST,
+      (bought) => { if (bought) d.owned.push('rim:' + rc); d.look.rim = bought || d.look.rim !== rc ? rc : ''; });
+    }
     ArcadeMenus.open({ id: 'shop', title: 'Bike Shop',
       rows: [
         // (Nov 23) on the left: your bike as it is now, on a gold stand in a spotlight, and your coins under it;
@@ -3028,7 +3064,9 @@
           { w: 496, rows: [
             { t: 'tiles', w: 130, h: 150, items: ups },
             { t: 'tiles', w: 96, h: 116, items: paints },
-            { t: 'tiles', w: 110, h: 116, items },
+            { t: 'tiles', w: 110, h: 116, items: fx },
+            { t: 'tiles', w: 110, h: 104, items: pats },
+            { t: 'tiles', w: 96, h: 104, items },
           ] },
         ] },
       ],
@@ -3066,7 +3104,7 @@
   const lookOf = (g, b) => b.id === pickedBike(g).id ? myBike(g) : { color: b.color, kind: b.id };
   const picCache = {};
   function garagePic(look, w, h, s) {
-    const key = [look.color, look.kind, look.flames, look.sticker, look.pattern, w, h, s].join('|');
+    const key = [look.color, look.kind, look.flames, look.sticker, look.pattern, look.rim, w, h, s].join('|');
     return picCache[key] || (picCache[key] = bikePic(look, w, h, s));
   }
   // buy (if you have the coins) and ride a bike; true when it's yours now
@@ -3332,6 +3370,7 @@
       { id: 'minicup', name: 'Mini Cup winner', how: 'Win the Mini Cup' },
       { id: 'shopper', name: 'Bike shopper', how: 'Buy something in the Bike Shop' },
       { id: 'maxed', name: 'Super bike', how: 'Every upgrade to the top' },
+      { id: 'patterns', name: 'Snazzy', how: 'Buy a pattern in the Bike Shop' },
       { id: 'newbike', name: 'New wheels', how: 'Buy a bike in the Garage' },
       { id: 'allbikes', name: 'Full garage', how: 'Get all 9 bikes' },
       { id: 'bigcup', name: 'Champion of champions', how: 'Win the Championship cup (all 10 tracks)' },
