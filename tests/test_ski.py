@@ -95,6 +95,7 @@ with sync_playwright() as pw:
     pg.keyboard.down('ArrowDown'); pg.wait_for_timeout(500); sk = K(); pg.screenshot(path=str(OUT / 'ski_tuck.png')); pg.keyboard.up('ArrowDown')
     check(sk['now'] == 'tuck' and sk['pose']['c'] > 0.7, f"Down = a tuck, crouched low ({sk['now']}, c {sk['pose'].get('c', 0):.2f})")
     check(S(pg)['rushes'] > 0, f"tucked and fast: wind lines rush up the sides ({S(pg)['rushes']})")
+    tr = pg.evaluate('__game.juice.info().trail'); check(tr > 0, f"and a motion trail streams behind the skier ({tr} spots)")
     pg.wait_for_timeout(400); check(K()['now'] == 'ride' and K()['pose']['c'] < 0.4, 'let go = standing up again')
     pg.keyboard.down('ArrowUp'); pg.wait_for_timeout(400); sk = K(); pg.keyboard.up('ArrowUp')
     check(sk['now'] == 'brake', f"Up = slowing down, hands out ({sk['now']})")

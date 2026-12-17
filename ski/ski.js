@@ -295,6 +295,8 @@
       g.juice.rush(y.air && y.big ? 0.6 : Math.min(0.7, (fast - 1.04) / 0.12), Math.atan2(Math.cos(ang), Math.sin(ang)));
       rushes++;
     }
+    // a motion trail streams behind you at the same moments (Dec 17; drawn under you in drawYou)
+    g.juice.trail('you', { life: 0.1 }).add(y.x, y.y - 30 - y.z, S.state === 'ski' && y.fall <= 0 && (fast > 1.04 || (y.air && y.big)));
   }
   function jump(g, big) {
     const y = S.you;
@@ -786,6 +788,7 @@
     // (Dec 17: the kit's contact shadow, long like the skis and down-right of them (the sun is up and to the left);
     // in the air it slides further away, shrinks and fades)
     Arcade.draw.shadow(ctx, x + 7 + air * 0.25, yy + 16 + air * 0.35, 24, { up: air, ry: 1.45, tint: '60,90,150', dark: 0.36, fall: 70 });
+    ctx.save(); ctx.translate(sx(0), sy(0)); g.juice.trail('you').draw(ctx, { color: '#8cc8ff', width: 26, alpha: 0.35 }); ctx.restore();
     const body = A.skierImg('#ef476f');
     if (y.fall > 0) {
       // a tumble: on your back, skis crossed, little stars going round

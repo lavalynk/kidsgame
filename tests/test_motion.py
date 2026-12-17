@@ -54,6 +54,12 @@ with sync_playwright() as pw:
       const px = x.getImageData(100, 100, 1, 1).data[3], edge = x.getImageData(139, 100, 1, 1).data[3]; return { a, b, z, n: D.shadows - n0, px, edge }; }""")
     check(r['a']['w'] == 40 and r['b']['w'] < r['a']['w'] and r['b']['a'] < r['a']['a'] and r['z']['w'] < 22 and r['n'] == 3 and r['px'] > r['edge'],
           f'contact shadows shrink and fade as things go up, with a soft edge {r}')
+    # motion trails (Dec 17): a ribbon of the last spots that fades away by itself once it stops being fed
+    r = pg.evaluate("""() => { const J = Arcade.juice({ particles: null }), t = J.trail('x'), c = document.createElement('canvas'); c.width = c.height = 300; const x = c.getContext('2d');
+      for (let i = 0; i < 20; i++) { t.add(20 + i * 12, 150, true); J.step(1 / 60); } const n = t.pts.length; t.add(400, 150, false);
+      t.draw(x, { color: '#ff0000', width: 20 }); const head = x.getImageData(244, 150, 1, 1).data[3], tail = x.getImageData(30, 150, 1, 1).data[3];
+      for (let i = 0; i < 40; i++) J.step(1 / 60); return { n, head, tail, left: t.pts.length, made: J.info().trail }; }""")
+    check(r['n'] >= 15 and r['head'] > r['tail'] and r['left'] == 0 and r['made'] == 20, f'motion trails: strongest at the front, gone once it stops {r}')
     # slow motion
     pg.evaluate('__game.film.slow(0.3, 1.2)'); pg.wait_for_timeout(250); a = pg.evaluate('[__game.time, performance.now()]'); pg.wait_for_timeout(600); c = pg.evaluate('[__game.time, performance.now()]')
     k = (c[0] - a[0]) / ((c[1] - a[1]) / 1000); check(0.2 < k < 0.5, f'film.slow: the game clock runs at {k:.2f}')

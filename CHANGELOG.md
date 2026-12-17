@@ -2,6 +2,13 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday) — Motion trails behind fast things
+
+- On Turbo or a boost pad, a warm streak now flows from the back wheel of your bike in Turbo Bike.
+- In Mini RC Racers, every car leaves a bright streak behind it while it boosts.
+- On the ski hill, a short soft blue streak follows you when you tuck down fast or fly off a big ramp.
+- The streaks are shorter and softer in Calm motion, and a single simple line on slower tablets.
+
 ## 2026-12-17 (Thursday, night) — One start screen, and taps that always count
 Keith: "I find it redundant that there is a start screen, and then another start screen".
 - **Every game:** opens straight on its title menu (logo, big Play, Levels, Prizes; Mini RC Racers on its own main
