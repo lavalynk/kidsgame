@@ -1,7 +1,7 @@
 """Automated test: the music's real instruments (Dec 17, Keith: "can we upgrade the music somehow?").
 
 Run:  python3 tests/test_band.py
-arcade/band.js holds short recordings of a real marimba, kalimba, glockenspiel, xylophone, vibraphone and drums
+arcade/band.js holds short recordings of a real marimba, kalimba, harp, glockenspiel, xylophone, vibraphone and drums
 (public domain, from the Versilian Community Sample Library). This checks:
   * it loads a moment after the music starts (and works from a file, with no web server)
   * every instrument is there, cut into notes that start right away (no silent gap before the hit)
@@ -76,7 +76,7 @@ with sync_playwright() as pw:
         loaded = pg.evaluate("async () => !!(await Arcade.audio.loadBand())")
     pg.evaluate("() => Arcade.audio.stop && Arcade.audio.stop()")
     names = pg.evaluate("() => Object.keys(Arcade.audio.band || {}).filter(k => k !== 'rr').sort()")
-    want = sorted(['marimba', 'kalimba', 'glock', 'xylo', 'vibes', 'snare', 'clap', 'hat', 'open', 'shaker', 'bells', 'tamb', 'tom', 'crash'])
+    want = sorted(['marimba', 'kalimba', 'harp', 'glock', 'xylo', 'vibes', 'snare', 'clap', 'hat', 'open', 'shaker', 'bells', 'tamb', 'tom', 'crash'])
     check(names == want, f'every instrument is there ({", ".join(names)})')
 
     # ---- every recorded note starts right away ----
@@ -88,7 +88,7 @@ with sync_playwright() as pw:
 
     # ---- loudness next to the old sounds ----
     kinds = [('lead-marimba', 523.25, 0.3, 0.1), ('lead-bell', 783.99, 0.3, 0.08), ('pluck', 392.0, 0.25, 0.08),
-             ('lead-kalimba', 659.25, 0.25, 0.06),
+             ('lead-kalimba', 659.25, 0.25, 0.06), ('lead-harp', 523.25, 0.3, 0.08),
              ('snare', 0, 0.1, 0.25), ('clap', 0, 0.1, 0.25), ('hat', 0, 0.05, 0.12), ('open', 0, 0.2, 0.1),
              ('shaker', 0, 0.05, 0.1), ('bells', 0, 0.1, 0.1), ('tom', 130.8, 0.2, 0.5), ('crash', 0, 1, 0.1)]
     print('  kind          old loud  new loud  diff   (dB; 50 ms loudest moment)   old/new energy first 0.4 s')
@@ -143,6 +143,39 @@ with sync_playwright() as pw:
       await a.renderSfx('star', 'new', '', 1, true); const withBand = n; n = 0;
       await a.renderSfx('star', 'classic', '', 1, true); a.bandSfx = o; return [withBand, n]; }""")
     check(calls[0] == 5 and calls[1] == 0, f'the star sound: 5 glockenspiel notes; with "Classic sounds" none ({calls})')
+    # the "you won!" fanfare: a real harp sweeps up under it. As loud as before overall, and the harp sits under the
+    # fanfare (you hear it, it doesn't drown the trumpets)
+    old = pg.evaluate(SFX, ['win', False]); new = pg.evaluate(SFX, ['win', True]); d = new['loud'] - old['loud']
+    print(f"  sfx win      old {old['loud']:6.1f}  new {new['loud']:6.1f}  diff {d:+.1f}")
+    check(abs(d) < 3, f'the win fanfare with its harp is about as loud as before ({d:+.1f} dB)')
+    parts = pg.evaluate("""async () => { const K = ArcadeSounds.kit, keep = K.win, a = Arcade.audio; let n = 0;
+      const o = a.bandSfx; a.bandSfx = function () { const r = o.apply(this, arguments); if (r) n++; return r; };
+      const loud = async () => { const buf = await a.renderSfx('win', 'new', '', 2, true), L = buf.getChannelData(0), W = 2205; let best = 0;
+        for (let s = 0; s + W < L.length; s += 1102) { let e = 0; for (let i = s; i < s + W; i++) e += L[i] * L[i]; best = Math.max(best, e / W); }
+        return 10 * Math.log10(best + 1e-12); };
+      K.win = keep.filter(L => L.band); const harp = await loud(), notes = n;
+      K.win = keep.filter(L => !L.band); const rest = await loud();
+      K.win = keep; a.bandSfx = o; return { harp, rest, notes }; }""")
+    gap = parts['rest'] - parts['harp']
+    print(f"  win: fanfare {parts['rest']:.1f} dB, harp alone {parts['harp']:.1f} dB ({parts['notes']} harp notes)")
+    check(parts['notes'] == 11, f"the win fanfare: 11 harp notes ({parts['notes']})")
+    check(3 < gap < 15, f'the harp is under the fanfare but you can hear it ({gap:.1f} dB quieter)')
+
+    # ---- talking over the music: duck(k) turns down only the music, then back up (arcade/voice.js uses it) ----
+    dk = pg.evaluate("""async () => { const a = Arcade.audio;
+      const keep = { ctx: a.ctx, bus: a.bus, master: a.master, sfxGain: a.sfxGain, musicGain: a.musicGain, limiter: a.limiter,
+        verb: a.verb, sfxVerb: a.sfxVerb, verbOut: a.verbOut, noiseBuf: a.noiseBuf, strings: a._strings, band: a.band, k: a._duckK };
+      const run = async (k1, k2) => { const oc = new OfflineAudioContext(2, 44100, 44100);
+        a.bus = null; a.noiseBuf = null; a._strings = null; a.build(oc); a.musicBus(); a.duck(k1);
+        const o = oc.createOscillator(); o.connect(a.bus.comp); o.start();
+        if (k2 != null) oc.suspend(0.5).then(() => { a.duck(k2); oc.resume(); });
+        const sfx0 = a.sfxGain.gain.value;
+        await oc.startRendering(); return { music: a.bus.talk[0].gain.value, echo: a.bus.talk[1].gain.value, sfx: a.sfxGain.gain.value - sfx0 }; };
+      const down = await run(0.65), back = await run(0.65, 0);
+      Object.assign(a, keep); a._strings = keep.strings; a._duckK = keep.k; return { down, back }; }""")
+    check(abs(dk['down']['music'] - 0.48) < 0.03 and abs(dk['down']['echo'] - 0.48) < 0.03 and dk['down']['sfx'] == 0,
+          f"duck(0.65) turns the music down to about half, sound effects untouched ({dk['down']})")
+    check(dk['back']['music'] > 0.97, f"duck(0) brings the music back up ({dk['back']['music']:.2f})")
 
     # ---- the old sounds come back with "Classic sounds", and if it never loads ----
     classic = pg.evaluate("""() => { const a = Arcade.audio; const P = Arcade.parent, keep = P && P.soundsStyle;

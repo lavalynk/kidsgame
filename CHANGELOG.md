@@ -2,6 +2,10 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday) — A harp sweep when you win
+- The "you won!" fanfare now has a real harp sweeping up underneath it and landing on the last chord, like a
+  fairy-tale "ta-da". The fanfare is as loud as before. "Classic sounds" in the Parent corner keeps the old one.
+
 ## 2026-12-17 (Thursday) — Turbo Bike's camera looks ahead
 
 - When the bike goes fast, the camera now glides a little ahead, so the bike rides further left and you see more of the track coming: ramps and coins show up sooner. It slides back gently when you slow down. Snowy Slopes uses the same smooth camera.

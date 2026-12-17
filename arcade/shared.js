@@ -588,7 +588,7 @@
     // arcade/band.js at that pitch (vol is like ZzFX's volume); until the recordings have loaded, and with "Classic
     // sounds", its z plays instead. The first such sound asks for the recordings (a moment later, never mid-tap).
     // how loud a recording at vol 0.5 plays next to a ZzFX note at 0.5 (measured by tests/test_band.py)
-    BAND_SFX: { glock: 2.6, marimba: 1.8, xylo: 2.2, vibes: 1.6 },
+    BAND_SFX: { glock: 2.6, marimba: 1.8, xylo: 2.2, vibes: 1.6, harp: 2.8 },
     bandSfx(L, opts, c) {
       if (!this.bandOn()) { if (!this._bandP && !this._bandT) this._bandT = setTimeout(() => this.loadBand(), 400); return false; }
       const set = this.band[L.band]; if (!set || !set.length || !set[0].hz) return false;
@@ -716,7 +716,7 @@
       //     instruments: 'square' 'saw' 'triangle' 'bell' (music box) 'flute' 'brass'
       //                  'steel' (steel drum) 'marimba' 'choir' ("oooh") 'uke' (ukulele) 'whistle' 'kazoo'
       //   pad: true | false | 'choir'  (soft chords underneath)
-      //   arp: true | false | 'B' (chorus only); arpSound: 'marimba' | 'uke' | 'steel' | 'kalimba' (thumb piano) (default: a soft pluck)
+      //   arp: true | false | 'B' (chorus only); arpSound: 'marimba' | 'uke' | 'steel' | 'kalimba' (thumb piano) | 'harp' (default: a soft pluck)
       //   swing (0-0.3), bells (sleigh bells), octave (move the tune up/down)
       happy:  { tempo: 124, root: 60, scale: 'major', prog: [[1, 5, 6, 4], [4, 5, 3, 6]], drums: 'disco', bass: 'octaves', lead: 'square', pad: true, arp: false, seed: 11 },
       race:   { tempo: 150, root: 57, scale: 'minor', prog: [[1, 6, 7, 5], [6, 7, 1, 1]], drums: 'rock', bass: 'eighths', lead: 'saw', pad: true, arp: true, seed: 23 },
@@ -788,7 +788,9 @@
       const eq = (type, f, gain, q) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; if (gain != null) b.gain.value = gain; if (q) b.Q.value = q; return b; };
       const rumble = eq('highpass', 38, null, 0.7), boom = eq('lowshelf', 140, -2.5), warm = eq('peaking', 320, 1.5, 0.9),
         presence = eq('peaking', 2600, 2, 0.8), fizz = eq('highshelf', 7500, -3.5);
-      comp.connect(rumble).connect(boom).connect(warm).connect(presence).connect(fizz).connect(lp).connect(duck).connect(this.musicGain);
+      // (+ "talk over": duck(k) turns only the music down while a voice speaks, see below)
+      const talk = c.createGain(), talkV = c.createGain(); talk.gain.value = talkV.gain.value = this.duckLevel(this._duckK);
+      comp.connect(rumble).connect(boom).connect(warm).connect(presence).connect(fizz).connect(lp).connect(duck).connect(talk).connect(this.musicGain);
       // Stereo chorus ("wide"): pads, leads and the arpeggio send a copy here. Two short echoes that
       // gently wobble, one on the left and one on the right, make a single synth sound like a few
       // players spread out on a stage instead of one beep in the middle.
@@ -805,10 +807,21 @@
       const echo = c.createDelay(1); const fb = c.createGain(); const tone = c.createBiquadFilter(); const wet = c.createGain();
       tone.type = 'lowpass'; tone.frequency.value = 2400; fb.gain.value = 0.32; wet.gain.value = 0.35;
       echo.connect(tone).connect(fb).connect(echo); tone.connect(wet).connect(comp);
-      const verb = c.createGain(); verb.gain.value = 0.6; verb.connect(this.verb);   // music shares the room reverb
+      const verb = c.createGain(); verb.gain.value = 0.6; verb.connect(talkV).connect(this.verb);   // music shares the room reverb
       const sting = c.createGain(); sting.connect(comp);                            // stingers (little jingles) play here
-      this.bus = { comp, echo, verb, lp, duck, sting, wide };
+      this.bus = { comp, echo, verb, lp, duck, sting, wide, talk: [talk, talkV] };
       return this.bus;
+    },
+    // Turn the music down while someone talks (Dec 17: arcade/voice.js reads a game's instructions aloud and calls
+    // duck(0.65) when it starts, duck(0) when it stops). k = 0 normal .. 1 quietest. Only the music (songs, stingers
+    // and their echo), never the sound effects, and on top of the Parent corner's music volume. Glides over ~0.2 s.
+    _duckK: 0,
+    duckLevel(k) { return 1 - 0.8 * Math.max(0, Math.min(1, +k || 0)); },
+    duck(k) {
+      this._duckK = Math.max(0, Math.min(1, +k || 0));
+      const b = this.bus, c = this.ctx; if (!b || !b.talk || !c) return;
+      const v = this.duckLevel(this._duckK), now = c.currentTime;
+      for (const g of b.talk) { g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(g.gain.value, now); g.gain.setTargetAtTime(v, now, 0.07); }
     },
 
     // One instrument note. kind decides the sound; send = how much echo;
@@ -820,7 +833,7 @@
       const g = c.createGain();
       // where it sits left/right in the band (hats a bit right, shaker left, arpeggio bounces around)
       const PANS = { hat: 0.3, open: 0.35, shaker: -0.4, bells: 0.25, pad: 0, pluck: (Math.round(freq) % 3 - 1) * 0.45, clap: -0.1,
-        'arp-marimba': (Math.round(freq) % 3 - 1) * 0.4, 'arp-kalimba': (Math.round(freq) % 3 - 1) * 0.35, 'arp-uke': -0.25, 'arp-steel': 0.3 };
+        'arp-marimba': (Math.round(freq) % 3 - 1) * 0.4, 'arp-kalimba': (Math.round(freq) % 3 - 1) * 0.35, 'arp-harp': (Math.round(freq) % 3 - 1) * 0.3, 'arp-uke': -0.25, 'arp-steel': 0.3 };
       const out = PANS[kind] ? this.pan(g, PANS[kind]) : g;
       // The "pump" (Nov 29): pads and bass go through a knob that dips a little on every kick and swells
       // back, so the beat breathes and the kick comes through clearly (how dance music gets its bounce).
@@ -858,7 +871,7 @@
       if (kind.startsWith('arp-')) kind = 'lead-' + kind.slice(4);
       // a real recorded instrument for this kind, once arcade/band.js has loaded (see loadBand)
       if (this.band && this.BAND_KINDS[kind] && this.bandOn() && this.bandNote(kind, freq, t, len, vol, g)) return;
-      kind = { 'lead-glock': 'lead-bell', 'lead-xylo': 'lead-marimba', 'lead-vibes': 'lead-pluck', 'lead-kalimba': 'lead-pluck' }[kind] || kind;   // (their home-made stand-ins)
+      kind = { 'lead-glock': 'lead-bell', 'lead-xylo': 'lead-marimba', 'lead-vibes': 'lead-pluck', 'lead-kalimba': 'lead-pluck', 'lead-harp': 'lead-pluck' }[kind] || kind;   // (their home-made stand-ins)
       // struck and plucked instruments fade fast, so they play a bit louder to match the others
       vol *= { 'lead-marimba': 2.2, 'lead-steel': 1.7, 'lead-uke': 1.3 }[kind] || 1;
       let end;
@@ -1074,14 +1087,14 @@
     // recordings instead of the home-made beeps for the kinds in BAND_KINDS. Until it has loaded, if it can't load,
     // or with the Parent corner's "Classic sounds", the home-made sounds play, so the music never waits.
     band: null, _bandP: null,
-    BAND_KINDS: { 'lead-marimba': 'marimba', 'lead-bell': 'glock', 'lead-glock': 'glock', 'lead-xylo': 'xylo', 'lead-vibes': 'vibes', 'lead-kalimba': 'kalimba',
+    BAND_KINDS: { 'lead-marimba': 'marimba', 'lead-bell': 'glock', 'lead-glock': 'glock', 'lead-xylo': 'xylo', 'lead-vibes': 'vibes', 'lead-kalimba': 'kalimba', 'lead-harp': 'harp',
       pluck: 'vibes', 'lead-pluck': 'vibes', snare: 'snare', clap: 'clap', hat: 'hat', open: 'open', shaker: 'shaker',
       bells: 'bells', tamb: 'tamb', tom: 'tom', crash: 'crash' },
     // how loud each recording plays next to the old sound at the same vol (measured by tests/test_band.py)
-    BAND_GAIN: { marimba: 3.4, kalimba: 1.5, glock: 2.5, xylo: 2.3, vibes: 1.55, snare: 0.6, clap: 0.75, hat: 0.7, open: 0.9, shaker: 0.7,
+    BAND_GAIN: { marimba: 3.4, kalimba: 1.5, harp: 1.4, glock: 2.5, xylo: 2.3, vibes: 1.55, snare: 0.6, clap: 0.75, hat: 0.7, open: 0.9, shaker: 0.7,
       bells: 0.8, tamb: 0.6, tom: 0.95, crash: 4.5 },
     // how long a tuned note may ring past its written length (seconds); real bars ring on, but not forever
-    BAND_RING: { marimba: 0.45, kalimba: 0.5, glock: 0.7, xylo: 0.3, vibes: 0.35, tom: 0.5 },
+    BAND_RING: { marimba: 0.45, kalimba: 0.5, harp: 0.6, glock: 0.7, xylo: 0.3, vibes: 0.35, tom: 0.5 },
     loadBand() {
       if (this._bandP) return this._bandP;
       this._bandP = new Promise((done) => {
