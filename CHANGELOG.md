@@ -2,8 +2,28 @@
 
 Newest first. Written for humans.
 
-## 2026-12-17 (Thursday, morning) — Bubble School's "Show me" hand never looks stuck
+- Hoop Heroes: a pull-back always counts now, even when the game was busy on the frame your finger first touched (on slow phones and in tests the first throw was sometimes lost).
+## 2026-12-17 (Thursday, morning) — Maze: Home takes two taps while playing
+- Mini RC Racers: behind its menus there's now the back yard's painted grass instead of a flat green.
+- Turbo Bike and Jungle Jump: behind their menus the meadow with its grandstands, and the first jungle, now drift slowly by instead of a flat blue sky.
+- The little "New sticker!" (and trophy) message now has the same glossy look as the menus: a cream pill with a gold rim, a shine, and the picture popping in.
+- Snowy Slopes: the end-of-run screen no longer hides the skier, Fluff and your snowflake count under the buttons on a sideways phone or a tablet. The picture is a little smaller and the counts sit right beside it. Nothing scrolls any more, and on a sideways phone the "New sticker!" message is a bit smaller so it fits beside the box.
+- Space Defender: behind its menus there's now a starry sky drifting by, with soft colored glows and a ringed planet, instead of one flat color.
 
+- Like every other game, the Maze's Home button now asks "Tap again" (it grows with a yellow ring) while a maze is being played, so little kids don't leave by accident. On the map, in the Maze Maker and after a win, one tap still goes home.
+
+## 2026-12-17 (Thursday, morning) — Maze: nothing sits on a bridge
+- Snowy Slopes: behind its menus there's now a snowy slope with pine trees and a snowman, instead of a plain grey box.
+- Space Defender: when you clear a sector (and when you beat the Chimera), dark film bars slide in before the results, like the end of a movie.
+- Snowy Slopes: at the end of a run (the finish line or Fluff's hug) dark film bars slide in, like the end of a movie.
+
+- The locked door, its key and the gems never land on a bridge or in the tunnel under it. Now and then one did, and it was hard to see which way to go.
+
+## 2026-12-17 (Thursday, morning) — Bubble School's "Show me" hand never looks stuck
+- The long-play check now also plays Jungle Jump 15 times in a row and makes sure it never slows the tablet down.
+
+- Jungle Jump's ending: when you reach the hot-air balloon it really lifts off now (before, it stood still while the results came), the film bars close in, and streamers and little stars puff out of the basket while your animal waves.
+- Jungle Jump starts each level like a little film now: dark bars slide in at the top and bottom, and the level's name comes in on a purple plate, the same look as the races and Snowy Slopes. You can run straight away; the name only shows on a new level, not when you play the same one again.
 - Two checks that sometimes went red for no real reason are steady now: the long-play check no longer counts Mini RC Racers' party confetti (it cleans itself up a moment later), and the pretend little kid in RC may finish on the podium, not only 1st or 2nd (16 test races: always 1st, never long off the road).
 - The see-through helper hand now floats in from below, taps the right bubble, then lifts off to the side before the next one. Before, when the right answer sat in the same spot twice, the hand just pressed in place and looked frozen.
 

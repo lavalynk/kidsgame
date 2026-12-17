@@ -2519,9 +2519,22 @@
     D.meter(ctx, W / 2 - 70, 62, 140, 10, bike.v / 700, '#06d6a0');
   }
 
+  let menuBg = false;                                // (tests: the menus have the meadow picture behind them)
   function render(g, ctx) {
     W = g.W;
-    if (!T) { ctx.fillStyle = '#8fd3ff'; ctx.fillRect(0, 0, W, H); return; }
+    if (!T) {                                       // no race yet (the menus): the meadow and its grandstands, drifting slowly by
+      ctx.fillStyle = '#8fd3ff'; ctx.fillRect(0, 0, W, H);
+      try {
+        if (!theme) theme = THEMES.meadow;
+        camX = Arcade.calm() ? 0 : performance.now() / 1000 * 24;
+        drawBg(ctx, g);
+        ctx.fillStyle = theme.ground; ctx.fillRect(0, 362, W, H - 362);
+        ctx.lineWidth = 4; ctx.strokeStyle = '#2b2b2b'; ctx.beginPath(); ctx.moveTo(0, 362); ctx.lineTo(W, 362); ctx.stroke();
+        menuBg = true;
+      } catch (e) { menuBg = false; }
+      return;
+    }
+    menuBg = false;
     if (g.state !== 'play' && finished) riderAfter(bike);
     // a gentle camera shake at top speed (a tumble shakes with the kit's g.juice.shake)
     ctx.save();
@@ -3069,6 +3082,7 @@
     },
     info: () => scene && { key: scene.key, strips: scene.strips.map(s => s.id), px: scene.strips.reduce((n, s) => n + s.c.width * s.c.height, 0) },
     time: () => timeOfDay,
+    menuBg: () => menuBg,                              // (the meadow behind the menus, Dec 17)
     canvases: () => scene ? scene.strips.map(s => s.c) : [],
     LOOP,
   };

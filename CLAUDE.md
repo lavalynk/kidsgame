@@ -325,7 +325,7 @@ them alone unless Keith asks to bring traced art back.
   `hero.pose` / `hero.turn`, `drawHero` opts `pose` / `turn` / `lid` / `lookX`; hooks `__jungleState().hero`, `__heroShot(name)`. Critters (Dec 17): `critterLife(cr, dt)` (from `critterTouches()`) sets `cr.face` (glides to `dir`), `turnT`, `surp`, `sees`, `look` (`CRITTER_SEE`); drawCritter draws them (+ breathing, jelly `squish`); looks only. Sunbeams: `drawSunbeams()` (forest world, not twilight; `BEAMS`, one painted `beamPic` per color), `__jungleScene.beams()`. Grass: `drawGrass()` (forest only, called after `drawWind()`; blades on top of '#' tiles, live, lean away from the hero + critters; the strips no longer paint tufts), `__jungleScene.grass()`. Vines: `drawVines()` (forest, under an 'L' with air below, about 2 of 3; `vineState` springs pushed by the hero's box + `p.vx`, cleared in `setup()`, reset when out of sight), `__jungleScene.vines()`. Waterfall: `drawWaterfall()` (forest, between strips f1 and f2; `FALL` = where in its 1700-wide strip; cliff = strip 'fw', water live on top), `__jungleScene.fall()`. RC: `carLife()`
   (only looks, never the driving) -> `c.live`, `drawCarShape` opts `spin` / `steer` / `lean` (a new car style calls `up()` after its wheels);
   skids have a 5th number = when. Bowl: states + 'replay' (`wantReplay`, `S.rep`), `bake()` / `copyOf()` / `GL.mirror` (reflections; off in lite),
-  `__bowlTest.gpu()`. Test `tests/test_motion.py`. Diagnostics: `arcade/devtools.js`, only with `?debug`.
+  `__bowlTest.gpu()`. Test `tests/test_motion.py`. Jungle's level start (Dec 17): `film` / `FILM_T` + `D.filmIntro` in render (not after "Nice try!", not in Show me; name only on a new level), `__jungleState().film`; the level-clear moment (`winAt` = now() in `win()`, render lifts the balloon + puffs into `g.particles` on the real clock because the kit stops steps once a round is over; `cleared` / `clearPuffs`). Diagnostics: `arcade/devtools.js`, only with `?debug`.
 - **Game feel / juice** (Nov 22, new plan point 3): every kit game has `g.juice` (`makeJuice()` in shared.js, above the
   drawing helpers): `squash(key).hit(a)` springs (`.apply(ctx, x, footY)`, `.sx/.sy`), `dust`, `sparkle`, `poof` (shapes `puff` +
   `ring` in Particles; `to:` a game's own Particles), `stop(sec)` (the loop skips game steps: a tiny pause), `flash`, `shake` (the
@@ -392,7 +392,7 @@ them alone unless Keith asks to bring traced art back.
   lines / stickers / the size dots). A part's color is saved as `'~<name>'` (e.g. `~dots-pink`); `setFill()` keeps it in
   `data-f` and puts `ColorArt.magicCSS()` in `--fill` (+ `--fillp: url(#mg-<name>)` for the banana's SVG path, the page has
   hidden `<defs>`); `pageSVG()` adds `magicDefs()`. Fills make a "bloop" (`pop()`), magic ones twinkle (`twinkle()`).
-  `css/style.css` styles the kit's `.ar-toast` for pages without arcade/shared.css (coloring, maze).
+  `css/style.css` styles the kit's `.ar-toast` for pages without arcade/shared.css (coloring, maze). Glossy since Dec 17 ("Glossy news" in both files: gold rim, `::after` shine, the icon pops in with `ar-toastpop`): change both together. On a short sideways screen (max-height 500) shared.css makes it smaller (132 px wide) so it fits left of a results box.
 - Coloring tools (fill, brush, eraser, stickers), undo/redo, auto-save and the gallery live
   in `coloring/coloring.js` (saved under `kidsColoring.v1`). The picker and "Done!" are canvas menus (Nov 21, "Canvas menus"
   section near the end of coloring.js): screen `coloring-pick` (top row tabs `tab-animals/fruit/things/gallery`, tiles
@@ -498,7 +498,7 @@ them alone unless Keith asks to bring traced art back.
   `SECTORS` (so nothing that counts the 10 sectors changes); `levels()` puts it first, never locked, `noStart` for big kids (Play
   skips it once they've played). `setup()` softens `K` for it; a bump in `updateEnemies()` pops the robot instead of a bonk. Its
   bosses `MINIS.babyBob` (acc `propeller`) + `BIGS.cloudy` (`ART.BIG.cloudy`) use the gentle ATTACKS `lazy` + `drizzle` (bullet
-  kind `drop`); Endless skips them. Trophy `cloud`. Hook `__spaceTest.bobber()`. Test `tests/test_space_starter.py`.
+  kind `drop`); Endless skips them. Trophy `cloud`. Hook `__spaceTest.bobber()`. Test `tests/test_space_starter.py`. Menu backdrop (Dec 17): with no sector, render calls `drawMenuSpace()` (real clock, still in Calm); hook `__spaceMenuBg()`. (Dec 17) A won sector closes with film bars: `endAt` (set in `winSector()`, the Chimera's a second early), drawn on the real clock in render, `__spaceState().scene.endFilm`.
 - **Tests on GitHub's slow machines**: `cmenu.SLOW` (3 when the `CI` variable is set) stretches waits; speed budgets x2 there. Run a test
   like GitHub does with `CI=1 python3 tests/test_x.py`. Check the Actions page each run: a test that's red every time is a real one.
 - **The big check** (Dec 15, 20-point plan #20): `tests/test_big_check.py` = every new thing (`SCENES`) on 5 screens + Calm + lite, contact sheets in
@@ -705,7 +705,7 @@ them alone unless Keith asks to bring traced art back.
   (ladybug / firefly / snow puff / gumdrop / cloud lamb, one per world); `window.__jungleArt` + `tools/preview_jungle.py` show them all.
   Maps are text (one letter per tile; `L` leafy treetop, `t` trunk (picture only), `u` wind: hold jump to rise, `@` bouncy cloud).
   Finishing a world's 1st level unlocks its 2nd level and the next world. Each level's difficulty is its `diff` in `LEVELS`
-  (`config.levelDifficulty`, Dec 12: before that the kit worked it out from the position in the list). Never rename a level id (saves). Test hooks: `__jungleState()`,
+  (`config.levelDifficulty`, Dec 12: before that the kit worked it out from the position in the list). Never rename a level id (saves). Menu backdrop (Dec 17): with no `world`, render draws `drawBackground()` of `LEVELS[0]` drifting; `__jungleScene.menuBg()`. Test hooks: `__jungleState()`,
   `__jungleBot(on, fast, route)` (a greedy robot; `ROUTES` in `tests/test_jungle.py` must follow map edits).
   In tests go through the menu before pressing Space (the title screen listens for it).
 - **Parent corner** (Nov 16): `arcade/parent.js` (loaded after daily.js on EVERY page; a new page needs the script tag) counts
@@ -775,6 +775,7 @@ them alone unless Keith asks to bring traced art back.
   (drawBike opt `ghost`). `ghostFinish()`: `data.ghostDay` / `ghostWins` / `ghostDays` (newest 30), first win a day = 1 house
   coin, trophies `ghost` + secret `ghostweek`; results = `ghostResultSVG()` (row kind 'ghost'). Hooks `__bikeGhost`
   (track / sim / play), `__bikeState().wisp`. Test: `tests/test_bike_ghost.py`.
+  **Menu backdrop** (Dec 17): with no race (`!T`) render draws `drawBg()` (last place, else meadow) drifting + a ground strip; `__bikeScene.menuBg()`.
 - **Treasure Trail** (`trail/trail.js`): `ADVENTURES` (rooms left to right) + `THEMES`; each room's still art is painted once
   (`buildArt()`: `cvFar` / `cvMid` / `cvGround`). **Living backgrounds** (Nov 22): "Living backgrounds" section above `drawBackground()`:
   `drawFloaters()` per theme (river butterflies + leaves, deep leaves + mist, temple dust; dusk fireflies), `drawBeams()` (temple),
@@ -887,9 +888,11 @@ them alone unless Keith asks to bring traced art back.
   the rest = `tumble()` unless high enough (`tall` needs z > 70), flags just wobble; gates counted when you pass their y.
   Fluff (`chase()`): wakes at `chaseAt` (55% / Easy 62%), runs at `SPEED x FLUFF_K[md]` straight at you, hurries back when off
   the top, hops over things; < 34 px = `hugged()` -> `endRun()` (win: true, "Tag! Nice try!"); `crossFinish()` at len - 260.
+  Results (Dec 17): a small pics row (60) + `chipsBeside: true` (a kit result option: the game's last `pics` row and the chips
+  share one `cols` line, stacked on an upright phone) so a sideways phone / tablet shows it all.
   Stars: 1 + half the flakes (gates on Flag Run) + finished. Camera: you at `YOU_Y` 205 from the top. Looks hat + trail (world
   `fx`). Hooks `__skiState()`, `__skiTest` (step, goTo(y, x), things(kind), gates, jump, danger, clear, makeCourse). Test
-  `tests/test_ski.py`. Visual (Dec 17): snow spray in `move()` (`sprays`), `slopeTile(P)` (a 480 tile painted once per hill: drifts + streaks, `tiles`) + `drawSlope()` (glints, not in Calm / lite), `drawTracks()` = a groove that fades; `__skiState().sprays / .glints / .tiles`.
+  `tests/test_ski.py`; (Dec 17) `endAt` = when the finish / hug began, the film bars close in on the real clock in render (the game stops stepping after `g.finish()`), `__skiState().endFilm`. Before any run, render draws `drawMenuSlope()` (snow, pines, a snowman) as the picture behind the menus. Visual (Dec 17): snow spray in `move()` (`sprays`), `slopeTile(P)` (a 480 tile painted once per hill: drifts + streaks, `tiles`) + `drawSlope()` (glints, not in Calm / lite), `drawTracks()` = a groove that fades; `__skiState().sprays / .glints / .tiles`.
   **The mountain** (Dec 17, visual plan; section "The mountain" above `drawFinish()`): `bankStrip()` (a snowbank strip painted once per place, mirrored for the right edge), `drawLift()` (`LIFT_X` on the right bank; the right-hand woods stand back `LIFT_ROOM`; towers every `TOWER_GAP`, `cableH(y)` = the sag; drawn after everything), `drawFlag()` (gate flags drawn live, they flap), `windTick()` / `drawWind()` (`S.wind`: gusts, looks only). `sceneT()` = 0 in Calm. Hooks `__skiState().scene`, `__skiTest.gust(dir)`.
   **The skier moves** (Dec 17, visual plan): "The skier moves" section in ski.js: clips `SKIER` (ride / tuck / brake / air / hug) + `SKIER_SHOTS` (land, plantL / plantR = a pole plant when the turn swaps sides, cheer from `crossFinish()`) on `Arcade.motion.Animator`; `skierTick(dt)` at the end of `update()` -> `S.you.pose`; `drawYou()` draws the poles, the body (squashed by the crouch `c` + `dc` from the boots), then live sleeves + mittens from `hand(s)`. Only looks. Hook `__skiState().skier` (`now`, `shot`, `pose`, `shotsSeen`); checks in `tests/test_ski.py`.
   **Wind lines** (Dec 17, visual plan): bike + ski call the kit's `g.juice.rush(amount, angle)` every step while really fast (bike: speed > 520 or a boost pad, its old `lines` are gone; ski: v / SPEED > 1.04 or a big ramp jump, angle = the way you ski); counted in `__bikeState().rushes` / `__skiState().rushes`, checked in test_bike / test_ski.

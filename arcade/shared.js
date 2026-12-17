@@ -4375,7 +4375,12 @@
       // (Nov 24: a big picture on top (RC's podium) + NEW BEST! + chips was a little too tall since the Star Road chip
       //  came along, so the results scrolled on a computer: then NEW BEST! and the chips share one line)
       const bestAt = rows.findIndex(r => r.t === 'text' && r.text === 'NEW BEST!');
-      if (result.rowsTop && bestAt >= 0 && chips.length && chips.length <= 2) {
+      // (Dec 17: result.chipsBeside: the game's last picture row and the chips share one line, so a sideways phone or a
+      //  tablet shows everything without scrolling (Snowy Slopes); on an upright phone the two stack as before)
+      const lastPics = rows.length && rows[rows.length - 1].t === 'pics' ? rows.length - 1 : -1;
+      if (result.chipsBeside && !result.rowsTop && lastPics >= 0 && chips.length) {
+        rows[lastPics] = { t: 'cols', gap: 20, cols: [{ w: 260, rows: [rows[lastPics]] }, { w: 320, rows: [{ t: 'chips', items: chips }] }] };
+      } else if (result.rowsTop && bestAt >= 0 && chips.length && chips.length <= 2) {
         rows[bestAt] = { t: 'cols', gap: 20, cols: [{ w: 250, rows: [rows[bestAt]] }, { w: 330, rows: [{ t: 'chips', items: chips }] }] };
       } else if (chips.length) rows.push({ t: 'chips', items: chips });
       const btns = [];

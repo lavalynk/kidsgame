@@ -144,19 +144,27 @@ with sync_playwright() as pw:
                 return { padVoices: __fast.n, worst }; }""")
             tiles = [i for i in cm.items(pg) if i['attr'].startswith('song-') and i.get('shown', True)
                      and 0 <= i['y'] and i['y'] + i['h'] <= vh and i['attr'] != 'song-space-2'][:6]
+            # the guard starts a song at once when the tap before it came 0.3 s or more earlier, so note when each tap
+            # really landed: on a busy CI machine some of the 40 ms gaps stretch past 0.3 s
+            pg.evaluate("() => { __fast.taps = []; addEventListener('touchstart', () => __fast.taps.push(performance.now()), true); }")
             for k in range(12):
                 it = tiles[k % len(tiles)]
                 pg.touchscreen.tap(it['x'] + it['w'] / 2, it['y'] + it['h'] / 2); pg.wait_for_timeout(40)
             last = tiles[11 % len(tiles)]['attr']
             pg.wait_for_timeout(800)
             r.update(pg.evaluate("""async () => { const t0 = performance.now(); await new Promise(r => setTimeout(r, 0));
-                return { lag: performance.now() - t0, plays: __fast.plays, playing: __jukebox().playing, track: __jukebox().track }; }"""))
+                const t = __fast.taps; let slow = 0; for (let i = 1; i < t.length; i++) if (t[i] - t[i - 1] >= 280) slow++;
+                return { lag: performance.now() - t0, plays: __fast.plays, slowGaps: slow, taps: t.length,
+                         playing: __jukebox().playing, track: __jukebox().track }; }"""))
             r['last'] = last
             print('   fast taps:', r)
             check(r['padVoices'] < 180, f"80 fast pad taps don't pile up sounds ({r['padVoices']} notes; before Dec 17 it was about 240)")
             # (the lag is one setTimeout(0) after the taps; a busy CI machine reads 100 ms there, a frozen page reads seconds)
             check(r['worst'] < 30 and r['lag'] < 300, f"the page keeps answering while tapped fast (slowest tap {r['worst']:.0f} ms, then {r['lag']:.0f} ms)")
-            check(r['plays'] <= 6, f"12 songs tapped fast start only a few of them ({r['plays']})")
+            # (the first tap and the last one once the tapping settles start songs; so does any tap that a slow machine
+            #  delivered 0.3 s after the one before, plus the start that tap before it had waiting: the guard working as meant)
+            check(r['plays'] <= 2 + 2 * r['slowGaps'] and r['slowGaps'] <= 6,
+                  f"12 songs tapped fast start only a few of them ({r['plays']}; taps 0.3 s apart on this machine: {r['slowGaps']})")
             check(r['track'] and 'song-' + str(r['playing']) == r['last'], f"after the fast taps the last song tapped plays ({r['playing']}, tapped {r['last']})")
         pg.context.close()
     b.close()

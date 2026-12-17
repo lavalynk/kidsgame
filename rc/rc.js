@@ -5882,7 +5882,11 @@
 
   function render(g, ctx) {
     if (W !== g.W) { camX += (W - g.W) / 2; W = g.W; }        // (the screen was turned: keep looking at the same spot)
-    if (!T) { ctx.fillStyle = '#4f9d4a'; ctx.fillRect(0, 0, W, H); return; }
+    if (!T) {   // (Dec 17) behind the menus: the back yard's painted grass (flowers, clover) instead of a flat green
+      ctx.fillStyle = '#4f9d4a'; ctx.fillRect(0, 0, W, H);
+      try { ctx.fillStyle = ctx.createPattern(groundTile('yard'), 'repeat'); ctx.fillRect(0, 0, W, H); } catch (e) { /* the flat green stays */ }
+      return;
+    }
     drawWorld(g, ctx);
     // race start: film bars + the track's name (the shared look; under the score so that stays readable)
     introOn = (countdown > 0 || raceTime < 0.8) && D.filmIntro(ctx, W, H, cdStart - countdown, countdown > 0 ? 0 : raceTime, { name: introName, until: cdStart - 1.3 });

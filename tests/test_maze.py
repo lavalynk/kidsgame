@@ -307,6 +307,20 @@ with sync_playwright() as pw:
         open_map(p)
         p.screenshot(path=str(OUT / f'maze-{name}-map.png'))
         ctx.close()
+    # ---- Dec 17 (playtest): while a maze is played, Home takes two taps, like every other game
+    fresh(pg)
+    home = pg.locator('.top a[aria-label="Home"]')
+    home.click(); pg.wait_for_timeout(200)
+    check('maze/' in pg.url and 'armed' in (home.get_attribute('class') or '') and pg.locator('.maze-hometip').is_visible(),
+          'Home while playing: the first tap only asks "Tap again"')
+    pg.wait_for_timeout(3300)
+    check('armed' not in (home.get_attribute('class') or ''), 'the "Tap again" goes away after 3 seconds')
+    home.click(); pg.wait_for_timeout(200); home.click(); pg.wait_for_timeout(800)
+    check('maze/' not in pg.url, 'a second tap goes home')
+    fresh(pg)
+    solve(pg); pg.wait_for_timeout(300)
+    pg.locator('.top a[aria-label="Home"]').click(); pg.wait_for_timeout(800)
+    check('maze/' not in pg.url, 'once the maze is solved, one tap goes home')
     b.close()
 
 if errors: print('JS errors:', errors)

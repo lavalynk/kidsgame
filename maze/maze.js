@@ -496,7 +496,7 @@ function placeExtras() {
     const onPath = new Set(path);
     const side = [...reachable(start)].filter(k => !onPath.has(k) && !isBridge(k));
     const deadEnds = side.filter(k => open[k].length === 1);
-    keyCell = (deadEnds.length ? shuffle(deadEnds)[0] : side.length ? shuffle(side)[0] : path[Math.max(1, i - 2)]);
+    keyCell = (deadEnds.length ? shuffle(deadEnds)[0] : side.length ? shuffle(side)[0] : (path.slice(1, i).filter(k => !isBridge(k)).pop() || path[Math.max(1, i - 2)]));
   }
   // Gems: dead ends first (fun to explore), never on the start, treat or key.
   const want = { easy: 2, normal: 3, challenge: 3 }[saved.diff] || 2;
@@ -1008,8 +1008,13 @@ function newMaze() {
   if (hintEl) { hintEl.remove(); hintEl = null; }
   N = gridSize(level);
   cell = 100 / N;
-  makeMaze(SHAPES[level % SHAPES.length]);
-  placeExtras();
+  // (Dec 17: now and then the door or the key still landed on a bridge or in its tunnel, when the way to
+  //  the treat had no plain spot left: make a new maze then, a few tries, it's quick)
+  for (let t = 0; t < 12; t++) {
+    makeMaze(SHAPES[level % SHAPES.length]);
+    placeExtras();
+    if (![start, goal, keyCell, ...gems.map(g => g.k), ...(door ? [door.a, door.b] : [])].some(k => k && isBridge(k))) break;
+  }
   hopsLeft = chaseHops();
   trail = [start];
   draw();
@@ -1439,5 +1444,28 @@ window.__mazeMaker = {
   spot: (k) => { const [x, y] = center(k); const m = svg.getScreenCTM(); return [m.a * x + m.e, m.d * y + m.f]; },
   saved: () => saved.made,
 };
+
+// ---------- Home takes two taps while a maze is being played (Dec 17, playtest) ----------
+// Like every other game in the arcade: little kids tapping around kept leaving by accident. The first tap makes the
+// button grow with a ring and a "Tap again" bubble; a second tap within 3 seconds goes home. On the map, in the
+// Maze Maker and once the maze is solved, one tap still goes home at once.
+(() => {
+  const home = document.querySelector('.top a.round-btn[aria-label="Home"]');
+  if (!home) return;
+  home.classList.add('maze-home');
+  const tip = document.createElement('div');
+  tip.className = 'maze-hometip'; tip.setAttribute('aria-hidden', 'true'); tip.textContent = 'Tap again';
+  home.appendChild(tip);
+  let armed = -1e9, t = 0;
+  home.addEventListener('click', (e) => {
+    const playing = !won && !making && !mapOpen() && !mineOpen();
+    if (!playing || performance.now() - armed < 3000) return;
+    e.preventDefault();
+    armed = performance.now();
+    sound('tap');
+    home.classList.add('armed');
+    clearTimeout(t); t = setTimeout(() => { home.classList.remove('armed'); armed = -1e9; }, 3000);
+  }, true);
+})();
 
 newMaze();

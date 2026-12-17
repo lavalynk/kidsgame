@@ -130,6 +130,25 @@ with sync_playwright() as pw:
       T.teleport(x0 - 60, y0 - 200); await wait(80);
       return { still: { vines: still.vines }, maxA, swung, after: S.vines().maxA }; }""")
     check(r['still']['vines'] >= 1 and r.get('maxA', 0) > 0.25 and r.get('after', 9) < 0.2, f'Jungle: a vine swings when the hero brushes through, then settles {r}')
+    # the level-start film look: bars + the name on a new level, bars only when it's the same level again
+    films = []
+    for lv in ['cave', 'cave']:
+        pg.evaluate("__game.play(__jungleDebug.LEVELS.find(l => l.id === '%s'))" % lv)
+        f = None
+        for _ in range(60):
+            pg.wait_for_timeout(50); s2 = pg.evaluate('({ c: __jungleState().clock, f: __jungleState().film })')
+            if s2['c'] > 0.3: f = s2['f']; break
+        films.append(f)
+    check(films[0] and films[0]['on'] and films[0]['name'] == 'Crystal Cave' and films[1] and films[1]['on'] and films[1]['name'] == '',
+          f'Jungle: film bars at the start, the name only on a new level {films}')
+    # reaching the balloon: it lifts off (on the real clock, the round is over) with streamers puffing out of the basket
+    pg.evaluate("(() => { const g = __jungleTest.world().goal; __jungleTest.teleport(g.x - 20, g.y - 50); })()")
+    won = None
+    for _ in range(60):
+        pg.wait_for_timeout(50); st = pg.evaluate('__jungleState()')
+        if st['cleared'] is not None and st['cleared'] > 0.8: won = st; break
+    lift = pg.evaluate('__jungleTest.world().goal.lift || 0')
+    check(won and won['finished'] and won['clearPuffs'] >= 3 and lift > 50, f'Jungle: the balloon lifts off with streamers at the end {won and (won["cleared"], won["clearPuffs"])} lift {lift}')
 
     # ---- Mini RC Racers ----
     open_game(pg, 'rc', "{ id: 't1' }"); pg.evaluate('__rcKid(true, 1)')

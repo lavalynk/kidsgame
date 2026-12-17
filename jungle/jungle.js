@@ -941,6 +941,16 @@
     if (t.chests >= 4) g.unlock('hero-panda', 'Bao the panda!');
   }
 
+  // the level-start film look (Dec 17, visual plan, the shared `Arcade.draw.filmIntro`, like Snowy Slopes): dark bars
+  // for the first moments of a go + the level's name on a plate, only on a new level since last time (never twice in a
+  // row); nothing waits, you can run at once; not after "Nice try!" (you carry on from a lantern) or in "Show me"
+  let film = { on: false, name: '' }, filmLast = '', filmOn = false;
+  // (Dec 17) the level-clear moment: when you reach the balloon the film bars close in and the balloon lifts off with
+  // streamers + stars puffing out of the basket, while the results wait (`win()`'s delay). The kit stops the game's
+  // steps once a round is over, so this runs on the real clock in render(): winAt = when (now()), -1 = not yet;
+  // the puffs go into the kit's own particles (they keep moving under the results). Calm motion: bars + lift only.
+  let winAt = -1, winPuff = 0, winPuffs = 0;
+  const FILM_T = 1.8;
   function setup(g, level) {
     W = g.W;
     const def = level || LEVELS[0];
@@ -955,6 +965,7 @@
     hearts = maxHearts;
     tries = g.pick(Infinity, 3, 2);         // extra goes before "Nice try!"
     got = 0; treasure = false; cp = -1; finished = false; bonks = 0;
+    winAt = -1; winPuff = 0;
     clock = 0; ouchLog = []; bot.plan = null; bot.wi = 0; bot.best = -Infinity; bot.bestAt = 0;
     // a world's second level plays the same song a step higher and a touch faster
     if (def.two) g.music.mood({ key: 2, tempo: 1.04 });
@@ -972,6 +983,8 @@
       if (resume.treasure) { treasure = true; world.chests.forEach(c => { c.open = true; }); }
       placeAtCheckpoint();
     }
+    film = { on: !g.demo && !resume, name: !g.demo && !resume && def.id !== filmLast ? def.name : '' };
+    if (film.on) filmLast = def.id;
     resume = null;
     cam = { x: 0, y: 0, look: 0 };
     snapCamera();
@@ -988,6 +1001,7 @@
       lanterns: world.flags.length, dark: world.def.dark || 0, difficulty: g.difficulty, bot: bot.on, botSpot: bot.wi, botLog: bot.log,
       ouches: ouchLog.slice(), oneThumb: !!g.oneThumb, goalX: world.goal.x,
       cloudBounces: p.cb || 0, superBounces: p.cbBig || 0, groundTile: p.groundTile,
+      film: { on: filmOn, name: film.name }, cleared: winAt >= 0 ? +(now() - winAt).toFixed(2) : null, clearPuffs: winPuffs,
     });
     // test-only: let the robot play. route = [[column, row], ...] tiles to stand on, in order
     // (none = head straight for the balloon); fast = how many game steps per step.
@@ -1040,7 +1054,6 @@
     for (const k in world.bounce) { world.bounce[k] -= dt * 3; if (world.bounce[k] <= 0) delete world.bounce[k]; }
     if (!eng.ready) return;                                   // (Phaser is still starting up: a split second at most)
     if (eng.builtFor !== world) buildPhaser(world);
-    if (finished && world.goal) world.goal.lift = (world.goal.lift || 0) + dt * 70;   // up, up and away!
     // (Nov 24, the Star Road) the trail picked in Looks floats out behind you while you move
     g.looks.trail(p.x + PW / 2 - p.face * 14, p.y + PH - 14, { to: fx, on: !finished && p.dead <= 0 });   // (just behind you)
 
@@ -1304,6 +1317,7 @@
     if (LEVELS.every(l => l.id === world.def.id || (g.save.levels[l.id] || {}).done)) g.achieve('tour');
     if (bonks === 0) g.achieve('gentle');
     finished = true;
+    winAt = now();
     const frac = world.starsTotal ? got / world.starsTotal : 1;
     // 1 star = finished, 2 = lots of stars, 3 = (nearly) all stars AND the treasure
     // (one thumb: the hero walks by himself, so goodies off the path are hard to reach. The playtest
@@ -3717,13 +3731,31 @@
   // ---------------------------------------------------------------
   // Draw everything
   // ---------------------------------------------------------------
+  let menuBg = false;                                // (tests: the menus have the jungle picture behind them)
   function render(g, ctx) {
     W = g.W;
-    if (!world) { ctx.fillStyle = '#8fdcff'; ctx.fillRect(0, 0, W, H); return; }
+    if (!world) {                                   // no level yet (the menus): the first jungle, drifting slowly by
+      ctx.fillStyle = '#8fdcff'; ctx.fillRect(0, 0, W, H);
+      const mt = calmNow() ? 0 : performance.now() / 1000;
+      try { floatN = 8; drawBackground(ctx, { level: LEVELS[0].id, camX: mt * 14, t: mt }); menuBg = true; } catch (e) { menuBg = false; }
+      return;
+    }
+    menuBg = false;
     const t = now();
     floatN = g.lite && g.lite() ? 6 : 12;
     drawBackground(ctx);
     const ox = Math.round(cam.x), oy = Math.round(cam.y);
+    const won = winAt >= 0 ? Math.min(4, t - winAt) : -1;       // seconds since you reached the balloon
+    if (won >= 0 && world.goal) {
+      world.goal.lift = 70 * won + 30 * won * won;              // up, up and away (a little faster as it goes)
+      if (!g.demo && !(Arcade.calm && Arcade.calm())) {
+        while (winPuff < won && winPuff < 1.5) {               // streamers + little stars, a puff every tenth of a second
+          winPuff += 0.1; winPuffs++;
+          const gx = world.goal.x - ox, gy = world.goal.y - 50 - 70 * winPuff - 30 * winPuff * winPuff - oy;
+          g.particles.burst(gx, gy, { count: 3, shape: winPuffs % 2 ? 'square' : 'star', angle: -Math.PI / 2, spread: 2.6, speed: 230, gravity: 240, life: 1.2, size: 11 });
+        }
+      }
+    }
     ctx.save();
     ctx.translate(-ox, -oy);
     const c0 = Math.floor(ox / T) - 1, c1 = Math.floor((ox + W) / T) + 1;
@@ -3771,6 +3803,9 @@
       v.addColorStop(0, 'rgba(10,4,30,0)'); v.addColorStop(1, 'rgba(10,4,30,0.55)');
       ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
     }
+    // the film bars + the level's name (under the hearts and stars, so those stay in sight)
+    filmOn = film.on && clock < FILM_T + 0.5 && D.filmIntro(ctx, W, H, clock, Math.max(0, clock - FILM_T), { name: film.name, until: FILM_T - 0.4 });
+    if (won >= 0 && !g.demo) D.filmIntro(ctx, W, H, won, 0);     // ...and closing in when you reach the balloon
     drawHUD(g, ctx);
   }
 
@@ -4012,6 +4047,7 @@
     draw(ctx, level, camX, t, n) { const was = floatN; floatN = n || 12; drawBackground(ctx, { level, camX, t }); floatN = was; },
     cached: () => Object.keys(layerCache), canvas: (k) => layerCache[k],
     beams: () => beamsDrawn,
+    menuBg: () => menuBg,                                                           // (the jungle behind the menus, Dec 17)
     fall: () => Object.assign({ at: FALL }, fallInfo),                               // (the far waterfall, Dec 17)
     vines: () => Object.assign({}, vineInfo),                                       // (swinging vines in the last picture, Dec 17)
     grass: () => Object.assign({}, grassInfo),                                       // (live grass tufts in the last picture, Dec 17)                                                         // (sunbeams drawn so far, Dec 17)

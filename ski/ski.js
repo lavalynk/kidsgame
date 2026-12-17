@@ -105,9 +105,12 @@
   // the hill-start film look (Dec 17, visual plan, the shared `Arcade.draw.filmIntro`): bars + the hill's name for the
   // first moments of a run; the name only on a new hill since last time (never twice in a row); not in "Show me"
   let filmLast = '', filmOn = false;
+  // (Dec 17) the end of a run (the finish line or Fluff's hug): the film bars close in, on the real clock,
+  // because after g.finish() the game no longer steps (only render runs). -1 = not yet.
+  let endAt = -1, endOn = false;
   const FILM_T = 1.8;
   function setup(g, level) {
-    G = g; g.cam.reset(0, 0);
+    G = g; g.cam.reset(0, 0); endAt = -1;
     const place = placeOf(level), md = mode(g);
     const course = makeCourse(place, md);
     fx = new Arcade.Particles();
@@ -425,14 +428,14 @@
     if (dist < 34 && y.z < 30 && S.state === 'ski') hugged(g);
   }
   function hugged(g) {
-    S.state = 'hug'; S.hug = 0; S.tagged = true;
+    S.state = 'hug'; S.hug = 0; S.tagged = true; endAt = performance.now() / 1000;
     S.you.v = 0; S.you.fall = 0;
     S.banner = { text: 'Big snowy HUG!', t: 0, color: '#ff8fab' };
     g.sfx('pop'); g.music.mood({ energy: 0.6, tempo: 1 });
     if (!g.demo) g.achieve('hug', 'Snowy hug!');
   }
   function crossFinish(g) {
-    S.finished = true; S.state = 'finish'; S.finT = 0;
+    S.finished = true; S.state = 'finish'; S.finT = 0; endAt = performance.now() / 1000;
     S.banner = { text: S.fluff.on ? 'You beat Fluff!' : 'Finish!', t: 0, color: '#ffd166', big: true };
     g.sfx('win'); g.music.stinger('treasure'); g.juice.flash('#ffffff', 0.2);
     if (S.you.anim) { S.you.anim.shot('cheer'); skierShots.cheer++; }          // both arms up
@@ -459,7 +462,9 @@
     g.finish({
       win: true, stars, score,
       title: S.tagged ? 'Tag! Nice try!' : S.fluff.on ? 'You beat Fluff!' : 'Super skiing!',
-      rows: [{ t: 'pics', items: [A.skierSVG(), A.fluffSVG(S.tagged ? 'open' : 'o')], size: 150 }],
+      // (Dec 17: you + Fluff beside what you got (chipsBeside), so the results fit without scrolling on a sideways
+      //  phone or a tablet)
+      rows: [{ t: 'pics', items: [A.skierSVG(), A.fluffSVG(S.tagged ? 'open' : 'o')], size: 60 }], chipsBeside: true,
       lines: [gatesOn ? { icon: A.thingSVG('flagL'), text: S.gates + ' / ' + C.gates.length } : null,
         { icon: A.thingSVG('flake'), text: S.flakes + ' / ' + C.flakes },
         S.spins ? { icon: A.thingSVG('ramp'), text: S.spins + ' x' } : null].filter(Boolean),
@@ -483,7 +488,7 @@
   // Drawing
   // ---------------------------------------------------------------
   function render(g, ctx) {
-    if (!S) { ctx.fillStyle = '#f6fbff'; ctx.fillRect(0, 0, W, H); return; }
+    if (!S) { drawMenuSlope(ctx); return; }
     const P = S.place, t = S.clock;
     scene.flags = 0;
     // the snow: plain, with soft streaks that slide by
@@ -518,6 +523,8 @@
     drawWind(ctx);
     if (P.night) drawSnowfall(ctx, g);
     filmOn = S.film.on && S.clock < FILM_T + 0.5 && Arcade.draw.filmIntro(ctx, W, H, S.clock, Math.max(0, S.clock - FILM_T), { name: S.film.name, until: FILM_T - 0.4 });
+    endOn = endAt >= 0 && !g.demo && S.state !== 'ski';
+    if (endOn) Arcade.draw.filmIntro(ctx, W, H, Math.min(4, performance.now() / 1000 - endAt), 0);   // the bars close in at the end
     drawHUD(g, ctx);
   }
   // ---- The slope (visual plan): soft drifts + wind streaks painted ONCE into a tile per place, then laid
@@ -589,6 +596,31 @@
           ctx.stroke();
         }
       }
+    }
+  }
+  // (Dec 17) the picture behind the menus before any run: a snowy slope with pine woods down both sides, a rock,
+  // a snowman and a few floating snowflakes (it used to be plain white, which the menu's dimming turned grey)
+  const MENU_THINGS = [['tree', 60, 120], ['tree', 140, 260], ['tree', 40, 420], ['tree', 150, 540], ['tree', 900, 110],
+    ['tree', 820, 250], ['tree', 930, 380], ['tree', 840, 520], ['rock', 330, 380], ['snowman', 640, 230], ['tree', 250, 70], ['tree', 720, 60]];
+  function drawMenuSlope(ctx) {
+    const t = performance.now() / 1000, calm = Arcade.calm && Arcade.calm();
+    const gr = ctx.createLinearGradient(0, 0, 0, H);
+    gr.addColorStop(0, '#e9f3ff'); gr.addColorStop(1, '#f8fbff');
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#dce9f7'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    for (let i = 0; i < 9; i++) {           // soft wind streaks in the snow
+      const y = 40 + i * 60, x = (i * 173) % 700;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 60, y - 8, x + 140, y); ctx.stroke();
+    }
+    for (const [k, x, y] of MENU_THINGS) {
+      const T = A.THINGS[k], im = A.thingImg(k); if (!im) continue;
+      drawShadow(ctx, x, y, T.hit + 10);
+      ctx.drawImage(im, x - T.foot[0], y - T.foot[1], T.w, T.h);
+    }
+    const fl = A.thingImg('flake');
+    if (fl) for (let i = 0; i < 5; i++) {
+      const x = 300 + i * 90, y = 150 + (i % 2) * 140 + (calm ? 0 : Math.sin(t * 2 + i) * 6);
+      ctx.drawImage(fl, x - 22, y - 22, 44, 44);
     }
   }
   function drawShadow(ctx, x, y, w) { ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.3, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(90,120,170,0.22)'; ctx.fill(); }
@@ -1047,7 +1079,7 @@
 
   // ---- test hooks ----
   window.__skiState = () => S && ({
-    place: S.place.id, mode: S.md, state: S.state, clock: S.clock, film: { on: filmOn, name: S.film.name }, len: S.course.len,
+    place: S.place.id, mode: S.md, state: S.state, clock: S.clock, film: { on: filmOn, name: S.film.name }, endFilm: endOn, len: S.course.len,
     you: { x: S.you.x, y: S.you.y, z: S.you.z, h: S.you.h, v: S.you.v, air: S.you.air, fall: S.you.fall, spinT: S.you.spinT },
     flakes: S.flakes, allFlakes: S.course.flakes, gates: S.gates, allGates: S.course.gates.length, spins: S.spins, falls: S.falls, hops: S.hops,
     fluff: { on: S.fluff.on, x: S.fluff.x, y: S.fluff.y, puff: S.fluff.puff, puffs: S.fluff.puffs }, chaseAt: S.chaseAt, tagged: S.tagged, finished: S.finished, done: S.done,

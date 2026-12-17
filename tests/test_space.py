@@ -73,6 +73,7 @@ with sync_playwright() as pw:
                    f'{sid}: length {t:.0f} s is about 1-2 minutes')
         page.wait_for_timeout(1500)
         page.screenshot(path=str(OUT / f'space-{sid}-end.png'))
+        check(page.evaluate('__spaceState().scene.endFilm'), f'{sid}: the film bars close in at the end')
 
     # every weapon fires and bubbles a rock in front of it
     if not sys.argv[1:]:
