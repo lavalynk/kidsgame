@@ -323,10 +323,14 @@ with sync_playwright() as pw:
     check(box is not None and box['y'] + box['height'] <= 844 and box['x'] >= 0 and box['x'] + box['width'] <= 390, 'phone: the "All done" screen fits, with its grown-ups button')
     ph.screenshot(path=str(OUT / 'parent_timeup_phone.png'))
     ph.locator('[data-timeup] [data-grown]').tap(); ph.wait_for_selector(GATE); ph.wait_for_timeout(400)   # (after it pops in)
-    fit = lambda pg, W, H: pg.evaluate("""([W, H]) => { const c = document.querySelector('.pa-gcard').getBoundingClientRect();
-      const k = [...document.querySelectorAll('[data-gate-key]')].map(b => b.getBoundingClientRect());
-      return c.left >= 0 && c.top >= 0 && c.right <= W + 1 && c.bottom <= H + 1 && k.every(r => r.width >= 56 && r.height >= 48); }""", [W, H])
-    check(fit(ph, 390, 844), 'phone: the grown-up check fits, keys big enough for a grown-up finger')
+    # (measured once the card has finished popping in: a slow machine can still be mid-pop after 400 ms)
+    fit = lambda pg, W, H: pg.evaluate("""async ([W, H]) => { const g = document.querySelector('[data-gate]');
+      await Promise.all(g.getAnimations({ subtree: true }).filter(a => a.effect && a.effect.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => 0)));
+      const c = document.querySelector('.pa-gcard').getBoundingClientRect();
+      const k = [...document.querySelectorAll('[data-gate-key]')].map(b => [b.offsetWidth, b.offsetHeight]);
+      const ok = c.left >= 0 && c.top >= 0 && c.right <= W + 1 && c.bottom <= H + 1 && k.every(([w, h]) => w >= 56 && h >= 48);
+      return ok || JSON.stringify({ c, k }); }""", [W, H])
+    f1 = fit(ph, 390, 844); check(f1 is True, f'phone: the grown-up check fits, keys big enough for a grown-up finger {"" if f1 is True else f1}')
     ph.screenshot(path=str(OUT / 'parent_check_phone.png'))
     for n in ph.evaluate('Arcade.parent.gateAnswer()'): ph.locator(f'{GATE} [data-gate-key="{n}"]').tap(); ph.wait_for_timeout(80)
     ph.wait_for_timeout(500)
@@ -340,7 +344,7 @@ with sync_playwright() as pw:
     check(box is not None and box['y'] + box['height'] <= 390, 'phone sideways: it fits too')
     ls.screenshot(path=str(OUT / 'parent_timeup_phone_wide.png'))
     ls.locator('[data-timeup] [data-grown]').tap(); ls.wait_for_selector(GATE); ls.wait_for_timeout(400)
-    check(fit(ls, 844, 390), 'phone sideways: the grown-up check fits too (keypad beside the question)')
+    f2 = fit(ls, 844, 390); check(f2 is True, f'phone sideways: the grown-up check fits too (keypad beside the question) {"" if f2 is True else f2}')
     ls.screenshot(path=str(OUT / 'parent_check_phone_wide.png'))
     ls.keyboard.press('Escape'); ls.wait_for_timeout(300)
     ls.evaluate("(() => { localStorage.setItem('kidsArcade.testTime', '21:00'); const d = Arcade.parent.load(); d.bed.p1 = 1170; Arcade.parent.save(d); })()")

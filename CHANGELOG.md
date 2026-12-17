@@ -2,6 +2,14 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — The Sticker Book and Parent corner fit wide screens
+- **Sticker Book:** on a phone held sideways (and on computers and tablets) the second game page of each spread was
+  half hidden behind the arrow and home buttons. Now the little page dots sit under the sticker count, the stickers
+  are a touch smaller, and both pages show in full with no scrolling. On a tablet held upright the stickers sit two
+  by two again instead of one long column.
+- **Parent corner:** on computers and sideways screens the home button now sits with the tabs at the top, so much
+  more of the page shows at once (both charts fit). The small hint text is a little bigger.
+
 ## 2026-12-17 (Thursday, night) — The how-to card waits for the phone to turn
 - On a phone held upright, the big "turn me" picture used to cover the how-to card while the voice read it. Now the
   card waits: it pops up (and the voice starts) once the phone is turned sideways, or "play upright" is pressed.
