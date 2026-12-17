@@ -2,6 +2,10 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, afternoon) — Mini RC Racers: no boosts in Heart Battle
+- **Heart Battle has no boosts at all now** (Keith's rule). No boost or Turbo Trio in the gift boxes, a drift gives a cheer instead of a zoom, and the Star, Spring and Swap items no longer speed you up there.
+- New battle item, the **Bumper Car**: your car gets a big pink bouncy ring for 5 seconds, and bumping another car with it knocks one heart off. That's how you knock hearts off now, instead of boosting into someone.
+
 - Hoop Heroes: a friendly announcer calls out the big moments (first basket, on fire, golden ball, a new best, buzzer beaters) with the how-to voice. Grown-ups can turn it off with "Read how-to out loud" in the Parent corner.
 - Hoop Heroes: new challenge court, Around the World. The hoop stands at 5 spots; make 2 (little kids: 1) to move it on, and all the way across is a lap worth 10 more.
 - Bowling Buddies: the results screen fits on sideways phones and tablets with no scrolling (a smaller pins row with your counts beside it).

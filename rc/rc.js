@@ -239,7 +239,7 @@
     snowball: 'Giant Snowball', boomerang: 'Boomerang', blaster: 'Triple Bubble',
     mega: 'Mega Car', freeze: 'Freeze Flake', fireworks: 'Firework Party',
     pogopad: 'Pogo Pad', bubbletrap: 'Bubble Trap', glitter: 'Glitter Trail', grippy: 'Monster Wheels', balloon: 'Water Balloon',
-    trio: 'Turbo Trio', lucky: 'Lucky Dip', bee: 'Busy Bee', whirl: 'Whirlwind',
+    trio: 'Turbo Trio', lucky: 'Lucky Dip', bee: 'Busy Bee', whirl: 'Whirlwind', bash: 'Bumper Car',
     dragon: 'Bubble Dragon', swap: 'Swap-O', disco: 'Disco Ball' };
 
   // ---------------------------------------------------------------
@@ -1308,10 +1308,11 @@
     }
     // the drift is over: a boost for the sparks you built up (not if you spun out or got bubbled)
     if (d.lv && !stuck && ground) {
-      c.boost = Math.max(c.boost, DRIFT.boost[d.lv - 1] * (c.stats.nitro || 1));
+      const arena = mode === 'battle';                  // (Heart Battle: no boosts, just the sparkle + a cheer)
+      if (!arena) c.boost = Math.max(c.boost, DRIFT.boost[d.lv - 1] * (c.stats.nitro || 1));
       c.driftBoosts = (c.driftBoosts || 0) + 1;
       squashCar(g, c, -0.15 - d.lv * 0.06);
-      popup(DRIFT.words[d.lv - 1], c.x, c.y - 56, DRIFT.colors[d.lv - 1][1], 26 + d.lv * 4);
+      popup(arena ? ['Wheee!', 'Super slide!', 'Mega slide!'][d.lv - 1] : DRIFT.words[d.lv - 1], c.x, c.y - 56, DRIFT.colors[d.lv - 1][1], 26 + d.lv * 4);
       g.sfx('zip', { rate: 0.85 + d.lv * 0.15 });
       fx.burst(c.x - Math.cos(c.a) * 24, c.y - Math.sin(c.a) * 24, { count: 8 + d.lv * 4, shape: 'star', speed: 180, gravity: 0, size: 10, life: 0.45, colors: DRIFT.colors[d.lv - 1] });
     }
@@ -1786,7 +1787,8 @@
     // (Keith, Nov 19: "30 items total": 9 more + 3 more specials)
     pogopad: 'common', grippy: 'common', balloon: 'common', lucky: 'common',
     bubbletrap: 'uncommon', bee: 'uncommon', trio: 'uncommon', whirl: 'uncommon', glitter: 'rare',
-    dragon: 'special', swap: 'special', disco: 'special' };
+    dragon: 'special', swap: 'special', disco: 'special',
+    bash: 'common' };   // (Dec 17: Heart Battle only)
   const RARITY_COLOR = { common: '#fff7d6', uncommon: '#b9fbc0', rare: '#ffd166', special: '#ffafcc' };
 
   // ---- The Item Book + special items (Keith, Nov 19: "see all the different pick ups",
@@ -1806,6 +1808,7 @@
     pogopad: 'Drop a bouncy pad', bubbletrap: 'Drop a bubble trap', glitter: 'Slippy sparkles', grippy: 'Grass? No problem',
     balloon: 'Throw a big splash', trio: 'Three boosts!', lucky: 'A surprise item', bee: 'Buzzes the leader',
     whirl: 'Spins down the road', dragon: 'Bubbles for everyone', swap: 'Swap with the car ahead', disco: 'Everyone dances!',
+    bash: 'Bump a car: one heart off',
   };
   const seenOf = (g) => (g.save.data.itemsSeen = g.save.data.itemsSeen || {});
   const SPECIALS = [
@@ -2335,6 +2338,7 @@
     }
     if (it === 'swap') {                               // SPECIAL: swap places with the car just in front of you
       const o = mode === 'battle' ? aheadOf(c, 3000) : cars.find(q => q.position === c.position - 1 && !q.finished);
+      if (!o && mode === 'battle') { c.shield = Math.max(c.shield, 3); say('Shield!', '#4cc9f0'); return true; }   // (no boosts in Heart Battle)
       if (!o) { c.boost = Math.max(c.boost, 1); say('Zoom!', '#ff8c42'); return true; }   // (already in front: a boost instead)
       for (const p of [c, o]) fx.burst(p.x, p.y, { count: 24, shape: 'star', colors: ['#9b5de5', '#ffffff', '#f15bb5'], speed: 220, gravity: 0, size: 12, life: 0.7 });
       for (const k of ['x', 'y', 'a', 'vx', 'vy', 's', 'lap', 'cp', 'progress', 'hint', 'near', 'h', 'lapStart', 'onShort']) { const t = c[k]; c[k] = o[k]; o[k] = t; }
@@ -2492,11 +2496,14 @@
     heartEvery: 12,                  // a heart to pick up now and then
   };
   // gift boxes in Heart Battle: no coins, magnets or warps (they're about the race)
-  const BATTLE_ODDS = { bubble: 24, boost: 18, shield: 15, honey: 7, spring: 7, popper: 8, star: 3, phase: 3, snowball: 9, boomerang: 8, blaster: 6,
-    pogopad: 5, bubbletrap: 6, glitter: 2, grippy: 4, balloon: 7, trio: 5, lucky: 5, bee: 4, whirl: 5 };
+  // Dec 17 (Keith: "You shouldn't have any boost types in the battle mode"): no Boost, no Turbo Trio,
+  // and nothing in the arena makes a car go faster (battleTick keeps c.boost at 0). The Bumper Car
+  // (bash) takes Boost's place: a big rubber ring, and any car it bumps loses a heart.
+  const BATTLE_ODDS = { bubble: 24, bash: 20, shield: 15, honey: 7, spring: 7, popper: 8, star: 3, phase: 3, snowball: 9, boomerang: 8, blaster: 6,
+    pogopad: 5, bubbletrap: 6, glitter: 2, grippy: 4, balloon: 7, lucky: 5, bee: 4, whirl: 5 };
   // car powers that make sense in an arena (others would make a car unbeatable,
   // e.g. the Ghost Car drives through everything): the rest is just the look
-  const BATTLE_PERKS = ['launch', 'speed', 'tank', 'boost', 'grass'];
+  const BATTLE_PERKS = ['speed', 'tank', 'grass'];   // (Dec 17: no Rocket start / longer boosts: no boosts in battle)
   let ring = null, bumpers = [], heartPick = null, heartT = 0, outCars = [], battleOver = false;
 
   // Arena ready: the 4 cars round the middle, facing in; bumpers, gift boxes.
@@ -2625,7 +2632,7 @@
       else if (c.item === 'boomerang') use = prey && pd < 420;
       else if (c.item === 'balloon' || c.item === 'whirl') use = prey && pd < 500 && facing < 0.35;
       else if (c.item === 'pogopad' || c.item === 'bubbletrap' || c.item === 'glitter') use = cars.some(o => o !== c && Math.hypot(o.x - c.x, o.y - c.y) < 300 && Math.abs(math.angleDiff(c.a + Math.PI, Math.atan2(o.y - c.y, o.x - c.x))) < 0.8);
-      else if (c.item === 'trio') use = prey && pd < 450 && facing < 0.3;
+      else if (c.item === 'bash') use = prey && pd < 700;
       else if (c.item === 'grippy' || c.item === 'lucky' || c.item === 'bee') use = ai.holdT > 1.2;
       else if (c.item === 'boost' || c.item === 'star') use = prey && pd < 450 && facing < 0.3;
       else if (c.item === 'popper') use = prey && pd < 230;
@@ -2680,6 +2687,21 @@
       if (c.isPlayer) { g.sfx('splash'); popup('Honey!', c.x, c.y - 50, '#ffb703'); }
       return true;
     }
+    if (it === 'bash') {               // Bumper Car: a big rubber ring for a while; a bump = a heart off (no extra speed!)
+      c.bash = 5;
+      if (c.isPlayer) { g.sfx('power'); popup('Bumper Car!', c.x, c.y - 50, '#ff5d8f'); }
+      return true;
+    }
+    if (it === 'star') {               // Super Star in the arena: safe + bumps knock hearts off, but no extra speed
+      c.star = 3.2; c.shield = Math.max(c.shield, 3.2);
+      if (c.isPlayer) { g.sfx('star'); popup('Super Star!', c.x, c.y - 50, '#ffd166'); }
+      return true;
+    }
+    if (it === 'spring') {             // Pogo Spring: the jump, without the little push
+      c.air = c.airMax = 0.9;
+      if (c.isPlayer) { g.sfx('spring'); popup('Boing!', c.x, c.y - 50, '#06d6a0'); }
+      return true;
+    }
     if (it === 'popper') {             // confetti all round: every car close by loses a heart
       fx.burst(c.x, c.y, { count: 40, shape: 'square', speed: 320, gravity: 0, size: 10, life: 0.9 });
       for (const o of cars.slice()) if (o !== c && Math.hypot(o.x - c.x, o.y - c.y) < 240) { o.wob = 0.8; hurt(g, o, c); }
@@ -2689,11 +2711,12 @@
     return false;
   }
 
-  // A bump between two cars: a car that is boosting (or a Super Star) knocks a
-  // heart off the other one. Plain bumps are just bumps.
+  // A bump between two cars: a Bumper Car (or a Super Star / Mega Car) knocks a
+  // heart off the other one. Plain bumps are just bumps. (Dec 17: boosting no longer does: no boosts in battle.)
+  const bashes = (c) => c.bash > 0 || c.star > 0 || c.mega > 0;
   function battleBump(g, a, b, speed) {
-    if (speed < 120) return;
-    const aHits = a.boost > 0 || a.star > 0 || a.mega > 0, bHits = b.boost > 0 || b.star > 0 || b.mega > 0;
+    if (speed < 60) return;
+    const aHits = bashes(a), bHits = bashes(b);
     if (aHits && !bHits) hurt(g, b, a);
     else if (bHits && !aHits) hurt(g, a, b);
   }
@@ -2758,8 +2781,8 @@
         driftTick(g, c, ctl, dt);
         if (inp.hit('Space', 'Enter', 'KeyX') || thumbItem(g, c, dt)) useItem(g, c);
       } else { if (c.drift) c.drift.on = false; ctl = battleAI(g, c, dt); }
-      // timers
-      c.boost = Math.max(0, c.boost - dt); c.shield = Math.max(0, c.shield - dt);
+      // timers (no boosts in Heart Battle, ever: whatever set one, it's gone before the car drives)
+      c.boost = 0; c.trioLeft = 0; c.shield = Math.max(0, c.shield - dt); c.bash = Math.max(0, (c.bash || 0) - dt);
       c.bubbled = Math.max(0, c.bubbled - dt); c.ghost = Math.max(0, c.ghost - dt);
       c.star = Math.max(0, (c.star || 0) - dt); c.bumpCool = Math.max(0, c.bumpCool - dt);
       c.mega = Math.max(0, (c.mega || 0) - dt); c.frozen = Math.max(0, (c.frozen || 0) - dt);
@@ -5506,6 +5529,12 @@
       ctx.fillStyle = 'rgba(189,224,254,0.45)'; ctx.beginPath(); ctx.arc(0, 0, 34, 0, 7); ctx.fill();
       for (let i = 0; i < 4; i++) { const a = time * 2 + i * Math.PI / 2; D.star(ctx, Math.cos(a) * 30, Math.sin(a) * 30, 6, '#ffffff', 1.5); }
     }
+    if (c.bash > 0 && (c.bash > 1.2 || Math.floor(time * 10) % 2)) {   // Bumper Car (Heart Battle): a fat squishy pink ring
+      const wob = 1 + Math.sin(time * 9) * 0.04;
+      ctx.lineWidth = 13; ctx.strokeStyle = INK; ctx.beginPath(); ctx.ellipse(0, 0, 40 * wob, 31 / wob, 0, 0, 7); ctx.stroke();
+      ctx.lineWidth = 8; ctx.strokeStyle = '#ff5d8f'; ctx.stroke();
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.beginPath(); ctx.ellipse(0, 0, 40 * wob, 31 / wob, 0, Math.PI * 1.1, Math.PI * 1.6); ctx.stroke();
+    }
     if (c.shield > 0 && !(c.mega > 0) && (c.shield > 1.2 || Math.floor(time * 10) % 2)) {
       ctx.strokeStyle = `hsl(${(time * 160) % 360} 90% 65%)`; ctx.lineWidth = 4;
       ctx.fillStyle = 'rgba(155,246,255,0.22)';
@@ -5657,6 +5686,11 @@
     } else if (item === 'balloon') {  // a water balloon
       ctx.beginPath(); ctx.ellipse(0, -2, 14, 17, 0, 0, 7); ctx.fillStyle = '#4cc9f0'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
       D.circle(ctx, -5, -8, 4, '#ffffff', 0); D.circle(ctx, 0, 17, 3.5, '#4cc9f0', 2.5);
+    } else if (item === 'bash') {     // Bumper Car: a little car inside a fat pink rubber ring
+      ctx.lineWidth = 10; ctx.strokeStyle = INK; ctx.beginPath(); ctx.ellipse(0, 0, 18, 14, 0, 0, 7); ctx.stroke();
+      ctx.lineWidth = 6; ctx.strokeStyle = '#ff5d8f'; ctx.stroke();
+      D.box(ctx, -8, -5, 16, 10, 3, '#ffd166', 2.5);
+      ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(0, 0, 18, 14, 0, Math.PI * 1.1, Math.PI * 1.5); ctx.stroke();
     } else if (item === 'trio') {     // three little boost arrows
       for (const oy of [-11, 0, 11]) { ctx.beginPath(); ctx.moveTo(-10, oy - 6); ctx.lineTo(6, oy); ctx.lineTo(-10, oy + 6); ctx.closePath(); ctx.fillStyle = '#ff8c42'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.lineJoin = 'round'; ctx.stroke(); }
       ctx.font = '900 14px Arial Black, sans-serif'; ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.fillText('3', 14, 6);

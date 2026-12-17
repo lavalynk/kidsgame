@@ -621,7 +621,10 @@ them alone unless Keith asks to bring traced art back.
   **Heart Battle** (Nov 19, Keith: a battle royale with hearts, NOT Mario Kart balloons) = `mode === 'battle'`, levels `hb-<arena>`
   (`ARENAS`: yard / snow / candy). The arena is a "track" whose centerline is a small circle with a huge `hw`, so the road is
   one disc and `drawWorld` just works (no start line). Everything else is in the "Heart Battle" section above `update()`:
-  `battleStart()` (4 cars round the middle, `BATTLE` numbers, `BATTLE_ODDS`, only `BATTLE_PERKS` keep their power),
+  **No boosts in battle (Dec 17, Keith):** `BATTLE_ODDS` has no `boost` / `trio`, `battleTick()` zeroes `c.boost` every step, a drift in the
+  arena only cheers (`driftTick()`), star / spring / swap give no speed there; heart knocks come from the battle-only item `bash` (Bumper Car,
+  `c.bash` 5 s, pink ring in drawCar, not in BOOK_ITEMS): `battleBump()` knocks a heart when the bumper has `bash`, `star` or `mega`.
+  `battleStart()` (4 cars round the middle, `BATTLE` numbers, `BATTLE_ODDS`, only `BATTLE_PERKS` (speed, tank, grass) keep their power),
   `battleTick()` (its own loop after the countdown), `hurt()` / `knockOut()` (blinking = `c.ghost`), `battleAI()`,
   `battleBubbles()`, `battleItem()` (bubble / honey / popper), `battleBump()` (called from `collide()`: a boosting car
   knocks a heart off), the shrinking `ring`, `bumpers`, `heartPick`. Results = `battleOrder()` + `raceHTML`. First win per
