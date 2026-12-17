@@ -198,7 +198,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 ### Hoop Heroes `hoops/`  [ ]
 - Has: net, on-fire glow, hall with lights.
-- [ ] Net as a little cloth of springs. [ ] Backboard shakes. [ ] Ball spin with seams. [ ] Crowd. [ ] Replay of the last basket.
+- [x] Net as a little cloth of springs. [x] Backboard shakes (Dec 17: `netCloth`/`stepNet` in hoops.js, `tests/test_hoops.py`). [ ] Ball spin with seams. [ ] Crowd. [ ] Replay of the last basket.
 
 ### Fishing Frenzy `fishing/`  [ ]
 - Has: bobbing boat, ripples, light rays.

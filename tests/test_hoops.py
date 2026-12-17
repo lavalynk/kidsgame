@@ -70,6 +70,7 @@ with sync_playwright() as pw:
         check(per_sec <= 0.85 and r['acc'] <= 0.55, f"rival {r['name']}: about {per_sec * r['time']:.0f} points in {r['time']} s (under half go in)")
         check(r['stars'][0] > per_sec * r['time'] * 1.2, f"{r['name']}: 2 stars ({r['stars'][0]}) needs more than beating them")
 
+    nets = {}
     for name, js in [('basket', '__hoopsShoot(__hoopsPerfect(), 0)'), ('long', '__hoopsShoot(1.2, 0)'), ('short', '__hoopsShoot(0.45, 0)'),
                      ('wild', '__hoopsShoot(__hoopsPerfect(), 1.4)')]:
         pg.wait_for_function('__hoopsState().ready && __hoopsState().balls.length === 0', timeout=15000); pg.wait_for_timeout(200)
@@ -78,7 +79,9 @@ with sync_playwright() as pw:
         path = []
         for _ in range(120):
             pg.wait_for_timeout(25)
-            bs = pg.evaluate('__hoopsState().balls')
+            st = pg.evaluate('({ b: __hoopsState().balls, n: __hoopsState().netCloth, k: __hoopsState().boardKick })')
+            bs = st['b']
+            nets.setdefault(name, []).append((st['n']['far'], st['k']))
             if not bs: break
             path.append(bs[0])
         jumps = [(a, c) for a, c in zip(path, path[1:]) if abs(a['h'] - c['h']) > 0.35 or abs(a['z'] - c['z']) > 0.5]
@@ -91,6 +94,16 @@ with sync_playwright() as pw:
         check(states[-1] == 'roll' and 'bounce' in states, f"{name}: it falls, bounces and rolls back to you ({' > '.join(states)})")
         if name == 'basket':
             check(pg.evaluate('__hoopsState().made') == made + 1 and states[:3] == ['fly', 'drop', 'bounce'], 'basket: in, through the net, then down')
+    # Dec 17 (visual plan): the net is a little cloth of springs: it stretches round the ball and whips on a basket,
+    # then settles; a ball that thumps the backboard makes the board shake for a moment
+    far = max(f for f, k in nets.get('basket', [(0, 0)]))
+    check(far > 0.03, f"basket: the net's knots move when the ball goes through (up to {far:.3f} rim widths)")
+    pg.wait_for_timeout(2500)
+    still = pg.evaluate('__hoopsState().netCloth')
+    check(still['far'] < 0.02 and still['knots'] == 64, f"the net settles back again ({still})")
+    kick = max(k for v in nets.values() for f, k in v)
+    check(kick > 0.1, f"a ball that thumps the backboard makes it shake (up to {kick:.2f})")
+    check(pg.evaluate('__hoopsState().boardKick') == 0, 'the backboard stops shaking')
     b.close()
 
 check(not errors, f'no JavaScript errors ({errors[:3]})')

@@ -2,6 +2,14 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, early morning) — Hoop Heroes: a net that swishes, a backboard that shakes
+Visual plan, Phase 4 (Hoop Heroes).
+- The net is now a real little net made of knots and strings. When the ball drops through it stretches round the ball, the
+  bottom whips down on a basket (more on a swish) and then it settles back. A ball that clangs the rim makes it shiver.
+- A ball that thumps the backboard makes the board shake for a moment.
+- The machines next door get the springy net too. With Calm motion on, the board stays still.
+- `tests/test_hoops.py` checks the net moves on a basket, settles again, and the board shakes and stops.
+
 ## 2026-12-17 (Thursday, after midnight) — Putt-Putt Park: ponds that sparkle, flags that wave
 Visual plan, Phase 4 (Putt-Putt Park).
 - The ponds look deeper now: lighter in the middle, darker near the edge, with little glints that twinkle on and off.
