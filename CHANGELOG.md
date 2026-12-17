@@ -2,6 +2,12 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — The voice waits until the pictures can be seen
+- **Phone held upright:** the big "turn the phone" picture covers the how-to pictures, so the voice used to read
+  them while a child couldn't see them. Now it waits, and reads them as soon as the phone is turned (or a grown-up
+  taps "play upright"). The playtester found this one.
+- **Hold to hear** and the **Daily Surprise** now talk in the same warm voice as the how-to.
+
 ## 2026-12-17 (Thursday, early morning) — Potion Quest: treasures after every boss
 - After beating a boss, the hero picks **1 of 3 treasures**, and keeps it for good. Each hero has their own:
   the Knight's **Golden Sword of Destruction** (the big swing shoots a star wave), Thunder Boots (land a jump: boom),
