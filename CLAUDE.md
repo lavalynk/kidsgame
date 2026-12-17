@@ -622,7 +622,7 @@ them alone unless Keith asks to bring traced art back.
   `weather`, `hw` (`WIDTHS` 76/96/124; `check(pts, hw)`). `defFrom(t, slot)`; Friends: the host's slots are lobby tiles
   `fr-my<slot>`, the track goes in the start message as `mt` (`pack()` / `unpack()`, ids `mf-...`, `sharedTrack` in rc.js).
   Test hook `__rcBuild.state()`. Test: `tests/test_rc_build.py`.
-  **Sandy Bay** (Dec 17): a 4th entry in `ARENAS` (`hb-beach`, fence `shell`, `road` = its own floor color (a def's `road` overrides the theme's), `spin` = the bumpers roll round the middle at that many rad/s in `battleTick()` (each bumper keeps its start angle `a0`); `ball: true` bumpers are drawn as beach balls). test_rc_battle checks they move and the others don't.
+  **Sandy Bay** (Dec 17): a 4th entry in `ARENAS` (`hb-beach`, fence `shell`, `road` = its own floor color (a def's `road` overrides the theme's), `spin` = the bumpers roll round the middle at that many rad/s in `battleTick()` (each bumper keeps its start angle `a0`); `ball: true` bumpers are drawn as beach balls). test_rc_battle checks they move and the others don't. Arena stickers: `DECALS` entries with `arena` (no `price`) are owned once `battleWon[arena]` (`ownsDecal()`), the Grand Prix garage sells only `SHOP_DECALS`; hook `__rcDecals()` (during a race).
   **Heart Battle** (Nov 19, Keith: a battle royale with hearts, NOT Mario Kart balloons) = `mode === 'battle'`, levels `hb-<arena>`
   (`ARENAS`: yard / snow / candy). The arena is a "track" whose centerline is a small circle with a huge `hw`, so the road is
   one disc and `drawWorld` just works (no start line). Everything else is in the "Heart Battle" section above `update()`:

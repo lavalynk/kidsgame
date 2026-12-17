@@ -179,7 +179,13 @@
     { id: 'checkers',  name: 'Checkered',  price: 200 },
     { id: 'rainbow',   name: 'Rainbow',    price: 220 },
     { id: 'galaxy',    name: 'Galaxy',     price: 250 },
+    // (Dec 17) won, not bought: the first Heart Battle win in each arena gives its sticker
+    { id: 'flower',    name: 'Flower',     arena: 'hb-yard' },
+    { id: 'flake',     name: 'Snowflake',  arena: 'hb-snow' },
+    { id: 'lolly',     name: 'Lollipop',   arena: 'hb-candy' },
+    { id: 'beachball', name: 'Beach ball', arena: 'hb-beach' },
   ];
+  const SHOP_DECALS = DECALS.filter(d => d.price);   // the ones the Grand Prix garage sells
   // Weather. grip/top change how cars drive; the Grand Prix has set weather per race.
   const WEATHER = {
     sun:  { name: 'Sunny', grip: 1,    top: 1,    corner: 1 },
@@ -629,7 +635,13 @@
     const st = STYLES.find(s => s.id === g.save.data.style);
     return st && st.ok(g) ? st : STYLES[0];
   }
-  const ownsDecal = (g, id) => id === 'none' || (g.save.data.decals || []).includes(id);
+  const ownsDecal = (g, id) => {
+    if (id === 'none' || (g.save.data.decals || []).includes(id)) return true;
+    const dc = DECALS.find(d => d.id === id);
+    return !!(dc && dc.arena && (g.save.data.battleWon || {})[dc.arena]);
+  };
+  // "Win at Candy Dome" (for an arena sticker you haven't won yet)
+  const decalNeed = (dc) => { const a = ARENAS.find(x => x.id === dc.arena); return 'Win at ' + (a ? a.name : 'Heart Battle'); };
   function pickedDecal(g) { const d = g.save.data.decal || 'none'; return ownsDecal(g, d) ? d : 'none'; }
 
   // Boost pads (free speed) and a jump ramp (from track 2 on), on straight road,
@@ -1081,6 +1093,7 @@
       bubbles: () => bubbles.length, setTime: (t) => { raceTime = t; }, use: () => useItem(g, player),
       useFor: (name, it) => { const c = cars.find(o => o.name === name); if (c) { c.item = it; useItem(g, c); } },
       heart: () => heartPick && { x: heartPick.x, y: heartPick.y }, boxes: () => boxes, mid: [ARENA_C, ARENA_C] };   // test-only
+    window.__rcDecals = () => DECALS.map(dc => ({ id: dc.id, own: ownsDecal(g, dc.id), arena: dc.arena || null, shop: SHOP_DECALS.includes(dc) }));   // (tests)
     window.__rcExtras = { shots: () => shots.map(sh => ({ kind: sh.kind, x: Math.round(sh.x), y: Math.round(sh.y), hit: sh.hit.map(c => c.name) })),
       bumpers: () => bumpers.map(b => ({ x: Math.round(b.x), y: Math.round(b.y), r: b.r, s: Math.round(b.s || 0), lat: Math.round(b.lat || 0) })), use: () => useItem(g, player),
       traps: () => traps.filter(t => t.life > 0).map(t => ({ kind: t.kind, x: Math.round(t.x), y: Math.round(t.y) })) };   // test-only
@@ -2935,6 +2948,7 @@
     const d = g.save.data;
     const hadCars = STYLES.filter(st => st.ok(g)).map(st => st.id);   // (Ladybug + Dragon are won in Heart Battle)
     const hadPaints = PAINTS.filter(p => paintOk(g, p)).map(p => p.id);
+    const hadDecals = DECALS.filter(dc => ownsDecal(g, dc.id)).map(dc => dc.id);
     d.battles = (d.battles || 0) + 1;
     if (place === 1) {
       d.battleWins = (d.battleWins || 0) + 1;
@@ -2946,6 +2960,7 @@
     checkSpecials(g);   // (a Heart Battle win unlocks the Firework Party)
     STYLES.filter(st => st.ok(g) && !hadCars.includes(st.id)).forEach(st => g.toast('New car: ' + st.name + '!'));
     PAINTS.filter(p => paintOk(g, p) && !hadPaints.includes(p.id)).forEach(p => g.toast('New paint: ' + p.name + '!'));
+    DECALS.filter(dc => ownsDecal(g, dc.id) && !hadDecals.includes(dc.id)).forEach(dc => g.toast('New sticker: ' + dc.name + '!'));
     // on each car's step: the hearts it had left (a sparkle = it poofed)
     const left = (c) => `<span class="rc-hb-badge">${c.hearts > 0 ? heartSVG(1) + c.hearts : '✨'}</span>`;
     g.finish({
@@ -5539,6 +5554,27 @@
       const px = x0 + w * 0.68, py = y0 + h * 0.62, pr = Math.min(w, h) * 0.17;
       D.circle(ctx, px, py, pr, '#ffd166', 1);
       ctx.beginPath(); ctx.ellipse(px, py, pr * 1.8, pr * 0.55, -0.4, 0, 7); ctx.lineWidth = 1.2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    } else if (decal === 'flower') {     // a big daisy: 6 petals round a yellow middle
+      const r = Math.min(w, h) * 0.2;
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; ctx.beginPath(); ctx.ellipse(cx + Math.cos(a) * r, Math.sin(a) * r, r * 0.75, r * 0.5, a, 0, 7); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 1.1; ctx.strokeStyle = INK; ctx.stroke(); }
+      D.circle(ctx, cx, 0, r * 0.62, '#ffd166', 1.1);
+    } else if (decal === 'flake') {      // a snowflake: 3 crossing bars with little branches
+      const r = Math.min(w, h) * 0.42;
+      ctx.strokeStyle = INK; ctx.lineWidth = 3.4;
+      const arms = () => { for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI; ctx.beginPath(); ctx.moveTo(cx - Math.cos(a) * r, -Math.sin(a) * r); ctx.lineTo(cx + Math.cos(a) * r, Math.sin(a) * r); ctx.stroke(); } };
+      arms(); ctx.strokeStyle = '#bfe6ff'; ctx.lineWidth = 1.8; arms();
+      D.circle(ctx, cx, 0, r * 0.22, '#ffffff', 1.1);
+    } else if (decal === 'lolly') {      // a swirly lollipop
+      const r = Math.min(w, h) * 0.36;
+      ctx.lineWidth = 2.6; ctx.strokeStyle = INK; ctx.beginPath(); ctx.moveTo(cx - r * 0.6, 0); ctx.lineTo(x0, 0); ctx.stroke();
+      ctx.lineWidth = 1.4; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+      D.circle(ctx, cx + r * 0.2, 0, r, '#ff8fc8', 1.2);
+      ctx.beginPath(); for (let t = 0; t < 12; t += 0.25) { const rr = r * 0.85 * t / 12; ctx.lineTo(cx + r * 0.2 + Math.cos(t) * rr, Math.sin(t) * rr); }
+      ctx.lineWidth = 1.6; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    } else if (decal === 'beachball') {  // a little beach ball
+      const r = Math.min(w, h) * 0.4, cols = ['#ef476f', '#ffffff', '#ffd166', '#ffffff', '#118ab2', '#ffffff'];
+      cols.forEach((c, i) => { ctx.beginPath(); ctx.moveTo(cx, 0); ctx.arc(cx, 0, r, i / 6 * Math.PI * 2, (i + 1) / 6 * Math.PI * 2); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); });
+      D.circle(ctx, cx, 0, r, null, 1.3); D.circle(ctx, cx, 0, r * 0.22, '#ffffff', 1);
     } else if (decal === 'lightning') {
       ctx.beginPath(); ctx.moveTo(x1, -h * 0.15); ctx.lineTo(cx, h * 0.12); ctx.lineTo(cx + w * 0.05, -h * 0.05); ctx.lineTo(x0, h * 0.18); ctx.lineTo(cx - w * 0.05, -h * 0.12); ctx.lineTo(cx, h * 0.02); ctx.closePath();
       ctx.fillStyle = '#ffd166'; ctx.fill(); ctx.lineWidth = 1.3; ctx.strokeStyle = INK; ctx.stroke();
@@ -6928,7 +6964,7 @@
         for (const d of DECALS) {
           const own = ownsDecal(g, d.id), on = pickedDecal(g) === d.id;
           tile({ 'data-decal': d.id, class: 'ar-tile' + (on ? ' picked' : '') + (own ? '' : ' locked'), style: 'min-height:0;width:104px;padding:4px' },
-            imgTile(carImg(pickedStyle(g).id, color(), d.id), label(d.name, own ? '' : `${coinSVG(14)} ${d.price} in the Grand Prix garage`)), own, () => { Arcade.sfx('click'); g.save.data.decal = d.id; });
+            imgTile(carImg(pickedStyle(g).id, color(), d.id), label(d.name, own ? '' : d.arena ? decalNeed(d) : `${coinSVG(14)} ${d.price} in the Grand Prix garage`)), own, () => { Arcade.sfx('click'); g.save.data.decal = d.id; });
         }
       }
     };
@@ -6944,7 +6980,7 @@
     const row = Arcade.h('div', { class: 'ar-btns' });
     const paint = () => {
       row.innerHTML = '';
-      for (const d of DECALS.slice(1)) {
+      for (const d of SHOP_DECALS) {
         const own = ownsDecal(g, d.id);
         const b = Arcade.h('button', { type: 'button', 'data-buy': d.id, class: 'ar-tile' + (pickedDecal(g) === d.id ? ' picked' : ''), style: 'min-height:0;width:104px;padding:4px;opacity:' + (own || coins(w) >= d.price ? 1 : 0.6) },
           imgTile(carImg(pickedStyle(g).id, pickedCar(g).color, d.id), `<div style="font-size:13px">${d.name}</div><div style="font-size:14px">${own ? 'Yours!' : coinSVG(16) + ' ' + d.price}</div>`));
@@ -7197,9 +7233,10 @@
       }
       w = 120; h = 150;
     } else {
-      for (const dc of DECALS) {
+      // (the ones you have come first, so a sticker you just won isn't at the bottom)
+      for (const dc of DECALS.filter(d => ownsDecal(g, d.id)).concat(DECALS.filter(d => !ownsDecal(g, d.id)))) {
         const own = ownsDecal(g, dc.id);
-        items.push({ img: carImg(pickedStyle(g).id, color, dc.id), name: dc.name, meta: own ? [] : [{ svg: coinSVG(14) }, { text: String(dc.price) }],
+        items.push({ img: carImg(pickedStyle(g).id, color, dc.id), name: dc.name, meta: own ? [] : dc.arena ? [{ text: decalNeed(dc) }] : [{ svg: coinSVG(14) }, { text: String(dc.price) }],
           locked: !own, picked: pickedDecal(g) === dc.id, attr: 'decal-' + dc.id, onTap: pick(own, () => { d.decal = dc.id; }) });
       }
       w = 120; h = 160;
@@ -7312,7 +7349,7 @@
       }) });
     } else if (garageTab === 'decal') {
       // stickers: paid with this cup's coins, yours forever; tap one you own to wear it
-      rows.push({ t: 'tiles', w: 130, h: 160, items: DECALS.slice(1).map(dc => {
+      rows.push({ t: 'tiles', w: 130, h: 160, items: SHOP_DECALS.map(dc => {
         const own = ownsDecal(g, dc.id);
         return { img: carImg(pickedStyle(g).id, pickedCar(g).color, dc.id), name: dc.name, attr: 'buy-' + dc.id, picked: pickedDecal(g) === dc.id,
           locked: !own && coins(cup) < dc.price, meta: own ? [] : [{ svg: coinSVG(14) }, { text: String(dc.price) }],

@@ -137,6 +137,10 @@ with sync_playwright() as pw:
     data = pg.evaluate("Arcade.store.load().games.rc.data")
     check(data.get('battleWins') == 1 and data.get('battleWon', {}).get('hb-yard') and pg.evaluate("Arcade.store.load().houseBonus") == house0 + 1, 'the win is saved + 1 house coin')
     pg.screenshot(path=str(OUT / 'rc-battle-win.png'))
+    # (Dec 17) the first win in an arena gives its sticker; the others still wait, and the Grand Prix garage doesn't sell them
+    dec = {d['id']: d for d in pg.evaluate('__rcDecals()')}
+    check(dec['flower']['own'] and not dec['flake']['own'] and not dec['beachball']['own'] and not dec['flower']['shop'] and dec['stars']['shop'],
+          'a win at Garden Ring gives the Flower sticker (the other arena stickers still to win)')
     # a second win in the same arena: no second coin
     battle(pg)
     pg.evaluate("__rcBattle.hurt('Grape', 4); __rcBattle.hurt('Mango', 4); __rcBattle.hurt('Bubblegum', 4); __rcStep(3)"); pg.wait_for_timeout(800)

@@ -19,6 +19,7 @@ Newest first. Written for humans.
 
 ## 2026-12-17 (Thursday, afternoon) — Mini RC Racers: Sandy Bay, a 4th Heart Battle arena
 
+- **Car stickers to win:** the first Heart Battle win in each arena gives a new sticker for your car: a flower (Garden Ring), a snowflake (Snowball Bowl), a lollipop (Candy Dome) and a beach ball (Sandy Bay). Stickers you have now show first in My Car.
 - Heart Battle has a new place to play: **Sandy Bay**, a sandy island with seashells all round the edge.
 - Its four bumpers are giant beach balls that roll slowly round the middle, so the safe spots keep moving.
 - The arena picker now shows all four arenas in one row, on a phone too.
