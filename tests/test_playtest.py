@@ -258,12 +258,11 @@ with sync_playwright() as pw:
     def fish_go(lid, seed):
         pg.evaluate(f"__game.play({{ id: '{lid}', loc: '{lid.split('-')[0]}', mode: '{lid.split('-')[1]}' }})")
         pg.wait_for_function(f"__game.level && __game.level.id === '{lid}' && typeof __fishingKid === 'function'")
-        pg.evaluate(f'__fishingKid(true, {seed})')
-        for _ in range(36):
-            pg.evaluate('__fishingStep(5)')
-            if pg.evaluate('__fishingKidReport().ended'): break
-        r = pg.evaluate('__fishingKidReport()'); pg.evaluate('__fishingKid(false)')
-        return r
+        # (one evaluate for the whole round: between separate calls the game's own frames run on real time,
+        # which on a slow CI machine changes when the pretend kid taps and made the early-tap count wobble)
+        return pg.evaluate(f"""() => {{ __fishingKid(true, {seed});
+            for (let i = 0; i < 36; i++) {{ __fishingStep(5); if (__fishingKidReport().ended) break; }}
+            const r = __fishingKidReport(); __fishingKid(false); return r; }}""")
     rs = [fish_go('night-timed', s * 7919 + 13) for s in range(4)]
     check(rs[0]['diff'] == 'challenge' and sum(r['stars'] >= 1 for r in rs) >= 3,
           f"fishing Moonlight Bay Frenzy (Challenge): a pretend big kid gets a star in {sum(r['stars'] >= 1 for r in rs)} of 4 rounds {[(r['caught'], r['score']) for r in rs]}")
