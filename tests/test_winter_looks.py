@@ -72,6 +72,9 @@ with sync_playwright() as pw:
     cm.to_title(pg)
     pg.evaluate("__game.finish({ win: true, stars: 1, score: 10 })")
     cm.wait_screen(pg, 'newlook')
+    # (the screen is named a moment before its words are drawn, so wait for the words; a busy CI machine read none)
+    try: pg.wait_for_function("ArcadeMenus.texts().some(t => t.text === 'Winter presents!')", timeout=3000 * cm.SLOW)
+    except Exception: pass
     words = pg.evaluate("ArcadeMenus.texts().map(t => t.text)")
     check('Winter presents!' in words, f'winter: the "New!" screen shows a present ({[w for w in words if "!" in w]})')
     pg.screenshot(path=str(OUT / 'jungle-new.png'))
