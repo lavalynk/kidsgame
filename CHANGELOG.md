@@ -2,6 +2,11 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, early) — Turbo Bike: wheelies
+Visual plan, Phase 4 (Turbo Bike).
+- Pressing Turbo on the ground now pops the front wheel up with a puff of dust. Keep holding it and the nose stays a little high.
+  Let go and the front wheel drops back down with a small bounce on the springs.
+- Only how it looks: the riding, speed and jumps are the same as before. Calm motion makes the pop smaller.
 ## 2026-12-17 (Thursday) — Feed the Animals: the animals come alive
 Visual plan, Phase 4 (Feed the Animals).
 - Every animal breathes, blinks and wags its tail. Their eyes follow the food you drag, and their heads lean toward it.

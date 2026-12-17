@@ -106,6 +106,22 @@ with sync_playwright() as pw:
     check(hv > 0.15, f'Turbo Bike: a landing sinks the springs ({hv:.2f})')
     check(pit > 0.08, f'Turbo Bike: speeding up / slowing down tips the body ({pit:.2f})')
     pg.evaluate('__bikeKid(false)')
+    # wheelies: a fresh Turbo press on the ground tips the bike back on its back wheel, then it drops back
+    open_game(pg, 'bike', "__bikeTrack('t1')")
+    pg.keyboard.down('ArrowRight')
+    for _ in range(100):
+        pg.evaluate('__bikeStep(0.05)')
+        st = pg.evaluate('({ v: __bikeState().bike.v, air: __bikeState().bike.air })')
+        if st['v'] > 200 and not st['air']: break
+    pg.keyboard.down('Space'); wh = 0; shot = False
+    for _ in range(8):
+        pg.evaluate('__bikeStep(0.04)'); w = pg.evaluate('__bikeState().wh'); wh = max(wh, w)
+        if not shot and w > 0.2: pg.wait_for_timeout(50); pg.screenshot(path=str(OUT / 'motion_bike_wheelie.png')); shot = True
+    pg.keyboard.up('Space')
+    for _ in range(30): pg.evaluate('__bikeStep(0.05)')
+    after = pg.evaluate('__bikeState().wh'); n = pg.evaluate('__bikeState().wheelies')
+    pg.keyboard.up('ArrowRight')
+    check(n >= 1 and wh > 0.15 and after < 0.05, f'Turbo Bike: Turbo pops a wheelie ({wh:.2f}) that drops back ({after:.2f})')
 
     # ---- Bowling Buddies ----
     def strike(pg, want):
