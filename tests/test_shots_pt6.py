@@ -1,3 +1,4 @@
 import os, runpy, pathlib
-os.environ["PART"] = "6/6"
+os.environ["PAGES"] = "ski"
+os.environ["ONLY"] = ""
 runpy.run_path(str(pathlib.Path(__file__).resolve().parent / "kidplay.py"), run_name="__main__")
