@@ -464,7 +464,7 @@
       title: S.tagged ? 'Tag! Nice try!' : S.fluff.on ? 'You beat Fluff!' : 'Super skiing!',
       // (Dec 17: you + Fluff beside what you got (chipsBeside), so the results fit without scrolling on a sideways
       //  phone or a tablet)
-      rows: [{ t: 'pics', items: [A.skierSVG(), A.fluffSVG(S.tagged ? 'open' : 'o')], size: 84 }], chipsBeside: true,
+      rows: [{ t: 'pics', items: [A.skierSVG(), A.fluffSVG(S.tagged ? 'open' : 'o')], size: 60 }], chipsBeside: true,
       lines: [gatesOn ? { icon: A.thingSVG('flagL'), text: S.gates + ' / ' + C.gates.length } : null,
         { icon: A.thingSVG('flake'), text: S.flakes + ' / ' + C.flakes },
         S.spins ? { icon: A.thingSVG('ramp'), text: S.spins + ' x' } : null].filter(Boolean),

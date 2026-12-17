@@ -392,7 +392,7 @@ them alone unless Keith asks to bring traced art back.
   lines / stickers / the size dots). A part's color is saved as `'~<name>'` (e.g. `~dots-pink`); `setFill()` keeps it in
   `data-f` and puts `ColorArt.magicCSS()` in `--fill` (+ `--fillp: url(#mg-<name>)` for the banana's SVG path, the page has
   hidden `<defs>`); `pageSVG()` adds `magicDefs()`. Fills make a "bloop" (`pop()`), magic ones twinkle (`twinkle()`).
-  `css/style.css` styles the kit's `.ar-toast` for pages without arcade/shared.css (coloring, maze). Glossy since Dec 17 ("Glossy news" in both files: gold rim, `::after` shine, the icon pops in with `ar-toastpop`): change both together.
+  `css/style.css` styles the kit's `.ar-toast` for pages without arcade/shared.css (coloring, maze). Glossy since Dec 17 ("Glossy news" in both files: gold rim, `::after` shine, the icon pops in with `ar-toastpop`): change both together. On a short sideways screen (max-height 500) shared.css makes it smaller (132 px wide) so it fits left of a results box.
 - Coloring tools (fill, brush, eraser, stickers), undo/redo, auto-save and the gallery live
   in `coloring/coloring.js` (saved under `kidsColoring.v1`). The picker and "Done!" are canvas menus (Nov 21, "Canvas menus"
   section near the end of coloring.js): screen `coloring-pick` (top row tabs `tab-animals/fruit/things/gallery`, tiles
@@ -888,7 +888,7 @@ them alone unless Keith asks to bring traced art back.
   the rest = `tumble()` unless high enough (`tall` needs z > 70), flags just wobble; gates counted when you pass their y.
   Fluff (`chase()`): wakes at `chaseAt` (55% / Easy 62%), runs at `SPEED x FLUFF_K[md]` straight at you, hurries back when off
   the top, hops over things; < 34 px = `hugged()` -> `endRun()` (win: true, "Tag! Nice try!"); `crossFinish()` at len - 260.
-  Results (Dec 17): a small pics row (84) + `chipsBeside: true` (a kit result option: the game's last `pics` row and the chips
+  Results (Dec 17): a small pics row (60) + `chipsBeside: true` (a kit result option: the game's last `pics` row and the chips
   share one `cols` line, stacked on an upright phone) so a sideways phone / tablet shows it all.
   Stars: 1 + half the flakes (gates on Flag Run) + finished. Camera: you at `YOU_Y` 205 from the top. Looks hat + trail (world
   `fx`). Hooks `__skiState()`, `__skiTest` (step, goTo(y, x), things(kind), gates, jump, danger, clear, makeCourse). Test
