@@ -308,6 +308,8 @@
     lite() { const d = load(); return d.gfx === 'fast' || (d.gfx !== 'sharp' && !!d.slow); },
     // the kit calls this when it measures slow frames
     markSlow() { const d = load(); if (!d.slow) { d.slow = true; save(d); } },
+    // (Dec 17) ...and this when it later ran sharp for a good while: the device wasn't slow after all
+    markFast() { const d = load(); if (d.slow) { d.slow = false; save(d); } },
     // Calm motion: 'auto' (calm only when the device asks for less motion) or 'calm' (always)
     setMotion(v) { const d = load(); d.motion = v === 'calm' ? 'calm' : 'auto'; save(d); if (Arcade.calm && Arcade.calm.refresh) Arcade.calm.refresh(); },
     // Hold to hear (Nov 27, 20-point plan #2): on unless a grown-up switched it off

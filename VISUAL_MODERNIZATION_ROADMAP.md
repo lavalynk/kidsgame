@@ -245,7 +245,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 ## 7. Phones and graphics settings (Phase 6)
 - [ ] Parent corner: Auto / Low / Medium / High / Ultra (now: Auto / Fast / Sharp; old choices must carry over).
       Low = fewest pixels, no reflections, half the sparkles. Ultra = sharpest, all extras, only ever chosen by hand.
-- [ ] Auto can go back UP after a hot or busy moment (now it only goes down). [ ] 30 a second on purpose on weak devices, evenly, instead of a wobbly 40.
+- [x] Auto can go back UP after a hot or busy moment (now it only goes down). (Dec 17: `watchSpeed()` in shared.js) [ ] 30 a second on purpose on weak devices, evenly, instead of a wobbly 40.
 - [ ] Split `arcade/shared.js` (280 KB) so a page loads only what it uses. [ ] Long-play memory test (10 minutes per game).
 - [ ] Real devices: Keith's phone and tablet with `?debug`; write the numbers here. The test computer can't tell us heat or battery.
 

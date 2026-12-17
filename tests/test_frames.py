@@ -72,6 +72,19 @@ with sync_playwright() as pw:
         pg.evaluate('window.__slow = false; __game.setLite(0)')
         g = pg.evaluate("(() => { const c = document.querySelector('.ar-stage canvas').getContext('2d'); c.shadowBlur = 20; const v = c.shadowBlur; c.shadowBlur = 0; return [__game.glows(), v]; })()")
         check(g == [True, 20], f'back to sharp: glows again ({g})')
+        # ---- 2b (Dec 17). Lite goes back UP once the device keeps up again; not if it can't ----
+        r = pg.evaluate('''() => { const T = __game.liteTest, feed = (sec, ms, work) => { for (let t = 0; t < sec * 1000; t += ms) { Arcade.perf.work = work; T.watch(ms); } };
+          T.set(1); feed(1, 16, 30); const warm = __game.lite();             // (the first 1.5 s of a round never count)
+          feed(7.5, 16, 2); const up = __game.liteInfo();
+          feed(3, 60, 50); const down = __game.liteInfo();
+          feed(10, 16, 2); const stay = __game.lite();
+          T.set(1); Arcade.parent.markSlow(); feed(1.5, 16, 2); feed(6.5, 16, 2); const up2 = __game.lite(); feed(21, 16, 2); const slow = Arcade.parent.load().slow;
+          T.set(1); feed(1.5, 16, 2); feed(10, 16, 12); const busy = __game.lite();
+          __game.setLite(0); return { warm, up, down, stay, up2, slow, busy }; }''')
+        check(r['warm'] == 1 and r['up']['lite'] == 0 and r['up']['ups'] == 1, f"quick frames for a few seconds: back to sharp ({r['up']})")
+        check(r['down']['lite'] == 1 and r['down']['upLock'] and r['stay'] == 1, f"slow again right after: lite again, and it stays lite on this page ({r['down']})")
+        check(r['up2'] == 0 and r['slow'] is False, 'sharp for a good while: the device is not marked slow any more')
+        check(r['busy'] == 1, 'frames on time but the game is busy (no room): stays lite')
         pg.screenshot(path=str(OUT / 'frames-hoops-sharp.png'))
 
         # ---- 3. Arcade.draw.layer: only the painted rows, the same picture ----

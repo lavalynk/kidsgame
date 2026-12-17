@@ -2669,17 +2669,41 @@
     // Nov 24 (point 9 part 2): it used to wait for 150 slow frames, which on a tablet managing 10 a second was
     // 15 seconds of jerky play. Now it's TIME: the average of about the last 0.35 s, and after 2.5 s of playing
     // in a row slower than ~33 a second, one step down (then again after another 2.5 s if it's still slow).
-    let slowAvg = 16, slowT = 0;
+    // Dec 17 (visual plan, phase 6): it can go back UP too. Before, one slow start (a phone still busy loading the first
+    // time, or a hot moment) left the device marked slow for good, and every game after that was drawn blurry.
+    //  - the first 1.5 s of each round don't count (pictures and sounds are still being made then)
+    //  - in lite, when the frames come on time AND the game's own work (steps + picture) is small for 6 s in a row,
+    //    one step back up. Sharp for 20 s after that = the device isn't slow after all (Arcade.parent.markFast).
+    //  - slow again within 15 s of going up = it really can't: down again, and no more going up on this page.
+    //  - a lite level set by hand (g.setLite, tests) or by the Parent corner stays as it is.
+    let slowAvg = 16, slowT = 0, workAvg = 4, fastT = 0, warm = 0, upAt = -1, sharpT = 0, upLock = false, ups = 0;
     Particles.lite = lite > 0;
     function watchSpeed(ms) {
-      if (!autoLite || lite >= 2 || ms > 250) return;      // (a long gap = the tab was away, not a slow frame)
+      if (!autoLite || ms > 250) return;                    // (a long gap = the tab was away, not a slow frame)
+      warm += ms; if (warm < 1500) return;
       slowAvg += (ms - slowAvg) * Math.min(0.5, ms / 350);
+      workAvg += ((perf.work || 0) - workAvg) * 0.05;
       slowT = slowAvg > 30 ? slowT + ms : 0;                // (how long it has been slow without a break: one hiccup isn't slow)
-      if (slowT > 2500) {
-        lite++; slowT = 0; slowAvg = 16;
+      if (upAt >= 0) upAt += ms;
+      if (lite < 2 && slowT > 2500) {
+        lite++; slowT = 0; slowAvg = 16; fastT = 0; sharpT = 0;
+        if (upAt >= 0 && upAt < 15000) upLock = true;       // (it went up and couldn't keep up: stay down now)
+        upAt = -1;
         Particles.lite = true;
         if (PA) PA.markSlow();
         resize();
+        return;
+      }
+      if (lite > 0 && !upLock) {
+        fastT = slowAvg < 20 && workAvg < (lite === 2 ? 4 : 5) ? fastT + ms : 0;
+        if (fastT > 6000) {
+          lite--; fastT = 0; slowT = 0; upAt = 0; ups++;
+          Particles.lite = lite > 0;
+          resize();
+        }
+      } else if (lite === 0 && upAt >= 0 && PA) {
+        sharpT += ms;
+        if (sharpT > 20000) { upAt = -1; sharpT = 0; if (PA.markFast) PA.markFast(); }
       }
     }
     g.film = Arcade.motion ? Arcade.motion.makeFilm(g) : { slow() {}, push() {}, tick: () => 1, apply() {}, hud() {}, world() {}, reset() {}, info: () => ({ rate: 1 }) };   // (slow motion + camera push-ins: arcade/motion.js)
@@ -2863,7 +2887,9 @@
       ] }, onKey: (c) => { if (c === 'Enter' || c === 'Space' || c === 'Escape') done(); } });
     }
     g.lite = () => lite;                                    // (for tests and curious games)
-    g.setLite = (n) => { lite = n; Particles.lite = n > 0; resize(); };
+    g.setLite = (n) => { lite = n; upLock = true; Particles.lite = n > 0; resize(); };   // (set by hand = it stays)
+    g.liteInfo = () => ({ lite, ups, upLock, fastT, workAvg, slowAvg, warm });
+    g.liteTest = { watch: watchSpeed, set(n) { lite = n; upLock = false; upAt = -1; warm = 0; fastT = slowT = sharpT = 0; slowAvg = 16; Particles.lite = n > 0; resize(); } };   // (tests: an automatic lite level)
     // In lite drawing the glows go too (Nov 24, point 9 part 2): a glow (shadowBlur) is a blur of everything drawn
     // with it, one of the slowest things a canvas does. While lite, the game's canvas simply ignores glows: the
     // games need do nothing (their hidden pre-painted pictures keep theirs). Grown-ups' "sharp" keeps them.
@@ -2884,7 +2910,7 @@
       perf.frames++;
       const helpOn = g.state === 'play' && !helpOff && !demo;          // (the ? stands there only while a round plays,
       if (helpBtn.hidden === helpOn) helpBtn.hidden = !helpOn;          //  so the menus never make room for it)
-      if (g.state === 'play') watchSpeed(now - last);
+      if (g.state === 'play') watchSpeed(now - last); else warm = 0;
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       if (demo && demo.ending) {             // "Your turn!": the game stands still, then starts fresh
@@ -2913,6 +2939,7 @@
         // (On fast 120 Hz+ screens some frames run no game step at all; clearing then
         //  would swallow a jump press before the game ever saw it.)
         if (steps > 0) { input.pressed.clear(); perf.stepMs += performance.now() - t0; perf.stepN += steps; }
+        perf.workStep = performance.now() - t0;     // (this frame's steps, for the lite watcher's "is there room?")
       } else if (g.state === 'over') {
         g.particles.update(dt); // let the last sparkles finish
       }
@@ -2949,6 +2976,7 @@
         if (perf.flush) ctx.getImageData(0, 0, 1, 1);
         const ms = performance.now() - t0;
         perf.drawMs += ms; perf.drawN++; if (ms > perf.drawWorst) perf.drawWorst = ms;
+        perf.work = (perf.workStep || 0) + ms; perf.workStep = 0;
       }
     }
 

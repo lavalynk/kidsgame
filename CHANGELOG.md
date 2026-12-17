@@ -2,6 +2,11 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday) — Games no longer stay blurry after one slow moment
+
+- When a tablet is busy (say, while the game first loads), the arcade draws with fewer pixels so play stays smooth. Before, it stayed that way for good. Now it turns sharp again once the device keeps up for a few seconds, and stops trying if it slows right back down.
+- A device marked "slow" once is no longer marked slow forever: after a good while of sharp play it is trusted again.
+
 ## 2026-12-17 (Thursday) — A real kalimba in the calm songs
 - The coloring, maze and feeding-menu songs now twinkle on a real kalimba (a thumb piano), soft and plinky, in place
   of the marimba. Like the other real instruments it loads a moment after the music starts, and "Classic sounds" in
