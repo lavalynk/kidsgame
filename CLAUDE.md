@@ -790,6 +790,9 @@ them alone unless Keith asks to bring traced art back.
   `rainbow` = hop + magnet + mud. Looks: `drawBike` opts `kind` (ears, magnet, knobby tires, rocket flame) + `pattern`
   (`drawPattern`: rainbow, stripes, dots, checks, stars). The same tiles are in Prizes -> Unlocks (`extraRows`). Trophies
   `newbike`, `allbikes`. `__bikeState().ride.kind/.power`. Test: `tests/test_bike_garage.py`.
+  **More looks** (Dec 17): 16 `PAINTS`; `PATTERNS` on the tank (`look.pattern`, owned `'pattern:<id>'`, 20 coins, trophy
+  `patterns`) and colored wheel hubs `RIMS` (`look.rim`, owned `'rim:<color>'`, 10 coins; `drawBike` opt `rim`). Shop tiles
+  `pattern-<id>`, `rim-<color without #>`; tap yours again to take it off. `__bikeState().ride.pattern/.rim`.
   **Builder** (Nov 21, night, plan #8): screen `build`: top buttons `add` / `remove` / `dice` (`diceTrack()`), a `cols` row =
   the track's boxes `piece-<i>` (picked = the box a piece goes in) + every piece `put-<name>` (`BUILD_PIECES`), places `theme-*`,
   `race`. 4-12 boxes (`MIN_BOXES` / `MAX_BOXES`), saved in `data.custom` on every change. Piece `boost` / `boost2` = boost pads
