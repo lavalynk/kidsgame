@@ -2,6 +2,8 @@
 
 Newest first. Written for humans.
 
+- Hoop Heroes: a friendly announcer calls out the big moments (first basket, on fire, golden ball, a new best, buzzer beaters) with the how-to voice. Grown-ups can turn it off with "Read how-to out loud" in the Parent corner.
+- Hoop Heroes: new challenge court, Around the World. The hoop stands at 5 spots; make 2 (little kids: 1) to move it on, and all the way across is a lap worth 10 more.
 - Bowling Buddies: the results screen fits on sideways phones and tablets with no scrolling (a smaller pins row with your counts beside it).
 - Hoop Heroes: a pull-back always counts now, even when the game was busy on the frame your finger first touched (on slow phones and in tests the first throw was sometimes lost).
 ## 2026-12-17 (Thursday, morning) — a shelf of trophies
