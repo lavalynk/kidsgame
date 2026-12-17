@@ -8,6 +8,7 @@ Newest first. Written for humans.
   the words (like "Win 3 races"), and how far your child has got when it can be counted (like 1 / 3).
 - **A big Go! button** takes them straight to the right place: the cups, the race tracks, Heart Battle, Coin Rush or
   Follow the Leader. Back goes to My Car. Before, a locked car only made a "bonk" sound.
+- **Little kids' self-driving car** gets back onto the road sooner when a rival bumps it onto the grass.
 
 ## 2026-12-17 (Thursday, afternoon) — Mini RC Racers: two more cars to win
 - **Bouncy Bunny** (win it by playing Coin Rush once): a pink-eared bunny car that bounces off the edge of the road

@@ -3451,7 +3451,11 @@
           // Little kids + one thumb: the car steers itself along the middle of the road.
           // A press still steers, except near the edge when it would take the car off the road (children
           // often press the wrong way when the car drives down the screen): then the helper wins.
-          const auto = aimAt(2.4);
+          // (Dec 17: knocked onto the grass by a rival or an item? aim at a nearer spot on the road and turn
+          //  harder, so it hops straight back instead of driving along the grass to the far point)
+          const back = c.surface === 'grass' && n.dist > hwN;
+          const auto = back ? (() => { const p = pointAt(PP, n.s + 30 + sp * 0.15);
+            return math.clamp(math.angleDiff(c.a, Math.atan2(p.y - c.y, p.x - c.x)) * 3.2, -1, 1); })() : aimAt(2.4);
           if (!steer) steer = auto;
           else if (n.dist > hwN * 0.6 && Math.sign(steer) !== Math.sign(auto) && Math.abs(auto) > 0.15) steer = auto;
         } else if (!steer && c.surface === 'road') {
