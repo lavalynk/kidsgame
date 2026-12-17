@@ -92,6 +92,13 @@ with sync_playwright() as pw:
         check(bank < -0.1, f'flying up tips and banks the ship ({bank:.2f})')
         sc = page.evaluate("(() => { const T = __spaceTest; T.clear(); T.weapon(T.weapons()[0], 2); T.rock(); for (let i = 0; i < 30; i++) T.step(0.1); })()")
         page.wait_for_timeout(400); sc = page.evaluate('__spaceState().scene')
+        # (Dec 17) a boss's entrance: it swoops in while space rushes past, then lands with a thump
+        page.evaluate("(() => { const T = __spaceTest; T.clear(); T.boss('big'); T.step(0.5); })()")
+        mid = page.evaluate('__spaceState().scene')
+        page.evaluate("(() => { for (let i = 0; i < 25; i++) __spaceTest.step(0.1); })()")
+        end = page.evaluate('({ sc: __spaceState().scene, b: __spaceState().boss })')
+        check(mid['warp'] > 0.5 and 0 < mid['enter'] < 1 and end['sc']['entrances'] >= 1 and end['sc']['enter'] is not None,
+              f'a boss swoops in with space rushing past, then lands (warp {mid["warp"]:.2f} at {mid["enter"]}, entrances {end["sc"]["entrances"]})')
         check(sc['trails'] > 0 and sc['rings'] > 0, f'shots leave a soft tail and a popped enemy sends out rings ({sc["trails"]} tails, {sc["rings"]} rings)')
         # lose after the mini boss -> the "Checkpoint" button
         start(page, 's1')

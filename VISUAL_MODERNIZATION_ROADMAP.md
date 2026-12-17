@@ -189,7 +189,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 ### Space Defender `space/`  [ ]
 - Has: 6 ships with flames, bosses, poofs.
-- [x] Three star layers, planets with shading, nebulas (Dec 17: a far dust layer painted once per place, planets with a glow, a shadow side and a bright rim, the nearest stars streak). [x] Ship banks when moving (Dec 17). [x] Shot trails, ring explosions (Dec 17: a soft tail of fading dots behind every shot, not in lite; two rings when something pops, a big one when a boss pops; none in Calm). [ ] Boss entrance.
+- [x] Three star layers, planets with shading, nebulas (Dec 17: a far dust layer painted once per place, planets with a glow, a shadow side and a bright rim, the nearest stars streak). [x] Ship banks when moving (Dec 17). [x] Shot trails, ring explosions (Dec 17: a soft tail of fading dots behind every shot, not in lite; two rings when something pops, a big one when a boss pops; none in Calm). [x] Boss entrance (Dec 17: swoops in on a curve with an overshoot, space rushes past, lands with a thump + ring).
 
 ### Potion Quest `quest/`  [x] (Dec 16, Keith asked for it next)
 - Has: Phaser physics, spells, springs on hits.

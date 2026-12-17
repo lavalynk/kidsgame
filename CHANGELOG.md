@@ -2,6 +2,13 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, morning) — Space Defender: bosses make an entrance
+Visual plan, Phase 4 (Space Defender).
+- A boss no longer just slides in. A big boss swoops down from the top on a curve, a mini boss swoops up from the bottom.
+  Each one overshoots a little, settles in place and lands with a thump, a squish and a ring of light.
+- While it comes, the stars stretch into lines and space rushes past, then everything calms down again.
+- With Calm motion on, space doesn't rush and the screen doesn't shake.
+
 ## 2026-12-17 (Thursday, morning) — Space Defender: shots with tails, pops with rings
 Visual plan, Phase 4 (Space Defender).
 - Every shot now leaves a soft little tail of fading dots behind it, in its own color, so you can see where it's going.

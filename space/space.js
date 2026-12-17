@@ -124,7 +124,7 @@
   let G = null;            // the kit's g object
   let sector, theme, ship, shipDesign;
   let shots, enemies, groups, ebullets, powerups, capsules, floaters, hearts, popups, rings, bolts, drones;
-  let stars, planets;
+  let stars, planets, warp = 0;   // (warp: 0..1, space rushing past while a boss arrives)
   let lives, startLives, score, combo, comboT, bestCombo, hitsTaken, defeated, potential, sinceDrop;
   let part, waveIdx, waveT, waveLen, waveList, spawnQueue, phase, phaseT, banner, boss, chim, finished, clock, endlessLoop, checkpoint, pulseT, zapT;
   let fireCD, beamOn, song, shake;
@@ -208,7 +208,7 @@
 
     // peek hooks for automated tests
     window.__spaceState = () => ({
-      scene: { dust: !!dust, planets: planets.map(p => Math.round(p.r)), bank: ship.tilt, rings: ringsMade, trails: trailsDrawn },   // (Dec 17, deeper space)
+      scene: { dust: !!dust, planets: planets.map(p => Math.round(p.r)), bank: ship.tilt, rings: ringsMade, trails: trailsDrawn, warp, entrances, enter: boss && boss.enter ? +(boss.enter.t / boss.enter.dur).toFixed(2) : null },   // (Dec 17, deeper space)
       sector: sector.id, x: ship.x, y: ship.y, lives, score, combo, mult: mult(), part, wave: waveIdx + 1, waves: waveList.length, phase,
       enemies: enemies.length, boss: boss ? { kind: boss.kind, id: boss.id, hp: Math.max(0, Math.ceil(boss.hp)), max: boss.max } : null,
       bossHp: boss ? Math.max(0, Math.ceil(boss.hp)) : null, bossMax: boss ? boss.max : null,
@@ -243,6 +243,7 @@
       // (Nov 24) a bobber right on top of the ship (Cloud Park: a bump pops it, no bonk)
       bobber() { const e = { type: 'bobber', x: ship.x + 20, y0: ship.y, y: ship.y, r: 23, hp: 1, max: 1, vx: -60, amp: 0, color: theme.enemy[0], t: 0, flash: 0, phase: 0, slow: 0 }; addEnemy(e); },
       rockHp() { const e = enemies.find(x => x.test); return e ? Math.max(0, e.hp) : 0; },
+      boss(kind = 'big') { startBoss(G, kind); },              // (Dec 17) bring a boss in now (its entrance)
       skipToPart2() { checkpoint = 1; boss = null; startPart(G, 2); },
       pal: () => pal,
       bonk() { ship.inv = 0; ship.shield = 0; hitShip(G); },
@@ -423,7 +424,10 @@
     ART.tick(clock);
 
     // background drifts left
-    for (const s of stars) { s.x -= s.sp * dt; if (s.x < -4) { s.x = W + 4; s.y = Math.random() * H; } }
+    // (Dec 17) while a boss swoops in, space rushes past (warp), then calms down again
+    if (!(boss && boss.mode === 'enter')) warp = Math.max(0, warp - dt * 0.8);
+    const rush = 1 + warp * 7;
+    for (const s of stars) { s.x -= s.sp * dt * rush; if (s.x < -4) { s.x = W + 4; s.y = Math.random() * H; } }
     for (const p of planets) {
       if (p.eaten) continue;
       if (p.pull) { p.x += (p.pull.x - p.x) * dt * 1.4; p.y += (p.pull.y - p.y) * dt * 1.4; p.r *= 1 - dt * 0.8; if (p.r < 4) p.eaten = true; continue; }
@@ -799,7 +803,7 @@
     P.burst(x, y, { count: 1, shape: 'ring', colors: ['#ffffff'], speed: 0, size: r * 1.4, gravity: 0, life: 0.25 });
     ringsMade++;
   }
-  let ringsMade = 0;
+  let ringsMade = 0, entrances = 0;
 
   // A defeated enemy sometimes leaves a power-up (and very rarely a weapon).
   // Rocks drop more often, and if nothing dropped for a while, the next one always does.
@@ -1258,6 +1262,11 @@
     const def = kind === 'mini' ? MINIS[id] : BIGS[id];
     const max = Math.round(K.bossHp * (kind === 'mini' ? 0.4 : 1) * (sector.endless ? 1 + endlessLoop * 0.2 : 1));
     boss = { kind, id, def, x: W + 160, y: H / 2, home: W - (kind === 'mini' ? 150 : 170), r: def.r, hp: max, max, t: 0, mode: 'enter', modeT: 0, atk: null, next: 0, flash: 0, wob: 0, slow: 0 };
+    // (Dec 17, visual plan) the entrance: it swoops in on a curve (a big boss from above, a mini boss from below),
+    // overshoots a little and settles; space rushes past while it comes; it lands with a thump and a ring
+    boss.enter = { t: 0, dur: kind === 'mini' ? 1.7 : 2.2, x0: W + 160, y0: kind === 'mini' ? H + 140 : -140 };
+    boss.y = boss.enter.y0;
+    if (!Arcade.calm() && !g.demo) warp = kind === 'mini' ? 0.55 : 1;
     phase = 'bossWarn'; phaseT = 2.0;
     banner = { text: kind === 'mini' ? 'Mini boss!' : 'Boss!', sub: def.name, t: 2.4 };
     potential += kind === 'mini' ? POINTS.mini : POINTS.boss;
@@ -1330,9 +1339,20 @@
       return;
     }
     if (b.mode === 'enter') {
-      b.x -= 170 * dt;
-      b.y = H / 2 + Math.sin(b.t) * 40;
-      if (b.x <= b.home) { b.mode = 'rest'; b.modeT = 0; }
+      const E = b.enter || (b.enter = { t: 0, dur: 2, x0: b.x, y0: b.y });
+      E.t += dt;
+      const k = Math.min(1, E.t / E.dur);
+      const back = (u) => { const c = 1.6; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };   // ease out with an overshoot
+      b.x = E.x0 + (b.home - E.x0) * back(k);
+      b.y = E.y0 + (H / 2 - E.y0) * (1 - Math.pow(1 - k, 3));             // a curve: the up/down part arrives sooner
+      if (k >= 1) {
+        b.mode = 'rest'; b.modeT = 0; b.x = b.home; b.y = H / 2;
+        b.sq = g.juice.squash(b).hit(b.kind === 'mini' ? 0.3 : 0.45);
+        ringBurst(g, b.x, b.y, b.r * 1.3, '#ffffff');
+        if (b.kind === 'big') g.juice.shake(7);
+        g.sfx('thud');
+        entrances++;
+      }
       return;
     }
     runAttacks(b, g, dt, b.def.attacks, () => {
@@ -1695,10 +1715,10 @@
       ctx.globalAlpha = 0.55 + 0.45 * Math.sin(clock * 3 + s.tw);
       ctx.fillStyle = s.sz > 3 ? '#fff6c7' : '#ffffff';
       if (s.sz > 3) {                 // the nearest stars leave a short faint streak: they're whizzing past
-        ctx.globalAlpha *= 0.35; ctx.fillRect(s.x, s.y - 0.75, s.sp * 0.16, 1.5); ctx.globalAlpha /= 0.35;
+        ctx.globalAlpha *= 0.35; ctx.fillRect(s.x, s.y - 0.75, s.sp * 0.16 * (1 + warp * 6), 1.5); ctx.globalAlpha /= 0.35;
         D.starPath(ctx, s.x, s.y, s.sz * 1.4, s.sz * 0.6); ctx.fill();
       }
-      else ctx.fillRect(s.x, s.y, s.sz, s.sz);
+      else ctx.fillRect(s.x, s.y, s.sz + warp * s.sp * 0.5, s.sz);       // (warp: the little stars stretch into lines)
     }
     ctx.globalAlpha = 1;
     if (deco === 'moonfloor') {
