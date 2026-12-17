@@ -3006,17 +3006,21 @@
       raf = requestAnimationFrame(frame);
       if (half && g.state === 'play' && now - last < 30) return;   // (even 30 a second, see `half`)
       perf.frames++;
-      const helpOn = g.state === 'play' && !helpOff && !demo;          // (the ? stands there only while a round plays,
+      // (Dec 17 playtest: hidden while the how-to card is up too: after turning the phone the card's speaker button sat on it)
+      const helpOn = g.state === 'play' && !helpOff && !demo && !controlsCard;   // (the ? stands there only while a round plays,
       if (helpBtn.hidden === helpOn) helpBtn.hidden = !helpOn;          //  so the menus never make room for it)
       const pauseVis = g.state === 'play' || g.state === 'paused' ? '' : 'hidden';   // (Dec 17: no gray, dead pause button over a menu)
       if (pauseBtn.style.visibility !== pauseVis) pauseBtn.style.visibility = pauseVis;
       if (g.state === 'play') watchSpeed(now - last); else warm = 0;
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
+      if (howToLater && g.state === 'play' && !demo && !turnShowing()) { const a = howToLater; howToLater = null; showControls(a.lv, a.force); }   // (turned: now the card)
       if (demo && demo.ending) {             // "Your turn!": the game stands still, then starts fresh
         acc = 0; demo.wait -= dt;
         if (demo.wait <= 0) stopDemo();
-      } else if (g.state === 'play' && (turnShowing() || controlsCard)) { acc = 0; input.pressed.clear(); }   // waiting for the phone to turn / the controls card
+      } else if (g.state === 'play' && (turnShowing() || controlsCard)) {   // waiting for the phone to turn / the controls card
+        acc = 0; input.pressed.clear();
+      }
       else if (g.state === 'play') {
         acc += dt * g.speed * g.film.tick(dt);   // (little kids: game time runs a bit slower; g.film.slow = slow motion)
         let steps = 0;
@@ -3565,7 +3569,7 @@
     // set localStorage 'kidsArcade.testControls' (tests/test_controls.py), so robots can play right away.
     // (Keith, Dec 17: "it only needs to show it once": the card pops up by itself only the first time a player
     //  plays this game; after that it comes back only from the ? help button under pause. Seen = saved per player.)
-    let controlsCard = null;
+    let controlsCard = null, howToLater = null;   // (howToLater: a card waiting for the phone to be turned sideways)
     const HOWTO_KEY = 'kidsArcade.howto';
     function seenHowTo() { try { return (JSON.parse(localStorage.getItem(profiles.key(HOWTO_KEY))) || []).includes(config.id); } catch (e) { return false; } }
     function markHowTo() {
@@ -3583,6 +3587,9 @@
       if (!steps.length || config.controlsCard === false) return;
       if (lv && /^fr-/.test(lv.id || '')) return;
       if (!force && navigator.webdriver && !localStorage.getItem('kidsArcade.testControls')) return;
+      // (Dec 17 playtest: on a phone held upright the big "turn me" picture covered the card while the voice read it:
+      //  the card waits until the phone is turned (or "play upright" is pressed), then pops up and the voice starts)
+      if (tallPhone && !upright) { howToLater = { lv, force }; return; }
       markHowTo();
       const card = h('div', { class: 'ar-controls', role: 'button', 'aria-label': 'Go' });
       card.innerHTML = `<div class="ar-ctl-box"><div class="ar-steps">` +
@@ -3605,6 +3612,7 @@
       if (window.ArcadeVoice) ArcadeVoice.howTo(said); else window.__voiceWait = said;
     }
     function closeControls() {
+      howToLater = null;
       if (!controlsCard) return;
       removeEventListener('keydown', controlsCard._go);
       if (window.ArcadeVoice) ArcadeVoice.stop(); window.__voiceWait = null;   // (the game goes on: the voice stops)
