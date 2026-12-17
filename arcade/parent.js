@@ -8,14 +8,14 @@
 //  2. TIME LIMIT: a grown-up can set minutes per day for each player (in the
 //     Parent corner, parent/index.html). When today's time is used up, a
 //     friendly "All done for today!" screen covers the game. A grown-up can
-//     hold a button for 3 seconds to give 15 more minutes.
+//     pass the grown-up check (3 below) to give 15 more minutes.
 //  2b. BEDTIME (Nov 22): a grown-up can also pick a bedtime for each player
 //     (e.g. 7:30 pm). From then until 6 in the morning a "Time for bed!" screen
-//     covers the games. Holding its button for 3 seconds gives 15 more minutes
-//     (for tonight only).
-//  3. HOLD BUTTONS: Arcade.parent.holdButton() makes a button that only works
-//     when it's held down for 3 seconds (a ring fills up while you hold).
-//     Little kids tap; they rarely hold. That's the "lock" on the Parent corner.
+//     covers the games. Its grown-ups button gives 15 more minutes (tonight only).
+//  3. THE PARENT LOCK (Dec 17; before that a 3-second hold, which 3-5 year olds
+//     managed): Arcade.parent.gate() asks "Tap these numbers: seven, two, nine",
+//     the numbers written as words, on a 1-9 keypad. Used by the Parent corner's
+//     door and both walls. Arcade.parent.holdButton() (3-second hold) still exists.
 //
 // Everything is kept in this device's localStorage under 'kidsArcade.parent'.
 // NOTHING is sent anywhere.
@@ -175,10 +175,93 @@
     b.addEventListener('keyup', stop);
     return b;
   }
-  // open the Parent corner (only after the 3-second hold; the page checks this note)
+  // ---- the grown-up check (Dec 17, the parent lock) ----
+  // A small card over everything: "Tap the numbers: seven, two, nine" (written as WORDS) and a keypad 1-9.
+  // A 3-5 year old can't read the words, and holding a button (the old lock) was easy for them; a grown-up
+  // needs three taps. A wrong tap shakes the card and asks three new numbers. Esc / the X closes it.
+  // Arcade.parent.gate({ title, onPass, onCancel }); Arcade.parent.passed() = passed in the last 10 minutes.
+  const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+  const OK_KEY = 'kidsArcade.parentOK', OK_MS = 10 * 60 * 1000;
+  // (tests set the old note '1' to skip the door; only a test browser (navigator.webdriver) may)
+  const passed = () => { try { const t = +sessionStorage.getItem(OK_KEY) || 0; return (t > 1 && Date.now() - t < OK_MS) || (t === 1 && !!navigator.webdriver); } catch (e) { return false; } };
+  const markPassed = () => { try { sessionStorage.setItem(OK_KEY, String(Date.now())); } catch (e) { /* private mode */ } };
+  const KEYLOCK = `<svg viewBox="0 0 48 48"><path d="M15 22 V15 A9 9 0 0 1 33 15 V22" fill="none" stroke="#2b2b2b" stroke-width="5" stroke-linecap="round"/><rect x="9" y="21" width="30" height="22" rx="6" fill="#ffd166" stroke="#2b2b2b" stroke-width="4"/><circle cx="24" cy="31" r="3.5" fill="#2b2b2b"/><path d="M24 31 V37" stroke="#2b2b2b" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+  const XMARK = `<svg viewBox="0 0 48 48"><path d="M14 14 L34 34 M34 14 L14 34" stroke="#2b2b2b" stroke-width="6" stroke-linecap="round"/></svg>`;
+  let gateEl = null, gateNums = [];
+  function pick3() { const pool = [1, 2, 3, 4, 5, 6, 7, 8, 9], out = []; while (out.length < 3) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]); return out; }
+  function gate(opts = {}) {
+    if (gateEl) gateEl.remove();
+    const title = opts.title || 'Grown-ups only';
+    let at = 0, tries = 0;
+    const el = gateEl = Arcade.h('div', { class: 'pa-gate', 'data-gate': '1', role: 'dialog', 'aria-modal': 'true', 'aria-label': title });
+    const card = Arcade.h('div', { class: 'pa-gcard' });
+    card.innerHTML = `<button type="button" class="pa-gx" data-gate-cancel="1" aria-label="Close">${XMARK}</button>` +
+      `<div class="pa-glock">${KEYLOCK}</div><h2>${Arcade.escapeHTML ? Arcade.escapeHTML(title) : title}</h2>` +
+      `<p class="pa-gask"><span data-gate-lead>Tap these numbers:</span><b data-gate-words></b></p>` +
+      `<div class="pa-gdots" aria-hidden="true"><i></i><i></i><i></i></div>` +
+      `<div class="pa-gkeys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" data-gate-key="${n}">${n}</button>`).join('')}</div>`;
+    el.appendChild(card);
+    const words = card.querySelector('[data-gate-words]'), lead = card.querySelector('[data-gate-lead]'), dots = [...card.querySelectorAll('.pa-gdots i')];
+    const ask = (again) => {
+      gateNums = pick3(); at = 0;
+      words.textContent = gateNums.map(n => WORDS[n]).join(', ');
+      lead.textContent = again ? 'Not quite. Try these:' : 'Tap these numbers:';
+      dots.forEach(d => d.className = '');
+    };
+    const close = (ok) => {
+      removeEventListener('keydown', onKey, true);
+      if (gateEl === el) gateEl = null;
+      el.classList.add('pa-gout');
+      setTimeout(() => el.remove(), 160);
+      if (ok) { markPassed(); if (opts.onPass) opts.onPass(); } else if (opts.onCancel) opts.onCancel();
+    };
+    const press = (n, btn) => {
+      try { Arcade.audio.resume(); } catch (e) { /* skip */ }
+      if (btn) { btn.classList.remove('pa-gtap'); void btn.offsetWidth; btn.classList.add('pa-gtap'); }
+      if (n === gateNums[at]) {
+        dots[at].className = 'on'; at++;
+        try { Arcade.sfx && Arcade.sfx('click'); } catch (e) { /* skip */ }
+        if (at === 3) { card.classList.add('pa-gyes'); try { Arcade.sfx && Arcade.sfx('star'); } catch (e) { /* skip */ } setTimeout(() => close(true), 260); }
+      } else {
+        tries++;
+        try { Arcade.sfx && Arcade.sfx('empty'); } catch (e) { /* skip */ }
+        card.classList.remove('pa-gno'); void card.offsetWidth; card.classList.add('pa-gno');
+        ask(true);
+      }
+    };
+    card.addEventListener('click', (e) => {
+      const k = e.target.closest('[data-gate-key]');
+      if (k) { press(+k.dataset.gateKey, k); return; }
+      if (e.target.closest('[data-gate-cancel]')) close(false);
+    });
+    el.addEventListener('click', (e) => { if (e.target === el) close(false); });
+    // keys: digits answer, Escape closes; nothing reaches the page (or game) underneath
+    function onKey(e) {
+      if (!el.isConnected) return;
+      if (/^[1-9]$/.test(e.key)) press(+e.key, card.querySelector(`[data-gate-key="${e.key}"]`));
+      else if (e.key === 'Escape') close(false);
+      else if (e.key !== 'Tab') return;
+      if (e.key !== 'Tab') { e.preventDefault(); e.stopPropagation(); }
+    }
+    addEventListener('keydown', onKey, true);
+    for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'wheel']) el.addEventListener(ev, (e) => e.stopPropagation());
+    ask(false);
+    document.body.appendChild(el);
+    setTimeout(() => { const b = card.querySelector('[data-gate-key="1"]'); if (b && matchMedia('(hover: hover)').matches) try { b.focus({ preventScroll: true }); } catch (e) { /* skip */ } }, 50);
+    return { close: () => close(false), get tries() { return tries; } };
+  }
+  // open the Parent corner (the HTML hub's Grown-ups button): the grown-up check first
   function open() {
-    try { sessionStorage.setItem('kidsArcade.parentOK', '1'); } catch (e) { /* skip */ }
-    location.href = ROOT + 'parent/index.html';
+    if (passed()) { location.href = ROOT + 'parent/index.html'; return; }
+    gate({ onPass: () => { location.href = ROOT + 'parent/index.html'; } });
+  }
+  // a plain button that asks the grown-up check before doing something (the walls' "15 more minutes")
+  function grownButton(label, onDone) {
+    const b = Arcade.h('button', { type: 'button', class: 'pa-hold pa-grown', 'data-grown': '1', 'aria-label': label },
+      `<span class="pa-ring"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="26" fill="#fff" stroke="#2b2b2b" stroke-width="4"/></svg><span class="pa-lock">${KEYLOCK}</span></span>` +
+      `<span class="pa-text"><b>${label}</b><small>for grown-ups</small></span>`);
+    b.addEventListener('click', () => gate({ title: label, onPass: onDone }));
+    return b;
   }
 
   // ---- "All done for today!" ----
@@ -198,7 +281,7 @@
     `<text x="150" y="40" font-family="Arial Black, sans-serif" font-size="24" fill="#fff" stroke="#2b2b2b" stroke-width="1.5">z</text><text x="168" y="22" font-family="Arial Black, sans-serif" font-size="17" fill="#fff" stroke="#2b2b2b" stroke-width="1.2">z</text></svg>`;
   let wall = null, wallKind = '';
   // while the wall is up, keys don't reach the game underneath
-  const eatKeys = (e) => { if (wall && !wall.contains(e.target)) { e.stopPropagation(); e.preventDefault(); } };
+  const eatKeys = (e) => { if (wall && !wall.contains(e.target) && !gateEl) { e.stopPropagation(); e.preventDefault(); } };
   function showWall(kind = 'time') {
     if (wall && wallKind === kind) return;
     if (wall) hideWall();
@@ -215,7 +298,7 @@
       const home = Arcade.h('a', { class: 'pa-home', href: ROOT + 'index.html', 'aria-label': 'Arcade' }, Arcade.icons.home);
       box.appendChild(home);
     }
-    box.appendChild(holdButton('Grown-ups: ' + MORE_MIN + ' more minutes', () => { if (bed) stayUp(); else giveMore(); hideWall(); checkLimit(); }));
+    box.appendChild(grownButton(MORE_MIN + ' more minutes', () => { if (bed) stayUp(); else giveMore(); hideWall(); checkLimit(); }));
     wall.appendChild(box);
     document.body.appendChild(wall);
     addEventListener('keydown', eatKeys, true);
@@ -294,6 +377,47 @@
     .pa-home::after { content: ''; position: absolute; left: 17%; right: 17%; top: 7%; height: 32%; border-radius: 50%; pointer-events: none;
       background: linear-gradient(rgba(255,255,255,0.85), rgba(255,255,255,0)); }
     .pa-home svg { position: relative; z-index: 1; width: 46px; height: 46px; }
+    /* the grown-up check (Dec 17) */
+    .pa-gate { position: fixed; inset: 0; z-index: 100000; display: grid; place-items: center; padding: 14px; box-sizing: border-box; overflow: auto;
+      background: rgba(18, 12, 48, 0.78); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: paFade 0.18s ease-out; }
+    .pa-gate.pa-gout { opacity: 0; transition: opacity 0.15s; }
+    .pa-gcard { position: relative; width: min(400px, 100%); box-sizing: border-box; padding: 22px 22px 22px; border-radius: 30px; text-align: center;
+      color: #2b2b2b; background: linear-gradient(#ffffff, #f3eeff); border: 5px solid #2b2b2b;
+      box-shadow: inset 0 0 0 3px rgba(255,255,255,0.9), 0 10px 0 rgba(0,0,0,0.35), 0 20px 50px rgba(0,0,0,0.35);
+      font-family: 'Fredoka', 'Trebuchet MS', system-ui, sans-serif; animation: paPop 0.28s cubic-bezier(.3,1.5,.5,1); }
+    .pa-gcard.pa-gno { animation: paShake 0.36s ease-in-out; }
+    .pa-gcard.pa-gyes .pa-glock { transform: scale(1.12) rotate(-8deg); }
+    .pa-glock { width: 64px; height: 64px; margin: -54px auto 4px; border-radius: 50%; background: #fff; border: 5px solid #2b2b2b; display: grid; place-items: center;
+      box-shadow: 0 5px 0 rgba(0,0,0,0.25); transition: transform 0.2s; }
+    .pa-glock svg { width: 40px; height: 40px; display: block; }
+    .pa-gcard h2 { margin: 2px 0 6px; font-family: 'Lilita One', 'Arial Black', sans-serif; font-weight: 400; font-size: 28px; letter-spacing: 0.5px; }
+    .pa-gask { margin: 0 0 10px; font-size: 17px; font-weight: 600; color: #5d5d6b; line-height: 1.3; }
+    .pa-gask b { display: block; margin-top: 4px; font-size: 24px; color: #2b2b2b; letter-spacing: 0.3px; }
+    .pa-gdots { display: flex; justify-content: center; gap: 10px; margin: 0 0 14px; }
+    .pa-gdots i { width: 16px; height: 16px; border-radius: 50%; border: 3px solid #2b2b2b; background: #fff; transition: background 0.15s, transform 0.15s; }
+    .pa-gdots i.on { background: #06d6a0; transform: scale(1.15); }
+    .pa-gkeys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .pa-gkeys button { min-height: 64px; border-radius: 18px; border: 4px solid #2b2b2b; background: #fff; color: #2b2b2b; cursor: pointer;
+      font-family: 'Lilita One', 'Arial Black', sans-serif; font-size: 30px; line-height: 1; padding: 0; touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent; box-shadow: inset 0 -6px 0 rgba(0,0,0,0.08), 0 5px 0 rgba(0,0,0,0.25); }
+    .pa-gkeys button:hover { background: #fff8e1; }
+    .pa-gkeys button:focus-visible { outline: 4px solid #4cc9f0; outline-offset: 2px; }
+    .pa-gkeys button:active, .pa-gkeys button.pa-gtap { transform: translateY(3px); box-shadow: inset 0 -3px 0 rgba(0,0,0,0.08), 0 2px 0 rgba(0,0,0,0.25); }
+    .pa-gx { position: absolute; top: 10px; right: 10px; width: 48px; height: 48px; border-radius: 50%; border: 3px solid #2b2b2b; background: #fff; padding: 0;
+      display: grid; place-items: center; cursor: pointer; box-shadow: 0 3px 0 rgba(0,0,0,0.2); }
+    .pa-gx svg { width: 24px; height: 24px; display: block; }
+    @media (max-height: 520px) {
+      .pa-gcard { width: min(620px, 100%); display: grid; grid-template-columns: 1fr 1.1fr; gap: 4px 18px; align-items: center; text-align: left; padding: 16px 18px; }
+      .pa-glock { margin: 0 0 4px; width: 52px; height: 52px; } .pa-glock svg { width: 32px; height: 32px; }
+      .pa-gcard > .pa-glock, .pa-gcard > h2, .pa-gcard > .pa-gask, .pa-gcard > .pa-gdots { grid-column: 1; }
+      .pa-gdots { justify-content: flex-start; margin: 0; }
+      .pa-gkeys { grid-column: 2; grid-row: 1 / span 4; } .pa-gkeys button { min-height: 52px; font-size: 26px; }
+      .pa-gkeys { margin-right: 46px; } .pa-gx { top: 8px; right: 8px; width: 42px; height: 42px; }
+    }
+    @keyframes paFade { from { opacity: 0; } }
+    @keyframes paPop { from { transform: scale(0.85); opacity: 0; } }
+    @keyframes paShake { 20% { transform: translateX(-12px); } 40% { transform: translateX(10px); } 60% { transform: translateX(-7px); } 80% { transform: translateX(4px); } }
+    @media (prefers-reduced-motion: reduce) { .pa-gate, .pa-gcard, .pa-gcard.pa-gno { animation: none; } }
     @keyframes paFloat { to { transform: translateY(-10px) rotate(3deg); } }
     @keyframes paSpin { to { transform: rotate(360deg); } }
     @keyframes paTwinkle { from { opacity: 0.45; } to { opacity: 1; } }
@@ -302,7 +426,8 @@
   `));
 
   Arcade.parent = {
-    where: WHERE, load, save, today, add, total, allowed, isOver, giveMore, holdButton, open, checkLimit,
+    where: WHERE, load, save, today, add, total, allowed, isOver, giveMore, holdButton, open, checkLimit, gate, passed, grownButton,
+    gateAnswer: () => gateNums.slice(),        // (tests only: the three numbers the open check asks for)
     bedtime, isBedtime, stayUp, clock, nowMin, night, WAKE,
     // drawing quality for the kit: true = draw fewer pixels (old tablets)
     lite() { const d = load(); return d.gfx === 'fast' || (d.gfx !== 'sharp' && !!d.slow); },

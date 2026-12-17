@@ -8,9 +8,9 @@
 //  * drawing quality (for older tablets)
 //  * "Report a problem": opens an email, already filled in
 //
-// The door: on the hub you hold the Grown-ups button for 3 seconds
-// (Arcade.parent.holdButton in arcade/parent.js). Opening this page any
-// other way shows the same hold button first.
+// The door (Dec 17): the grown-up check (Arcade.parent.gate in arcade/parent.js:
+// tap three numbers written as words) every time, unless it was passed in this
+// tab in the last 10 minutes.
 //
 // Nothing here is sent anywhere. The numbers come from 'kidsArcade.parent'
 // in this device's storage (see arcade/parent.js) and from each kid's saves.
@@ -429,27 +429,31 @@
     ArcadeMenus.open({ id: 'parent', tab, top: { t: 'round', items: tabs }, rows, footer: homeRow,
       onKey: (c) => { if (c === 'Escape') Arcade.goTo('../index.html', { wait: 0 }); } });
   }
+  // The door (Dec 17, the parent lock): the grown-up check (Arcade.parent.gate: tap three numbers written as words)
+  // pops up by itself over this screen; closing it leaves the door with an Open button (asks again) and home.
   function doorScreen(onOpen) {
     ArcadeMenus.open({ id: 'parent-door', title: 'Grown-ups', rows: [
       { t: 'pics', items: [Arcade.icons.lock], size: 90 },
       { t: 'text', text: 'This page is for grown-ups.', size: 22 },
-      { t: 'buttons', items: [{ icon: Arcade.icons.lock, label: 'Hold for 3 seconds', attr: 'hold', color: 'white', hold: 3000, minW: 320, onTap: onOpen }] },
+      { t: 'buttons', items: [{ icon: Arcade.icons.lock, label: 'Open', attr: 'open', color: 'yellow', minW: 240, onTap: tapDo(() => PA.gate({ onPass: onOpen })) }] },
     ], footer: homeRow });
+    PA.gate({ onPass: onOpen });
   }
   if (CANVAS) document.body.classList.add('cm');
 
   // ---- the door ----
-  let ok = false;
-  try { ok = sessionStorage.getItem('kidsArcade.parentOK') === '1'; } catch (e) { ok = false; }
-  const letIn = () => { try { sessionStorage.setItem('kidsArcade.parentOK', '1'); } catch (e) { /* skip */ } render(); };
-  if (ok) render();
+  const letIn = () => render();
+  if (PA.passed()) render();
   else if (CANVAS) doorScreen(letIn);
   else {
     const door = Arcade.h('div', { class: 'door', 'data-door': '1' });
     const box = Arcade.h('div', {}, `<p>This page is for grown-ups.</p>`);
-    box.appendChild(PA.holdButton('Grown-ups', () => { try { sessionStorage.setItem('kidsArcade.parentOK', '1'); } catch (e) { /* skip */ } render(); }));
+    const btn = Arcade.h('button', { type: 'button', class: 'btn main', 'data-open': '1' }, 'Open');
+    btn.addEventListener('click', () => PA.gate({ onPass: () => { door.remove(); render(); } }));
+    box.appendChild(btn);
     door.appendChild(box);
     main.appendChild(door);
+    PA.gate({ onPass: () => { door.remove(); render(); } });
   }
   window.__parentState = () => PA.load();      // for the automated test
   // (tests: what the canvas page shows for a kid, and the report email)
