@@ -228,7 +228,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 - [x] Ollie the octopus on the Animator; he reacts to each answer (Dec 17: breathes, blinks, eyes follow the finger, waves, cheers, taps his chin). [x] Seaweed and light that move (Dec 17: sea painted once, light on the sand, rising bubbles). [x] Piano: keys with depth, a dancing mascot on the beat (Dec 17: Pip the note friend).
 
 ### Maze Explorer `maze/`, Coloring Book `coloring/`  [ ]
-- [x] Maze friends walk instead of sliding (Dec 17: a waddle each step, turns to face the way it goes). [ ] Coloring: paint that spreads out from the finger. Both stay calm and simple on purpose.
+- [x] Maze friends walk instead of sliding (Dec 17: a waddle each step, turns to face the way it goes). [x] Coloring: paint that spreads out from the finger (Dec 17). Both stay calm and simple on purpose.
 
 ### Hub, My House, Sticker Book, Jukebox  [ ]
 - Has: Bop, seasons, tile previews, the pet, dancing stickers.

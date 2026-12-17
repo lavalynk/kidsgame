@@ -2,6 +2,13 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Coloring: paint that spreads; Sticker Book: shiny stickers
+Visual plan, Phase 4 (calm games).
+- **Coloring:** when you color a part, the paint spreads out from your finger like paint poured in, about a third of a second.
+- **Sticker Book:** a big sticker pops in on a spring, glows softly in its own color, a shine slides across it now and
+  then like light on a shiny sticker, and a ring pops out when it dances.
+- Calm motion keeps both still: the color fills at once, and the sticker just sits there.
+
 ## 2026-12-17 (Thursday) — Mini RC Racers: a crowd at the finish line
 Visual plan, Phase 4 (Mini RC Racers).
 - Every race track now has fans standing past the fence on both sides of the start line: two rows of little people in bright coats, some with hats.
