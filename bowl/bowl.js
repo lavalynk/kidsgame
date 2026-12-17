@@ -297,7 +297,7 @@
       clack(g, j);
       if (!S.firstHit) {
         S.firstHit = true; S.hitT = S.t;
-        g.juice.stop(0.04); g.juice.shake(Math.min(7, 2 + j * 0.4)); g.sfx('clang');
+        g.juice.stop(0.04); g.juice.shake(Math.min(7, 2 + j * 0.4)); g.sfx('clang', { vol: 0.7 });  // a strike already piles up clacks and topples, so the crash itself stays modest
       }
       return;
     }
@@ -343,7 +343,7 @@
           // it lands on its side: a bump that slides it along
           p.vx += Math.cos(p.dir) * p.tiltV * 0.25; p.vz += Math.sin(p.dir) * p.tiltV * 0.25;
           p.tiltV = 0;
-          if (S.clacks < 30) g.sfx('topple', { rate: 0.85 + Math.random() * 0.3 });
+          if (S.clacks < 30) g.sfx('topple', { rate: 0.85 + Math.random() * 0.3, vol: 0.87 });
         }
       }
       // sliding (lying pins roll + slide further; the ice is slippery)
@@ -369,7 +369,7 @@
   function clack(g, j) {
     if (S.clacks > 26 || g.demo && S.clacks > 10) return;
     S.clacks++; S.hits++;
-    g.sfx('clack', { rate: 0.72 + Math.random() * 0.56, vol: Math.min(1, 0.31 + j * 0.125) });
+    g.sfx('clack', { rate: 0.72 + Math.random() * 0.56, vol: Math.min(0.83, 0.26 + j * 0.1) });
   }
   const isDown = (p) => !!(p.gone || p.out || p.tilt > 0.45);
   const moving = () => S.pins.some(p => !p.gone && !p.out && (Math.hypot(p.vx, p.vz) > 0.06 || Math.abs(p.tiltV) > 0.15 || (!p.lying && p.tilt > 0.02 && p.tilt < 1.4)));

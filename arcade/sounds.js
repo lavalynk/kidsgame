@@ -515,7 +515,7 @@
     fishing: { splash: 0.38, pop: 0.4, whoosh: 0.6, swish: 0.48, power: 0.76, coin: 0.94, bonk: 0.58, wait: 0.35, late: 0.48, jig: 0.49, nibble: 0.5, bite: 0.7, snap: 0.78 },
     feed: { pop: 0.79, plink: 0.81, swish: 0.38, whoosh: 0.42, nope: 0.68, munch: 1.2 },
     claw: { whoosh: 0.48, thud: 0.58, pop: 0.5, plink: 0.84, swish: 0.42, power: 0.86, bonk: 1.78, servo: 1.33 },
-    bowl: { whoosh: 0.35, clang: 0.8, thud: 0.44, spring: 0.75, swish: 0.47, coin: 1.2, roll: 0.12, topple: 0.27, clack: 0.55, nope: 0.58 },
+    bowl: { whoosh: 0.35, clang: 1.16, thud: 0.44, spring: 0.75, swish: 0.47, coin: 1.2, roll: 0.12, topple: 0.31, clack: 0.66, nope: 0.58 },
     ski: { coin: 1.45, sparkle: 0.75, jump: 0.43, land: 0.4, boost: 0.25, whoosh: 0.69, bonk: 0.52, plink: 1.02, pop: 0.13 },
     piano: { click: 0.52, star: 1.14, boop: 0.39 },
     house: { pop: 0.83, swish: 0.56, place: 0.33, coin: 1.5, jump: 0.53, plink: 0.5, purr: 0.97, munch: 0.95 },
