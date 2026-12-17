@@ -561,6 +561,8 @@
       opts = opts || {};
       for (const L of recipe) {
         const plain = Array.isArray(L), z = plain ? L : L.z;      // (careful: a plain list has its own .at, so check first)
+        if (!plain && L.band && this.bandSfx(L, opts, c)) continue;  // a real instrument's note (Dec 17), else its ZzFX stand-in
+        if (!z) continue;
         const s = this.zzSamples(z);
         if (s.ctx !== c) {                                          // hand the samples to this audio context once
           const d = s.data || s.buf.getChannelData(0);
@@ -581,6 +583,29 @@
       return true;
     },
     ZZ_GAIN: 0.3,                         // ZzFX's own loudness (its "master volume" .3), then our sfx knob
+    // A sound effect's layer can be a real instrument's note (Dec 17, music helper: sounds to match the music's new
+    // instruments): { band: 'glock', f: 1568, vol: 0.5, at, pan, ring, z: [ZzFX numbers] }. It plays the recording from
+    // arcade/band.js at that pitch (vol is like ZzFX's volume); until the recordings have loaded, and with "Classic
+    // sounds", its z plays instead. The first such sound asks for the recordings (a moment later, never mid-tap).
+    BAND_SFX: 1.15,                       // a recording at vol 0.5 sounds about as loud as a ZzFX sine at 0.5 (tests/test_band.py)
+    bandSfx(L, opts, c) {
+      if (!this.bandOn()) { if (!this._bandP && !this._bandT) this._bandT = setTimeout(() => this.loadBand(), 400); return false; }
+      const set = this.band[L.band]; if (!set || !set.length || !set[0].hz) return false;
+      let s = set[0];
+      for (const x of set) if (Math.abs(Math.log(x.hz / L.f)) < Math.abs(Math.log(s.hz / L.f))) s = x;
+      const src = c.createBufferSource(); src.buffer = s.buf;
+      const rate = (L.f / s.hz) * (opts.rate || 1) * (1 + 0.01 * (Math.random() * 2 - 1));
+      src.playbackRate.value = rate;
+      let out = src;
+      const pan = (L.pan || 0) + (opts.pan || 0);
+      if (pan) out = this.pan(src, Math.max(-1, Math.min(1, pan)));
+      const g = c.createGain(), v = this.ZZ_GAIN * (opts.vol == null ? 1 : opts.vol) * (L.vol || 0.5) * this.BAND_SFX;
+      const t = c.currentTime + (opts.delay || 0) + (L.at || 0), ring = Math.min(L.ring || 0.6, s.dur / rate);
+      g.gain.setValueAtTime(v, t); g.gain.setTargetAtTime(0.0001, t + ring * 0.6, ring * 0.12);
+      out.connect(g).connect(this.sfxGain);
+      src.start(t); src.stop(t + ring + 0.05);
+      return true;
+    },
     // make every sound of the kit + this game's set ahead of time (a quiet moment after a page opens)
     zzWarm() {
       const S = window.ArcadeSounds; if (!S || !window.ZZFX) return;
@@ -588,7 +613,7 @@
       let i = 0;
       const step = () => {
         const t0 = performance.now();
-        while (i < all.length && performance.now() - t0 < 6) { for (const L of all[i++]) this.zzSamples(Array.isArray(L) ? L : L.z); }
+        while (i < all.length && performance.now() - t0 < 6) { for (const L of all[i++]) { const z = Array.isArray(L) ? L : L.z; if (z) this.zzSamples(z); } }
         if (i < all.length) setTimeout(step, 30);
       };
       setTimeout(step, 400);

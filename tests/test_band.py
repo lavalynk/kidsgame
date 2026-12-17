@@ -114,6 +114,23 @@ with sync_playwright() as pw:
         r = pg.evaluate(DIFF, [g, n])
         check(r['calls'] > 10 and r['d'] > 0.005, f"{g}-{n}: the real instruments play in it ({r['calls']} recorded notes in 6 s)")
 
+    # ---- sound effects that match: the star, sparkle and unlock sounds play the glockenspiel / marimba ----
+    SFX = """async ([name, useBand]) => { const a = Arcade.audio, keep = a.band; if (!useBand) a.band = null;
+      const buf = await a.renderSfx(name, 'new', '', 1.5, true); a.band = keep;
+      const L = buf.getChannelData(0), R = buf.getChannelData(1), W = 2205; let best = 0, tot = 0;
+      for (let s = 0; s + W < L.length; s += 1102) { let e = 0; for (let i = s; i < s + W; i++) { const m = (L[i] + R[i]) / 2; e += m * m; } best = Math.max(best, e / W); }
+      for (let i = 0; i < L.length; i++) { const m = (L[i] + R[i]) / 2; tot += m * m; }
+      return { loud: 10 * Math.log10(best + 1e-12), energy: 10 * Math.log10(tot + 1e-12) }; }"""
+    for name in ['star', 'sparkle', 'unlock']:
+        old = pg.evaluate(SFX, [name, False]); new = pg.evaluate(SFX, [name, True])
+        d = new['loud'] - old['loud']
+        print(f"  sfx {name:8s} old {old['loud']:6.1f}  new {new['loud']:6.1f}  diff {d:+.1f}   energy {old['energy']:6.1f} / {new['energy']:6.1f}")
+        check(new['loud'] > -60 and abs(d) < 3, f'the {name} sound plays the real instrument, about as loud as before ({d:+.1f} dB)')
+    calls = pg.evaluate("""async () => { const a = Arcade.audio; let n = 0; const o = a.bandSfx; a.bandSfx = function () { const r = o.apply(this, arguments); if (r) n++; return r; };
+      await a.renderSfx('star', 'new', '', 1, true); const withBand = n; n = 0;
+      await a.renderSfx('star', 'classic', '', 1, true); a.bandSfx = o; return [withBand, n]; }""")
+    check(calls[0] == 5 and calls[1] == 0, f'the star sound: 5 glockenspiel notes; with "Classic sounds" none ({calls})')
+
     # ---- the old sounds come back with "Classic sounds", and if it never loads ----
     classic = pg.evaluate("""() => { const a = Arcade.audio; const P = Arcade.parent, keep = P && P.soundsStyle;
       if (!P) return null; P.soundsStyle = () => 'classic'; const off = a.bandOn(); P.soundsStyle = keep; return { off, on: a.bandOn() }; }""")
