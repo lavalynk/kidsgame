@@ -75,7 +75,7 @@
     bigflutter: { hp: 10, r: 34, speed: 150, pts: 150, like: 'flutter', hue: 280, acc: 'crown', sub: true, boss: 'Big Boss Flutter!', color: '#ff8fab', trophy: 'sub' },
     bigsnail:   { hp: 13, r: 42, speed: 55, pts: 150, like: 'shell', hue: 180, acc: 'crown', sub: true, boss: 'Big Boss Snail!', color: '#4cc9f0', trophy: 'sub' },
     cloudking:  { hp: 32, r: 56, speed: 0, pts: 800, like: 'snowking', hue: 200, acc: 'crown', calls: ['flutter', 'flutter', 'mini'], boss: 'The Cloud King!', color: '#bde0fe', trophy: 'cloud' },   // the 4th boss: rolls cloud balls, calls birds
-    bigbossblob:{ hp: 16, r: 62, speed: 60, pts: 150, like: 'bigblob', hue: 80, acc: 'crown', sub: true, boss: 'Big Boss Blob!', color: '#7bd389', trophy: 'sub' },
+    bigbossblob:{ hp: 13, r: 54, speed: 60, pts: 150, like: 'bigblob', hue: 80, acc: 'crown', sub: true, boss: 'Big Boss Blob!', color: '#7bd389', trophy: 'sub' },
     bigrocky:   { hp: 18, r: 50, speed: 45, pts: 150, like: 'rocky', hue: 240, acc: 'crown', sub: true, boss: 'Big Boss Rocky!', color: '#8d99ae', trophy: 'sub' },
     grumbo:     { hp: 40, r: 68, speed: 0, pts: 1000, like: 'king', hue: 0, acc: 'wizard', calls: ['shroom', 'hopper', 'blob'], boss: 'Grumbo the Gloom Wizard!', color: '#c77dff', trophy: 'grumbo' },   // the last boss
   };
@@ -1040,7 +1040,7 @@
         if (tx > S.cam + W - 30 || tx < S.cam + 30) tx = h.x + f.face * (f.r + 34);     // (...on the other side if that's off the screen)
         const d = walkTo(tx, h.y, def.speed * sp);
         if (d < 26 && f.rest <= 0 && attackers() < maxAtk) { f.state = 'windup'; f.t = 0; }
-      } else if (f.state === 'windup') { if (f.t > (g.little ? 1.0 : g.pick(0.8, 0.6, 0.45)) * (f.act === 'bigblob' ? 1.3 : 1)) { f.state = 'lunge'; f.t = 0; f.dir = f.face; g.sfx('swish'); } }
+      } else if (f.state === 'windup') { if (f.t > (g.little ? 1.0 : g.pick(0.8, 0.6, 0.45)) * (f.act === 'bigblob' ? (def.sub ? 1.7 : 1.3) : 1)) { f.state = 'lunge'; f.t = 0; f.dir = f.face; g.sfx('swish'); } }
       else if (f.state === 'lunge') {
         f.x += f.dir * 380 * dt;
         if (touching(f, h)) hurtHero(f.x);
