@@ -669,6 +669,10 @@ them alone unless Keith asks to bring traced art back.
   **Crowd** (Dec 17, visual plan): `T.crowd` (built in `buildTrack()`, both sides of the start line past the wall, skipped where `far()` < 22; decor on a fan is removed), `drawCrowd(ctx, g, vis)` after the decor; `hypeCrowd(c, sec)` from `onLap()`, `crowdJoy()` = 1 while hyped / `party`, 0.5 while a car is near the line; `__rcState().crowd`. Test in `tests/test_rc_feel.py`.
   **Road wear** (Dec 17, visual plan): `T.wornPath` (the centerline moved to the inside of bends, from the smoothed bend amount) + `T.patches` (none near a bridge / crossing), both in `buildTrack()`; drawn after the road with the curb's edge shade; curbs get a shadow + lit top. `__rcState().road`.
   **Height** (Dec 17, visual plan): `lean(x, y, h)` (above `drawDecor()`) = how far a part `h` up shifts away from the view's middle (`viewX` / `viewY`, set in `drawWorld()`), capped at `HEIGHT_MAX` 26; `sway(d, amt)` (0 in Calm); `footShade()`. Bushes, cacti, pines, lollipops, snowmen + soft-wall posts are drawn base first, then lifted layers. Hook `__rcScene.lean(dx, dy, h)`.
+  **Tidier menus** (Dec 17): `rc-main`'s 3 tiles are one row sideways too (w 100); the group tile `grp-car` and page `rc-mine` are
+  called Garage (the tile inside is still My Car, `menu-car`); `carNews(g)` = cars / paints won but not yet seen (`data.carsSeen` /
+  `paintsSeen`, filled with what you have the first time; marked seen when that tab of `rc-car` opens) -> NEW badges on `grp-car`,
+  `menu-car`, the tab and the tile; `starsOf(g, show)` = star meta on Free Play / Time Trial; Free Play upright: `top` = 2 round rows.
   **Item upgrades** (Nov 30, Keith): `upgradeItem(c)` / `upgradeShow()` above `useItem()`: YOUR car through a gift box while holding an
   item = a random item of `NEXT_RARITY` (common -> uncommon -> rare; rare / special stay), races + Heart Battle. Hooks `__rcItems.upgrade(it)`,
   `.rarity(it)`, `.item(it)`, `.toBox()`, `.upgrades()`. Test: `tests/test_rc_upgrade.py`.

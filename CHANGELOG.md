@@ -2,7 +2,18 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, afternoon) — Mini RC Racers: tidier menus
+
+- The first screen's three big tiles (Races, Fun, Garage) now sit side by side on a computer too, instead of two on top and one alone underneath.
+- "My Car" was the name of a tile, a page and a button inside that page, so the page is now the **Garage**. The My Car button is inside it.
+- A red NEW star shows on the Garage, on My Car and on the car or paint itself when you win a new one, and goes away once you've looked.
+- The Races page shows how far you've got: your stars on Free Play and Time Trial, your cup medals on Cups.
+- Free Play on a phone held upright: Race / Drive / Friends are on one row and the weather on the row under it, instead of all mixed together.
+
+## 2026-12-17 (Thursday, afternoon) — Hoop Heroes
+
 - Hoop Heroes: four new balls to win (Globe for a lap Around the World, Star for a full rack, Sunshine for playing Today's Shootout on 3 days, Minty for 10 baskets in a row) and three new trophies to go with them.
+
 ## 2026-12-17 (Thursday, late morning) — Treasure Trail comes alive
 Treasure Trail was the last game that hadn't had anything from the big looks plan yet. Its whole list is done now:
 - **Your explorer moves like a real kid.** One move melts into the next instead of snapping: he bends his knees when he lands,

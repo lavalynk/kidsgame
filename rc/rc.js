@@ -6999,6 +6999,22 @@
     for (const l of list) { const st = rec(l).stars || 0; if (st < low) { low = st; best = l; } }
     return best;
   }
+  // NEW stars (Dec 17): a car or a paint won since you last looked at it in My Car. The first time we look, everything
+  // you already have counts as seen (so old players don't get a NEW on every car).
+  function carNews(g) {
+    const d = g.save.data;
+    const cars = STYLES.filter(s => s.ok(g)).map(s => s.id), paints = PAINTS.filter(c => paintOk(g, c)).map(c => c.id);
+    if (!d.carsSeen) { d.carsSeen = cars; d.paintsSeen = paints; g.store(); }
+    const seenP = d.paintsSeen || [];
+    return { cars: cars.filter(id => !d.carsSeen.includes(id)), paints: paints.filter(id => !seenP.includes(id)),
+      any() { return this.cars.length + this.paints.length > 0; } };
+  }
+  // how many stars you have out of how many, over the tracks that show(l)
+  function starsOf(g, show) {
+    let got = 0, all = 0;
+    for (const l of levels(g).filter(show)) { all += 3; got += ((g.save.levels && g.save.levels[l.id]) || {}).stars || 0; }
+    return [{ svg: starOn }, { text: got + ' / ' + all }];
+  }
   function mainScreen(g) {
     if (rcGroup) { groupScreen(g, rcGroup); return; }
     const go = (key) => () => { Arcade.sfx('click'); rcGroup = key; groupScreen(g, key); };
@@ -7008,7 +7024,7 @@
       { pic: MENU_PICS.cup, name: 'Races', attr: 'grp-races', onTap: go('races'), meta: inside(MENU_PICS.free, MENU_PICS.trial, BOO_PIC) },
       { pic: HEART_PIC, name: 'Fun', attr: 'grp-fun', onTap: go('fun'), meta: inside(RUSH_PIC, FOLLOW_PIC, builder().PICS.build) },
       // (a red NEW star on My Car when a new look is waiting)
-      { img: myCarImg(g, 160), name: 'My Car', attr: 'grp-car', onTap: go('car'), badge: g.looks.fresh() ? Arcade.looks.NEW : undefined,
+      { img: myCarImg(g, 160), name: 'Garage', attr: 'grp-car', onTap: go('car'), badge: g.looks.fresh() || carNews(g).any() ? Arcade.looks.NEW : undefined,
         meta: inside(Arcade.looks.ICON, giftIcon, trophySVG('cup', 'gold')) },
     ];
     const upright = innerHeight > innerWidth;     // (a phone held upright: the 3 tiles one under the other)
@@ -7018,7 +7034,8 @@
     ArcadeMenus.open({ id: 'rc-main', title: 'Mini RC Racers', look: 'title', logo: g.config.logo, bg: g.config.background, rows: [
       { t: 'round', items: [{ icon: icons.play, label: 'Race!', big: true, attr: 'race', say: 'Race!',
         onTap: () => { Arcade.sfx('click'); if (lv) g.play(lv); else trackMenu(g, 'free'); } }] },
-      { t: 'tiles', w: upright ? 134 : 140, h: upright ? 150 : 160, gap: 10, items: groups },   // (upright: the 3 in one row)
+      // (the 3 in one row, upright and sideways: Dec 17, they were 2 + 1 on a computer)
+      { t: 'tiles', w: upright ? 134 : 100, h: upright ? 150 : 138, gap: upright ? 10 : 8, items: groups },
     ] });
   }
   // the 3 group pages (the tiles keep their old names, menu-cup, menu-free..., so the tests still find them)
@@ -7030,9 +7047,10 @@
       const beat = g.save.data.booDay === todayStr();
       title = 'Races';
       tiles = [
-        t(MENU_PICS.cup, 'Cups', 'cup', () => cupMenu(g)),
-        t(MENU_PICS.free, 'Free Play', 'free', () => trackMenu(g, 'free')),
-        t(MENU_PICS.trial, 'Time Trial', 'trial', () => trackMenu(g, 'trial')),
+        // (Dec 17: under each one how far you've got: your cup medals, your stars)
+        t(MENU_PICS.cup, 'Cups', 'cup', () => cupMenu(g), ['mini', 'cup'].map(k => medalSvg(g.save.data[k === 'mini' ? 'miniBest' : 'cupBest'])).filter(Boolean).map(svg => ({ svg }))),
+        t(MENU_PICS.free, 'Free Play', 'free', () => trackMenu(g, 'free'), starsOf(g, l => !l._trial && !l._drive && !l.id.startsWith('cup'))),
+        t(MENU_PICS.trial, 'Time Trial', 'trial', () => trackMenu(g, 'trial'), starsOf(g, l => l._trial)),
         t(BOO_PIC, 'Ghost Race', 'ghost', () => playBoo(g), beat ? [{ svg: starOn }] : [{ text: dailyTrack(g).name }]),   // (a star once you've beaten Boo today)
       ];
     } else if (key === 'fun') {
@@ -7044,10 +7062,10 @@
         t(builder().PICS.build, 'Build', 'build', () => builder().menu(g)),
       ];
     } else {
-      const sc = shelfCount(g);
-      title = 'My Car';
+      const sc = shelfCount(g), news = carNews(g);
+      title = 'Garage';
       tiles = [
-        t(null, 'My Car', 'car', () => carMenu(g), null, myCarImg(g, 160)),
+        Object.assign(t(null, 'My Car', 'car', () => carMenu(g), null, myCarImg(g, 160)), { badge: news.any() ? Arcade.looks.NEW : undefined }),
         // the Star Road (Nov 24, point 8): stars unlock car colors + trails; a red NEW star when one is new
         { pic: g.looks.fresh() ? Arcade.looks.NEW : Arcade.looks.ICON, name: 'Looks', attr: 'looks', meta: [], onTap: () => { Arcade.sfx('click'); g.looks.screen(() => mainMenu(g)); } },
         { pic: giftIcon, name: 'Items', attr: 'items', meta: [], onTap: () => { Arcade.sfx('click'); itemBook(g); } },
@@ -7105,6 +7123,12 @@
     // ...and the weather, in the same row of round buttons (it stays put while the tracks scroll)
     top.items.push(...Object.keys(WEATHER).map(k => ({ icon: WEATHER_ICONS[k], label: WEATHER[k].name, attr: 'weather-' + k,
       picked: (d.weather || 'sun') === k, onTap: () => { Arcade.sfx('click'); d.weather = k; redraw(); } })));
+    // (Dec 17: on a phone held upright the 7 buttons wrapped 4 + 3 and mixed up; now Race / Drive / Friends on one row,
+    //  the weather on the next)
+    if (kind === 'free' && innerHeight > innerWidth) {
+      const modes = top.items.slice(0, top.items.length - Object.keys(WEATHER).length);
+      top = [{ t: 'round', items: modes }, { t: 'round', items: top.items.slice(modes.length) }];
+    }
     const show = l => kind === 'trial' ? l._trial : drive ? l._drive : (!l._trial && !l._drive && !l.id.startsWith('cup'));
     const tiles = levels(g).filter(show).map(lv => ({ pic: lv.pic, name: lv.name, attr: 'track-' + lv.id,
       meta: ArcadeMenus.split(String(lv.meta || '').replace('⏱', MENU_PICS.trial).replace('★', STAR_PIC)),
@@ -7124,7 +7148,10 @@
       ['paint', 'Paint', `<svg viewBox="0 0 48 48"><path d="M24 6 C10 6 4 16 4 24 C4 34 12 42 22 42 C26 42 26 38 24 36 C22 33 24 30 28 30 H34 C40 30 44 26 44 20 C44 12 36 6 24 6 Z" fill="#ffd166" stroke="#2b2b2b" stroke-width="4"/><circle cx="14" cy="22" r="4" fill="#ef476f"/><circle cx="22" cy="14" r="4" fill="#06d6a0"/><circle cx="33" cy="16" r="4" fill="#118ab2"/></svg>`],
       ['decal', 'Stickers', `<svg viewBox="0 0 48 48"><path d="M24 4 L29 18 L44 18 L32 27 L36 42 L24 33 L12 42 L16 27 L4 18 L19 18 Z" fill="#f15bb5" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round"/></svg>`],
     ];
+    // NEW stars on the new cars / paints (and on their tab); seen once that tab is open
+    const news = carNews(g);
     const top = { t: 'round', items: TABS.map(([id, label, icon]) => ({ icon, label, attr: 'tab-' + id, picked: carTab === id,
+      badge: carTab !== id && ((id === 'style' && news.cars.length) || (id === 'paint' && news.paints.length)) ? Arcade.looks.NEW : undefined,
       onTap: () => { if (carTab === id) return; Arcade.sfx('click'); carTab = id; carScreen(g); } })) };
     const items = [];
     let w = 130, h = 160;
@@ -7133,6 +7160,7 @@
         const ok = st.ok(g);
         if (st.secret && !ok) continue;      // a secret car: not even a locked tile until you've won it
         items.push({ img: carImg(st.id, color, pickedDecal(g)), name: st.name, meta: [{ text: ok ? st.does : st.need }], locked: !ok,
+          badge: news.cars.includes(st.id) ? Arcade.looks.NEW : undefined,
           picked: pickedStyle(g).id === st.id, attr: 'style-' + st.id, onTap: pick(ok, () => { d.style = st.id; }) });
       }
       h = 190;
@@ -7141,6 +7169,7 @@
       for (const c of PAINTS) {
         const ok = paintOk(g, c);
         items.push({ img: carImg(pickedStyle(g).id, c.color, pickedDecal(g)), name: c.fx ? c.name : '', meta: c.fx && !ok ? [{ text: c.need }] : [],
+          badge: news.paints.includes(c.id) ? Arcade.looks.NEW : undefined,
           locked: !ok, picked: c.id === pickedCar(g).id, attr: 'paint-' + c.id, onTap: pick(ok, () => { d.paint = c.id; g.looks.takeOff('color'); }, c.fx ? 'unlock' : 'click') });
       }
       w = 120; h = 150;
@@ -7152,6 +7181,8 @@
       }
       w = 120; h = 160;
     }
+    if (carTab === 'style' && news.cars.length) { d.carsSeen = d.carsSeen.concat(news.cars); g.store(); }
+    if (carTab === 'paint' && news.paints.length) { d.paintsSeen = (d.paintsSeen || []).concat(news.paints); g.store(); }
     ArcadeMenus.open({ id: 'rc-car', tab: carTab, title: 'My Car', top,
       // (Nov 23: your car as it is now, on a gold stand in a spotlight, above the choices)
       // (on a phone held upright the car is above the choices)
