@@ -178,11 +178,11 @@ with sync_playwright() as pw:
         res = []
         for r in range(3):
             play(pg, lid)
-            pg.evaluate(f'__abcKid(true, {r * 7919 + 13})')
-            for _ in range(60):
-                pg.evaluate('__abcStep(3)')
-                if pg.evaluate('__abcKidReport().done'): break
-            res.append(pg.evaluate('__abcKidReport()')); pg.evaluate('__abcKid(false)')
+            # (the whole pretend round in one go inside the page, so the game's own frames between calls from
+            # here can't change it: the same dice give the same round on a fast or a slow computer)
+            res.append(pg.evaluate(f"""(() => {{ __abcKid(true, {r * 7919 + 13});
+                for (let i = 0; i < 60 && !__abcKidReport().done; i++) __abcStep(3);
+                const r = __abcKidReport(); __abcKid(false); return r; }})()"""))
         check(all(x['done'] for x in res) and min(x['stars'] for x in res) >= 2,
               f"pretend little kid finishes {lid} with 2+ stars ({[x['stars'] for x in res]}, wandered off {[x['misses'] for x in res]}, {[round(x['kid']['time']) for x in res]} s)")
     pg.close()

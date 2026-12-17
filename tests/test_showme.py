@@ -86,23 +86,34 @@ with sync_playwright() as pw:
         check(d['on'] and pg.locator('.ar-controls').count() == 0, f'{game}: the first Play starts "Show me" (no controls card)')
         # watch it: the hand moves and presses, the game really plays
         spots, pressed, acted, shot = set(), False, False, False
-        lefts, both = 0, False
+        lefts, both, bad = 0, False, set()
+        def note(d):
+            if d['left']: spots.add((round(d['left']['x']), round(d['left']['y'])))
+            if d['left'] and d['left']['pressing']:
+                note.lefts += 1; note.both = note.both or bool(d['hand'] and d['hand']['pressing'])
+                l = d['left']
+                if not (0 <= l['x'] <= pg.viewport_size['width'] / 2) and game not in FREE_LEFT: bad.add(f'{game}: the left hand stays on the left ({l})')
+            if d['hand']:
+                spots.add((round(d['hand']['x']), round(d['hand']['y'])))
+                note.pressed = note.pressed or d['hand']['pressing']
+                h = d['hand']; vw = pg.viewport_size
+                if not (0 <= h['x'] <= vw['width'] and 0 <= h['y'] <= vw['height']): bad.add(f'{game}: the hand stays on the screen ({h})')
+        note.lefts, note.both, note.pressed = 0, False, False
+        # (Dec 17) the page itself writes down where the hands are on every frame, so a slow look from here
+        # (a screenshot can take a second or more on the test computers) can't miss the hand's moves
+        pg.evaluate("""(() => { window.__demoLog = []; const rec = () => { const d = __showMe();
+            if (!d.on || d.ending || __demoLog.length > 20000) return;
+            __demoLog.push({ hand: d.hand, left: d.left }); requestAnimationFrame(rec); }; rec(); })()""")
         for i in range(100):
             d = demo(pg)
             if not d['on'] or d['ending']: break
-            if d['left']: spots.add((round(d['left']['x']), round(d['left']['y'])))
-            if d['left'] and d['left']['pressing']:
-                lefts += 1; both = both or bool(d['hand'] and d['hand']['pressing'])
-                l = d['left']
-                if not (0 <= l['x'] <= pg.viewport_size['width'] / 2) and game not in FREE_LEFT: check(False, f'{game}: the left hand stays on the left ({l})')
-            if d['hand']:
-                spots.add((round(d['hand']['x']), round(d['hand']['y'])))
-                pressed = pressed or d['hand']['pressing']
-                h = d['hand']; vw = pg.viewport_size
-                if not (0 <= h['x'] <= vw['width'] and 0 <= h['y'] <= vw['height']): check(False, f'{game}: the hand stays on the screen ({h})')
+            note(d)
             acted = acted or did(pg.evaluate(hook))
             if d['hand'] and d['hand']['pressing'] and not shot: pg.screenshot(path=str(OUT / f'{game}.png')); shot = True
             pg.wait_for_timeout(110)
+        for d in pg.evaluate('window.__demoLog || []'): note(d)
+        lefts, both, pressed = note.lefts, note.both, note.pressed
+        for what in sorted(bad)[:3]: check(False, what)
         check(len(spots) > (1 if game in TWO_HANDS else 3) and pressed, f'{game}: the see-through hand moves and presses ({len(spots)} spots)')
         check(acted, f'{game}: the game really plays in the demo ({game} did something)')
         if game in TWO_HANDS:
