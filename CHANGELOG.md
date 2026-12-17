@@ -2,6 +2,12 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Parent corner: tidier on phones
+- **Parent corner:** on the smallest phones held sideways the tabs at the top came out a little too small to tap
+  easily after this morning's change; they're bigger again. On a phone held upright the four little totals (today,
+  this week, stickers, trophies) sit in two neat rows of two, and the "What they played" chart has bigger words,
+  with room for longer game names.
+
 ## 2026-12-17 (Thursday, early morning) — A bouncier "3, 2, 1, GO!"
 - **Turbo Bike and Mini RC Racers** now count down the same way: each number pops in big and round (red 3, yellow 2,
   green 1), a ring spreads out behind it, and "GO!" bursts with two rings. RC keeps its traffic light above it.

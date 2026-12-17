@@ -75,7 +75,9 @@ def gate_pass(pg, wrong=False):
     WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']
     check(words == ', '.join(WORDS[n] for n in ans) and not any(ch.isdigit() for ch in words), f'grown-up check: the numbers are written as words ({words})')
     for n in ans: pg.locator(f'{GATE} [data-gate-key="{n}"]').click(); pg.wait_for_timeout(80)
-    pg.wait_for_timeout(600)
+    try: pg.wait_for_selector(GATE, state='detached', timeout=4000 * cm.SLOW)   # (it fades out a moment after the last tap)
+    except Exception: pass
+    pg.wait_for_timeout(300)
 
 kids = lambda pg: [i['attr'] for i in cm.items(pg) if i['attr'].startswith('kid-')]
 
@@ -334,6 +336,8 @@ with sync_playwright() as pw:
     ph.screenshot(path=str(OUT / 'parent_check_phone.png'))
     for n in ph.evaluate('Arcade.parent.gateAnswer()'): ph.locator(f'{GATE} [data-gate-key="{n}"]').tap(); ph.wait_for_timeout(80)
     ph.wait_for_timeout(500)
+    try: ph.wait_for_selector(GATE, state='detached', timeout=4000)   # (it fades out a moment after the last tap)
+    except Exception: pass
     al = ph.evaluate('Arcade.parent.allowed()')   # (this phone has used more than 30 minutes, so the moon may come straight back)
     check(ph.locator(GATE).count() == 0 and al == 30, f'phone: a finger answers the check (15 more minutes: allowed {al})')
     ls = b.new_page(viewport={'width': 844, 'height': 390}, is_mobile=True, has_touch=True)
