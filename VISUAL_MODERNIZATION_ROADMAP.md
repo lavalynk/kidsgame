@@ -172,7 +172,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 ### Mini RC Racers `rc/`  [~]
 - Has: drifting, skid marks, podium, finish party, living backgrounds, camera zoom.
 - [x] Bodies lean and dip on springs, front wheels steer, tires roll, exhaust puffs, boost flames, torn-up grass, skid marks fade, wind lines.
-- [ ] Road surface: patches, tire-worn racing line, curbs with depth. [ ] Trees and fences with height (they sway, and shift as you pass). [x] Crowd at the finish line (Dec 17: two rows of fans past the wall on both sides; they wave as cars come near and hop and cheer when a car crosses the line, everyone at your party; Calm = arms up, no hops). [x] Smoother camera that looks into the bend (Dec 17: half the look-ahead follows the road further on, and the look glides).
+- [x] Road surface: patches, tire-worn racing line, curbs with depth (Dec 17: the worn line cuts to the inside of each bend; patched bits of road; curbs throw a shadow, have a lit top and shade the road edge; worked out once per track). [ ] Trees and fences with height (they sway, and shift as you pass). [x] Crowd at the finish line (Dec 17: two rows of fans past the wall on both sides; they wave as cars come near and hop and cheer when a car crosses the line, everyone at your party; Calm = arms up, no hops). [x] Smoother camera that looks into the bend (Dec 17: half the look-ahead follows the road further on, and the look glides).
 
 ### Jungle Jump `jungle/`  [~]
 - Has: living backgrounds, squash and stretch, 5 worlds.

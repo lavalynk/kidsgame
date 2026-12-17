@@ -600,6 +600,7 @@ them alone unless Keith asks to bring traced art back.
   test `tests/test_rc_scenery.py`.
   **Camera** (Dec 17, visual plan): `follow()` looks half along your speed, half at the road `pointAt(T.main, s + lead)` further on (not in Heart Battle / on the shortcut / off-road); the look glides (`camLook`, `__rcState().look`). Test in `tests/test_rc_feel.py`.
   **Crowd** (Dec 17, visual plan): `T.crowd` (built in `buildTrack()`, both sides of the start line past the wall, skipped where `far()` < 22; decor on a fan is removed), `drawCrowd(ctx, g, vis)` after the decor; `hypeCrowd(c, sec)` from `onLap()`, `crowdJoy()` = 1 while hyped / `party`, 0.5 while a car is near the line; `__rcState().crowd`. Test in `tests/test_rc_feel.py`.
+  **Road wear** (Dec 17, visual plan): `T.wornPath` (the centerline moved to the inside of bends, from the smoothed bend amount) + `T.patches` (none near a bridge / crossing), both in `buildTrack()`; drawn after the road with the curb's edge shade; curbs get a shadow + lit top. `__rcState().road`.
   **Item upgrades** (Nov 30, Keith): `upgradeItem(c)` / `upgradeShow()` above `useItem()`: YOUR car through a gift box while holding an
   item = a random item of `NEXT_RARITY` (common -> uncommon -> rare; rare / special stay), races + Heart Battle. Hooks `__rcItems.upgrade(it)`,
   `.rarity(it)`, `.item(it)`, `.toBox()`, `.upgrades()`. Test: `tests/test_rc_upgrade.py`.

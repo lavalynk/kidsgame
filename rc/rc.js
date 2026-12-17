@@ -439,6 +439,32 @@
     const toPath = (P) => { const p = new Path2D(); P.pts.forEach(([x, y], i) => i ? p.lineTo(x, y) : p.moveTo(x, y)); if (P.closed) p.closePath(); return p; };
     T.mainPath = toPath(main);
     if (T.short) T.shortPath = toPath(T.short);
+    // The road's wear (Dec 17, visual plan): a tire-worn racing line that cuts to the inside of each bend, and a few
+    // patched bits of road. Worked out once here, drawn in drawWorld (not in the Heart Battle arena).
+    if (!def.arena) {
+      const cnt = main.pts.length, ang = (k) => Math.atan2(main.ty[(k + cnt) % cnt], main.tx[(k + cnt) % cnt]);
+      let bend = [];
+      for (let k = 0; k < cnt; k++) bend.push(math.angleDiff(ang(k - 3), ang(k + 3)) / (6 * main.step));   // + = turning one way
+      const smooth = (a, r) => a.map((_, k) => { let t = 0; for (let j = -r; j <= r; j++) t += a[(k + j + cnt) % cnt]; return t / (2 * r + 1); });
+      bend = smooth(bend, 10);
+      // full lean to the inside for a bend tighter than ~300 px across; drifts back to the middle on straights
+      const lat = smooth(bend.map(b => math.clamp(b * 300, -1, 1) * T.hw * 0.5), 8);
+      const wp = new Path2D();
+      for (let k = 0; k <= cnt; k++) {
+        const i = k % cnt, [x, y] = main.pts[i];
+        const ox = x - main.ty[i] * lat[i], oy = y + main.tx[i] * lat[i];
+        k ? wp.lineTo(ox, oy) : wp.moveTo(ox, oy);
+      }
+      T.wornPath = wp;
+      const prnd = math.seeded(def.id.charCodeAt(1) * 313 + 7);
+      T.patches = [];
+      for (let k = 0; k < T.L / 520; k++) {
+        const ps = 160 + prnd() * (T.L - 320), pt = pointAt(main, ps), pl = (prnd() * 2 - 1) * T.hw * 0.55;
+        if (T.bridge && lapDist(ps, T.bridge.s, T.L) < T.bridge.flat + T.bridge.ramp + 60) { prnd(); prnd(); prnd(); continue; }
+        if (T.cross && T.cross.some(cs => lapDist(ps, cs, T.L) < T.hw + 120)) { prnd(); prnd(); prnd(); continue; }
+        T.patches.push({ x: pt.x - pt.ty * pl, y: pt.y + pt.tx * pl, a: Math.atan2(pt.ty, pt.tx), w: 40 + prnd() * 60, h: 26 + prnd() * 34, dark: prnd() < 0.6 });
+      }
+    }
     // How far a spot is from any drivable surface (used for scenery)
     const far = (x, y) => {
       const dm = nearest(main, x, y).dist - T.hw - BOUND;
@@ -952,6 +978,7 @@
     // ---- peek hooks for automated tests ----
     window.__rcState = () => ({
       look: { x: camLook.x, y: camLook.y },
+      road: T ? { worn: !!T.wornPath, patches: (T.patches || []).length } : null,
       crowd: { fans: T ? T.crowd.length : 0, drawn: crowdInfo.drawn, cheering: crowdInfo.cheering, hypes: crowdInfo.hypes, joy: T && T.main ? crowdJoy() : 0 },
       cars: cars.map(c => c.live && { pitch: c.live.sus.pitch, roll: c.live.sus.roll, heave: c.live.sus.heave, steer: c.live.steer, spun: c.live.roll }), skids: skids.length,
       track: T.def.id, laps, L: T.L, hw: T.hw, countdown, raceTime, finished: player.finished, over: g.state === 'over',
@@ -4427,11 +4454,17 @@
     if (T.crowd.length && vis(T.crowd[0].x, T.crowd[0].y, 500)) drawCrowd(ctx, g, vis);
 
     // curbs: outline, white, colored stripes
+    // (Dec 17: the curb stands up off the grass: a soft shadow down-right, then a lit inner edge on the stripes)
+    if (!T.def.arena) { ctx.save(); ctx.translate(4, 6); ctx.strokeStyle = 'rgba(0,0,0,0.16)'; ctx.lineWidth = 2 * T.hw + 34; ctx.stroke(T.mainPath); ctx.restore(); }
     ctx.strokeStyle = INK; ctx.lineWidth = 2 * T.hw + 30; ctx.stroke(T.mainPath);
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2 * T.hw + 22; ctx.stroke(T.mainPath);
     ctx.setLineDash([34, 34]); ctx.lineCap = 'butt';
     ctx.strokeStyle = theme.curb; ctx.stroke(T.mainPath);
     ctx.setLineDash([]); ctx.lineCap = 'round';
+    if (!T.def.arena) {
+      ctx.strokeStyle = 'rgba(0,0,0,0.14)'; ctx.lineWidth = 2 * T.hw + 22; ctx.stroke(T.mainPath);      // the outer side in shade...
+      ctx.strokeStyle = 'rgba(255,255,255,0.32)'; ctx.lineWidth = 2 * T.hw + 12; ctx.stroke(T.mainPath); // ...the top in the light
+    }
     // shortcut surface (dirt, planks, or ice)
     if (T.short) {
       ctx.strokeStyle = INK; ctx.lineWidth = 2 * T.shw + 8; ctx.stroke(T.shortPath);
@@ -4447,7 +4480,25 @@
     }
     // the road itself + dashed middle line
     ctx.strokeStyle = theme.road; ctx.lineWidth = 2 * T.hw; ctx.stroke(T.mainPath);
-    if (!T.def.arena) { ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 6; ctx.setLineDash([40, 40]); ctx.stroke(T.mainPath); ctx.setLineDash([]); }
+    if (!T.def.arena) {
+      // (Dec 17) the curb's shadow on the road edge, the tire-worn racing line, patched bits of road
+      ctx.strokeStyle = 'rgba(0,0,0,0.13)'; ctx.lineWidth = 2 * T.hw; ctx.stroke(T.mainPath);
+      ctx.strokeStyle = theme.road; ctx.lineWidth = 2 * T.hw - 12; ctx.stroke(T.mainPath);
+      if (!(g.lite && g.lite() >= 2)) {
+        ctx.strokeStyle = 'rgba(20,20,30,0.08)'; ctx.lineWidth = T.hw * 0.9; ctx.stroke(T.wornPath);
+        ctx.strokeStyle = 'rgba(20,20,30,0.07)'; ctx.lineWidth = T.hw * 0.42; ctx.stroke(T.wornPath);
+      }
+      ctx.lineWidth = 2;
+      for (const pc of T.patches) {
+        if (!vis(pc.x, pc.y, 60)) continue;
+        ctx.save(); ctx.translate(pc.x, pc.y); ctx.rotate(pc.a);
+        ctx.fillStyle = pc.dark ? 'rgba(20,20,35,0.12)' : 'rgba(255,255,255,0.08)';
+        ctx.strokeStyle = 'rgba(20,20,35,0.16)';
+        ctx.beginPath(); ctx.roundRect(-pc.w / 2, -pc.h / 2, pc.w, pc.h, 6); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 6; ctx.setLineDash([40, 40]); ctx.stroke(T.mainPath); ctx.setLineDash([]);
+    }
 
     // start / finish line: a checkered strip across the road (not in the Heart Battle arena)
     const p0 = pointAt(T.main, 0);

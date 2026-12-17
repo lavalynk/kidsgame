@@ -2,6 +2,13 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday) — Mini RC Racers: a road that looks driven on
+Visual plan, Phase 4 (Mini RC Racers).
+- The road has a darker, tire-worn racing line that cuts to the inside of each bend, the way real race tracks wear.
+- Here and there are patched bits of road in a slightly different shade.
+- The red and white curbs now stand up off the grass: they throw a soft shadow, catch the light on top, and shade the edge of the road.
+- It's all worked out once per track, so racing is just as quick.
+
 ## 2026-12-17 (Thursday, night) — Coloring: paint that spreads; Sticker Book: shiny stickers
 Visual plan, Phase 4 (calm games).
 - **Coloring:** when you color a part, the paint spreads out from your finger like paint poured in, about a third of a second.

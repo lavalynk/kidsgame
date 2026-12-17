@@ -113,6 +113,8 @@ with sync_playwright() as pw:
     # ---- the finish-line party: 1st place ----
     open_rc(pg)
     play(pg, 't1', 'free')
+    rd = pg.evaluate('__rcState().road')
+    check(rd and rd['worn'] and rd['patches'] >= 3, f"the road has a tire-worn racing line and patched bits ({rd})")
     c0 = pg.evaluate('__rcState().crowd')
     check(c0['fans'] >= 12, f"a crowd of fans stands by the finish line ({c0['fans']})")
     pg.wait_for_timeout(300)
