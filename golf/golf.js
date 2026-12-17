@@ -739,7 +739,13 @@
       const px0 = Math.min(...xs), px1 = Math.max(...xs), py0 = Math.min(...ys), py1 = Math.max(...ys);
       const n = Math.min(1400, Math.round((px1 - px0) * (py1 - py0) / 520));
       x.lineWidth = 1.7; x.lineCap = 'round';
-      for (const [col, al] of [[dark, 0.32], [light, 0.4]]) {
+      if (sc.snow) {             // the snowy course: frost sparkles + soft blue specks instead of blades
+        for (const [col, al, rr] of [['#7fa9c9', 0.25, 1.6], ['#ffffff', 0.9, 1.4]]) {
+          x.fillStyle = col; x.globalAlpha = al; x.beginPath();
+          for (let i = 0; i < n / 3; i++) { const bx = px0 + rnd() * (px1 - px0), by = py0 + rnd() * (py1 - py0); x.moveTo(bx + rr, by); x.arc(bx, by, rr * (0.6 + rnd() * 0.8), 0, 7); }
+          x.fill();
+        }
+      } else for (const [col, al] of [[dark, 0.32], [light, 0.4]]) {
         x.strokeStyle = col; x.globalAlpha = al; x.beginPath();
         for (let i = 0; i < n / 2; i++) {
           const bx = px0 + rnd() * (px1 - px0), by = py0 + rnd() * (py1 - py0), len = 4 + rnd() * 5, lean = (rnd() - 0.5) * 3;
