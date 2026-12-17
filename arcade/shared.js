@@ -2368,6 +2368,11 @@
     // the ? help button under pause (Keith, Dec 17: the how-to pictures show once, then live behind a ? button)
     const helpBtn = h('button', { class: 'round-btn ar-corner ar-help', type: 'button', 'aria-label': 'How to play' }, icons.help);
     helpBtn.hidden = true; let helpOff = false;
+    // where it stands: under pause, unless the game says (config.helpSpot: 'left' of pause, right of 'home', 'homeBelow')
+    // or the list here (picked from pictures of every game: the spot that covers nothing of that game)
+    const HELP_SPOT = {};
+    const helpSpot = config.helpSpot || HELP_SPOT[config.id];
+    if (helpSpot && helpSpot !== 'below') helpBtn.classList.add('at-' + helpSpot);
     document.body.append(back, pauseBtn);
     if ((config.howTo || []).length && config.controlsCard !== false) document.body.append(helpBtn);
     const rotateHint = h('div', { class: 'ar-rotate' }, icons.rotate + '<span>Turn me sideways!</span>');

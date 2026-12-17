@@ -257,6 +257,13 @@
       body:not(.picking) .size { width: 40px; height: 40px; }
       body:not(.picking) .stickers .sticker-btn { width: 50px; height: 50px; }
     }
+    /* corner home (Dec 17): only on the picker that Phaser draws; top left like in every game */
+    .color-home { display: none; position: fixed; z-index: 46; width: 64px; height: 64px;
+      top: calc(10px + env(safe-area-inset-top, 0px)); left: calc(10px + env(safe-area-inset-left, 0px)); }
+    .color-home svg { width: 38px; height: 38px; }
+    body.cm.picking .color-home { display: grid; }
+    html.ar-phone .color-home { top: calc(6px + max(var(--ar-sy, 0px), env(safe-area-inset-top, 0px)));
+      left: calc(6px + max(var(--ar-sx, 0px), env(safe-area-inset-left, 0px))); }
     /* phones: use 90% of the screen, a 5% border all round (Keith) */
     html.ar-phone body { padding: 5vh 5vw; }
   </style>

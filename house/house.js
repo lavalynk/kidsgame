@@ -1437,7 +1437,9 @@
   function houseScreen() {
     const wide = shownWide = innerWidth >= innerHeight, h = house(), T = wide ? 74 : 70;
     // the top row
-    const nav = [{ pic: Arcade.icons.home, name: '', fill: true, attr: 'home', label: 'Home', onTap: tap(() => { Arcade.sfx('click'); Arcade.goTo('../index.html', { wait: 0 }); }) }];
+    // (Dec 17, playtest: the Home tile looked like one of the room tabs and random taps left the game: Home is the
+    //  round corner button now, like in every game, see cornerHome below)
+    const nav = [];
     if (visiting != null && peers[visiting]) {
       nav.push({ pic: Arcade.profiles.avatar(peers[visiting].who), name: '', fill: true, attr: 'friend', label: 'Friend', color: '#fff8e6', onTap: tap(() => hopAnimal(String(visiting), true)) });
       nav.push({ pic: MYHOUSE, name: '', fill: true, attr: 'gohome', label: 'My house', color: '#c7f9cc', onTap: tap(() => { Arcade.sfx('swish'); goHome(); redraw(); }) });
@@ -1620,6 +1622,10 @@
   }
   if (CANVAS) {
     document.body.classList.add('cm');
+    // the round home button in the top left corner, the same one every game has (above the menus)
+    const cornerHome = Arcade.h('a', { class: 'round-btn ar-corner ar-back', href: '../index.html', 'aria-label': 'Back to the arcade' }, Arcade.icons.home);
+    cornerHome.addEventListener('click', (e) => { e.preventDefault(); Arcade.sfx('click'); Arcade.goTo('../index.html', { wait: 0 }); });
+    document.body.appendChild(cornerHome);
     requestAnimationFrame(roomLoop);
     // turning the phone: the layout changes (room + spots side by side, or one under the other)
     let againT = 0;
