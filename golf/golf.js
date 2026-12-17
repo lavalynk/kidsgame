@@ -678,6 +678,90 @@
     bases.set(key, c);
     return c;
   }
+  // ---------------------------------------------------------------
+  // Grass with depth (Dec 17, visual plan). The greens are painted ONCE per hole too (courseBase), like
+  // the scenery, so they cost one picture a frame instead of every wall and stripe:
+  //   the whole course casts a soft shadow on the ground (down and right: the sun is up and left),
+  //   the wooden rail has a lit top edge and a darker lower side,
+  //   the grass is a little brighter near the sun and a little darker in the far corner, with fine blades,
+  //   the rail throws a soft shadow just inside the top and left edges, with a faint light lip at the
+  //   bottom and right, and the wooden blocks cast a shadow on the grass.
+  // Only looks: the walls are exactly where they were (the ball, the bot and the tests don't change).
+  // ---------------------------------------------------------------
+  let turfs = new Map();       // painted greens by key (hole | width | sharpness)
+  const hex3 = (c) => { const n = parseInt(c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+  // a color mixed toward another (0 = c, 1 = to)
+  function mixC(c, to, f) { const a = hex3(c), b = hex3(to); return 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * f)).join(',') + ')'; }
+  // fill everything OUTSIDE the green, moved by (dx, dy): inside a clip to the green it lands as a band along one side
+  function edgeBand(x, poly, dx, dy, color) {
+    x.save(); x.translate(dx, dy); x.beginPath(); x.rect(-4000, -4000, 8000, 8000);
+    poly.forEach((p, i) => (i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]))); x.closePath();
+    x.fillStyle = color; x.fill('evenodd'); x.restore();
+  }
+  function courseBase(ctx, w, sc) {
+    const a = ctx.getTransform ? Math.abs(ctx.getTransform().a) : 1;
+    const k = Math.max(0.5, Math.min(2, Math.round(a * 2) / 2));
+    const key = sc.hole.id + '|' + sc.look.turf + '|' + Math.round(w) + '|' + k;
+    let c = turfs.get(key);
+    if (c) return c;
+    if (turfs.size > 4) turfs = new Map();
+    c = document.createElement('canvas'); c.width = Math.ceil(w * k); c.height = Math.ceil(H * k);
+    const x = c.getContext('2d'); x.scale(k, k); x.lineCap = 'round'; x.lineJoin = 'round';
+    zoomTo(x, sc.box, w);
+    const h = sc.hole, L = sc.look, greens = h.greens;
+    // 1. the course's shadow on the ground
+    for (const [d, al] of [[5, 0.10], [9, 0.08], [14, 0.06]]) {
+      x.save(); x.translate(d * 0.7, d);
+      for (const poly of greens) { polyPath(x, poly); x.lineWidth = 32; x.strokeStyle = `rgba(0,0,0,${al})`; x.stroke(); x.fillStyle = x.strokeStyle; x.fill(); }
+      x.restore();
+    }
+    // 2. the rail: outline, wood, a darker lower side, a lit top edge
+    for (const poly of greens) { polyPath(x, poly); x.lineWidth = 30; x.strokeStyle = INK; x.stroke(); }
+    for (const poly of greens) {
+      polyPath(x, poly); x.lineWidth = 21; x.strokeStyle = L.wall; x.stroke();
+      x.save(); x.translate(2.5, 3.5); polyPath(x, poly); x.lineWidth = 7; x.strokeStyle = mixC(L.wall, '#3a2410', 0.28); x.stroke(); x.restore();
+      x.save(); x.translate(-2, -2.5); polyPath(x, poly); x.lineWidth = 6; x.strokeStyle = L.wall2; x.stroke(); x.restore();
+      x.save(); x.translate(-3.5, -4.5); polyPath(x, poly); x.lineWidth = 2.5; x.strokeStyle = 'rgba(255,255,255,0.45)'; x.stroke(); x.restore();
+    }
+    // 3. the grass
+    const bb = sc.box, x0 = bb.cx - bb.w / 2, y0 = bb.cy - bb.h / 2;
+    const grd = x.createLinearGradient(x0, y0, x0 + bb.w, y0 + bb.h);
+    grd.addColorStop(0, mixC(L.turf, '#ffffff', 0.16)); grd.addColorStop(0.45, L.turf); grd.addColorStop(1, mixC(L.turf, '#0a3a14', 0.12));
+    const light = mixC(L.turf, '#ffffff', 0.45), dark = mixC(L.turf, '#0a3a14', 0.35);
+    for (const poly of greens) {
+      polyPath(x, poly); x.fillStyle = grd; x.fill();
+      x.save(); polyPath(x, poly); x.clip();
+      x.fillStyle = 'rgba(255,255,255,0.13)';                       // mown stripes
+      for (let px = 0; px < W; px += 80) x.fillRect(px, 0, 40, H);
+      // fine blades: short strokes leaning a little, some lighter, some darker (the same every time)
+      const rnd = math.seeded(1234 + poly.length * 17 + Math.round(poly[0][0] + poly[0][1]));
+      const xs = poly.map(p => p[0]), ys = poly.map(p => p[1]);
+      const px0 = Math.min(...xs), px1 = Math.max(...xs), py0 = Math.min(...ys), py1 = Math.max(...ys);
+      const n = Math.min(1400, Math.round((px1 - px0) * (py1 - py0) / 520));
+      x.lineWidth = 1.7; x.lineCap = 'round';
+      for (const [col, al] of [[dark, 0.32], [light, 0.4]]) {
+        x.strokeStyle = col; x.globalAlpha = al; x.beginPath();
+        for (let i = 0; i < n / 2; i++) {
+          const bx = px0 + rnd() * (px1 - px0), by = py0 + rnd() * (py1 - py0), len = 4 + rnd() * 5, lean = (rnd() - 0.5) * 3;
+          x.moveTo(bx, by); x.lineTo(bx + lean, by - len);
+        }
+        x.stroke();
+      }
+      x.globalAlpha = 1;
+      // the rail's soft shadow inside the top + left edges, a faint light lip at the bottom + right
+      for (const [d, al] of [[3, 0.1], [6, 0.08], [10, 0.06], [15, 0.04]]) edgeBand(x, poly, d * 0.7, d, `rgba(10,40,20,${al})`);
+      for (const [d, al] of [[2, 0.14], [4, 0.08]]) edgeBand(x, poly, -d * 0.7, -d, `rgba(255,255,255,${al})`);
+      // the wooden blocks' shadows on the grass
+      h.blocks.forEach((bp, i) => {
+        if (i >= h.blocks.length - h.castles.length) return;
+        for (const [d, al] of [[5, 0.12], [9, 0.08]]) { x.save(); x.translate(d * 0.7, d); polyPath(x, bp); x.fillStyle = `rgba(10,40,20,${al})`; x.fill(); x.restore(); }
+      });
+      x.restore();
+      polyPath(x, poly); x.lineWidth = 3; x.strokeStyle = INK; x.stroke();
+    }
+    turfs.set(key, c);
+    return c;
+  }
   // under the course: the painted ground, the moving flowers / palms, the sea
   function drawScenery(ctx, w, t, sc) {
     ctx.drawImage(sceneBase(ctx, w, sc), 0, 0, w, H);
@@ -808,14 +892,13 @@
     W, H,
     levels: COURSES.flatMap(c => c.holes.map(h => ({ id: h.id, beach: !!c.beach, time: h.time || 'day' }))),
     cached: () => [...bases.keys()],
+    turfCached: () => [...turfs.keys()],
     draw(ctx, id, t = 0, w = W, course = true) {
       const c = COURSES.find(cc => cc.holes.some(h => h.id === id)), idx = c.holes.findIndex(h => h.id === id);
       const sc = sceneInfo(c.holes[idx], idx, c), tt = calmNow() ? 0 : t;
       drawScenery(ctx, w, tt, sc);
       if (course) {      // the greens, so the picture looks like the game (no walls' extras)
-        ctx.save(); zoomTo(ctx, sc.box, w);
-        for (const poly of sc.hole.greens) { polyPath(ctx, poly); ctx.lineWidth = 30; ctx.strokeStyle = INK; ctx.stroke(); ctx.lineWidth = 21; ctx.strokeStyle = sc.look.wall; ctx.stroke(); ctx.fillStyle = sc.look.turf; ctx.fill(); }
-        ctx.restore();
+        ctx.drawImage(courseBase(ctx, w, sc), 0, 0, w, H);
       }
       drawAir(ctx, w, tt, sc);
     },
@@ -848,22 +931,13 @@
     const st = scT();          // the scenery clock (stands still in Calm motion)
     // the park (or the beach) around the hole: painted once, plus the swaying palms, nodding flowers and the sea
     drawScenery(ctx, g.W, st, S.scene);
+    ctx.drawImage(courseBase(ctx, g.W, S.scene), 0, 0, g.W, H);
     ctx.save();
     // zoom in so the hole fills the screen under the score (small holes look bigger: good on phones)
     zoomTo(ctx, S.box, g.W);
 
-    // the greens: a wooden wall round the outside, then the grass
+    // the greens (a wooden wall round the outside, then the grass) are painted once too: see courseBase
     ctx.lineJoin = 'round';
-    for (const poly of h.greens) { polyPath(ctx, poly); ctx.lineWidth = 30; ctx.strokeStyle = INK; ctx.stroke(); }
-    for (const poly of h.greens) { polyPath(ctx, poly); ctx.lineWidth = 21; ctx.strokeStyle = L.wall; ctx.stroke(); ctx.lineWidth = 6; ctx.strokeStyle = L.wall2; ctx.stroke(); }
-    for (const poly of h.greens) {
-      polyPath(ctx, poly); ctx.fillStyle = L.turf; ctx.fill();
-      ctx.save(); ctx.clip();                  // mown stripes
-      ctx.fillStyle = 'rgba(255,255,255,0.13)';
-      for (let x = 0; x < W; x += 80) ctx.fillRect(x, 0, 40, H);
-      ctx.restore();
-      polyPath(ctx, poly); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
-    }
     // slopes: arrows that slide the way the hill pushes
     for (const s of h.slopes) {
       ctx.save(); ctx.beginPath(); ctx.rect(s[0], s[1], s[2], s[3]); ctx.clip();
