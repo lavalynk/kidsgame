@@ -191,7 +191,7 @@ with sync_playwright() as pw:
     hold(pg, '[data-timeup] [data-hold]', 1000)
     check(pg.locator('[data-timeup]').count() == 1, 'a short press on "more minutes" does nothing')
     hold(pg, '[data-timeup] [data-hold]', 3300)
-    check(pg.locator('[data-timeup]').count() == 0 and pg.evaluate("Arcade.parent.allowed()") == 30, 'a grown-up holds 3 seconds: 15 more minutes')
+    check(pg.locator('[data-timeup]').count() == 0 and pg.evaluate("Arcade.parent.allowed()") == 30, f'a grown-up holds 3 seconds: 15 more minutes (cover {pg.locator("[data-timeup]").count()}, allowed {pg.evaluate("Arcade.parent.allowed()")})')
     pg.evaluate("Arcade.parent.add(15 * 60); Arcade.parent._tick()"); pg.wait_for_timeout(150)
     check(pg.locator('[data-timeup]').count() == 1, 'after those 15 minutes it comes back')
     pg.evaluate("localStorage.setItem('kidsArcade.testDay', '2026-11-17')"); pg.reload(); pg.wait_for_timeout(300)
