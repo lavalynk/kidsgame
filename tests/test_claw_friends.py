@@ -88,7 +88,11 @@ try:
             if turn == 1:
                 fc = c.evaluate(FR)
                 check(fc['physics'] > 8 and fc['physics'] == len(fc['uids']), f"B's turn: B built its physics pile from A's last snapshot ({fc['physics']} toys)")
-                check(a.evaluate(FR)['physics'] == 0 or a.evaluate(FR)['snaps'] > 0, "A watches now")
+                # (Dec 17: A drops its own pile as soon as B's first picture arrives over the network: wait for it
+                # rather than looking at once)
+                try: a.wait_for_function(f"{FR}.physics === 0 || {FR}.snaps > 0", timeout=5000); watching = True
+                except Exception: watching = False
+                check(watching, f"A watches now ({a.evaluate(FR)['physics']} toys, {a.evaluate(FR)['snaps']} pictures from B)")
             me.wait_for_function('__clawTest.moving() < 0.3', timeout=6000)
             best = me.evaluate('__clawTest.best()')
             me.evaluate(f'__clawTest.moveTo({best["x"]})'); me.wait_for_timeout(150)

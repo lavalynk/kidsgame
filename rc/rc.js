@@ -2056,7 +2056,10 @@
         const tg = sh.target;
         if (tg && cars.includes(tg) && !tg.finished) {
           const want = Math.atan2(tg.y - sh.y, tg.x - sh.x), cur = Math.atan2(sh.vy, sh.vx);
-          const na = cur + math.clamp(math.angleDiff(cur, want), -4 * dt, 4 * dt) + Math.sin(sh.t * 14) * 0.08, sp = Math.min(1100, 300 + sh.t * 500);
+          // (Dec 17) it turns sharper when it's close: at full speed a bee that only turned 4 a second could
+          // circle round its car and fizzle out (about 1 throw in 12, and 1 in 8 took over 4 s to arrive)
+          const dd = Math.hypot(tg.x - sh.x, tg.y - sh.y), turn = (dd < 400 ? 4 + (400 - dd) / 50 : 4) * dt;
+          const na = cur + math.clamp(math.angleDiff(cur, want), -turn, turn) + Math.sin(sh.t * 14) * 0.08, sp = Math.min(1100, 300 + sh.t * 500);
           sh.vx = Math.cos(na) * sp; sh.vy = Math.sin(na) * sp;
         } else sh.life = Math.min(sh.life, 0.3);
         sh.x += sh.vx * dt; sh.y += sh.vy * dt;
