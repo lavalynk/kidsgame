@@ -2,15 +2,17 @@
 
 Run:  python3 tests/test_parent.py   (about 1 minute)
 Checks:
-- the hub has a Grown-ups button: it opens the door; a tap does nothing, holding for 3 seconds opens the Parent corner
-- opening parent/ directly shows the same hold button first (the door)
+- the hub has a Grown-ups button: it opens the door, where the grown-up check pops up (Dec 17, the parent lock:
+  "Tap these numbers: seven, two, nine", written as words, on a 1-9 keypad); a wrong number shakes it and asks three
+  new ones; holding or tapping around does nothing; the right three open the Parent corner; X closes it (Open asks again)
+- opening parent/ directly shows the door + check first; passing it is remembered for 10 minutes in that tab
 - play time is counted per player, per game and per day; only 14 days are kept; the Parent corner itself isn't counted
 - the Parent corner shows each kid's minutes, games, stickers; the limit, music and sound settings are saved
 - a time limit: when today's time is used up the "All done for today!" screen covers the game (and the hub),
   the game is paused, keys don't reach it; the other player isn't affected; a new day clears it;
-  holding the grown-ups button gives 15 more minutes
+  its grown-ups button asks the grown-up check, then gives 15 more minutes
 - a bedtime (Nov 22): from the bedtime until 6 am "Time for bed!" covers the games (also after midnight, also on a
-  game, which pauses); the other player isn't affected; holding its button gives 15 more minutes from now;
+  game, which pauses); the other player isn't affected; its grown-ups button + the check gives 15 more minutes from now;
   set in the Parent corner with picture-less time buttons (bed-<minutes>), plus "15 more minutes tonight"
 - "Report a problem" is an email link with technical details only (no names)
 - drawing quality: "Always fast" draws the game with fewer pixels, "Always sharp" with all of them;
@@ -56,6 +58,25 @@ def hold(pg, sel, ms, half=False):
         check(0.3 < h < 0.7, f'the hold button fills up while held ({h:.2f} after {ms} ms)')
     pg.mouse.up(); pg.wait_for_timeout(250)
 
+
+GATE = '[data-gate]'
+def gate_up(pg): return pg.locator(GATE).count() == 1
+def gate_pass(pg, wrong=False):
+    """Answer the grown-up check like a grown-up: tap the three numbers it asks for (wrong=True: one wrong tap first)."""
+    pg.wait_for_selector(GATE, timeout=5000 * cm.SLOW)
+    if wrong:
+        ans = pg.evaluate('Arcade.parent.gateAnswer()')
+        bad = next(n for n in range(1, 10) if n != ans[0])
+        pg.locator(f'{GATE} [data-gate-key="{bad}"]').click(); pg.wait_for_timeout(200)
+        check(pg.evaluate('Arcade.parent.gateAnswer()') != ans and 'Not quite' in pg.locator(f'{GATE} [data-gate-lead]').inner_text(),
+              'grown-up check: a wrong number asks three new ones ("Not quite")')
+    ans = pg.evaluate('Arcade.parent.gateAnswer()')
+    words = pg.locator(f'{GATE} [data-gate-words]').inner_text()
+    WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']
+    check(words == ', '.join(WORDS[n] for n in ans) and not any(ch.isdigit() for ch in words), f'grown-up check: the numbers are written as words ({words})')
+    for n in ans: pg.locator(f'{GATE} [data-gate-key="{n}"]').click(); pg.wait_for_timeout(80)
+    pg.wait_for_timeout(600)
+
 kids = lambda pg: [i['attr'] for i in cm.items(pg) if i['attr'].startswith('kid-')]
 
 PS = lambda pg: pg.evaluate("Arcade.parent.load()")
@@ -74,21 +95,29 @@ with sync_playwright() as pw:
     cm.click(pg, '[data-grownups]'); pg.wait_for_url('**/parent/index.html', timeout=5000)
     # (Nov 21: the Parent corner is drawn by Phaser too: the door is screen 'parent-door' with ONE hold button)
     cm.wait_screen(pg, 'parent-door')
-    check([i['attr'] for i in cm.items(pg)] == ['hold', 'home'], 'it opens the door: only a hold button (+ home)')
-    cm.tap(pg, 'hold'); pg.wait_for_timeout(300)
-    check(cm.screen(pg) == 'parent-door', 'a tap on it does nothing')
-    hold(pg, 'hold', 1200)
-    check(cm.screen(pg) == 'parent-door', 'holding for 1 second does nothing')
-    hold(pg, 'hold', 1500, half=True)
-    pg.screenshot(path=str(OUT / 'parent_door_holding.png'))
-    hold(pg, 'hold', 3300); pg.wait_for_timeout(400)
-    check('/parent/' in pg.url and cm.screen(pg) == 'parent' and kids(pg) == ['kid-p1', 'kid-p2'], 'holding for 3 seconds opens the Parent corner (2 kids)')
+    check([i['attr'] for i in cm.items(pg)] == ['open', 'home'], 'it opens the door: an Open button (+ home)')
+    check(gate_up(pg), 'the grown-up check pops up by itself')
+    pg.screenshot(path=str(OUT / 'parent_door_check.png'))
+    # a little kid: holds a key, taps around, taps the same key again and again: never opens
+    k = pg.locator(f'{GATE} [data-gate-key="5"]').bounding_box()
+    pg.mouse.move(k['x'] + 20, k['y'] + 20); pg.mouse.down(); pg.wait_for_timeout(3500); pg.mouse.up()
+    for n in [1, 1, 1, 2, 3, 9, 9, 4, 4, 4, 7, 7]: pg.locator(f'{GATE} [data-gate-key="{n}"]').click()
+    pg.wait_for_timeout(300)
+    check(cm.screen(pg) == 'parent-door' and gate_up(pg), 'holding a key or tapping around does not open it')
+    pg.locator(f'{GATE} [data-gate-cancel]').click(); pg.wait_for_timeout(400)
+    check(not gate_up(pg) and cm.screen(pg) == 'parent-door', 'X closes the check, the door stays')
+    cm.tap(pg, 'open'); pg.wait_for_timeout(300)
+    check(gate_up(pg), 'Open asks again')
+    gate_pass(pg, wrong=True)
+    check('/parent/' in pg.url and cm.screen(pg) == 'parent' and kids(pg) == ['kid-p1', 'kid-p2'] and not gate_up(pg), 'the right three numbers open the Parent corner (2 kids)')
+    pg.reload(); cm.wait_screen(pg)
+    check(cm.screen(pg) == 'parent' and not gate_up(pg), 'coming back in the same tab soon: no second check')
 
-    # ---- opening the page directly = the door first ----
-    pg.evaluate("sessionStorage.removeItem('kidsArcade.parentOK')"); pg.reload(); cm.wait_screen(pg)
-    check(cm.screen(pg) == 'parent-door', 'parent/ opened directly: only the hold button')
-    hold(pg, 'hold', 3300)
-    check(cm.screen(pg) == 'parent' and len(kids(pg)) == 2, 'holding it there opens the page')
+    # ---- opening the page directly = the door first; an old pass (over 10 minutes) asks again ----
+    pg.evaluate("sessionStorage.setItem('kidsArcade.parentOK', String(Date.now() - 11 * 60 * 1000))"); pg.reload(); cm.wait_screen(pg)
+    check(cm.screen(pg) == 'parent-door' and gate_up(pg), 'parent/ opened directly (pass older than 10 minutes): the door + check')
+    gate_pass(pg)
+    check(cm.screen(pg) == 'parent' and len(kids(pg)) == 2, 'passing it there opens the page')
     t0 = PS(pg)['time']
     pg.evaluate("for (let i = 0; i < 20; i++) Arcade.parent._tick()")
     check(PS(pg)['time'] == t0, 'time in the Parent corner is not play time')
@@ -188,10 +217,12 @@ with sync_playwright() as pw:
     check(pg.locator('[data-timeup]').count() == 0, 'player 2 (no limit) is not stopped')
     pg.evaluate("(() => { const p = JSON.parse(localStorage.getItem('kidsArcade.profiles')); p.active = 'p1'; localStorage.setItem('kidsArcade.profiles', JSON.stringify(p)); })()")
     pg.reload(); pg.wait_for_timeout(300)
-    hold(pg, '[data-timeup] [data-hold]', 1000)
-    check(pg.locator('[data-timeup]').count() == 1, 'a short press on "more minutes" does nothing')
-    hold(pg, '[data-timeup] [data-hold]', 3300)
-    check(pg.locator('[data-timeup]').count() == 0 and pg.evaluate("Arcade.parent.allowed()") == 30, f'a grown-up holds 3 seconds: 15 more minutes (cover {pg.locator("[data-timeup]").count()}, allowed {pg.evaluate("Arcade.parent.allowed()")})')
+    hold(pg, '[data-timeup] [data-grown]', 3300)
+    check(pg.locator('[data-timeup]').count() == 1 and gate_up(pg), 'holding "more minutes" does not give time: it asks the grown-up check')
+    pg.locator(f'{GATE} [data-gate-cancel]').click(); pg.wait_for_timeout(300)
+    check(pg.locator('[data-timeup]').count() == 1 and pg.evaluate("Arcade.parent.allowed()") == 15, 'closing the check: still all done')
+    pg.locator('[data-timeup] [data-grown]').click(); gate_pass(pg)
+    check(pg.locator('[data-timeup]').count() == 0 and pg.evaluate("Arcade.parent.allowed()") == 30, f'a grown-up passes the check: 15 more minutes (cover {pg.locator("[data-timeup]").count()}, allowed {pg.evaluate("Arcade.parent.allowed()")})')
     pg.evaluate("Arcade.parent.add(15 * 60); Arcade.parent._tick()"); pg.wait_for_timeout(150)
     check(pg.locator('[data-timeup]').count() == 1, 'after those 15 minutes it comes back')
     pg.evaluate("localStorage.setItem('kidsArcade.testDay', '2026-11-17')"); pg.reload(); pg.wait_for_timeout(300)
@@ -216,10 +247,14 @@ with sync_playwright() as pw:
     pg.evaluate("__game.play({ id: 't1' })"); pg.wait_for_timeout(500)
     T(pg, '19:35'); pg.evaluate("Arcade.parent._tick()"); pg.wait_for_timeout(200)
     check(BED(pg) == 1 and pg.evaluate("__game.state") == 'paused', 'bedtime in a race: the game pauses behind "Time for bed!"')
-    hold(pg, '[data-bedtime] [data-hold]', 1000)
-    check(BED(pg) == 1, 'a short press does nothing')
-    T(pg, '19:40'); hold(pg, '[data-bedtime] [data-hold]', 3300)
-    check(BED(pg) == 0 and pg.evaluate("Arcade.parent.bedtime()") == 1195, 'a grown-up holds 3 seconds: 15 more minutes from now (bedtime 7:55 pm)')
+    hold(pg, '[data-bedtime] [data-grown]', 3300)
+    check(BED(pg) == 1 and gate_up(pg), 'holding its button does nothing but ask the grown-up check')
+    pg.keyboard.press('Space'); pg.keyboard.press('ArrowLeft')
+    check(pg.evaluate("__game.state") == 'paused', 'keys under the check do not reach the game')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    check(BED(pg) == 1 and not gate_up(pg), 'Escape closes the check')
+    T(pg, '19:40'); pg.locator('[data-bedtime] [data-grown]').click(); gate_pass(pg)
+    check(BED(pg) == 0 and pg.evaluate("Arcade.parent.bedtime()") == 1195, 'a grown-up passes the check: 15 more minutes from now (bedtime 7:55 pm)')
     T(pg, '19:56'); pg.evaluate("Arcade.parent._tick()"); pg.wait_for_timeout(150)
     check(BED(pg) == 1, 'after those 15 minutes it comes back')
     pg.evaluate("(() => { const p = JSON.parse(localStorage.getItem('kidsArcade.profiles')); p.active = 'p2'; localStorage.setItem('kidsArcade.profiles', JSON.stringify(p)); })()")
@@ -284,24 +319,38 @@ with sync_playwright() as pw:
     ph.evaluate("(() => { const d = Arcade.parent.load(); d.limit = {}; Arcade.parent.save(d); })()")
     ph.evaluate("(() => { const d = Arcade.parent.load(); d.limit.p1 = 15; Arcade.parent.save(d); })()")
     ph.goto(url('index.html')); ph.wait_for_timeout(300)
-    box = ph.locator('[data-timeup] [data-hold]').bounding_box()
+    box = ph.locator('[data-timeup] [data-grown]').bounding_box()
     check(box is not None and box['y'] + box['height'] <= 844 and box['x'] >= 0 and box['x'] + box['width'] <= 390, 'phone: the "All done" screen fits, with its grown-ups button')
     ph.screenshot(path=str(OUT / 'parent_timeup_phone.png'))
+    ph.locator('[data-timeup] [data-grown]').tap(); ph.wait_for_selector(GATE); ph.wait_for_timeout(400)   # (after it pops in)
+    fit = lambda pg, W, H: pg.evaluate("""([W, H]) => { const c = document.querySelector('.pa-gcard').getBoundingClientRect();
+      const k = [...document.querySelectorAll('[data-gate-key]')].map(b => b.getBoundingClientRect());
+      return c.left >= 0 && c.top >= 0 && c.right <= W + 1 && c.bottom <= H + 1 && k.every(r => r.width >= 56 && r.height >= 48); }""", [W, H])
+    check(fit(ph, 390, 844), 'phone: the grown-up check fits, keys big enough for a grown-up finger')
+    ph.screenshot(path=str(OUT / 'parent_check_phone.png'))
+    for n in ph.evaluate('Arcade.parent.gateAnswer()'): ph.locator(f'{GATE} [data-gate-key="{n}"]').tap(); ph.wait_for_timeout(80)
+    ph.wait_for_timeout(500)
+    al = ph.evaluate('Arcade.parent.allowed()')   # (this phone has used more than 30 minutes, so the moon may come straight back)
+    check(ph.locator(GATE).count() == 0 and al == 30, f'phone: a finger answers the check (15 more minutes: allowed {al})')
     ls = b.new_page(viewport={'width': 844, 'height': 390}, is_mobile=True, has_touch=True)
     fresh(ls)
     ls.evaluate("(() => { const d = Arcade.parent.load(); d.limit.p1 = 15; Arcade.parent.save(d); Arcade.parent.add(1000); })()")
     ls.reload(); ls.wait_for_timeout(300)
-    box = ls.locator('[data-timeup] [data-hold]').bounding_box()
+    box = ls.locator('[data-timeup] [data-grown]').bounding_box()
     check(box is not None and box['y'] + box['height'] <= 390, 'phone sideways: it fits too')
     ls.screenshot(path=str(OUT / 'parent_timeup_phone_wide.png'))
+    ls.locator('[data-timeup] [data-grown]').tap(); ls.wait_for_selector(GATE); ls.wait_for_timeout(400)
+    check(fit(ls, 844, 390), 'phone sideways: the grown-up check fits too (keypad beside the question)')
+    ls.screenshot(path=str(OUT / 'parent_check_phone_wide.png'))
+    ls.keyboard.press('Escape'); ls.wait_for_timeout(300)
     ls.evaluate("(() => { localStorage.setItem('kidsArcade.testTime', '21:00'); const d = Arcade.parent.load(); d.bed.p1 = 1170; Arcade.parent.save(d); })()")
     ls.reload(); ls.wait_for_timeout(300)
-    box = ls.locator('[data-bedtime] [data-hold]').bounding_box()
+    box = ls.locator('[data-bedtime] [data-grown]').bounding_box()
     check(box is not None and box['y'] + box['height'] <= 390, 'phone sideways: "Time for bed!" fits too')
     ls.screenshot(path=str(OUT / 'parent_bedtime_phone_wide.png'))
     ph.evaluate("(() => { localStorage.setItem('kidsArcade.testTime', '21:00'); const d = Arcade.parent.load(); d.bed.p1 = 1170; Arcade.parent.save(d); })()")
     ph.reload(); ph.wait_for_timeout(300)
-    box = ph.locator('[data-bedtime] [data-hold]').bounding_box()
+    box = ph.locator('[data-bedtime] [data-grown]').bounding_box()
     check(box is not None and box['y'] + box['height'] <= 844 and box['x'] >= 0 and box['x'] + box['width'] <= 390, 'phone: "Time for bed!" fits, with its grown-ups button')
     ph.screenshot(path=str(OUT / 'parent_bedtime_phone.png'))
     b.close()

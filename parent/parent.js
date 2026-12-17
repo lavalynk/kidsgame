@@ -8,9 +8,9 @@
 //  * drawing quality (for older tablets)
 //  * "Report a problem": opens an email, already filled in
 //
-// The door: on the hub you hold the Grown-ups button for 3 seconds
-// (Arcade.parent.holdButton in arcade/parent.js). Opening this page any
-// other way shows the same hold button first.
+// The door (Dec 17): the grown-up check (Arcade.parent.gate in arcade/parent.js:
+// tap three numbers written as words) every time, unless it was passed in this
+// tab in the last 10 minutes.
 //
 // Nothing here is sent anywhere. The numbers come from 'kidsArcade.parent'
 // in this device's storage (see arcade/parent.js) and from each kid's saves.
@@ -35,7 +35,7 @@
     const bed = +PA.load().bed[id] || 0, tonight = PA.bedtime(id);
     if (!bed) return '';
     return (PA.isBedtime(id) ? 'It is bedtime now (the games wait until ' + PA.clock(PA.WAKE) + ').' : 'Bedtime tonight: ' + PA.clock(tonight) + (tonight > bed ? ' (' + (tonight - bed) + ' minutes later than usual)' : '') + '.') +
-      ' From then until ' + PA.clock(PA.WAKE) + ' a sleepy star says "Time for bed!" (hold its button 3 seconds for ' + PA.MORE_MIN + ' more minutes).';
+      ' From then until ' + PA.clock(PA.WAKE) + ' a sleepy star says "Time for bed!" (its grown-ups button gives ' + PA.MORE_MIN + ' more minutes after a quick check).';
   }
   const GAME_NAMES = Object.assign({ hub: 'Picking a game', house: 'My House', stickers: 'Sticker Book', jukebox: 'Jukebox' },
     Object.fromEntries(Arcade.stickers.games.map(g => [g.id, g.name])));
@@ -133,7 +133,7 @@
     const l2 = Arcade.h('label', {}, 'Music volume '); l2.appendChild(vol); row.appendChild(l2);
     card.appendChild(row);
     if (bed) card.appendChild(Arcade.h('p', { class: 'hint', 'data-bedtext': p.id }, bedText(p.id)));
-    if (lim) card.appendChild(Arcade.h('p', { class: 'hint' }, 'When the time is up, a sleepy moon says "All done for today!" and the games wait until tomorrow. You can hold the button on that screen for 3 seconds to give ' + PA.MORE_MIN + ' more minutes.'));
+    if (lim) card.appendChild(Arcade.h('p', { class: 'hint' }, 'When the time is up, a sleepy moon says "All done for today!" and the games wait until tomorrow. Its grown-ups button gives ' + PA.MORE_MIN + ' more minutes after a quick check (tap the numbers it spells out).'));
     return card;
   }
 
@@ -230,7 +230,7 @@
   // =====================================================================
   // The canvas page (Nov 21, Keith: "rewrite everything to utilize Phaser 3 + Rex UI").
   // With Phaser loaded the whole page is drawn on the canvas (the HTML above is only the fallback):
-  //   'parent-door': the hold button (attr 'hold', 3 seconds) + home
+  //   'parent-door': an Open button (attr 'open') + home; the grown-up check (Arcade.parent.gate) pops up over it
   //   'parent':      picture tabs on top that stay put: one per kid (kid-<id>), this device (device), help (help);
   //                  under them the open tab:
   //     a kid:   their name, 4 chips (today, last 7 days, stickers, trophies), two charts (one SVG picture each:
@@ -337,7 +337,7 @@
       onTap: tapDo(() => { const x = PA.load(); x.limit[p.id] = m; if (!m) delete x.extra[p.id]; PA.save(x); pageScreen(); }) })) });
     if (k.lim) {
       const left = Math.max(0, PA.allowed(p.id) * 60 - k.todaySec);
-      rows.push({ t: 'text', text: (left > 0 ? nice(left) + ' left today' : 'Used up for today') + '. When it runs out, a sleepy moon says "All done for today!" (hold its button 3 seconds for ' + PA.MORE_MIN + ' more minutes).', size: 17 });
+      rows.push({ t: 'text', text: (left > 0 ? nice(left) + ' left today' : 'Used up for today') + '. When it runs out, a sleepy moon says "All done for today!" (its grown-ups button gives ' + PA.MORE_MIN + ' more minutes after a quick check).', size: 17 });
       rows.push({ t: 'buttons', items: [{ icon: PLUS, label: PA.MORE_MIN + ' more minutes today', attr: 'more', color: 'green', onTap: tapDo(() => { PA.giveMore(p.id); pageScreen(); }) }] });
     }
     // bedtime (Nov 22)
@@ -429,27 +429,31 @@
     ArcadeMenus.open({ id: 'parent', tab, top: { t: 'round', items: tabs }, rows, footer: homeRow,
       onKey: (c) => { if (c === 'Escape') Arcade.goTo('../index.html', { wait: 0 }); } });
   }
+  // The door (Dec 17, the parent lock): the grown-up check (Arcade.parent.gate: tap three numbers written as words)
+  // pops up by itself over this screen; closing it leaves the door with an Open button (asks again) and home.
   function doorScreen(onOpen) {
     ArcadeMenus.open({ id: 'parent-door', title: 'Grown-ups', rows: [
       { t: 'pics', items: [Arcade.icons.lock], size: 90 },
       { t: 'text', text: 'This page is for grown-ups.', size: 22 },
-      { t: 'buttons', items: [{ icon: Arcade.icons.lock, label: 'Hold for 3 seconds', attr: 'hold', color: 'white', hold: 3000, minW: 320, onTap: onOpen }] },
+      { t: 'buttons', items: [{ icon: Arcade.icons.lock, label: 'Open', attr: 'open', color: 'yellow', minW: 240, onTap: tapDo(() => PA.gate({ onPass: onOpen })) }] },
     ], footer: homeRow });
+    PA.gate({ onPass: onOpen });
   }
   if (CANVAS) document.body.classList.add('cm');
 
   // ---- the door ----
-  let ok = false;
-  try { ok = sessionStorage.getItem('kidsArcade.parentOK') === '1'; } catch (e) { ok = false; }
-  const letIn = () => { try { sessionStorage.setItem('kidsArcade.parentOK', '1'); } catch (e) { /* skip */ } render(); };
-  if (ok) render();
+  const letIn = () => render();
+  if (PA.passed()) render();
   else if (CANVAS) doorScreen(letIn);
   else {
     const door = Arcade.h('div', { class: 'door', 'data-door': '1' });
     const box = Arcade.h('div', {}, `<p>This page is for grown-ups.</p>`);
-    box.appendChild(PA.holdButton('Grown-ups', () => { try { sessionStorage.setItem('kidsArcade.parentOK', '1'); } catch (e) { /* skip */ } render(); }));
+    const btn = Arcade.h('button', { type: 'button', class: 'btn main', 'data-open': '1' }, 'Open');
+    btn.addEventListener('click', () => PA.gate({ onPass: () => { door.remove(); render(); } }));
+    box.appendChild(btn);
     door.appendChild(box);
     main.appendChild(door);
+    PA.gate({ onPass: () => { door.remove(); render(); } });
   }
   window.__parentState = () => PA.load();      // for the automated test
   // (tests: what the canvas page shows for a kid, and the report email)
