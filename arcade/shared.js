@@ -2677,7 +2677,7 @@
     //    one step back up. Sharp for 20 s after that = the device isn't slow after all (Arcade.parent.markFast).
     //  - slow again within 15 s of going up = it really can't: down again, and no more going up on this page.
     //  - a lite level set by hand (g.setLite, tests) or by the Parent corner stays as it is.
-    let slowAvg = 16, slowT = 0, workAvg = 4, fastT = 0, warm = 0, upAt = -1, sharpT = 0, upLock = false, ups = 0;
+    let slowAvg = 16, slowT = 0, workAvg = 4, fastT = 0, warm = 0, upAt = -1, sharpT = 0, upLock = false, ups = 0, handLock = false;
     // Even 30 (Dec 17): a device that is still slow at the lowest lite level used to wobble between 60 and 30 pictures a
     // second (about 40), which looks jerkier than a steady 30. Then the game draws every OTHER screen refresh on purpose
     // (`half`: frame() skips a refresh when less than 30 ms went by; the game's fixed steps keep the speed the same).
@@ -2698,7 +2698,7 @@
       slowT = slowAvg > 30 ? slowT + ms : 0;                // (how long it has been slow without a break: one hiccup isn't slow)
       halfTick(ms);
       if (upAt >= 0) upAt += ms;
-      if (lite < 2 && slowT > 2500) {
+      if (lite < 2 && slowT > 2500 && !handLock) {         // (handLock: set by hand with g.setLite = it stays, down too)
         lite++; slowT = 0; slowAvg = 16; fastT = 0; sharpT = 0;
         if (upAt >= 0 && upAt < 15000) upLock = true;       // (it went up and couldn't keep up: stay down now)
         upAt = -1;
@@ -2900,9 +2900,9 @@
       ] }, onKey: (c) => { if (c === 'Enter' || c === 'Space' || c === 'Escape') done(); } });
     }
     g.lite = () => lite;                                    // (for tests and curious games)
-    g.setLite = (n) => { lite = n; upLock = true; half = false; Particles.lite = n > 0; resize(); };   // (set by hand = it stays)
+    g.setLite = (n) => { lite = n; upLock = true; handLock = true; half = false; Particles.lite = n > 0; resize(); };   // (set by hand = it stays)
     g.liteInfo = () => ({ lite, ups, upLock, fastT, workAvg, slowAvg, warm, half, halfLock });
-    g.liteTest = { watch: watchSpeed, half(on) { half = !!on; halfLock = false; halfOut = false; halfT = calmT = 0; }, set(n) { lite = n; upLock = false; half = halfLock = halfOut = false; halfT = calmT = 0; upAt = -1; warm = 0; fastT = slowT = sharpT = 0; slowAvg = 16; Particles.lite = n > 0; resize(); } };   // (tests: an automatic lite level)
+    g.liteTest = { watch: watchSpeed, half(on) { half = !!on; halfLock = false; halfOut = false; halfT = calmT = 0; }, set(n) { lite = n; upLock = false; handLock = false; half = halfLock = halfOut = false; halfT = calmT = 0; upAt = -1; warm = 0; fastT = slowT = sharpT = 0; slowAvg = 16; Particles.lite = n > 0; resize(); } };   // (tests: an automatic lite level)
     // In lite drawing the glows go too (Nov 24, point 9 part 2): a glow (shadowBlur) is a blur of everything drawn
     // with it, one of the slowest things a canvas does. While lite, the game's canvas simply ignores glows: the
     // games need do nothing (their hidden pre-painted pictures keep theirs). Grown-ups' "sharp" keeps them.
