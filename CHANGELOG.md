@@ -2,6 +2,14 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday) — Feed the Animals: the animals come alive
+Visual plan, Phase 4 (Feed the Animals).
+- Every animal breathes, blinks and wags its tail. Their eyes follow the food you drag, and their heads lean toward it.
+- When they're hungry they wiggle and look at you; when they chew, their heads bob; a "no thank you" is a little head shake.
+- Puffy clouds drift slowly by, grass and flowers sway in front of the animals, and two butterflies flutter around and
+  sometimes land on a calm animal's head.
+- With Calm motion on, everything moves much less. The rules and the food are the same as before.
+
 ## 2026-12-17 (Thursday, morning) — Space Defender: bosses make an entrance
 Visual plan, Phase 4 (Space Defender).
 - A boss no longer just slides in. A big boss swoops down from the top on a curve, a mini boss swoops up from the bottom.

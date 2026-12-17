@@ -222,7 +222,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 ### Feed the Animals `feed/`  [ ]
 - Has: 5 faces, dancing, gulping.
-- [ ] Animals on the Animator (ears, tails, chewing, leaning towards food). [ ] Swaying grass, clouds, a picnic with more to see.
+- [x] Animals on the Animator (Dec 17: tails wag, breathing, heads lean to the food, eyes follow it, chewing bob, a head-shake no; `feed/art.js` draws each animal in layers). [x] Swaying grass, clouds, a picnic with more to see (Dec 17: puffy clouds painted once, grass + flowers sway in front, two butterflies that land on calm animals).
 
 ### Bubble School `abc/`, Piano Star `piano/`  [ ]
 - [ ] Ollie the octopus on the Animator; he reacts to each answer. [ ] Seaweed and light that move. [ ] Piano: keys with depth, a dancing mascot on the beat.
