@@ -2,6 +2,13 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, morning) — Jungle Jump's critters come alive
+
+- The ladybugs, fireflies, snow puffs, gumdrops and cloud lambs now turn round smoothly instead of flipping, with a little hop.
+- When your hero comes near, they give a tiny jump of surprise and watch you with their eyes.
+- They breathe while they walk, and when you bounce on one it wobbles like jelly before it settles.
+- Nothing about how the game plays changed, only how they look.
+
 ## 2026-12-17 (Thursday, morning) — A check that the racing games stay smooth over long play
 
 - A new test lets the pretend children play Turbo Bike, Mini RC Racers, Space Defender and Snowy Slopes round after round,

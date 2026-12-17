@@ -177,7 +177,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 ### Jungle Jump `jungle/`  [~]
 - Has: living backgrounds, squash and stretch, 5 worlds.
 - [x] Heroes: blended poses, turning round, ears and tails that follow, landing, waving, stretching, cheering, blinking and looking.
-- [ ] Critters on the same system. [ ] Waterfalls, vines that swing when you pass. [ ] Light through the leaves. [ ] Grass that bends under the feet.
+- [x] Critters on the same system (Dec 17: `critterLife()` in jungle.js: they glide round instead of flipping, hop when they turn, jump a little and watch you when you come near, breathe, and wobble like jelly when bounced on; looks only). [ ] Waterfalls, vines that swing when you pass. [ ] Light through the leaves. [ ] Grass that bends under the feet.
 
 ### Snowy Slopes `ski/`  [x]
 - Has: ski tracks, spins, Fluff. Very empty.

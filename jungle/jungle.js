@@ -1148,12 +1148,33 @@
     g.juice.stop(0.04); g.juice.shake(5);                 // a tiny pause + a little jiggle: SMASH!
   }
 
+  // Critters feel alive (Dec 17, visual plan: "critters on the same system"). Only looks, never the rules:
+  //   face  = -1..1, glides to the way it walks, so a turn is a quick squeeze round instead of a flip;
+  //   turnT = a little hop when it turns;  surp = a jump of surprise when it first sees the hero;
+  //   look  = where its eyes point (towards the hero when near, else a slow wander).
+  const CRITTER_SEE = 230;
+  function critterLife(cr, dt) {
+    if (cr.face == null) { cr.face = cr.dir; cr.look = -1.2; cr.lastDir = cr.dir; cr.turnT = 0; cr.surp = 0; cr.sees = false; }
+    if (cr.dir !== cr.lastDir) { cr.lastDir = cr.dir; cr.turnT = 0.28; }
+    cr.face += (cr.dir - cr.face) * Math.min(1, dt * 11);
+    cr.turnT = Math.max(0, cr.turnT - dt);
+    cr.surp = Math.max(0, cr.surp - dt * 2.5);
+    const hx = p.x + PW / 2, cx = cr.x + cr.w / 2;
+    const near = Math.abs(hx - cx) < CRITTER_SEE && Math.abs((p.y + p.h) - (cr.y + cr.h)) < 110 && p.dead <= 0;
+    if (near && !cr.sees) cr.surp = 1;                        // "oh, hello!"
+    cr.sees = near;
+    // the picture faces LEFT and is flipped by the walking way, so "towards the hero" in its own picture is:
+    const want = near ? -Math.sign(hx - cx || 1) * Math.sign(cr.dir) * 2.4 : -1.2 + Math.sin(clock * 2 + cr.x0) * 0.8;
+    cr.look += (want - cr.look) * Math.min(1, dt * 8);
+  }
+
   // Critters walk by themselves (Phaser moves them, see stepWorld). Here: what happens when the
   // hero touches one (Phaser's overlap told us which ones).
   function critterTouches(g, dt) {
     for (const cr of world.critters) {
       if (!cr.alive) { cr.poof = Math.max(0, cr.poof - dt); continue; }
       cr.squish = Math.max(0, (cr.squish || 0) - dt * 3);
+      critterLife(cr, dt);
     }
     for (const cr of eng.touchCritters) {
       if (!cr.alive) continue;
@@ -2886,15 +2907,25 @@
     const theme = WORLDS[kind];
     const x = cr.x + cr.w / 2, y = cr.y + cr.h;
     const sq = (cr.squish || 0);
+    const calmed = Arcade.calm();
+    // bounced on: a jelly wobble that settles (squashed first, then over and under a few times)
+    const jel = sq > 0 ? Math.cos((1 - sq) * Math.PI * 3.5) * sq * (calmed ? 0.4 : 1) : 0;
     const step = Math.floor((t * 8 + cr.x0) % 4);                 // 4 walk frames
     const fly = kind === 'cave';
-    const hop = fly ? 6 + Math.sin(t * 5 + cr.x0) * 4 : kind === 'candy' ? [0, 2, 4, 2][step] : [0, 2, 0, 1][step];
-    dropShadow(ctx, x, y, fly ? 14 : 18, fly ? 0.14 : 0.22);
-    ctx.save(); ctx.translate(x, y); ctx.scale(cr.dir < 0 ? 1 : -1, 1);
-    ctx.scale(1 + sq * 0.45, 1 - sq * 0.45);
+    const turnHop = calmed || !cr.turnT ? 0 : Math.sin(Math.PI * (1 - cr.turnT / 0.28)) * 7;
+    const surpHop = calmed || !cr.surp ? 0 : Math.sin(Math.PI * (1 - cr.surp)) * 9;
+    const hop = (fly ? 6 + Math.sin(t * 5 + cr.x0) * 4 : kind === 'candy' ? [0, 2, 4, 2][step] : [0, 2, 0, 1][step]) + turnHop + surpHop;
+    const breath = calmed ? 0 : Math.sin(t * 3 + cr.x0) * 0.035;
+    dropShadow(ctx, x, y, (fly ? 14 : 18) * (1 - Math.min(0.3, (turnHop + surpHop) / 40)), fly ? 0.14 : 0.22);
+    // turning round: the picture narrows to a sliver and opens the other way (never quite 0 wide)
+    const face = cr.face == null ? cr.dir : cr.face;
+    const fw = Math.sign(face || cr.dir) * Math.max(0.12, Math.abs(face));
+    ctx.save(); ctx.translate(x, y); ctx.scale(-fw, 1);
+    ctx.scale(1 + jel * 0.45 - breath * 0.5, 1 - jel * 0.45 + breath);
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     const blink = ((t + cr.x0 * 0.37) % 2.8) < 0.12;
     const oof = sq > 0.3;
+    const wow = !oof && (cr.surp || 0) > 0.35;                 // just saw the hero: eyes wide (drawn as a bigger pupil shine)
     const L = 3.5;
     const outline = (path, w = L) => { ctx.lineWidth = w; ctx.strokeStyle = INK; ctx.stroke(path); };
     // a filled + shaded + outlined oval (shade at the bottom-back, a shine at the top-front)
@@ -2914,8 +2945,8 @@
         ctx.strokeStyle = onDark ? '#ffffff' : INK; ctx.lineWidth = 2.6;
         if (oof) { ctx.beginPath(); ctx.moveTo(ex - 3, cy - 3); ctx.lineTo(ex + 2, cy); ctx.lineTo(ex - 3, cy + 3); ctx.stroke(); continue; }
         if (blink) { ctx.beginPath(); ctx.arc(ex, cy - 1, r * 0.8, 0.2, Math.PI - 0.2); ctx.stroke(); continue; }
-        D.circle(ctx, ex, cy, r, '#ffffff', 2.5);
-        const look = -1.2 + Math.sin(t * 2 + cr.x0) * 0.8;          // looking ahead (left), a little wander
+        D.circle(ctx, ex, cy, r * (wow ? 1.18 : 1), '#ffffff', 2.5);
+        const look = cr.look != null ? cr.look : -1.2 + Math.sin(t * 2 + cr.x0) * 0.8;   // ahead + a wander, or at the hero
         D.circle(ctx, ex + look, cy + 0.5, r * 0.62, INK, 0);
         D.circle(ctx, ex + look + 1.2, cy - 1.2, r * 0.22, '#ffffff', 0);
       }
