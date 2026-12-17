@@ -2713,16 +2713,19 @@
     // one line of pixels high, copied from the picture's top and bottom edge about 10 times a second and stretched
     // by the browser (so it costs next to nothing). They are the last canvases on the page, behind the game.
     // (var: resize() may run before these lines have run; then it skips the bands until the next resize)
-    var bandTop = h('canvas', { class: 'ar-band', 'aria-hidden': 'true' }), bandBot = h('canvas', { class: 'ar-band', 'aria-hidden': 'true' });
+    // Far from the picture the copied edge fades into one plain color (the edge's average), so a tall band (a tablet
+    // played upright) shows no long streaks.
+    var bandTop = h('canvas', { class: 'ar-band top', 'aria-hidden': 'true' }), bandBot = h('canvas', { class: 'ar-band bottom', 'aria-hidden': 'true' });
     document.body.append(bandTop, bandBot);
-    var bands = false, bandAt = 0;
+    var bands = false, bandAt = 0, bandAvgAt = 0;
     function layoutBands() {
       if (!bandTop) return;
       const r = canvas.getBoundingClientRect();
       const above = Math.round(r.top), below = Math.round(innerHeight - r.bottom);
       bands = r.width > 0 && Math.min(above, below) > 24;
       document.body.classList.toggle('ar-bands', bands);
-      if (!bands) return;
+      if (!bands) { document.body.style.removeProperty('background'); return; }
+      document.body.style.setProperty('--band-split', Math.round((r.top + r.bottom) / 2) + 'px');
       // (each band reaches 12 px past every edge, under the picture and off the screen, so its soft blurred edge
       //  never shows as a thin dark line)
       const put = (b, y, hh) => {
@@ -2742,6 +2745,18 @@
         bandTop.getContext('2d').drawImage(canvas, 0, 0, cw, k, 0, 0, bandTop.width, 1);
         bandBot.getContext('2d').drawImage(canvas, 0, ch - k, cw, k, 0, 0, bandBot.width, 1);
       } catch (e) { /* (a canvas that isn't ready yet: next time) */ }
+      if (now - bandAvgAt < 800) return;
+      bandAvgAt = now;
+      try {
+        const avg = (b) => {
+          const d = b.getContext('2d').getImageData(0, 0, b.width, 1).data; let r = 0, gg = 0, bl = 0;
+          for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; bl += d[i + 2]; }
+          const n = d.length / 4, f = 0.93;            // (the same slight darkening as the bands)
+          return `rgb(${Math.round(r / n * f)},${Math.round(gg / n * f)},${Math.round(bl / n * f)})`;
+        };
+        const a = avg(bandTop), z = avg(bandBot);
+        document.body.style.background = `linear-gradient(${a} 0, ${a} var(--band-split), ${z} var(--band-split), ${z} 100%)`;
+      } catch (e) { /* (a picture the browser won't let us read, like a page opened from a file: the bands still show) */ }
     }
     addEventListener('resize', resize);
     addEventListener('orientationchange', () => setTimeout(resize, 200));
