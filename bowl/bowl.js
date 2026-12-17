@@ -416,7 +416,7 @@
   // where the bar is (y up, z down the lane) and how far the standing pins are lifted (0..1), from the sweep clock
   function sweepPose() {
     const w = S.sw, ph = S.t / SWEEP;
-    w.y = 1.55 - 1.43 * smooth(0, 0.22, ph) + 1.43 * smooth(0.84, 1, ph);
+    w.y = 2.3 - 2.18 * smooth(0, 0.22, ph) + 2.18 * smooth(0.84, 1, ph);   // comes in from above the view
     w.z = w.z0 + (L.PIT - 0.05 - w.z0) * smooth(0.24, 0.82, ph);
     w.lift = smooth(0.06, 0.24, ph) * (1 - smooth(0.82, 0.98, ph));
   }
@@ -634,7 +634,7 @@
       if (p.lying) { tmpQ.setFromAxisAngle(tmpV.set(dx, 0, dz), p.spin * 0.15); m.g.quaternion.premultiply(tmpQ); }
       const lift = Math.sin(p.tilt) * PIN_R * 0.8;
       // (Dec 17) the pin machine lifts the standing pins out of the bar's way; while you aim, they bob and sway, cheering
-      const up = S.sw && !isDown(p) ? S.sw.lift * 1.05 : 0;
+      const up = S.sw && !isDown(p) ? S.sw.lift * 0.45 : 0;   // just high enough for the bar to pass under
       let hop = 0, sway = 0;
       if (cheer && !p.lying) { const ph = t * 5.2 + p.i * 0.85; hop = Math.pow(Math.max(0, Math.sin(ph)), 2) * 0.07 * cheer; sway = Math.sin(ph * 0.5 + p.i) * 0.08 * cheer; }
       m.g.position.set(p.x, p.y + lift - p.sink * 0.8 + up + hop, p.z);
