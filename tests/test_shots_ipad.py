@@ -1,7 +1,7 @@
 """Scratch: games on iPad shapes (not for main)."""
 import pathlib, base64, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import cm
+import cmenu as cm
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 def into_play(pg):
