@@ -89,7 +89,8 @@ with sync_playwright() as pw:
     cm.click(pg, '[data-track]')
     pg.wait_for_function('typeof __rcStep === "function" && __rcState().track')
     # (every toast that shows: a "New sticker!" toast may come right after the Surprise one and replace it)
-    pg.evaluate("window.__toasts = []; new MutationObserver(() => document.querySelectorAll('.ar-toast').forEach(t => __toasts.push(t.innerText))).observe(document.body, { childList: true, subtree: true, characterData: true })")
+    # (Dec 17: textContent, not innerText: the in-game toast is hidden (visibility) until it slides in, and innerText skips hidden words)
+    pg.evaluate("window.__toasts = []; new MutationObserver(() => document.querySelectorAll('.ar-toast').forEach(t => __toasts.push(t.textContent))).observe(document.body, { childList: true, subtree: true, characterData: true })")
     pg.evaluate('''(() => { __rcStep(3.4); const p = __rcCars().find(c => c.isPlayer);
       for (const s of __rcStars()) { p.x = s.x; p.y = s.y; p.vx = p.vy = 0; __rcStep(0.02); } __rcStep(3); })()''')
     # (Dec 17, the test helper: the results and their toasts come a moment after the race; slow machines take longer)

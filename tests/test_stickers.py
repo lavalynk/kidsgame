@@ -40,7 +40,7 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(1400)
     have = SAVE(pg).get('stickers', {}).get('have', [])
     check({'rc-0', 'rc-1', 'rc-2'} <= set(have), f'RC Free Drive earned the RC stickers ({have})')
-    check('New sticker' in pg.locator('.ar-toast').inner_text(), 'a "New sticker!" toast pops up')
+    check('New sticker' in (pg.locator('.ar-toast').text_content() or ''), 'a "New sticker!" toast pops up')
     pg.screenshot(path=str(OUT / 'stickers-toast.png'))
     # Dec 17: in a game the toast slides in at the left, under the home button (never over the game's words in the top
     # middle) and taps go through it
