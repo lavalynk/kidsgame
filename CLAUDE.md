@@ -476,7 +476,8 @@ them alone unless Keith asks to bring traced art back.
   the old sounds is `BAND_GAIN` (measured by `tests/test_band.py`, which prints a table). Song instruments `glock` / `xylo` / `vibes` (kinds
   `lead-glock` / `lead-xylo` / `lead-vibes`) fall back to bell / marimba / pluck. `kalimba` (thumb piano, also `arpSound: 'kalimba'`:
   coloring, maze, feeding menu) falls back to pluck; its tines are hand-tuned, so make_band.py takes their sounding note per file and
-  filters out the other tines ringing along underneath. `harp` (folk harp, `lead-harp` / `arpSound: 'harp'`) falls back to pluck; the kit's
+  filters out the other tines ringing along underneath. `ocarina` (Dec 17) plays every `lead-flute` (and `lead-ocarina`): held notes LOOP
+  (make_band.py LOOPED: index rows get [loop start, loop end], a cross-faded steady middle; bandNote sets src.loop) with a playbackRate vibrato. `harp` (folk harp, `lead-harp` / `arpSound: 'harp'`) falls back to pluck; the kit's
   `win` fanfare has a harp sweep under it (`real('harp')`, tests/test_band.py keeps it 3-15 dB under the fanfare).
   **Pile-ups** (Dec 17): `audio.sfx()` softens a sound when the same one started in the last 0.15 s (x0.8 each, down to
   0.4) and when more than 3 sounds started then (sqrt(3/n), down to 0.5) — `audio.pileUp(name)`. Bowling's strike is

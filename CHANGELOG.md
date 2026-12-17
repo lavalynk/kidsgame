@@ -2,6 +2,12 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, early morning) — A real ocarina plays the flute tunes
+- The songs that had a home-made flute playing the tune (Jungle Jump, Golf, Potion Quest, Archery, Feed the
+  Animals, Claw Catch and Trail Run) now play it on a real recorded ocarina, a little clay flute, with a gentle wobble
+  on long notes. It's a free public-domain recording like the other real instruments, and the home-made flute still
+  plays while it loads or with "Classic sounds".
+
 ## 2026-12-17 (Thursday, early morning) — Jukebox: very fast tapping stays calm
 - **Jukebox:** a playtester saw the Jukebox stop answering when a tablet was tapped very fast. Now each drum pad
   plays once per beat step however fast it's tapped (the dancer still moves on every tap), a Ta-da waits for the
