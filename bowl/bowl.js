@@ -636,7 +636,7 @@
       // (Dec 17) the pin machine lifts the standing pins out of the bar's way; while you aim, they bob and sway, cheering
       const up = S.sw && !isDown(p) ? S.sw.lift * 1.05 : 0;
       let hop = 0, sway = 0;
-      if (cheer && !p.lying) { const ph = t * 5.2 + p.i * 0.85; hop = Math.pow(Math.max(0, Math.sin(ph)), 2) * 0.045 * cheer; sway = Math.sin(ph * 0.5 + p.i) * 0.07 * cheer; }
+      if (cheer && !p.lying) { const ph = t * 5.2 + p.i * 0.85; hop = Math.pow(Math.max(0, Math.sin(ph)), 2) * 0.07 * cheer; sway = Math.sin(ph * 0.5 + p.i) * 0.08 * cheer; }
       m.g.position.set(p.x, p.y + lift - p.sink * 0.8 + up + hop, p.z);
       // a standing pin wobbles happily when nudged
       const wob = p.wob > 0 && !p.lying ? Math.sin(p.wob * 30) * 0.04 * p.wob : 0;
