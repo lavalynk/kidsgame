@@ -30,5 +30,6 @@ with sync_playwright() as pw:
         ok = until(pg, "__bowlState().state === 'sweep'", step=50)
         print('sweep?', ok, pg.evaluate('JSON.stringify([__bowlState().state, __bowlState().banner])'))
         for i in range(9):
-            st = pg.evaluate('__bowlState().sweep'); print('sweep', pid, i, st); emit(pg, f'bowl-{pid}-sweep{i}'); pg.clock.run_for(130)
+            st = pg.evaluate('[__bowlState().sweep, __bowlState().clock, performance.now()]'); print('sweep', pid, i, st); emit(pg, f'bowl-{pid}-sweep{i}'); pg.clock.run_for(34)
+            print('after', pg.evaluate('[__bowlState().clock, performance.now()]'))
     print('ERRS', errs)
