@@ -61,7 +61,10 @@ with sync_playwright() as pw:
         its = cm.items(pg)
         # (Keith, Nov 29: "less crowded": Play + at most 3 round buttons (Levels, Prizes box, Friends); the rest is in the box)
         small = [i['attr'] for i in its[1:]]
-        check(its[0]['attr'] == 'start' and 'levels' in small and 'more' in small and len(small) <= 3 and set(small) <= {'levels', 'more', 'friends'},
+        # (Dec 17: a game may add ONE more button with config.titleExtras, e.g. Turbo Bike's 'garage')
+        extra = pg.evaluate("(() => { const c = window.__game && __game.config; const x = c && c.titleExtras ? (c.titleExtras(__game) || [])[0] : null; return x ? x.attr : null; })()")
+        allowed = {'levels', 'more', 'friends'} | ({extra} if extra else set())
+        check(its[0]['attr'] == 'start' and 'levels' in small and 'more' in small and len(small) <= (4 if extra else 3) and set(small) <= allowed,
               f"{game}: picture menu = Play + {small}")
         pg.screenshot(path=str(OUT / f'cmenu-{game}-title.png'))
         # levels
