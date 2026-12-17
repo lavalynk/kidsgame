@@ -2,6 +2,10 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Claw Catch: ears always show
+
+- Bunny ears (and kitty ears, unicorn horns, alien antennae, duck tufts) are drawn again on top of the pile, so a toy next door can no longer hide them.
+
 ## 2026-12-17 (Thursday) — Turbo Bike: the crowd goes wild
 Visual plan, Phase 4 (Turbo Bike).
 - The fans in the grandstands are little people now, with colorful shirts and faces.
