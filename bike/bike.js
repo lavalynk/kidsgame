@@ -711,6 +711,8 @@
     // (Dec 17, visual plan: the kit's wind lines, g.juice.rush, instead of our own: they stay at the top + bottom edges, off the bike)
     if (b.v > 520 && !finished) shake = Math.max(shake, 0.25 * (b.v - 520) / 240);
     if (!finished && b.crash <= 0 && (b.v > 520 || b.zoom > 0)) { g.juice.rush(b.zoom > 0 ? 0.85 : Math.min(0.7, (b.v - 520) / 240), 0); rushes++; }
+    // a motion trail streams from the back wheel on a boost pad or full turbo (Dec 17; drawn under the bike in render)
+    g.juice.trail('bike').add(b.x - 30 * Math.cos(b.angle), laneY(b.laneF) - b.h - 14 + 30 * Math.sin(b.angle), !finished && b.crash <= 0 && (b.zoom > 0 || (turbo && b.v > 560)));
 
     // ---- crashed: tumble, then pop back up after the ramp ----
     if (b.crash > 0) {
@@ -2538,6 +2540,7 @@
     // (Dec 17: the kit's contact shadow: smaller and lighter the higher you fly)
     const gy = laneY(b.laneF) - groundH(T, b.x, b.lane);
     D.shadow(ctx, b.x - camX, gy, 40, { up: b.h - groundH(T, b.x, b.lane), ry: 0.2, dark: 0.3, fall: 120 });
+    ctx.save(); ctx.translate(-camX, 0); g.juice.trail('bike').draw(ctx, { color: '#ffe3a3', width: 18, alpha: 0.6 }); ctx.restore();
 
     const hop = b.hop > 0 ? Math.sin(Math.PI * b.hop / 0.35) * 22 : 0;
     ctx.save();

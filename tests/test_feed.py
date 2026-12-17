@@ -74,9 +74,9 @@ with sync_playwright() as pw:
     fresh(pg)
 
     # ---- title + menus ----
-    cm.wait_screen(pg, 'tap')
+    cm.wait_screen(pg, 'title')
     its = cm.items(pg)
-    check(len(its) == 1 and not its[0]['label'], 'title screen = a big Play picture, no words')
+    check(its and its[0]['attr'] == 'start', 'one start screen: the title menu with a big Play first')
     pg.wait_for_timeout(1000); pg.screenshot(path=str(OUT / 'feed-title.png'))
     cm.to_title(pg)
 

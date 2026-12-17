@@ -62,7 +62,7 @@ with sync_playwright() as pw:
 
     # ---- title, picker, pick your hero ----
     cm.wait_screen(pg)
-    check(cm.screen(pg) == 'tap', 'title screen = a big Play picture, no words (drawn by Phaser)')
+    check(cm.screen(pg) == 'title' and cm.items(pg)[0]['attr'] == 'start', 'one start screen: the title menu with a big Play first (drawn by Phaser)')
     pg.screenshot(path=str(OUT / 'quest-title.png'))
     cm.to_title(pg); cm.tap(pg, 'levels'); cm.wait_screen(pg, 'levels')
     tiles = [i for i in cm.items(pg) if i['attr'].startswith('level-')]

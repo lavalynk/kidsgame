@@ -51,7 +51,7 @@ with sync_playwright() as pw:
     pg.on('pageerror', lambda e: errors.append(str(e)))
     pg.goto(URL)
     pg.evaluate("localStorage.clear(); localStorage.setItem('kidsArcade.profiles', JSON.stringify({active: 'p1', list: [{id: 'p1', name: '', pet: 'cat', color: '#ef476f', age: 'big'}]}))")
-    pg.reload(); pg.wait_for_timeout(400); pg.mouse.click(640, 360); pg.wait_for_timeout(700)
+    pg.reload(); pg.wait_for_timeout(400); pg.wait_for_function("window.ArcadeMenus && ArcadeMenus.isOpen && ArcadeMenus.screen().startsWith('rc-') && ArcadeMenus.list().length > 0", timeout=8000)
 
     # ---- obstacles + bumpers on every track
     want_b = {'t2': 3, 't4': 2, 't6': 4, 't7': 3, 't10': 4}

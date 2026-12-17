@@ -63,9 +63,7 @@ with sync_playwright() as pw:
         check(pg.url != BASE, f'{size} hub: Enter opens the game in the ring ({pg.url})')
 
         # 2. a game's menus
-        pg.goto(BASE + 'jungle/'); cmenu.wait_screen(pg, 'tap')
-        key(pg, 'Enter', 50)
-        cmenu.wait_screen(pg, 'title')
+        pg.goto(BASE + 'jungle/'); cmenu.wait_screen(pg, 'title')       # (Dec 17: games open straight on their title menu)
         pg.wait_for_timeout(400)
         check(focused(pg) == '', f'{size} title: no ring until an arrow key ({focused(pg)!r})')
         key(pg, 'ArrowDown')

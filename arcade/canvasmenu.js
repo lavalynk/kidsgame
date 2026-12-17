@@ -111,6 +111,7 @@
       },
     });
     addEventListener('resize', refit);
+    watchPageFingers(holder);
     // measure where the canvas is again at every touch, before Phaser reads the finger (Nov 22: on a phone's first
     // load the page can still move a little after Phaser measured it, and then fingers land in the wrong spot)
     const measure = () => { if (game && game.scale && game.scale.updateBounds) game.scale.updateBounds(); };
@@ -159,17 +160,52 @@
   // was redrawn in the middle of the tap, so the button under the finger was a new one when the finger lifted, and the
   // tap was lost. Now: no redraw while a finger is down (it waits for the finger to lift), and none when the size
   // hardly changed.)
+  // (Dec 17: Phaser only counts a finger on its next picture, which on a busy phone can come after the browser bar
+  // has already moved, so the menu was rebuilt under the finger and the tap lost. The page's own touch events now count
+  // the finger the moment it lands. A finger whose lift we somehow missed stops counting after 4 seconds.)
+  const downIds = new Set();
+  let lastDown = 0, againT = 0;
+  const fingerDown = () => (fingers > 0 || downIds.size > 0) && performance.now() - lastDown < 4000;
   let fitT = 0, fingers = 0, laidOut = '';
   function refit() {
     if (!ready) return;
+    // (a finger is down while the screen changes size, like an Android browser bar sliding in: keep the canvas exactly
+    // where it was on the screen until the finger lifts, so the finger is still on the same button when it does)
+    if (fingerDown() && laidOut && game && game.canvas) {
+      const [lw, lh] = laidOut.split('x');
+      game.canvas.style.width = lw + 'px'; game.canvas.style.height = lh + 'px';
+      if (game.scale && game.scale.updateBounds) game.scale.updateBounds();
+      setTimeout(() => { if (ready) refitNow(); }, 4200);      // (a lift nobody saw: let go of it anyway)
+    }
     clearTimeout(fitT);
     fitT = setTimeout(() => {
-      if (fingers > 0) return;                            // (the pointerup below tries again)
+      if (fingerDown()) return;                           // (the finger's lift below tries again)
+      downIds.clear();
       const size = innerWidth + 'x' + innerHeight;
-      if (size === laidOut) return;
+      // (also when the canvas's pixels don't match the screen: a phone can report the new size late, Dec 17)
+      const px = Math.round(innerWidth * Math.min(2, window.devicePixelRatio || 1));
+      if (size === laidOut && Math.abs(game.canvas.width - px) <= 2) return;
       fit();
       if (current) build(current);
     }, 120);
+    // (one more look a little later: some phones answer the old size for a moment after a turn)
+    clearTimeout(againT); againT = setTimeout(() => { if (ready) refitNow(); }, 900);
+  }
+  function refitNow() {
+    if (fingerDown()) return;
+    const px = Math.round(innerWidth * Math.min(2, window.devicePixelRatio || 1));
+    if (innerWidth + 'x' + innerHeight === laidOut && Math.abs(game.canvas.width - px) <= 2) return;
+    fit();
+    if (current) build(current);
+  }
+  function watchPageFingers(el) {
+    el.addEventListener('pointerdown', (e) => { downIds.add(e.pointerId); lastDown = performance.now(); }, { capture: true, passive: true });
+    const lift = (e) => {
+      if (!downIds.delete(e.pointerId) || downIds.size) return;
+      // (Phaser's own pointerup normally refits once it has handled the tap; this is the spare, for a lift it never saw)
+      setTimeout(() => { if (ready && !fingerDown()) refitNow(); }, 600);
+    };
+    addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
   }
   function watchFingers() {
     scene.input.on('pointerdown', () => { fingers++; });
@@ -1477,8 +1513,10 @@
       const v = { s: 0.3, a: 0 };
       const put = () => { if (lg.scene && r.scene) { r.setChildLocalScale(lg, v.s); r.setChildLocalAlpha(lg, Math.min(1, v.a)); } };
       put();
-      scene.tweens.add({ targets: v, s: 1, a: 1, delay: 60, duration: 650, ease: 'Back.easeOut', easeParams: [2.2], onUpdate: put,
-        onComplete: () => { v.s = 1; v.a = 1; put(); M.heroInfo.popped = true; } });
+      const land = () => { if (M.heroInfo.popped) return; v.s = 1; v.a = 1; put(); M.heroInfo.popped = true; };
+      const tw = scene.tweens.add({ targets: v, s: 1, a: 1, delay: 60, duration: 650, ease: 'Back.easeOut', easeParams: [2.2],
+        onUpdate: () => { put(); busy(120); }, onComplete: land });
+      setTimeout(() => { if (!M.heroInfo.popped) { tw.stop(); land(); } }, 2500);   // (a very slow device: land it anyway)
     }
     return r;
   }
@@ -1842,7 +1880,11 @@
       return r;
     }
     if (row.t === 'buttons') return wrapRow(width, row.items.map(it => button(it, it.color === 'big')), 12);
-    if (row.t === 'round') return wrapRow(width, row.items.map(it => roundBtn(it, row.size)), row.gap != null ? row.gap : 10);
+    if (row.t === 'round') {
+      const bs = row.items.map(it => roundBtn(it, row.size));
+      if (row.cascade) cascadeBar.push(...bs);                    // (Dec 17: the hub's bottom bar pops up button by button)
+      return wrapRow(width, bs, row.gap != null ? row.gap : 10);
+    }
     if (row.t === 'slider') return slider(row);
     if (row.t === 'live') return row.frame === false ? live(row, width) : framed(live(Object.assign({}, row, { w: row.w && row.w - FRAME * 2 }), width - FRAME * 2));   // (Nov 23: in a frame)
     if (row.t === 'cols') {
@@ -1945,22 +1987,40 @@
   // a few hundredths of a second after the one before. Done through the tile's own row (its "local" size and
   // see-through-ness), so the panel's own pop-in, which sizes everything in it, doesn't undo it. The first 18 only
   // (the rest are below the fold anyway). Calm motion / the same screen drawn again: they're simply there.
-  let cascade = [];
-  M.cascadeInfo = { tiles: 0, done: 0, runs: 0 };   // (tests: the last arrival, and how many there have been)
+  // (a round bottom bar with row.cascade: its buttons pop up one by one too, from a little lower, bouncier)
+  let cascade = [], cascadeBar = [];
+  M.cascadeInfo = { tiles: 0, done: 0, runs: 0, bar: 0 };   // (tests: the last arrival, and how many there have been)
   function cascadeIn() {
-    const list = cascade.filter(o => o && o.scene).slice(0, 18); cascade = [];
-    if (calm() || !list.length) return;
-    M.cascadeInfo = { tiles: list.length, done: 0, runs: M.cascadeInfo.runs + 1 };
-    busy(1600);
-    list.forEach((o, i) => {
+    const list = cascade.filter(o => o && o.scene).slice(0, 18), bar = cascadeBar.filter(o => o && o.scene);
+    cascade = []; cascadeBar = [];
+    if (calm() || !(list.length + bar.length)) return;
+    M.cascadeInfo = { tiles: list.length + bar.length, done: 0, runs: M.cascadeInfo.runs + 1, bar: bar.length };
+    busy(1800);
+    const arrive = (o, delay, from, ease) => {
       const p = o.rexContainer && o.rexContainer.parent;
       if (!p || !p.setChildLocalScale || !p.setChildLocalAlpha) { M.cascadeInfo.done++; return; }
-      const v = { s: 0.45, a: 0 };
-      const put = () => { if (o.scene && p.scene) { p.setChildLocalScale(o, v.s); p.setChildLocalAlpha(o, Math.max(0, Math.min(1, v.a))); } };
+      const v = { s: from, a: 0 };
+      const put = () => { if (o.scene && p.scene) { p.setChildLocalScale(o, v.s); p.setChildLocalAlpha(o, Math.max(0.02, Math.min(1, v.a))); } };   // (never quite 0: Phaser ignores taps on what it doesn't draw)
       put();
-      scene.tweens.add({ targets: v, s: 1, a: 1, delay: 160 + i * 45, duration: 380, ease: 'Back.easeOut', onUpdate: put,
-        onComplete: () => { v.s = 1; v.a = 1; put(); M.cascadeInfo.done++; } });
-    });
+      let landed = false;
+      const land = () => { if (landed) return; landed = true; v.s = 1; v.a = 1; put(); M.cascadeInfo.done++; };
+      const tw = scene.tweens.add({ targets: v, s: 1, a: 1, delay, duration: 380, ease, onUpdate: () => { put(); busy(120); }, onComplete: land });
+      finish.push(() => { if (!landed) { tw.stop(); land(); } });
+    };
+    // (a very slow device draws only a few pictures a second, and Phaser slows its animations down with it: whatever
+    // hasn't arrived after 3 seconds lands at once, so no game is ever left half see-through)
+    const finish = [];
+    list.forEach((o, i) => arrive(o, 160 + i * 45, 0.45, 'Back.easeOut'));
+    bar.forEach((o, i) => arrive(o, 420 + i * 80, 0.2, 'Back.easeOut'));
+    // (a kid who taps before everything has arrived: it all lands at once, before the tap is read, so the tap counts)
+    let ended = false;
+    const end = () => {
+      if (ended) return; ended = true;
+      removeEventListener('pointerdown', end, true); removeEventListener('keydown', end, true);
+      finish.forEach(f => { try { f(); } catch (e) { } }); busy(200);
+    };
+    addEventListener('pointerdown', end, true); addEventListener('keydown', end, true);
+    setTimeout(end, 3000);
   }
   function popNow() {
     if (calm()) { popLater = []; return; }       // (calm: everything is already at its size)
@@ -2054,7 +2114,7 @@
     //  background, so they stay behind the tiles and buttons)
     if (scene.children.moveAbove) for (const o of seasonal.slice().reverse()) scene.children.moveAbove(o, topShine);
     M.scroller = scroller;
-    if (same) { popLater = []; cascade = []; return; }
+    if (same) { popLater = []; cascade = []; cascadeBar = []; return; }
     // screen.scrollTo = an attr: open scrolled so that thing is in the middle (the maze map's "you are here" stone, Nov 21)
     if (screen.scrollTo && scroller.isOverflow) {
       const h = hits.find(x => x.it.attr === screen.scrollTo && x.inScroll);

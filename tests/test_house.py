@@ -61,7 +61,7 @@ with sync_playwright() as pw:
 
     # ---- the RC car: opening RC's menu saves a picture of your car ----
     a.goto((ROOT / 'rc' / 'index.html').as_uri()); a.evaluate('localStorage.clear()'); a.reload(); a.wait_for_timeout(500)
-    a.mouse.click(640, 380); a.wait_for_timeout(900)
+    a.wait_for_function("window.ArcadeMenus && ArcadeMenus.isOpen && ArcadeMenus.list().length > 0", timeout=8000); a.wait_for_timeout(900)   # (Dec 17: RC opens straight on its main menu)
     pic = a.evaluate("((Arcade.store.load().games.rc || {}).data || {}).garagePic || ''")
     check(pic.startswith('data:image/png'), f'RC saved a picture of your car for the garage ({len(pic)} bytes)')
 

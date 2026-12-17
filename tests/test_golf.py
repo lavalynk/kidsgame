@@ -53,9 +53,9 @@ with sync_playwright() as pw:
     fresh(pg)
 
     # ---- title + hole picker ----
-    cm.wait_screen(pg, 'tap')
+    cm.wait_screen(pg, 'title')
     its = cm.items(pg)
-    check(len(its) == 1 and not its[0]['label'], 'title screen = a big Play picture, no words')
+    check(its and its[0]['attr'] == 'start', 'one start screen: the title menu with a big Play first')
     pg.screenshot(path=str(OUT / 'golf-title.png'))
     cm.to_title(pg)                                               # Play -> the picture menu
     attrs = [i['attr'] for i in cm.items(pg)]

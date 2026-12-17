@@ -78,7 +78,11 @@ def turns(pg, tag, w, h):
             m = L['menu']
             check(m and abs(m['x']) <= 1 and abs(m['y']) <= 1 and abs(m['w'] - L['vw']) <= 1 and abs(m['h'] - L['vh']) <= 1,
                   f'{t}: the menu covers the whole screen ({m and [round(m["w"]), round(m["h"])]} vs {[L["vw"], L["vh"]]})')
-            px, want = L['menuPx'], [round(L['vw'] * min(2, L['dpr'])), round(L['vh'] * min(2, L['dpr']))]
+            want = [round(L['vw'] * min(2, L['dpr'])), round(L['vh'] * min(2, L['dpr']))]
+            # (a busy test machine can take a few seconds to redraw at the new size; the old bug never got there at all)
+            try: pg.wait_for_function("w => { const c = document.querySelector('.ar-cmenu canvas'); return c && Math.abs(c.width - w[0]) <= 2 && Math.abs(c.height - w[1]) <= 2; }", arg=want, timeout=6000)
+            except Exception: pass
+            L = pg.evaluate(LOOK); px = L['menuPx']
             check(px and abs(px[0] - want[0]) <= 2 and abs(px[1] - want[1]) <= 2, f'{t}: the menu is drawn at full sharpness ({px} vs {want})')
         g = L['game']
         if g:

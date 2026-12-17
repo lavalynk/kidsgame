@@ -35,7 +35,7 @@ def open_rc(pg, age='big', data=None):
                 [json.dumps(prof), json.dumps({'games': {'rc': {'data': data}}}) if data else None])
     pg.reload(); pg.wait_for_timeout(400)
     vw = pg.viewport_size
-    pg.mouse.click(vw['width'] // 2, vw['height'] // 2); pg.wait_for_timeout(700)
+    pg.wait_for_function("window.ArcadeMenus && ArcadeMenus.isOpen && ArcadeMenus.screen().startsWith('rc-') && ArcadeMenus.list().length > 0", timeout=8000)   # (Dec 17: RC opens straight on its main menu)
 
 def battle(pg, arena='hb-yard', go=True):
     pg.evaluate(f"__game.play({{ id: '{arena}' }})")

@@ -57,7 +57,7 @@ with sync_playwright() as pw:
     page = b.new_page(viewport={'width': 1280, 'height': 760})
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto(URL); page.evaluate('localStorage.clear()'); page.reload()
-    cm.wait_screen(page, 'tap')
+    cm.wait_screen(page, 'title')
 
     # ---------- loading ----------
     html = (ROOT / 'piano' / 'index.html').read_text()
@@ -120,7 +120,7 @@ with sync_playwright() as pw:
     check(page.evaluate('__pianoState().idx') == 1, "tapping the button doesn't count as a key")
     tap(page, 236, 44); page.wait_for_timeout(300)        # -> xylophone
     # saved for this player
-    page.reload(); cm.wait_screen(page, 'tap'); cm.to_title(page)
+    page.reload(); cm.to_title(page)
     page.evaluate("__game.play({ id: 'free', free: true })"); page.wait_for_timeout(700)
     st = page.evaluate('__pianoSound()')
     check(st['inst'] == 'xylo', f"the instrument is remembered for this player ({st['inst']})")
@@ -135,7 +135,7 @@ with sync_playwright() as pw:
     page2 = b.new_page(viewport={'width': 844, 'height': 390})
     page2.on('pageerror', lambda e: errors.append(str(e)))
     page2.route('**/notes.js*', lambda route: route.abort())
-    page2.goto(URL); cm.wait_screen(page2, 'tap'); cm.to_title(page2)
+    page2.goto(URL); cm.to_title(page2)
     page2.wait_for_function('PianoSound.info().failed', timeout=15000)
     page2.evaluate("__game.play({ id: 'mary' })"); page2.wait_for_timeout(600)
     page2.evaluate('Arcade.audio.resume()')

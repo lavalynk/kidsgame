@@ -30,7 +30,7 @@ with sync_playwright() as pw:
 
     # ---- earn stickers by really playing: RC Free Drive ----
     pg.goto((ROOT / 'rc' / 'index.html').as_uri()); pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_timeout(400)
-    pg.mouse.click(640, 380); pg.wait_for_timeout(700)
+    cm.wait_screen(pg, 'rc-main')
     cm.click(pg, '[data-menu=free]'); pg.wait_for_timeout(300)
     cm.click(pg, '[data-kind=drive]'); pg.wait_for_timeout(200)
     cm.click(pg, '[data-track]')
@@ -145,14 +145,10 @@ with sync_playwright() as pw:
         if pg.evaluate("!!window.ArcadeMenus && !!document.querySelector('.ar-cmenu')"):      # (menus drawn by Phaser + Rex UI)
             pg.wait_for_function("ArcadeMenus.isOpen && ArcadeMenus.list().length > 0", timeout=8000)
             it = pg.evaluate('ArcadeMenus.list()')
-            check(pg.evaluate('ArcadeMenus.screen()') == 'tap' and len(it) == 1 and it[0]['label'] == '', f'{game}: title screen = a big Play picture, no words')
-            pg.mouse.click(640, 380); pg.wait_for_function("ArcadeMenus.screen() === 'title' && ArcadeMenus.list().length > 0", timeout=8000)
-            it = pg.evaluate('ArcadeMenus.list()')
+            check(pg.evaluate('ArcadeMenus.screen()') == 'title', f'{game}: one start screen, the title menu (Dec 17)')
             check(it[0]['attr'] == 'start' and 2 <= len(it) - 1 <= 3, f'{game}: menu = a big Play + {len(it) - 1} picture buttons (Nov 29: 2-3, the rest in the Prizes box)')
             continue
-        tap = pg.locator('.ar-tapstart')
-        check(tap.count() == 1 and tap.inner_text().strip() == '', f'{game}: title screen = a big Play picture, no words')
-        pg.mouse.click(640, 380); pg.wait_for_timeout(700)
+        pg.wait_for_timeout(700)                                  # (Dec 17: straight to the title menu, no tap-to-start)
         big = pg.locator('.ar-nesitem.big .ic svg').count()
         small = pg.locator('.ar-picsmall .ar-nesitem .ic svg').count()
         check(big == 1 and small >= 3, f'{game}: menu = a big Play + {small} picture buttons')

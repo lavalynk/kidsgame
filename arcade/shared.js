@@ -1736,13 +1736,20 @@
   //                                  Android phones only (iPhones can't); the Parent corner can switch it off
   //   g.juice.rush(amount, angle)  (Dec 16) wind lines along the edges of the picture, going the other way from `angle`
   //                                  (amount 0..1, call it every step while you're really fast)
+  //   g.juice.trail(key)           (Dec 17) a motion trail: a soft ribbon behind something fast. Each step:
+  //                                  g.juice.trail(car).add(x, y, on)   (on = true while it should leave a trail)
+  //                                and where you draw it (in the same space as x, y; under the thing itself):
+  //                                  g.juice.trail(car).draw(ctx, { color, width, glow })
+  //                                The ribbon is widest at the thing and thins + fades behind it (life 0.28 s,
+  //                                or g.juice.trail(key, { life: 0.12 }) for a shorter one);
+  //                                one plain see-through line in lite drawing, shorter and fainter in Calm motion.
   // `to` = a game's own Particles (world-space ones that move with the camera); otherwise g.particles (the screen).
   // Calm motion (Arcade.calm()): squashes are much smaller, no flashes, no shaking, fewer bits flying about.
   // The tiny pause stays (nothing moves during it). Test hook: g.juice.info().
   // ------------------------------------------------------------------
   function makeJuice(g) {
-    const springs = new Map();
-    let stopT = 0, flashT = 0, flashA = 0, flashC = '#ffffff', shakeT = 0, shakeA = 0, counts = { squash: 0, dust: 0, sparkle: 0, poof: 0, stop: 0, flash: 0, shake: 0, pop: 0, buzz: 0 }, rushK = 0, rushA = 0, rushT = 0;
+    const springs = new Map(), trails = new Map();
+    let jt = 0, stopT = 0, flashT = 0, flashA = 0, flashC = '#ffffff', shakeT = 0, shakeA = 0, counts = { squash: 0, dust: 0, sparkle: 0, poof: 0, stop: 0, flash: 0, shake: 0, pop: 0, buzz: 0, trail: 0 }, rushK = 0, rushA = 0, rushT = 0;
     const few = (n) => calm() ? Math.max(1, Math.round(n * 0.6)) : n;
     const fx = (o) => (o && o.to) || g.particles;
     // a spring that pulls `a` (how squashed) back to 0 with a little wobble
@@ -1755,7 +1762,43 @@
         apply(ctx, x, y) { ctx.translate(x, y); ctx.scale(this.sx, this.sy); ctx.translate(-x, -y); },
       };
     }
+    // a motion trail: the last few spots (with when), drawn as a ribbon that thins and fades behind
+    function ribbon() {
+      const pts = [];
+      return {
+        pts,
+        add(x, y, on) {
+          if (!on) return this;
+          const last = pts[pts.length - 1];
+          if (!last || Math.hypot(x - last.x, y - last.y) > 2) { pts.push({ x, y, t: jt }); counts.trail++; }
+          else { last.t = jt; }
+          return this;
+        },
+        base: 0.28,
+        life() { return this.base * (calm() ? 0.5 : 1); },
+        trim() { const L = this.life(); while (pts.length && jt - pts[0].t > L) pts.shift(); if (pts.length > 40) pts.splice(0, pts.length - 40); },
+        draw(ctx, o = {}) {
+          if (pts.length < 2) return;
+          const L = this.life(), w = o.width || 18, col = o.color || '#ffffff', a0 = (o.alpha || 0.55) * (calm() ? 0.6 : 1);
+          ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = col;
+          if (Particles.lite) {                       // (slow device: one plain line)
+            ctx.globalAlpha = a0 * 0.6; ctx.lineWidth = w * 0.6; ctx.beginPath();
+            pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke();
+          } else {
+            if (o.glow && !calm()) { ctx.shadowColor = col; ctx.shadowBlur = w * 0.8; }
+            for (let i = 1; i < pts.length; i++) {
+              const p = pts[i - 1], q = pts[i], k = Math.max(0, 1 - (jt - q.t) / L);   // 1 = new, 0 = gone
+              if (k <= 0) continue;
+              ctx.globalAlpha = a0 * k * k; ctx.lineWidth = Math.max(1, w * (0.25 + 0.75 * k));
+              ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+            }
+          }
+          ctx.restore();
+        },
+      };
+    }
     const J = {
+      trail(key, o) { let t = trails.get(key); if (!t) { t = ribbon(); trails.set(key, t); } if (o && o.life) t.base = o.life; return t; },
       squash(key) { let s = springs.get(key); if (!s) { s = spring(); springs.set(key, s); } return s; },
       dust(x, y, o = {}) {
         counts.dust++;
@@ -1793,6 +1836,7 @@
       frozen() { return stopT > 0; },
       step(dt) {
         if (stopT > 0) { stopT -= dt; return; }
+        jt += dt; for (const t of trails.values()) t.trim();
         for (const s of springs.values()) s.step(dt);
         flashT = Math.max(0, flashT - dt * 6.5);
         shakeT = Math.max(0, shakeT - dt * 4);
@@ -1818,9 +1862,9 @@
         ctx.globalAlpha = flashA * flashT; ctx.fillStyle = flashC; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
         ctx.restore();
       },
-      reset() { springs.clear(); stopT = 0; flashT = 0; shakeT = 0; rushK = 0; },
+      reset() { springs.clear(); trails.clear(); stopT = 0; flashT = 0; shakeT = 0; rushK = 0; },
       // (counts = how many times each helper was used; flashing / shaking = how much is left of the last one)
-      info() { return Object.assign({}, counts, { springs: springs.size, stopped: stopT > 0, flashing: flashT, shaking: shakeT, rushing: rushK }); },
+      info() { return Object.assign({}, counts, { springs: springs.size, trails: [...trails.values()].reduce((n, t) => n + t.pts.length, 0), stopped: stopT > 0, flashing: flashT, shaking: shakeT, rushing: rushK }); },
     };
     return J;
   }
@@ -3287,21 +3331,39 @@
     // (the title menu + the level picker, or a game's own main menu): the menu is "opened" with ArcadeMenus.dry on, which
     // only loads its pictures and draws nothing. Then a game's own config.getReady(g) can paint its first level's
     // backgrounds. Nothing here changes the game: g.state is put back.
+    // (Dec 17: the first screen is now the game's own menu, so this makes the pictures of what comes after it: the
+    // level picker, then the game's first level. `first` is the screen it was started on; once the kid has moved on,
+    // there's nothing left to get ready.)
     let readied = false;
-    function getReady() {
-      if (readied || !CM || CM.screen() !== 'tap') return;
+    function getReady(first) {
+      if (readied || !CM || CM.screen() !== first) return;
       readied = true;
       const st = g.state;
       CM.dry = true;
       try {
-        if (config.mainMenu) config.mainMenu(g);
-        else if (config.levels) { if (config.logo) shellMenu(); levelGrid(); }
+        if (first === 'tap') { if (config.mainMenu) config.mainMenu(g); else if (config.levels) { if (config.logo) shellMenu(); levelGrid(); } }
+        else if (!config.mainMenu && config.levels && first !== 'levels') levelGrid();
       } catch (e) { /* getting ready is only a nice extra */ }
       finally { CM.dry = false; g.state = st; }
-      if (config.getReady) setTimeout(() => { if (CM.screen() === 'tap') { try { config.getReady(g); } catch (e) { } } }, 300);
+      if (config.getReady) setTimeout(() => { if (CM.screen() === first) { try { config.getReady(g); } catch (e) { } } }, 300);
+    }
+    // Browsers keep sounds off until the first tap or key. The title menu's buttons all switch sound on, and this does
+    // it for a tap anywhere else on the page too, so the menu music starts on the kid's first touch.
+    function soundOnFirstTouch() {
+      const on = () => { audio.resume(); for (const t of ['pointerdown', 'keydown']) removeEventListener(t, on, true); };
+      for (const t of ['pointerdown', 'keydown']) addEventListener(t, on, true);
     }
     function titleScreen() {
       g.state = 'title';
+      // Keith, Dec 17: "I find it redundant that there is a start screen, and then another start screen". A game with
+      // levels or its own main menu now opens straight on that menu (logo, big Play, Levels, Prizes...). Only a game
+      // that goes straight into play keeps the tap-to-start screen, because there it's the only screen before the game.
+      if (config.levels || config.mainMenu) {
+        soundOnFirstTouch();
+        showLevels();
+        if (CM) { const first = CM.screen(); setTimeout(() => getReady(first), 250); }
+        return;
+      }
       if (CM) {
         let gone = false;
         const go = () => { if (gone) return; gone = true; audio.resume(); audio.sfx('go'); guardTaps(); showLevels(); };
@@ -3309,7 +3371,7 @@
         showScreen({ id: 'tap', look: 'title', bg: config.background, logo: config.logo, tapAnywhere: go,
           rows: [{ t: 'round', items: [{ icon: icons.play, label: '', big: true, attr: 'tapstart', onTap: go }] }],
           onKey: (c) => { if (c !== 'Escape') go(); } });
-        setTimeout(getReady, 250);
+        setTimeout(() => getReady('tap'), 250);
         return;
       }
       const el = h('div', { class: 'ar-titlescreen', style: config.background ? `background:radial-gradient(circle at 50% 40%, ${mixWhite(config.background, 0.45)} 0, ${config.background} 70%)` : '' },

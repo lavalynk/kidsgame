@@ -26,7 +26,7 @@ def open_rc(pg, calm=False):
                 " if (c) localStorage.setItem('kidsArcade.parent', JSON.stringify({ motion: 'calm' })); }", [json.dumps(prof), calm])
     pg.reload(); pg.wait_for_timeout(400)
     vw = pg.viewport_size
-    pg.mouse.click(vw['width'] // 2, vw['height'] // 2); pg.wait_for_timeout(600)
+    pg.wait_for_function("window.ArcadeMenus && ArcadeMenus.isOpen && ArcadeMenus.screen().startsWith('rc-') && ArcadeMenus.list().length > 0", timeout=8000)   # (Dec 17: RC opens straight on its main menu)
 
 def play(pg, lid):
     pg.evaluate(f"__game.play({{ id: '{lid}' }})")

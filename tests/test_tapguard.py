@@ -34,8 +34,7 @@ with sync_playwright() as pw:
     page = b.new_page(viewport={'width': 1280, 'height': 760})
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto((ROOT / 'rc' / 'index.html').as_uri())
-    page.evaluate('localStorage.clear()'); page.reload(); cm.wait_screen(page, 'tap')
-    page.mouse.click(640, 380); cm.wait_screen(page, 'rc-main')         # tap to start
+    page.evaluate('localStorage.clear()'); page.reload(); cm.wait_screen(page, 'rc-main')   # (Dec 17: straight to the main menu)
     page.evaluate('Arcade.guardTaps(1200)')                             # (what a tap on the title screen does)
     cm.tap(page, 'grp-races'); page.keyboard.press('Enter'); page.wait_for_timeout(100)
     check(cm.screen(page) == 'rc-main', 'rc: taps right after the title are ignored')
@@ -49,7 +48,7 @@ with sync_playwright() as pw:
         ctx = b.new_context(viewport={'width': 1280, 'height': 760}, has_touch=touch, is_mobile=touch)
         page = ctx.new_page(); page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto((ROOT / 'rc' / 'index.html').as_uri()); page.evaluate('localStorage.clear()'); page.reload(); page.wait_for_timeout(400)
-        cm.wait_screen(page, 'tap'); page.mouse.click(640, 380); cm.wait_screen(page, 'rc-main'); page.wait_for_timeout(600)
+        cm.wait_screen(page, 'rc-main'); page.wait_for_timeout(600)
         bx = cm.find(page, 'menu-trial')
         x, y = bx['x'] + 3, bx['y'] + bx['h'] / 2
         if touch: page.touchscreen.tap(x, y)

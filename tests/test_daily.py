@@ -83,7 +83,7 @@ with sync_playwright() as pw:
     # ---- really play: RC Free Drive (win) ----
     pg.goto((ROOT / 'rc' / 'index.html').as_uri()); pg.wait_for_timeout(1200)
     check('Surprise' in (pg.locator('.ar-toast').inner_text() if pg.locator('.ar-toast').count() else ''), 'RC: a "Surprise!" present pops up (today\'s surprise is here)')
-    pg.mouse.click(640, 380); pg.wait_for_timeout(700)
+    cm.wait_screen(pg, 'rc-main')
     cm.click(pg, '[data-menu=free]'); pg.wait_for_timeout(300)
     cm.click(pg, '[data-kind=drive]'); pg.wait_for_timeout(200)
     cm.click(pg, '[data-track]')

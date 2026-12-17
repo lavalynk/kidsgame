@@ -109,7 +109,7 @@ with sync_playwright() as pw:
     res = {}
     for age in ['little', 'big']:
         open_game(page, 'rc', age)
-        cm.wait_screen(page, 'tap'); page.mouse.click(640, 380); page.wait_for_timeout(700)
+        cm.wait_screen(page, 'rc-main')
         cm.click(page, '[data-menu=free]'); page.wait_for_timeout(500)
         cm.click(page, '[data-track="t1"]'); page.wait_for_timeout(300)      # (Backyard Loop)
         page.wait_for_function('typeof __rcStep === "function"')

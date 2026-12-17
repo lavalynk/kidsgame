@@ -223,7 +223,7 @@ with sync_playwright() as pw:
     # ---------------- Mini RC Racers ----------------
     pg.goto((ROOT / 'rc' / 'index.html').as_uri())
     pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(400)
-    vw = pg.viewport_size; pg.mouse.click(vw['width'] // 2, vw['height'] // 2); pg.wait_for_timeout(700)
+    pg.wait_for_function("window.ArcadeMenus && ArcadeMenus.isOpen && ArcadeMenus.list().length > 0", timeout=8000)   # (Dec 17: straight to the main menu)
     pg.evaluate("__game.play({ id: 't1' })")
     pg.wait_for_function("typeof __rcStep === 'function' && __rcState().mode === 'free' && __rcState().raceTime === 0", timeout=10000)
     pg.evaluate('__rcStep(3.4)')

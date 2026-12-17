@@ -34,7 +34,7 @@ def open_rc(pg, age='big', day='2026-11-15'):
     pg.evaluate("([p, d]) => { localStorage.clear(); localStorage.setItem('kidsArcade.profiles', p); localStorage.setItem('kidsArcade.testDay', d); }", [profile(age), day])
     pg.reload(); pg.wait_for_timeout(400)
     vw = pg.viewport_size
-    pg.mouse.click(vw['width'] // 2, vw['height'] // 2); pg.wait_for_timeout(700)
+    pg.wait_for_function("window.ArcadeMenus && ArcadeMenus.isOpen && ArcadeMenus.screen().startsWith('rc-') && ArcadeMenus.list().length > 0", timeout=8000)   # (Dec 17: RC opens straight on its main menu)
 
 def play(pg, track):
     pg.evaluate(f"__game.play({{ id: 'dg-{track}' }})")

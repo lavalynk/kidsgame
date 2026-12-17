@@ -66,8 +66,7 @@ def open_scene(b, name, w, h, touch, calm=False, lite=False):
     pg.evaluate("p => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('kidsArcade.profiles', p); }", prof)
     if before: pg.evaluate(before)
     pg.reload(); pg.wait_for_function("window.Arcade && window.ArcadeMenus", timeout=15000 * cm.SLOW); pg.wait_for_timeout(1200)
-    if page not in ('index.html', 'maze', 'house', 'stickers'):
-        pg.mouse.click(w / 2, h / 2); pg.wait_for_timeout(700)
+    # (Dec 17: games open straight on their title menu, so no tap in the middle to get past a start screen)
     if name == 'piano':
         cm.wait_screen(pg, 'title'); cm.tap(pg, 'start'); cm.into_game(pg)
         if pg.evaluate("document.body.classList.contains('ar-turnshow')"): pg.evaluate("document.querySelector('.ar-turnok').click()")

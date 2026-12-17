@@ -56,9 +56,8 @@ with sync_playwright() as pw:
         pg = b.new_page(viewport={'width': 1280, 'height': 720})
         pg.on('pageerror', lambda e: errors.append(f'{game}: {e}'))
         pg.goto((ROOT / game / 'index.html').as_uri()); pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_timeout(400)
-        cm.wait_screen(pg, 'tap')
-        check(len(cm.items(pg)) == 1, f'{game}: tap-to-start shows one big Play picture')
-        cm.to_title(pg)
+        cm.wait_screen(pg)
+        check(cm.screen(pg) == 'title', f'{game}: opens straight on its title menu, no second start screen ({cm.screen(pg)})')
         its = cm.items(pg)
         # (Keith, Nov 29: "less crowded": Play + at most 3 round buttons (Levels, Prizes box, Friends); the rest is in the box)
         small = [i['attr'] for i in its[1:]]

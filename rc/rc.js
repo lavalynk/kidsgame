@@ -1201,6 +1201,8 @@
     c.x += c.vx * dt; c.y += c.vy * dt;
     c.vF = vF;
     c.wheel += vF * dt;
+    // a motion trail streams from the back of the car while it boosts (the kit's g.juice.trail, drawn under the cars)
+    g.juice.trail(c).add(c.x - Math.cos(c.a) * 22, c.y - Math.sin(c.a) * 22, c.boost > 0 && !(c.bubbled > 0) && vF > 200);
   }
 
   // ---------------------------------------------------------------
@@ -4583,6 +4585,8 @@
     // light trail behind special paints (neon / rainbow)
     if (player.fx && player.fx !== 'gold' && player.trail.length > 2) drawTrail(ctx, player, g.time);
 
+    // boost trails (Dec 17, visual plan: motion trails), under every car
+    for (const c of racers()) if (!c.friend) g.juice.trail(c).draw(ctx, { color: '#fff3b0', width: 20, alpha: 0.6 });
     // cars (furthest-up first, so lower cars overlap them nicely)
     const sorted = racers().map(c => c.friend ? Object.assign({}, FRIEND_CAR, c) : c).sort((a, b) => a.y - b.y);
     for (const c of sorted) if (!(c.h > 0) && vis(c.x, c.y)) drawCar(ctx, c, g.time);

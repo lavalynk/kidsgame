@@ -50,7 +50,7 @@ with sync_playwright() as pw:
     page = b.new_page(viewport={'width': 1280, 'height': 760})
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto(URL); page.evaluate('localStorage.clear()'); page.reload(); page.wait_for_timeout(500)
-    cm.wait_screen(page, 'tap')
+    cm.wait_screen(page, 'title')
     page.screenshot(path=str(OUT / 'piano-title.png'))
     cm.to_title(page)
     page.screenshot(path=str(OUT / 'piano-menu.png'))

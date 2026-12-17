@@ -27,7 +27,7 @@ def open_rc(pg, age='big'):
     pg.evaluate("p => { localStorage.clear(); localStorage.setItem('kidsArcade.profiles', p); }", json.dumps(prof))
     pg.reload(); pg.wait_for_timeout(400)
     vw = pg.viewport_size
-    pg.mouse.click(vw['width'] // 2, vw['height'] // 2); pg.wait_for_timeout(700)
+    pg.wait_for_function("window.ArcadeMenus && ArcadeMenus.isOpen && ArcadeMenus.screen().startsWith('rc-') && ArcadeMenus.list().length > 0", timeout=8000)   # (Dec 17: RC opens straight on its main menu)
 
 def play(pg, lid, mode):
     pg.evaluate(f"__game.play({{ id: '{lid}' }})")
@@ -50,7 +50,7 @@ DRIFT = """(hold) => {
   k('keyup', 'ArrowRight'); __rcStep(0.05);
   const after = __rcState().drift, boost = P().boost;
   k('keyup', 'ArrowUp'); __rcStep(0.5);
-  return { fast, on, maxLv, colors, before, after, boost, rivalsDrift: __rcCars().some(c => !c.isPlayer && c.drift) };
+  return { fast, on, maxLv, colors, before, after, boost, trail: __game.juice.info().trail, rivalsDrift: __rcCars().some(c => !c.isPlayer && c.drift) };
 }"""
 
 with sync_playwright() as pw:
@@ -68,6 +68,7 @@ with sync_playwright() as pw:
     check(r['maxLv'] == 3 and r['colors'] == [1, 2, 3], f"the sparks go blue -> orange -> pink ({r['colors']})")
     check(not r['after']['on'] and r['boost'] > 0.5, f"straightening up = a boost ({r['boost']:.2f})")
     check(r['after']['boosts'] == 1, 'one drift boost counted')
+    check(r['trail'] > 0, f"the boost leaves a motion trail behind the car ({r['trail']} spots)")
     check(not r['rivalsDrift'], 'computer cars never drift')
     pg.screenshot(path=str(OUT / 'rc-drift.png'))
 

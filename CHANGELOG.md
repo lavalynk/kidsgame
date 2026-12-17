@@ -2,6 +2,30 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, night) — Fishing Frenzy: the catch card shows its title again
+- **Fishing Frenzy:** the "You caught a …!" card sits a little lower and a little smaller, so the "New sticker!" or
+  trophy note at the top of the screen no longer covers the fish's name, on phones too. The leaping fish lands where the
+  card's water window now is, and the card's stars burst from its two top corners so they don't hide the fish.
+
+## 2026-12-17 (Thursday) — Motion trails behind fast things
+
+- On Turbo or a boost pad, a warm streak now flows from the back wheel of your bike in Turbo Bike.
+- In Mini RC Racers, every car leaves a bright streak behind it while it boosts.
+- On the ski hill, a short soft blue streak follows you when you tuck down fast or fly off a big ramp.
+- The streaks are shorter and softer in Calm motion, and a single simple line on slower tablets.
+
+## 2026-12-17 (Thursday, night) — One start screen, and taps that always count
+Keith: "I find it redundant that there is a start screen, and then another start screen".
+- **Every game:** opens straight on its title menu (logo, big Play, Levels, Prizes; Mini RC Racers on its own main
+  menu). The extra "tap to start" screen before it is gone. Sound switches on with the first tap anywhere, and the
+  pictures of the level picker are still made quietly in the background. (A game with no levels and no menu of its own
+  would still get the tap-to-start screen, since that's its only screen; none has that today.)
+- **The arcade's main screen:** the bottom bar's buttons pop up one by one after the games. A tap while things are
+  still arriving lands them all at once, so the tap counts. On a very slow tablet everything lands within 3 seconds.
+- **Menus on phones:** a tap now counts even when the browser bar slides in or out under the finger (the menu holds
+  still until the finger lifts), and after the phone turns the menu looks at the size once more a moment later.
+- Tests: about 30 test files no longer wait for the tap-to-start screen or tap the middle of the screen first.
+
 ## 2026-12-17 (Thursday, night) — Hoop Heroes: a crowd of kids cheers you on
 Visual plan, Phase 2 (living backgrounds).
 - **Hoop Heroes:** a few kids now stand beside your machine (in front of the machines next door), seen from behind,

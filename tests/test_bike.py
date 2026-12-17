@@ -79,6 +79,7 @@ with sync_playwright() as pw:
     st = pg.evaluate('__bikeState()')
     pg.keyboard.up('Space'); pg.keyboard.up('ArrowRight')
     check(st['rushes'] > 0, f"flying along on Turbo: the kit's wind lines rush past ({st['rushes']} steps)")
+    tr = pg.evaluate('__game.juice.info().trail'); check(tr > 0, f"and a motion trail streams from the back wheel ({tr} spots)")
 
     # little kid: the bike rides itself, lands flat and never overheats
     start(pg, little=True)

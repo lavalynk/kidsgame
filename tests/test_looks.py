@@ -249,7 +249,6 @@ with sync_playwright() as pw:
                                              'looks': {'best': 99, 'got': CT, 'fresh': ['galaxy'], 'color': None, 'trail': None}}}})
     road = pg.evaluate('__game.looks.road().map(r => r.kind)')
     check(len(road) == 8 and set(road) == {'color', 'trail'}, f'rc: 4 colors + 4 trails on the road ({road})')
-    vw = pg.viewport_size; pg.mouse.click(vw['width'] // 2, vw['height'] // 2)
     cm.wait_screen(pg, 'rc-main')
     lk = cm.find(pg, 'looks')
     check(lk is not None, 'rc: the main menu has a Looks button')
