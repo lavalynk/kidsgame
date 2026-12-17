@@ -9,6 +9,7 @@ Run:  python3 tests/test_ski.py   (about 2 minutes)
 * skiing into a tree = a tumble (never "game over"), then you get up; hopping clears a rock
 * a ramp = a big jump; a tap in the air = a spin (landed = "Spin!")
 * Flag Run: going between two flags counts the gate
+* the mountain: snowbanks along the edges, flags that flap, a chair lift beside the slope, gusts of wind (looks only)
 * Fluff wakes up near the end and runs after you; if he catches you: a hug, "Tag! Nice try!" (still a finished round);
   reaching the finish first = "You beat Fluff!" and the 3rd star
 * little kids / one thumb: you ski by yourself and the helper steers you round things (a whole hill, hardly a tumble)
@@ -141,6 +142,21 @@ with sync_playwright() as pw:
     pg.evaluate(f"__skiTest.goTo({gt['y'] - 200}, {gt['x']})"); pg.evaluate("__skiTest.clear()"); pg.evaluate("__skiTest.step(1)")
     check(S(pg)['gates'] == 1 and pg.evaluate("__skiTest.gates()")[0]['passed'] is True, 'between two flags = a gate')
     pg.screenshot(path=str(OUT / 'ski_flags.png'))
+
+    # ---- the mountain (visual plan): snowbanks, flags that flap, the chair lift, wind ----
+    g2 = pg.evaluate("__skiTest.gates()")[2]
+    pg.evaluate(f"__skiTest.goTo({g2['y'] - 300}, {g2['x']})"); pg.wait_for_timeout(250)
+    sc = S(pg)['scene']
+    check(sc['flags'] >= 2 and sc['strips'] == ['flags'], f'flags drawn live + a snowbank strip painted once ({sc})')
+    pg.evaluate("__skiTest.goTo(__skiState().you.y + 400, 560)"); pg.evaluate("__skiTest.step(0.4)"); pg.wait_for_timeout(250)
+    sc = S(pg)['scene']
+    check(sc['chairs'] >= 3, f'the chair lift beside the slope ({sc})')
+    pg.evaluate("__skiTest.gust(1)"); pg.evaluate("__skiTest.step(1.2)"); pg.wait_for_timeout(120)
+    sc = S(pg)['scene']
+    check(sc['wind'] > 0.3 and sc['lines'] >= 3 and sc['gusts'] >= 1, f'a gust of wind blows lines across ({sc})')
+    pg.screenshot(path=str(OUT / 'ski_mountain.png'))
+    pg.evaluate("__skiTest.step(2)")
+    check(S(pg)['scene']['wind'] == 0, 'the gust dies down')
 
     # ---- Fluff: the chase + the hug ----
     start(pg, 'bunny')
