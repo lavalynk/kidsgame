@@ -316,6 +316,8 @@
     S.walls = 0; S.bumps = 0; S.trail = []; S.squish = {}; S.msg = null; S.intro = 1.4;
     S.scene = sceneInfo(h, idx, S.crs);
     S.deco = S.scene.deco; S.box = S.scene.box;
+    // (Dec 17) the last hole of a course: the music steps up a key and a touch faster, like a last lap
+    if (G && G.music) G.music.mood(S.list.length > 1 && idx === S.list.length - 1 ? { key: 2, tempo: 1.04 } : { key: 0, tempo: 1 });
   }
   // What the scenery needs to know about a hole: its flowers / palms (deco), the box round
   // the greens (+ a border, for zooming the picture in render()), the course's look and the time of day.
