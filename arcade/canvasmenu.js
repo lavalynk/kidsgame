@@ -175,6 +175,7 @@
       const [lw, lh] = laidOut.split('x');
       game.canvas.style.width = lw + 'px'; game.canvas.style.height = lh + 'px';
       if (game.scale && game.scale.updateBounds) game.scale.updateBounds();
+      setTimeout(() => { if (ready) refitNow(); }, 4200);      // (a lift nobody saw: let go of it anyway)
     }
     clearTimeout(fitT);
     fitT = setTimeout(() => {
