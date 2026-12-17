@@ -343,6 +343,9 @@ with sync_playwright() as pw:
     play(pg, 's2'); pg.evaluate('__questBack(1)'); pg.wait_for_timeout(200); s = ST(pg)
     spot2 = pg.evaluate("JSON.parse(localStorage.getItem('kidsArcade.v1')).games.quest.data.spot")
     check(s['phase'] == 'pick' and s['wave'] == 0 and not spot2, f"Start over: pick a hero, from the start ({s['phase']}, wave {s['wave']}, {spot2})")
+    pg.keyboard.press('Space'); pg.wait_for_timeout(300); s = ST(pg)                 # (no test hook: the keys pick the hero shown)
+    check(s['phase'] == 'play' and s['hero'] == spot['hero'], f"Pick your hero with Space: the hero picked last time ({s['phase']}, {s['hero']})")
+    play(pg, 's2'); pg.wait_for_timeout(200)
     # (Dec 17, Keith: "Add it") Start fresh, for grown-ups: the number check first; Close keeps everything, passing it wipes Potion Quest
     saved = lambda: pg.evaluate("JSON.parse(localStorage.getItem('kidsArcade.v1')).games.quest")
     before = saved(); at = view(pg); fb = pg.evaluate('__questFreshButton()')
