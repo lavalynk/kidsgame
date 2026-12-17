@@ -1,4 +1,4 @@
-"""Screenshots only (sports helper): Hoop Heroes Around the World + court picker."""
+"""Screenshots only (sports helper): Hoop Heroes Rack Attack + court picker."""
 import pathlib, base64, json, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import cmenu as cm
@@ -20,12 +20,15 @@ with sync_playwright() as pw:
             cm.to_title(pg); cm.tap(pg, 'levels'); cm.wait_screen(pg, 'levels'); pg.wait_for_timeout(400)
             if cm.find(pg, 'tab-1'): cm.tap(pg, 'tab-1'); pg.wait_for_timeout(700)
             emit(pg, 'hoops-picker')
-        pg.evaluate("document.activeElement && document.activeElement.blur(); __game.play(__hoopsScene.level('c5'))")
-        pg.wait_for_function("window.__hoopsState && __hoopsState().level === 'c5' && __hoopsState().ready", timeout=10000)
+        pg.evaluate("document.activeElement && document.activeElement.blur(); __game.play(__hoopsScene.level('c6'))")
+        pg.wait_for_function("window.__hoopsState && __hoopsState().level === 'c6' && __hoopsState().ready", timeout=10000)
         for i in range(7):
             pg.evaluate('__hoopsAimNow()'); pg.evaluate('__hoopsStep(1.6)')
+        pg.evaluate('__hoopsShoot(0.15, 0)'); pg.evaluate('__hoopsStep(1.6)')
+        pg.evaluate('__hoopsAimNow()'); pg.evaluate('__hoopsStep(1.6)')
         pg.wait_for_timeout(300)
-        emit(pg, f'hoops-world-{vw}')
-        print('WORLD', pg.evaluate('__hoopsCourt().world'), pg.evaluate('__hoopsSaid()'))
+        emit(pg, f'hoops-rack-{vw}')
+        print('RACK', pg.evaluate('__hoopsCourt().rack'), pg.evaluate('__hoopsSaid()'))
+        pg.evaluate('__hoopsEnd()'); pg.wait_for_timeout(2500); emit(pg, f'hoops-rackres-{vw}')
         print('ERRS', vw, errs)
         pg.close()
