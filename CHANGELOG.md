@@ -2,6 +2,21 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday, late morning) — Treasure Trail comes alive
+Treasure Trail was the last game that hadn't had anything from the big looks plan yet. Its whole list is done now:
+- **Your explorer moves like a real kid.** One move melts into the next instead of snapping: he bends his knees when he lands,
+  turns round instead of flipping, and swings after the vine with his legs trailing. When he waits he looks around, waves,
+  stretches or hums a tune. His eyes go to the treasure or the animal that matters, and at camp he cheers.
+- **The snakes notice you.** They sleep until you come near, then lift their heads and watch you, and they duck when you jump over them.
+- **The hippos feel you.** They sink a little when you land on them. Just before one dives it fills its cheeks with air, so a
+  child can see it coming.
+- **The bat** flaps smoothly and watches you too.
+- **The vines are real ropes:** they bend as they swing and shake when you grab on or let go. The thin vines in the trees swing
+  when you jump through them.
+- **Lost Temple:** golden dust floats in the sunbeams and swirls up when you run through, and the light falls on you too.
+- Each adventure starts with film bars and its name, and they close in again when you reach camp.
+- The game itself plays exactly as before (same jumps, same hippos, same difficulty), and it's just as fast.
+
 ## 2026-12-17 (Thursday, afternoon) — Mini RC Racers: 3 new cars, 10 new colors, 2 new battle powers
 
 - **Fire Truck**: grabs gift boxes, hearts and coins from far away. Unlock it by winning a race.
