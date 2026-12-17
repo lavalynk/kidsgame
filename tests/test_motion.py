@@ -60,6 +60,10 @@ with sync_playwright() as pw:
       t.draw(x, { color: '#ff0000', width: 20 }); const head = x.getImageData(244, 150, 1, 1).data[3], tail = x.getImageData(30, 150, 1, 1).data[3];
       for (let i = 0; i < 40; i++) J.step(1 / 60); return { n, head, tail, left: t.pts.length, made: J.info().trail }; }""")
     check(r['n'] >= 15 and r['head'] > r['tail'] and r['left'] == 0 and r['made'] == 20, f'motion trails: strongest at the front, gone once it stops {r}')
+    # numbers that count up (Dec 17)
+    r = pg.evaluate("""() => { const J = Arcade.juice({ particles: null }); J.count('s', 0); const a = J.count('s', 100); J.step(0.1); const b = J.count('s', 100);
+      for (let i = 0; i < 60; i++) J.step(1 / 60); const c = J.count('s', 100), d = J.count('s', 20); return { a, b, c, d, n: J.info().count }; }""")
+    check(r['a'] == 0 and 0 < r['b'] < 100 and r['c'] == 100 and r['d'] == 20 and r['n'] == 1, f'numbers roll up to the new value, and drop at once {r}')
     # slow motion
     pg.evaluate('__game.film.slow(0.3, 1.2)'); pg.wait_for_timeout(250); a = pg.evaluate('[__game.time, performance.now()]'); pg.wait_for_timeout(600); c = pg.evaluate('[__game.time, performance.now()]')
     k = (c[0] - a[0]) / ((c[1] - a[1]) / 1000); check(0.2 < k < 0.5, f'film.slow: the game clock runs at {k:.2f}')

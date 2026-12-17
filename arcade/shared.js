@@ -1743,13 +1743,15 @@
   //                                The ribbon is widest at the thing and thins + fades behind it (life 0.28 s,
   //                                or g.juice.trail(key, { life: 0.12 }) for a shorter one);
   //                                one plain see-through line in lite drawing, shorter and fainter in Calm motion.
+  //   g.juice.count(key, value)    (Dec 17) a number that counts up instead of jumping: draw g.juice.count('score', score)
+  //                                  and it rolls up to the new score in about a third of a second (going down = at once)
   // `to` = a game's own Particles (world-space ones that move with the camera); otherwise g.particles (the screen).
   // Calm motion (Arcade.calm()): squashes are much smaller, no flashes, no shaking, fewer bits flying about.
   // The tiny pause stays (nothing moves during it). Test hook: g.juice.info().
   // ------------------------------------------------------------------
   function makeJuice(g) {
-    const springs = new Map(), trails = new Map();
-    let jt = 0, stopT = 0, flashT = 0, flashA = 0, flashC = '#ffffff', shakeT = 0, shakeA = 0, counts = { squash: 0, dust: 0, sparkle: 0, poof: 0, stop: 0, flash: 0, shake: 0, pop: 0, buzz: 0, trail: 0 }, rushK = 0, rushA = 0, rushT = 0;
+    const springs = new Map(), trails = new Map(), counters = new Map();
+    let jt = 0, stopT = 0, flashT = 0, flashA = 0, flashC = '#ffffff', shakeT = 0, shakeA = 0, counts = { squash: 0, dust: 0, sparkle: 0, poof: 0, stop: 0, flash: 0, shake: 0, pop: 0, buzz: 0, trail: 0, count: 0 }, rushK = 0, rushA = 0, rushT = 0;
     const few = (n) => calm() ? Math.max(1, Math.round(n * 0.6)) : n;
     const fx = (o) => (o && o.to) || g.particles;
     // a spring that pulls `a` (how squashed) back to 0 with a little wobble
@@ -1798,6 +1800,12 @@
       };
     }
     const J = {
+      count(key, value) {
+        let c = counters.get(key);
+        if (!c) { c = { shown: value, to: value }; counters.set(key, c); }
+        if (value !== c.to) { if (value < c.to) c.shown = value; else counts.count++; c.to = value; }
+        return Math.round(c.shown);
+      },
       trail(key, o) { let t = trails.get(key); if (!t) { t = ribbon(); trails.set(key, t); } if (o && o.life) t.base = o.life; return t; },
       squash(key) { let s = springs.get(key); if (!s) { s = spring(); springs.set(key, s); } return s; },
       dust(x, y, o = {}) {
@@ -1837,6 +1845,7 @@
       step(dt) {
         if (stopT > 0) { stopT -= dt; return; }
         jt += dt; for (const t of trails.values()) t.trim();
+        for (const c of counters.values()) if (c.shown < c.to) c.shown = Math.min(c.to, c.shown + Math.max((c.to - c.shown) * 9, 14) * dt);
         for (const s of springs.values()) s.step(dt);
         flashT = Math.max(0, flashT - dt * 6.5);
         shakeT = Math.max(0, shakeT - dt * 4);
@@ -1862,7 +1871,7 @@
         ctx.globalAlpha = flashA * flashT; ctx.fillStyle = flashC; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
         ctx.restore();
       },
-      reset() { springs.clear(); trails.clear(); stopT = 0; flashT = 0; shakeT = 0; rushK = 0; },
+      reset() { springs.clear(); trails.clear(); counters.clear(); stopT = 0; flashT = 0; shakeT = 0; rushK = 0; },
       // (counts = how many times each helper was used; flashing / shaking = how much is left of the last one)
       info() { return Object.assign({}, counts, { springs: springs.size, trails: [...trails.values()].reduce((n, t) => n + t.pts.length, 0), stopped: stopT > 0, flashing: flashT, shaking: shakeT, rushing: rushK }); },
     };

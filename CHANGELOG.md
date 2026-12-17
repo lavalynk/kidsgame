@@ -2,6 +2,11 @@
 
 Newest first. Written for humans.
 
+## 2026-12-17 (Thursday) — Scores that count up
+
+- In Space Defender, the score now rolls up to its new number instead of jumping, like a real arcade machine. The combo number counts up too.
+- Turbo Bike's coin number rolls up when a trick pays several coins at once, and so do Mini RC Racers' big coins in Coin Rush.
+
 ## 2026-12-17 (Thursday, night) — Fishing Frenzy: the catch card shows its title again
 - **Fishing Frenzy:** the "You caught a …!" card sits a little lower and a little smaller, so the "New sticker!" or
   trophy note at the top of the screen no longer covers the fish's name, on phones too. The leaping fish lands where the

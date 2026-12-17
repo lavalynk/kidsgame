@@ -2042,10 +2042,10 @@
     const ls = g.juice.size('lives');                                     // (game feel: the lives, score and combo boing)
     for (let i = 0; i < n; i++) drawShip(ctx, 118 + i * 38, 30, shipDesign, { scale: 0.42 * ls, noFlame: true });
     if (lives > 7) D.text(ctx, '+' + (lives - 7), 118 + 7 * 38, 30, { size: 20 });
-    D.text(ctx, String(score), 100, 70, { size: 32 * g.juice.size('score'), align: 'left' });
+    D.text(ctx, String(g.juice.count('score', score)), 100, 70, { size: 32 * g.juice.size('score'), align: 'left' });   // (counts up)
     if (combo >= 2) {
       const m = mult();
-      D.text(ctx, 'Combo ' + combo + (m > 1 ? '  x' + m : ''), 100, 104, { size: 22 * g.juice.size('combo'), align: 'left', color: m > 1 ? '#ffd166' : '#fff' });
+      D.text(ctx, 'Combo ' + g.juice.count('combo', combo) + (m > 1 ? '  x' + m : ''), 100, 104, { size: 22 * g.juice.size('combo'), align: 'left', color: m > 1 ? '#ffd166' : '#fff' });
       D.meter(ctx, 100, 120, 110, 10, comboT / 2.2, '#f15bb5');
     }
     ctx.restore();

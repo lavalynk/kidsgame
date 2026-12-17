@@ -154,7 +154,7 @@ Checked on Dec 16, 2026 (versions and sizes from npm; licenses from the projects
 | **Shared camera** | `g.cam` | [ ] |
 | **Contact shadows** that shrink as you jump | `Arcade.draw.shadow()` | [x] bike, ski, RC (Dec 17) |
 | **Motion trails** behind fast things | `g.juice.trail()` | [x] bike (turbo + boost pads), ski (tuck + big jumps), RC (boosts) (Dec 17) |
-| **Combo counter, numbers that count up** | `g.juice.count()` | [ ] |
+| **Combo counter, numbers that count up** | `g.juice.count()` | [x] Space (score + combo), bike (coins), RC (Coin Rush) (Dec 17) |
 
 Test: `tests/test_motion.py`. How to use them: `arcade/README.md`, "Characters that feel alive".
 

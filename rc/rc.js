@@ -3045,7 +3045,7 @@
     // your coins (middle)
     D.box(ctx, W / 2 - 92, 12, 184, 64, 20, 'rgba(255,255,255,0.75)', 4);
     D.circle(ctx, W / 2 - 52, 44, 20, '#ffc93c', 4);
-    D.text(ctx, String(rush.got), W / 2 + 24, 46, { size: 36 * g.juice.size('rush') });
+    D.text(ctx, String(g.juice.count('rush', rush.got)), W / 2 + 24, 46, { size: 36 * g.juice.size('rush') });   // (counts up: big coins)
     // the 3 goals as little stars under it (lit up once reached)
     const goal = rushGoal(g, T.def.id);
     goal.forEach((n, i) => D.star(ctx, W / 2 - 30 + i * 30, 94, 12, rush.got >= n ? '#ffd166' : 'rgba(255,255,255,0.5)', 3));
