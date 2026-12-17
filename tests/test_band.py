@@ -38,7 +38,14 @@ NOTE = """async ([kind, freq, len, vol, useBand]) => {
   // pitch: count zero crossings of the steady part (works for a clean tuned note)
   let zc = 0; const z0 = Math.floor(0.12 * sr), z1 = Math.floor(0.32 * sr);
   for (let i = z0 + 1; i < z1; i++) if ((L[i - 1] <= 0) !== (L[i] <= 0)) zc++;
-  return { loud: 10 * Math.log10(best + 1e-12), energy: 10 * Math.log10(tot + 1e-12), peak: 20 * Math.log10(peak + 1e-9),
+  // and the strongest pitch near the one asked for (a plucked tine has bright overtones that fool the crossing count)
+  let fp = 0, fpE = -1;
+  if (freq) for (let st = -12; st <= 12; st += 0.05) {
+    const f = freq * Math.pow(2, st / 12), w = 2 * Math.PI * f / sr; let re = 0, im = 0;
+    for (let i = z0; i < z1; i++) { const m = (L[i] + R[i]) / 2; re += m * Math.cos(w * i); im += m * Math.sin(w * i); }
+    if (re * re + im * im > fpE) { fpE = re * re + im * im; fp = f; }
+  }
+  return { fp, loud: 10 * Math.log10(best + 1e-12), energy: 10 * Math.log10(tot + 1e-12), peak: 20 * Math.log10(peak + 1e-9),
     start: first / sr, hz: zc / 2 / ((z1 - z0) / sr) };
 }"""
 
@@ -100,8 +107,8 @@ with sync_playwright() as pw:
     # the kalimba's tines are hand-tuned between our notes: each is played at its measured pitch, so it still lands in tune
     for f in [523.25, 659.25, 783.99, 1046.5]:
         r = pg.evaluate(NOTE, ['lead-kalimba', f, 0.4, 0.1, True])
-        cents = 1200 * math.log2(max(r['hz'], 1) / f)
-        check(abs(cents) < 60, f'kalimba plays in tune: asked {f:.0f} Hz, heard about {r["hz"]:.0f} Hz')
+        cents = 1200 * math.log2(max(r['fp'], 1) / f)
+        check(abs(cents) < 40, f'kalimba plays in tune: asked {f:.0f} Hz, its strongest note is {r["fp"]:.0f} Hz')
 
     # ---- songs still sound right with it ----
     for g, n in [('arcade', 1), ('rc', 2), ('jungle', 2), ('maze', 1), ('coloring', 1), ('fishing', 1), ('abc', 1)]:
