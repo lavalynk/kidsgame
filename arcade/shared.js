@@ -2389,6 +2389,21 @@
     const helpSpot = config.helpSpot || HELP_SPOT[config.id];
     if (helpSpot) for (const w of helpSpot.split(' ')) if (w !== 'below') helpBtn.classList.add('at-' + w);
     document.body.append(back, pauseBtn);
+    // (Dec 17, playtest: random tapping during play kept hitting Home, so little kids left the game without meaning
+    //  to. While a game is playing, Home now takes two taps: the first one makes the button grow with a ring and a
+    //  "Tap again" bubble, a second tap within 3 seconds goes home. Everywhere else, and while the big "turn me"
+    //  picture waits, one tap still goes home at once, as Keith asked on Nov 22.)
+    let homeArmed = -1e9, homeT = 0;
+    const homeTip = h('div', { class: 'ar-hometip', 'aria-hidden': 'true' }, 'Tap again');
+    back.appendChild(homeTip);
+    back.addEventListener('click', (e) => {
+      if (typeof g === 'undefined' || g.state !== 'play' || turnShowing() || performance.now() - homeArmed < 3000) return;
+      e.preventDefault();
+      homeArmed = performance.now();
+      audio.sfx('click');
+      back.classList.add('ar-armed');
+      clearTimeout(homeT); homeT = setTimeout(() => { back.classList.remove('ar-armed'); homeArmed = -1e9; }, 3000);
+    }, true);
     if ((config.howTo || []).length && config.controlsCard !== false) document.body.append(helpBtn);
     const rotateHint = h('div', { class: 'ar-rotate' }, icons.rotate + '<span>Turn me sideways!</span>');
     if (config.view.w > config.view.h) document.body.appendChild(rotateHint);

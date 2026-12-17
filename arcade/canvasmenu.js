@@ -114,7 +114,9 @@
     watchPageFingers(holder);
     // measure where the canvas is again at every touch, before Phaser reads the finger (Nov 22: on a phone's first
     // load the page can still move a little after Phaser measured it, and then fingers land in the wrong spot)
-    const measure = () => { if (game && game.scale && game.scale.updateBounds) game.scale.updateBounds(); };
+    // (Dec 17, playtest: mashing back to the arcade from a game, a touch could land before Phaser had finished
+    //  starting up, when it has no canvas yet; measuring then threw an error on every touch. Only once it's ready.)
+    const measure = () => { if (ready) bounds(); };
     for (const type of ['touchstart', 'mousedown']) holder.addEventListener(type, measure, { capture: true, passive: true });
     for (const type of ['touchstart', 'mousedown', 'wheel']) holder.addEventListener(type, () => busy(800), { capture: true, passive: true });
   }
@@ -167,6 +169,11 @@
   let lastDown = 0, againT = 0;
   const fingerDown = () => (fingers > 0 || downIds.size > 0) && performance.now() - lastDown < 4000;
   let fitT = 0, fingers = 0, laidOut = '';
+  // Phaser measures where its canvas is on the screen (only when it has one: never before it has started up)
+  function bounds() {
+    const sc = game && game.scale;
+    if (sc && sc.canvas && sc.updateBounds) { try { sc.updateBounds(); } catch (e) { /* (a canvas leaving the page) */ } }
+  }
   function refit() {
     if (!ready) return;
     // (a finger is down while the screen changes size, like an Android browser bar sliding in: keep the canvas exactly
@@ -174,7 +181,7 @@
     if (fingerDown() && laidOut && game && game.canvas) {
       const [lw, lh] = laidOut.split('x');
       game.canvas.style.width = lw + 'px'; game.canvas.style.height = lh + 'px';
-      if (game.scale && game.scale.updateBounds) game.scale.updateBounds();
+      bounds();
       setTimeout(() => { if (ready) refitNow(); }, 4200);      // (a lift nobody saw: let go of it anyway)
     }
     clearTimeout(fitT);
