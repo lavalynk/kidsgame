@@ -102,6 +102,21 @@ with sync_playwright() as pw:
             check(False, f'{game}: the ? help button is there while playing')
         ctx.close()
 
+    # a phone held upright (Dec 17, playtester): the "turn the phone" picture covers the card, so the voice waits,
+    # and reads it once the phone is turned
+    ctx = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, device_scale_factor=1); pg = ctx.new_page()
+    pg.add_init_script(SPY); pg.on('pageerror', lambda e: errors.append(f'upright: {e}'))
+    pg.goto((ROOT / 'fishing' / 'index.html').as_uri())
+    pg.evaluate("localStorage.clear(); localStorage.setItem('kidsArcade.testControls', '1')"); pg.reload(); pg.wait_for_timeout(800)
+    play(pg, 'fishing'); pg.wait_for_timeout(600)
+    turn = pg.evaluate("document.body.classList.contains('ar-turnshow')")
+    check(turn and pg.locator('.ar-controls').count() == 1, f'upright: the turn picture covers the how-to card ({turn})')
+    check(spoken(pg) == [], f'upright: the voice waits while the card is covered ({spoken(pg)})')
+    pg.set_viewport_size({'width': 844, 'height': 390}); pg.wait_for_timeout(1200)
+    heard = spoken(pg)
+    check(not pg.evaluate("document.body.classList.contains('ar-turnshow')") and heard[-1:] == ['Tap to play!'], f'upright: turned sideways, the voice reads it ({heard})')
+    ctx.close()
+
     # switched off in the Parent corner / all sound muted: no voice
     for mode in ('off', 'muted'):
         ctx = b.new_context(viewport={'width': 1000, 'height': 600}, has_touch=True); pg = ctx.new_page()

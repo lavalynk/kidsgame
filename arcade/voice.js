@@ -250,6 +250,7 @@
     lines = lines.filter(Boolean);
     if (!lines.length) return false;
     if (!(opts && opts.force) && !on()) return false;
+    unwait();
     V.said.push(...lines);
     if (muted() || !SS || typeof SpeechSynthesisUtterance === 'undefined') return false;
     const id = ++job;
@@ -278,6 +279,7 @@
   }
   // stop(): the how-to stops, what waited is said now. stop(true) (page hidden / left): what waited is dropped too.
   function stop(drop) {
+    unwait();
     const was = V.speaking || holding;
     job++; card = null;
     V.speaking = false; wiggle(false); duck(false);
@@ -317,12 +319,32 @@
   }
 
   // called by the how-to card (shared.js showControls): { game, steps, touch, thumb, card }
+  // (Dec 17, playtester) a phone held upright: the big "turn the phone" picture covers the card, so the child
+  // can't see what the voice talks about. Then the voice waits (and so does other speech) until the phone is
+  // turned or a grown-up taps "play upright", and reads it as soon as the card can be seen.
+  let waitObs = null;
+  const covered = () => !!document.body && document.body.classList.contains('ar-turnshow');
+  function unwait() { if (waitObs) { try { waitObs.disconnect(); } catch (e) { /* fine */ } waitObs = null; } V.waiting = false; }
   V.howTo = function (a) {
     if (!a || !on()) return false;                  // (switched off in the Parent corner: no voice, no speaker button)
     const lines = linesFor(a);
     if (!lines.length) return false;
     card = a.card || null;
     if (card) speakerOn(card, lines);
+    unwait();
+    if (covered() && typeof MutationObserver === 'function') {
+      const id = ++job, mycard = card;
+      try { real && real.cancel(); } catch (e) { /* fine */ }
+      held = []; holding = true; V.waiting = true;
+      waitObs = new MutationObserver(() => {
+        if (covered()) return;
+        unwait();
+        if (id !== job || (mycard && !mycard.isConnected)) return;
+        say(lines);
+      });
+      waitObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+      return true;
+    }
     return say(lines);
   };
   V.known = (game, text) => LINES[game + '|' + text] != null;   // (tests: every card step has words written for it)
