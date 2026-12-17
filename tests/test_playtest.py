@@ -298,11 +298,12 @@ with sync_playwright() as pw:
         pg.evaluate(f"__game.save.data.voice = false; __game.play(__abcLevel('{lid}'))"); pg.wait_for_function(f"__abcState().level === '{lid}'")
         for sd in range(3):
             if sd: pg.evaluate(f"__game.play(__abcLevel('{lid}'))"); pg.wait_for_function(f"__abcState().level === '{lid}' && __abcState().q === 1")
-            pg.evaluate(f'__abcKid(true, {sd * 7919 + 13})')
-            for _ in range(40):
-                pg.evaluate('__abcStep(5)')
-                if pg.evaluate('__abcKidReport().done'): break
-            rs.append(pg.evaluate('__abcKidReport()')); pg.evaluate('__abcKid(false)')
+            # (Dec 17) the whole pretend round runs in one go inside the page: between separate calls from here the
+            # game's own frames also moved the pretend kid, by however long the test computer took, so the same
+            # dice gave a different round each time
+            rs.append(pg.evaluate(f"""(() => {{ __abcKid(true, {sd * 7919 + 13});
+                for (let i = 0; i < 40 && !__abcKidReport().done; i++) __abcStep(5);
+                const r = __abcKidReport(); __abcKid(false); return r; }})()"""))
     check(sum(r['stars'] >= 2 for r in rs) >= 4 and all(r['done'] for r in rs), f"abc: a pretend little kid gets 2+ stars on A-E / A-M letters in {sum(r['stars'] >= 2 for r in rs)} of 6 goes {[r['stars'] for r in rs]}")
     check(max(max(r['kid']['perQ']) for r in rs) <= 6, f"abc: never more than 6 taps on one question ({max(max(r['kid']['perQ']) for r in rs)})")
     b.close()
