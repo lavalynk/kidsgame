@@ -1,6 +1,13 @@
-# Runs every automated test in tests/ on GitHub, for every change pushed to main
-# (and for pull requests). Each test file gets its own little computer, so they
-# all run at the same time and one slow test doesn't hold up the others.
+# Runs the automated tests in tests/ on GitHub. Each test file gets its own little
+# computer, so they all run at the same time and one slow test doesn't hold up the others.
+#
+# Which tests (Dec 17, Keith: "Do we have to run the complete test every time?"):
+#   * a push to main: only the tests for what changed since the last main run (tests/ci_pick.py):
+#     a game's folder -> the tests that use that game (the ones that walk every game do just that game);
+#     shared code (arcade/, css/, the hub, sw.js, the test harness, this file) -> every test;
+#     notes and version bumps -> none. A test that failed last time always runs again.
+#     Check before you push:  python3 tests/ci_pick.py origin/main HEAD
+#   * every 2 hours, a run by hand with no names, and pull requests: every test.
 # A red X next to a commit on GitHub = a test failed: click it to see which check.
 #
 # Run it by hand (Actions page -> Tests -> Run workflow, or the command line):
@@ -17,6 +24,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: '17 */2 * * *'  # every 2 hours: everything, so nothing a push skipped stays hidden
   workflow_dispatch:        # a "Run workflow" button on the Actions page
     inputs:
       tests:
@@ -30,6 +39,7 @@ on:
 
 permissions:
   contents: read
+  actions: read             # (the list job reads the last main run: where to count changes from, what failed)
 
 # On main every run finishes (Dec 17: five helpers push every few minutes, and cancelling the
 # older run meant main was almost never tested to the end). GitHub keeps one run going and the
@@ -45,13 +55,21 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       tests: ${{ steps.find.outputs.tests }}
+      count: ${{ steps.find.outputs.count }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0     # (the whole history, to compare with the last main run)
       - id: find
         env:
           ONLY: ${{ inputs.tests }}
           REPEAT: ${{ inputs.repeat }}
           ON_MAIN: ${{ github.ref == 'refs/heads/main' }}
+          EVENT: ${{ github.event_name }}
+          HEAD_SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
         run: python3 tests/ci_list.py >> "$GITHUB_OUTPUT"
 
   # 2. the JavaScript must at least be readable (catches a typo in seconds)
@@ -71,6 +89,7 @@ jobs:
   # 3. play the games in a headless browser
   play:
     needs: list
+    if: needs.list.outputs.count != '0'    # (a push of notes or a version bump: nothing to play)
     runs-on: ubuntu-latest
     timeout-minutes: 60    # (test_phones walks 23 pages on 18 screen shapes: now shared over 4 jobs, see tests/ci_list.py)
     strategy:
@@ -100,17 +119,18 @@ jobs:
           TEST: ${{ matrix.test }}
           SHOTS: ${{ matrix.shots }}
           PART: ${{ matrix.part }}
+          ARGS: ${{ matrix.args }}       # (just these games, for a test that walks every game; empty = all)
         run: |
           if [ "$SHOTS" = true ]; then
             python "tests/$TEST.py" || echo "(screenshots only: this script's own exit code doesn't count)"
           else
-            python "tests/$TEST.py"
+            python "tests/$TEST.py" $ARGS
           fi
       - name: Keep the screenshots (when a test fails, or a screenshots-only run)
         if: failure() || matrix.shots
         uses: actions/upload-artifact@v6
         with:
-          name: screenshots-${{ matrix.test }}-${{ matrix.run }}${{ matrix.part && format('-part{0}', strategy.job-index) || '' }}
+          name: screenshots-${{ matrix.test }}-${{ matrix.run }}${{ (matrix.part || matrix.args) && format('-{0}', strategy.job-index) || '' }}
           path: tests/out/
           retention-days: 7
           if-no-files-found: ignore
