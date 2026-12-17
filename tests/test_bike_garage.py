@@ -91,11 +91,11 @@ with sync_playwright() as pw:
     check(t is not None and saved(pg)['data'].get('bike') == 'bunny', 'after a reload Bunny Hopper is still yours and picked')
     cmenu.tap(pg, 'shop'); cmenu.wait_screen(pg, 'shop'); check(True, 'Garage -> Shop')
 
-    # the levels page's bike row has the new bikes too, and can buy one
+    # the Unlocks page's bike row has the new bikes too, and can buy one
     fresh(pg, {'wallet': 70})
-    cmenu.tap(pg, 'levels'); cmenu.wait_screen(pg, 'levels')
+    cmenu.open_box(pg, 'unlocks'); cmenu.tap(pg, 'unlocks'); cmenu.wait_screen(pg, 'unlocks')
     cmenu.tap_shown(pg, 'bike-magnet')
-    check( 'bike:magnet' in saved(pg)['data'].get('owned', []), 'Coin Magnet bought from the levels page')
+    check( 'bike:magnet' in saved(pg)['data'].get('owned', []), 'Coin Magnet bought from Prizes -> Unlocks')
 
     # phone sizes: the Garage fits and every bike tile can be reached
     for (w, h, tag) in [(390, 844, 'phone-up'), (844, 390, 'phone-side')]:
