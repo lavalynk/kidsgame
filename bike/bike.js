@@ -942,6 +942,7 @@
         if (b.airTime > 0.9) { stats.bigAir++; popup('Big air!', sx, sy - 110, '#f15bb5'); g.achieve('bigair'); }
         b.trickLanding = !!b.trick || trickBonus > 0; b.trick = null; b.tricksDone = 0;
         g.juice.squash('bike').hit(math.clamp(0.14 + b.airTime * 0.22, 0.14, 0.45));   // (game feel: squash onto the wheels)
+        b.susKick = (b.susKick || 0) + math.clamp(2 + b.airTime * 5, 2, 6);            // (the springs sink in: suspension below)
         const safe = b.handsOff && g.difficulty !== 'challenge' ? 0.4 : 0;        // (hands off on Easy / Normal, see above)
         if (bigFail && g.difficulty === 'challenge' && !g.little && !g.oneThumb) {
           // Challenge: came down halfway round a flip / spin = a tumble (back up again in a moment)
@@ -999,6 +1000,7 @@
     if (b.hop > 0) b.hop = Math.max(0, b.hop - dt);
     b.wheel += b.v * dt / 14;
     b.lean += (((b.air ? ((gas || turbo ? 1 : 0) - (brake ? 1 : 0)) : (turbo ? 0.6 : 0))) - b.lean) * Math.min(1, dt * 10);
+    suspension(b, dt);
 
     follow(dt);
 
@@ -2097,6 +2099,23 @@
   }
 
   // The bike + rider, drawn around the point between the wheels on the ground.
+  // ---- Suspension (visual plan): the bike's body rides on springs over its two wheels ----
+  // Only how it LOOKS (Arcade.motion.Suspension in arcade/motion.js): speeding up squats the back, braking dips the
+  // front, a landing sinks both springs in and they bounce back, and bumps in the ground give it a little jiggle.
+  // drawBike reads b.sus (heave = how far it sinks, pitch = nose up / down); the riding never changes.
+  function suspension(b, dt) {
+    const sus = b.sus || (b.sus = new Arcade.motion.Suspension({ stiff: 150, damp: 8, max: 1 }));
+    const acc = (b.v - (b.lastV == null ? b.v : b.lastV)) / Math.max(dt, 1e-3); b.lastV = b.v;
+    let bump = b.susKick || 0; b.susKick = 0;
+    if (!b.air && !b.loop) {
+      const sl = Math.atan(slopeAt(T, b.x, b.lane));           // the ground bends: the springs take it
+      if (b.lastSl != null) bump += math.clamp((sl - b.lastSl) * 14, -1.5, 1.5);
+      b.lastSl = sl;
+      if (b.v > 150) bump += Math.sin(b.x * 0.19) * Math.sin(b.x * 0.053) * 0.05 * b.v / 400;   // the dirt's little bumps
+    } else b.lastSl = null;
+    sus.step(dt, b.air || b.crash > 0 ? 0 : math.clamp(acc / 900, -0.7, 0.7), 0, bump);
+  }
+
   function drawBike(ctx, x, y, angle, color, opts = {}) {
     ctx.save();
     ctx.translate(x, y);
@@ -2125,9 +2144,25 @@
         ctx.beginPath(); ctx.moveTo(wx + Math.cos(a) * 6, -12 + Math.sin(a) * 6); ctx.lineTo(wx - Math.cos(a) * 6, -12 - Math.sin(a) * 6); ctx.stroke();
       }
     }
-    // frame & body
+    // frame & body. With springs (opts.sus, see suspension()) the body sinks / tips over the wheels: the wheels stay
+    // on the ground, the frame bends at the hubs, and everything above (tank, seat, rider) moves with the body.
+    const su = opts.sus, hv = su ? su.heave : 0, pt = su ? su.pitch : 0;
+    const fd = hv * 10 - pt * 4, bd = hv * 10 + pt * 4;        // how far it sinks over the front / back wheel
+    const rot = Math.atan2(fd - bd, 42), dy = (fd + bd) / 2, cr = Math.cos(rot), sr = Math.sin(rot);
+    const bp = (px, py) => [px * cr - (py + 24) * sr, px * sr + (py + 24) * cr - 24 + dy];   // a body point, moved
+    if (su) {                                  // the back shock: a little yellow spring from the hub to under the seat
+      const [ex, ey] = bp(-12, -27), n = 6;
+      ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-21, -12); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(-21, -12);
+      for (let i = 1; i <= n; i++) {
+        const u = i / n, sx = -21 + (ex + 21) * u, sy = -12 + (ey + 12) * u, side = i === n ? 0 : (i % 2 ? 3 : -3);
+        ctx.lineTo(sx + side * 0.8, sy + side * 0.5);
+      }
+      ctx.stroke();
+    }
     ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = L;
-    ctx.beginPath(); ctx.moveTo(-21, -12); ctx.lineTo(-6, -24); ctx.lineTo(10, -24); ctx.lineTo(21, -12); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-21, -12); ctx.lineTo(...bp(-6, -24)); ctx.lineTo(...bp(10, -24)); ctx.lineTo(21, -12); ctx.stroke();
+    if (su) { ctx.save(); ctx.translate(0, -24 + dy); ctx.rotate(rot); ctx.translate(0, 24); }
     ctx.beginPath(); ctx.moveTo(10, -24); ctx.lineTo(16, -36); ctx.stroke();
     D.rr(ctx, -16, -32, 30, 12, 6); ctx.fillStyle = color; ctx.fill(); ctx.stroke();
     if (opts.flames) {                         // Bike Shop: flames painted on the tank
@@ -2154,7 +2189,8 @@
     //   Superman = flies out flat behind the bike, hands still on the bars
     //   No hands = sits up tall with both arms in the air
     const lean = opts.lean || 0;
-    const ride = { hip: [-8, -32], sh: [lean * 7, -46 + Math.abs(lean) * 3], head: [4 + lean * 7, -58 + Math.abs(lean) * 3],
+    const rd = hv * 4;                         // (the rider's body sinks a little more than the bike: he rides the bumps too)
+    const ride = { hip: [-8, -32], sh: [lean * 7, -46 + Math.abs(lean) * 3 + rd], head: [4 + lean * 7, -58 + Math.abs(lean) * 3 + rd * 1.3],
       hand: [16, -37], hand2: [16, -37], knee: [2, -22], foot: [0, -16] };
     const POSES = {
       superman: { hip: [-34, -46], sh: [2, -44], head: [14, -48], hand: [16, -37], hand2: [16, -37], knee: [-50, -48], foot: [-66, -50] },
@@ -2184,6 +2220,7 @@
     if (opts.sticker) drawSticker(ctx, opts.sticker, P.head[0] - 4, P.head[1] - 1, 4.6);    // Bike Shop: helmet sticker
     // the Star Road (Nov 24, point 8): a hat on top of the helmet (Arcade.looks.drawHat: top-middle of the head, its width)
     if (opts.hat && !opts.ghost) Arcade.looks.drawHat(ctx, opts.hat, P.head[0] + 1, P.head[1] - 7, 19, 0.12);
+    if (su) ctx.restore();
     ctx.restore();
   }
 
@@ -2297,7 +2334,7 @@
     const hop = b.hop > 0 ? Math.sin(Math.PI * b.hop / 0.35) * 22 : 0;
     ctx.save();
     g.juice.squash('bike').apply(ctx, b.x - camX, laneY(b.laneF) - b.h - hop);   // (game feel: squash + stretch round the wheels)
-    drawBike(ctx, b.x - camX, laneY(b.laneF) - b.h - hop, b.angle, g.looks.paint() || bikeDef.color, { flames: bikeDef.flames, sticker: bikeDef.sticker, wheel: b.wheel, lean: b.lean, spin: b.crash > 0 ? b.crashSpin : 0, trick: b.trick, hat: g.looks.hat });
+    drawBike(ctx, b.x - camX, laneY(b.laneF) - b.h - hop, b.angle, g.looks.paint() || bikeDef.color, { flames: bikeDef.flames, sticker: bikeDef.sticker, wheel: b.wheel, lean: b.lean, spin: b.crash > 0 ? b.crashSpin : 0, trick: b.trick, hat: g.looks.hat, sus: b.crash > 0 ? null : b.sus });
     // "tap!" hint (Dec 9): high in the air with no trick going, a pulsing finger-tap picture over the bike
     // shows a new rider they can tap for a flip (until they've landed 3 flips / spins)
     if (b.air && !b.loop && !b.bounce && !b.trick && b.crash <= 0 && !finished && (g.save.data.bigTricks || 0) < 3 && b.airTime > 0.08 &&

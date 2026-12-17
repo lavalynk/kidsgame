@@ -10,6 +10,14 @@ now keep their buttons off the picture too.
 - On most phones the bikes, cars and heroes stay the same size; you see a bit less to the left and right. Treasure Trail is a little smaller, because each
   of its rooms has to fit on one screen. On small phones held sideways the picture is smaller.
 
+## 2026-12-17 (Thursday, morning) — Turbo Bike: the bike rides on springs
+Visual plan, Phase 4 (Turbo Bike).
+- The bike has a bouncy back shock now (the yellow spring). When it lands a jump the frame sinks onto the wheels and
+  bounces back up, and the rider dips with it. Bigger jumps make a bigger squish.
+- Speeding up tips the front up a little, slowing down dips it, and bumpy ground gives a small jiggle.
+- With Calm motion on, the springs settle at once.
+- `tests/test_motion.py` rides a track and checks a landing sinks the springs and speeding up tips the bike.
+
 ## 2026-12-17 (Thursday, early morning) — Hoop Heroes: a net that swishes, a backboard that shakes
 Visual plan, Phase 4 (Hoop Heroes).
 - The net is now a real little net made of knots and strings. When the ball drops through it stretches round the ball, the
