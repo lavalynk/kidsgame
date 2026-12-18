@@ -2,6 +2,9 @@
 
 Newest first. Written for humans.
 
+## How-to cards: the speaker button no longer covers a picture
+- The little speaker button (hear the how-to again) now sits beside the big green Play button instead of on the last picture card. Before, on sideways phones and tablets it covered part of a picture (Jungle Jump's and Snowy Slopes' Wind card). Checked in every game on 4 screen shapes.
+
 ## 2026-12-18 (Friday, evening) — Ready for the store: app info, icons, store kit
 
 - **Installs cleanly as an app.** The app info now lists all 18 games, adds a round-launcher icon at every size,
