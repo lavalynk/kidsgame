@@ -95,11 +95,7 @@
   const allMuted = () => { try { return !!(window.Arcade && Arcade.store && Arcade.store.settings().muted); } catch (e) { return false; } };
   function say(text) {
     if (!voiceOn || !window.speechSynthesis) return;
-<<<<<<< HEAD
-    try { if (Arcade.store.settings().muted) return; } catch (e) { /* fine */ }   // (Dec 18: mute means no talking too)
-=======
-    if (allMuted()) { try { speechSynthesis.cancel(); } catch (e) { /* fine */ } return; }
->>>>>>> b711b0ad (Bubble School: All sound off keeps the spoken questions quiet; test_abc_mute)
+    if (allMuted()) { try { speechSynthesis.cancel(); } catch (e) { /* fine */ } return; }   // (Dec 18: mute means no talking too)
     try {
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);

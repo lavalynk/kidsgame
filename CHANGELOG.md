@@ -2,6 +2,9 @@
 
 Newest first. Written for humans.
 
+## Bubble School: "All sound off" now quiets the talking too
+- When a grown-up turns all sound off (in the Parent corner or the pause menu), Bubble School no longer reads the questions out loud. With the sound back on, it talks again.
+
 ## 2026-12-18 (Friday, evening) — Jungle Jump + Space Defender: end screens show pictures, not sentences
 
 - After a level, Jungle Jump used to write "Berries: 7 / 24" and "A treasure is hidden somewhere…". Now it shows little pictures a pre-reader understands: the world's goodie (berry, gem, snowflake…) with how many you got, and the treasure chest (grey until you find it, golden once you have).
