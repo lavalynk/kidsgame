@@ -1250,7 +1250,7 @@
       p.dead = 99;
       g.finish({
         win: false, title: 'Nice try!', score: score(g), stars: 0,
-        lines: [goodieName() + ': ' + got + ' / ' + world.starsTotal, cp >= 0 ? 'Again starts at your last lantern!' : 'You can do it!'],
+        lines: [goodieChip(), cp >= 0 ? 'Again starts at your last lantern!' : 'You can do it!'],
         next: false, delay: 900,
       });
       return;
@@ -1304,6 +1304,21 @@
     if (!finished && eng.touch.goal) win(g);
   }
 
+  // (Dec 18, launch polish) the results show pictures, not sentences: the world's goodie + a count, and the treasure chest
+  // (grey until it's found). A canvas can't hold a picture made at run time in an SVG string unless it's an <image>, so the
+  // goodie is painted once on a little canvas and wrapped.
+  const goodieChips = {};
+  function goodieChip() {
+    const kind = world.def.world;
+    if (!goodieChips[kind]) {
+      const c = document.createElement('canvas'); c.width = c.height = 64;
+      const x = c.getContext('2d'); x.translate(32, 32); x.scale(1.6, 1.6); drawGoodie(x, kind, 0);
+      const u = c.toDataURL();
+      goodieChips[kind] = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 64 64"><image width="64" height="64" href="${u}" xlink:href="${u}"/></svg>`;
+    }
+    return { icon: goodieChips[kind], text: got + ' / ' + world.starsTotal };
+  }
+  const chestChip = () => ({ icon: treasure ? chestSVG : chestSVG.replace(/#b5651d/g, '#c9c9c9').replace(/#c97a2b/g, '#dedede').replace(/#ffc93c/g, '#eeeeee'), text: (treasure ? 1 : 0) + ' / 1' });
   const goodieName = () => { const n = GOODIES[world.def.world] || 'goodies'; return n[0].toUpperCase() + n.slice(1); };
   function score(g) { return got * 100 + (treasure ? 1000 : 0) + bonks * 50 + Math.max(0, hearts) * 100 + (finished ? 500 : 0); }
 
@@ -1336,8 +1351,8 @@
     g.finish({
       win: true, score: score(g), stars: rating, title: 'Hooray!',
       lines: [
-        goodieName() + ': ' + got + ' / ' + world.starsTotal,
-        treasure ? 'You found the treasure!' : 'A treasure is hidden somewhere…',
+        goodieChip(),
+        chestChip(),
       ],
       next: true, delay: 1400,
     });
