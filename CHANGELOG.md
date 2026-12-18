@@ -2,6 +2,12 @@
 
 Newest first. Written for humans.
 
+## 2026-12-18 (Friday, evening) — A privacy page
+
+- **Privacy page** (privacy.html, also for the app stores): what the arcade keeps on the device, that nothing leaves it
+  except a first name, animal and color when children play together with other phones, and how to remove it all.
+  The Parent corner's Help tab has a Privacy button, and its "private by design" words now say the same.
+
 ## 2026-12-18 (Friday, evening) — Snowy Slopes: a real mountain behind the menus
 
 - Behind the hill picker there's now a picture: blue sky, clouds, snowy mountains, a pine forest and the slope with its snowman. Before, it was plain white snow that looked grey behind the menu.
@@ -64,6 +70,7 @@ Newest first. Written for humans.
 - **Win one** and you get the new **Neon Orange** paint, plus a house coin the first time you win in each arena.
 - All four arenas: Garden Ring, Snowball Bowl, Candy Dome and Sandy Bay. The computer cars look for empty floor and
   for paint bombs, so they're real opponents.
+
 ## 2026-12-17 (Thursday, night) — The home screen after turning, and the basketball replay
 
 - **The home screen now lays itself out again after every turn**, upright or sideways, however many times the phone
@@ -197,6 +204,7 @@ Treasure Trail was the last game that hadn't had anything from the big looks pla
 - Hoop Heroes: new challenge court, Around the World. The hoop stands at 5 spots; make 2 (little kids: 1) to move it on, and all the way across is a lap worth 10 more.
 - Bowling Buddies: the results screen fits on sideways phones and tablets with no scrolling (a smaller pins row with your counts beside it).
 - Hoop Heroes: a pull-back always counts now, even when the game was busy on the frame your finger first touched (on slow phones and in tests the first throw was sometimes lost).
+
 ## 2026-12-17 (Thursday, afternoon) — Potion Quest saves your place
 
 - **Gentler Big Boss Blob (level 13):** a little smaller, fewer hits to poof, and it wobbles longer before it bumps. A pretend kid playing the Ranger lost to it in 6 of 8 tries before, 2 of 8 now. Levels 10 to 15 were all checked with all 3 heroes, and the rest were fine.

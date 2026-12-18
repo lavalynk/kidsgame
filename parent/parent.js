@@ -223,6 +223,7 @@
     const row = Arcade.h('div', { class: 'row', style: 'border-top:0;margin-top:0;padding-top:0' });
     const mail = Arcade.h('a', { class: 'btn main', href: reportLink(), 'data-report': '1', style: 'display:inline-flex;align-items:center;text-decoration:none' }, 'Report a problem');
     row.appendChild(mail);
+    row.appendChild(Arcade.h('a', { class: 'btn', href: '../privacy.html', 'data-privacy': '1', style: 'display:inline-flex;align-items:center;text-decoration:none' }, 'Privacy'));
     const clear = Arcade.h('button', { type: 'button', class: 'btn warn', 'data-clear': '1' }, 'Clear the play-time history');
     clear.addEventListener('click', () => {
       if (clear.dataset.sure !== '1') { clear.dataset.sure = '1'; clear.textContent = 'Tap again to clear it'; return; }
@@ -237,7 +238,7 @@
   function render() {
     if (CANVAS) { pageScreen(); return; }
     main.innerHTML = '';
-    main.appendChild(Arcade.h('section', { class: 'card private' }, `<p><b>Private by design.</b> Play time, stickers and settings are kept only in this browser on this device. The arcade has no accounts, no ads, and sends nothing about your children anywhere.</p>`));
+    main.appendChild(Arcade.h('section', { class: 'card private' }, `<p><b>Private by design.</b> Play time, stickers and settings are kept only in this browser on this device. The arcade has no accounts, no ads and no tracking. Nothing about your children leaves this device, except a first name, animal and color when you play together with other phones.</p>`));
     P.list().forEach((p, i) => main.appendChild(kidCard(p, i + 1)));
     main.appendChild(deviceCard());
     main.appendChild(helpCard());
@@ -430,9 +431,10 @@
     return [
       { t: 'text', text: 'Help', size: 34, big: true },
       { t: 'pics', items: [SHIELD], size: 64 },
-      { t: 'text', size: 18, text: 'Private by design. Play time, stickers and settings are kept only in this browser on this device. The arcade has no accounts, no ads, and sends nothing about your children anywhere.' },
+      { t: 'text', size: 18, text: 'Private by design. Play time, stickers and settings are kept only in this browser on this device. The arcade has no accounts, no ads and no tracking. Nothing about your children leaves this device, except a first name, animal and color when you play together with other phones.' },
       { t: 'buttons', items: [
         { icon: MAIL, label: 'Report a problem', attr: 'report', color: 'yellow', onTap: tapDo(() => { location.href = reportLink(); }) },
+        { icon: SHIELD, label: 'Privacy', attr: 'privacy', color: 'green', onTap: tapDo(() => { Arcade.goTo('../privacy.html', { wait: 0 }); }) },
         { icon: BIN, label: sureClear ? 'Tap again to clear it' : 'Clear the play-time history', attr: 'clear', color: 'pink',
           onTap: tapDo(() => {
             if (!sureClear) { sureClear = true; pageScreen(); return; }
