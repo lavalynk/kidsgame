@@ -266,8 +266,12 @@ with sync_playwright() as pw:
         st = ST(pg)
         check(st['chase'] and st['hopsLeft'] == want and pg.evaluate("goalEl.classList.contains('cheeky')"),
               f'maze 5 ({diff}{", little" if little else ""}): a cheeky treat that hops {want} time(s)')
-        if st['door']: walk(pg, st['keyCell'])
-        spots, steps = [ST(pg)['goal']], 0
+        spots, steps = [st['goal']], 0
+        if st['door']:
+            walk(pg, st['keyCell'])
+            # (Dec 18: in a random maze the key can sit close to the treat, so fetching it can already make the treat
+            # hop. Count that hop too, or the check below saw "caught it after 0 hops" now and then.)
+            if ST(pg)['goal'] != spots[-1]: spots.append(ST(pg)['goal'])
         while not ST(pg)['won'] and steps < 400:
             st = ST(pg)
             nxt = pg.evaluate('t => __mazeTest.route(__mazeState().here, t)', st['goal'])
