@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2a1e66">
+  <link rel="icon" type="image/png" sizes="48x48" href="icons/icon-48.png">
+  <title>Kids Arcade: privacy</title>
+  <!-- (Dec 18, launch build, Parent corner helper) The privacy page for the app and the app stores.
+       Every sentence here has to stay true of the code: if a game starts storing or sending something new, change this page.
+       Facts checked on Dec 18 2026: saves in localStorage (kidsArcade.*, kidsColoring.v1, kidsMaze.v1) and IndexedDB (keyval-store);
+       the only network use is arcade/net.js (Friends button, wss://kids-arcade.lavalynk.workers.dev, server/src/index.js keeps nothing),
+       which sends Arcade.net me(): the animal and color only, no name (since b90c1d8); rc.js adds the car's looks.
+       No cookies, no analytics, no fetch/beacon calls, fonts are local, the voice is speechSynthesis. -->
+  <style>
+    html { background: #f4f1ea; }
+    body { margin: 0; color: #2b2b2b; background: #f4f1ea; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+      line-height: 1.5; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 40px max(16px, env(safe-area-inset-left)); }
+    main { max-width: 760px; margin: 0 auto; }
+    .bar { display: flex; align-items: center; gap: 14px; margin: 4px 0 18px; }
+    .back { width: 56px; height: 56px; flex: none; border-radius: 50%; border: 4px solid #2b2b2b; background: #fff; display: grid; place-items: center;
+      box-shadow: 0 5px 0 rgba(0,0,0,0.25); color: #2b2b2b; text-decoration: none; font-size: 28px; font-weight: 700; }
+    h1 { margin: 0; font-size: clamp(24px, 5vw, 32px); }
+    .sub { margin: 2px 0 0; font-size: 15px; color: #5d5d6b; }
+    section { background: #fff; border: 3px solid #2b2b2b; border-radius: 18px; padding: 14px 18px; margin: 0 0 14px; box-shadow: 0 4px 0 rgba(0,0,0,0.12); }
+    h2 { margin: 0 0 6px; font-size: 20px; }
+    p, li { font-size: 16px; }
+    ul { margin: 6px 0; padding-left: 22px; }
+    .short { background: #e9f7ea; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="bar">
+    <a class="back" href="parent/index.html" aria-label="Back to the Parent corner" data-back="1">&#8592;</a>
+    <div><h1>Privacy</h1><p class="sub">Kids Arcade, a game for ages 3 to 5. Last changed December 18, 2026.</p></div>
+  </div>
+
+  <section class="short" data-short="1">
+    <h2>The short version</h2>
+    <ul>
+      <li>Everything the arcade remembers stays on this device.</li>
+      <li>No accounts, no ads, no in-app purchases, no tracking, no analytics, no cookies.</li>
+      <li>Nothing about your children is sent anywhere. Their names never leave the device.</li>
+    </ul>
+  </section>
+
+  <section data-stored="1">
+    <h2>What the arcade remembers, and where</h2>
+    <p>The arcade keeps these in this browser's own storage on this device, so a child can carry on where they left off:</p>
+    <ul>
+      <li>each player's name as you typed it, and the animal and color they picked;</li>
+      <li>stars, levels, trophies, stickers, favorite games and recently played games;</li>
+      <li>pictures colored in the coloring book, and tracks built in Mini RC Racers;</li>
+      <li>your Parent corner settings: time limits, bedtimes, the play-time history, sound, voice and drawing settings.</li>
+    </ul>
+    <p>None of this is sent to us or to anyone else. The arcade also keeps a copy of its own game files so it works without the internet.</p>
+    <p>To remove it all, uninstall the app, or clear this website's data in your browser's settings. In the Parent corner you can also clear the play-time history on its own.</p>
+  </section>
+
+  <section data-together="1">
+    <h2>Playing together on several phones</h2>
+    <p>Some games have a Friends button. Only if someone taps it and the phones share the same three-picture room code, the phones in that room send each other game moves (for example where each car is) and, so the other children can see who is playing, the animal and color each player picked. Mini RC Racers also sends the look of the car. Names are never sent.</p>
+    <p>These messages pass through a small switchboard on Cloudflare's servers. It has no accounts, keeps no logs and saves nothing: a room only exists while the phones are connected. Like any website, Cloudflare sees each phone's internet address while it passes the messages along. A room holds at most four phones.</p>
+  </section>
+
+  <section data-voice="1">
+    <h2>The voice</h2>
+    <p>Spoken instructions use the voice that is built into the phone, tablet or browser. The arcade sends no recordings and listens to nothing: it never uses the microphone or the camera.</p>
+  </section>
+
+  <section data-report="1">
+    <h2>Report a problem</h2>
+    <p>"Report a problem" in the Parent corner opens your own email app with a message started for you. It lists the arcade version, screen size and browser, and nothing about your children. Nothing is sent unless you press Send.</p>
+  </section>
+
+  <section data-changes="1">
+    <h2>If this changes</h2>
+    <p>If a future version ever stores or sends anything new, this page will say so first, with a new date at the top.</p>
+  </section>
+</main>
+</body>
+</html>

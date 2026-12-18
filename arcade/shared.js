@@ -202,7 +202,15 @@
     // (Dec 17, speed helper: it used to start at "load", while Phaser was still drawing the first menu, and its
     //  download of the whole arcade slowed that first menu down on a slow tablet. Now it starts once the first screen is
     //  up (the loading cover gone) and the browser has a quiet moment.)
-    const startWorker = () => navigator.serviceWorker.register(new URL('sw.js', ROOT).href, { scope: ROOT.href }).catch(() => { /* no offline, still fine */ });
+    // (Dec 18, launch build: an arcade left open on a tablet for days never opens a new page, so the browser never
+    //  looks for a new version. Each time the arcade comes back to the screen, at most once in 30 minutes, we ask.)
+    let lastCheck = Date.now();
+    const startWorker = () => navigator.serviceWorker.register(new URL('sw.js', ROOT).href, { scope: ROOT.href }).then(reg => {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible' || !navigator.onLine || Date.now() - lastCheck < 30 * 60e3) return;
+        lastCheck = Date.now(); reg.update().catch(() => { });
+      });
+    }).catch(() => { /* no offline, still fine */ });
     addEventListener('load', () => {
       let tries = 0;
       const go = () => {
@@ -292,14 +300,27 @@
     // all players: [{ id, name, pet, color }]
     list() {
       if (this._list) return this._list;
-      let d = null;
-      try { d = JSON.parse(localStorage.getItem(PROFILES_KEY)); } catch (e) { d = null; }
+      let d = null, raw = null;
+      try { raw = localStorage.getItem(PROFILES_KEY); d = JSON.parse(raw); } catch (e) { d = null; }
+      this._raw = raw;
       if (!d || !Array.isArray(d.list) || !d.list.length) d = { active: 'p1', list: [{ id: 'p1', name: '', pet: 'cat', color: '#ef476f' }] };
       this._list = d.list; this._active = d.active;
       if (!d.list.some(p => p.id === d.active)) this._active = d.list[0].id;
       return this._list;
     },
-    _write() { try { localStorage.setItem(PROFILES_KEY, JSON.stringify({ active: this._active, list: this._list })); } catch (e) { /* skip */ } },
+    _write() { try { const raw = JSON.stringify({ active: this._active, list: this._list }); localStorage.setItem(PROFILES_KEY, raw); this._raw = raw; } catch (e) { /* skip */ } },
+    // (Dec 18) read the players again if another page changed them (the Parent corner added or renamed one, then
+    // Back brought this page back from memory): otherwise this page's next switch wrote its old list over theirs
+    fresh() {
+      if (!this._list) return false;
+      let raw = null;
+      try { raw = localStorage.getItem(PROFILES_KEY); } catch (e) { return false; }
+      if (raw === this._raw) return false;
+      const before = this._active;
+      this._list = null; this.list();
+      if (this._active !== before) store.data = null;
+      return true;
+    },
     active() { const l = this.list(); return l.find(p => p.id === this._active) || l[0]; },
     // switch player: the next store.load() reads that player's saves
     use(id) {
@@ -346,12 +367,41 @@
     colors: AVATAR_COLORS,
   };
 
+  // (Dec 18, launch build: saves that are never lost)
+  //  * A page that comes BACK from the browser's memory (the phone's Back button, Android's back gesture) used to
+  //    keep the saves it had read when it first opened. The game in between had saved new stars and stickers, and the
+  //    next thing the old page saved (the hub remembers which game was tapped) wrote its old copy over them. Now,
+  //    whenever the page comes back (pageshow from memory, the tab shown again, another tab saving), the saves are
+  //    read again if they changed, INTO the same objects, so a game that holds its record keeps the right one.
+  const readSave = (key) => {
+    let raw = null;
+    try { raw = localStorage.getItem(key); } catch (e) { raw = null; }
+    try { const d = JSON.parse(raw); if (d && typeof d === 'object') return { d, raw }; } catch (e) { /* broken */ }
+    return { d: null, raw: null };
+  };
+  // put `from`'s contents into `into` (the same object stays; each game's record too)
+  const refill = (into, from) => {
+    for (const k of Object.keys(into)) if (!(k in from)) delete into[k];
+    for (const k of Object.keys(from)) {
+      if (k === 'games' && into.games && from.games && typeof from.games === 'object') {
+        for (const id of Object.keys(from.games)) {
+          if (into.games[id] && typeof into.games[id] === 'object' && from.games[id] && typeof from.games[id] === 'object') {
+            const r = into.games[id];
+            for (const q of Object.keys(r)) if (!(q in from.games[id])) delete r[q];
+            Object.assign(r, from.games[id]);
+          } else into.games[id] = from.games[id];
+        }
+        for (const id of Object.keys(into.games)) if (!(id in from.games)) delete into.games[id];
+      } else into[k] = from[k];
+    }
+  };
   const store = {
     data: null,
+    _raw: null, _key: null,
     load() {
       if (this.data) return this.data;
-      let d = null;
-      try { d = JSON.parse(localStorage.getItem(profiles.key(SAVE_KEY))); } catch (e) { d = null; }
+      const key = profiles.key(SAVE_KEY), got = readSave(key), d = got.d;
+      this._key = key; this._raw = got.raw;
       this.data = Object.assign({ settings: {}, games: {}, favorites: [], recent: [] }, d || {});
       // Sound effects volume and "all sound off" are shared by everyone on this device.
       // Music (on/off + volume) and difficulty belong to each player.
@@ -369,16 +419,37 @@
     save() {
       if (window.Arcade && window.Arcade.demoOn) return;   // (the "Show me" demo never saves; see start())
       try {
-        localStorage.setItem(profiles.key(SAVE_KEY), JSON.stringify(this.data));
+        const key = profiles.key(SAVE_KEY), raw = JSON.stringify(this.data);
+        localStorage.setItem(key, raw);
+        this._key = key; this._raw = raw;
         const s = this.data.settings;
         localStorage.setItem(SOUND_KEY, JSON.stringify({ sfx: s.sfx, muted: s.muted }));
       } catch (e) { /* private mode etc. */ }
     },
     settings() { return this.load().settings; },
+    // read the saves again if another page or tab changed them since this page last read or wrote them
+    // (returns true when something changed)
+    fresh() {
+      if (!this.data || this._key !== profiles.key(SAVE_KEY)) return false;
+      let raw = null;
+      try { raw = localStorage.getItem(this._key); } catch (e) { return false; }
+      if (raw == null || raw === this._raw) return false;
+      let d = null;
+      try { d = JSON.parse(raw); } catch (e) { return false; }
+      if (!d || typeof d !== 'object') return false;
+      const keepShared = { sfx: this.data.settings.sfx, muted: this.data.settings.muted };
+      refill(this.data, Object.assign({ settings: {}, games: {}, favorites: [], recent: [] }, d));
+      this._raw = raw;
+      this.data.settings = Object.assign({ difficulty: 'normal', sfx: 0.8, music: 0.4, musicOn: true, muted: false }, this.data.settings, keepShared);
+      return true;
+    },
     // Per-game record: { levels: {id: {score, stars, medal, time}}, best, unlocked: [], data: {} }
     game(id) {
-      const g = this.load().games;
-      g[id] = Object.assign({ levels: {}, best: 0, unlocked: [], data: {}, achievements: [] }, g[id] || {});
+      // (Dec 18, launch build: fill in what's missing on the SAME record. It used to swap in a new copy on every
+      //  call, so a game holding its record from earlier wrote into an old copy the save no longer had.)
+      const g = this.load().games, def = { levels: {}, best: 0, unlocked: [], data: {}, achievements: [] };
+      if (!g[id] || typeof g[id] !== 'object') g[id] = def;
+      else for (const k of Object.keys(def)) if (!(k in g[id])) g[id][k] = def[k];
       return g[id];
     },
     // this player's favorite games (hub hearts)
@@ -398,6 +469,12 @@
       this.save();
     },
   };
+
+  // (Dec 18) the page came back, or another tab saved: read the saves again if they changed (see readSave above)
+  const refresh = () => { try { profiles.fresh(); store.fresh(); } catch (e) { /* keep what we have */ } };
+  addEventListener('pageshow', (e) => { if (e.persisted) refresh(); });
+  addEventListener('storage', (e) => { if (!e.key || e.key === store._key || e.key === PROFILES_KEY) refresh(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 
   // make text safe to put inside HTML (player names are typed in by people)
   function escapeHTML(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -443,13 +520,17 @@
       }
     },
     applyVolumes() {
-      if (!this.ctx) return;
       const s = store.settings();
+      // (Dec 18) mute means quiet NOW: a sentence that's being read out stops too
+      // (cancel first clears anything waiting behind the how-to, stop() ends the how-to, the last cancel ends the rest)
+      if (s.muted && window.speechSynthesis) try { speechSynthesis.cancel(); if (window.ArcadeVoice) ArcadeVoice.stop(); speechSynthesis.cancel(); } catch (e) { /* fine */ }
+      if (!this.ctx) return;
       this.master.gain.value = s.muted ? 0 : 1;
       this.sfxGain.gain.value = s.sfx * 0.7;
       this.musicGain.gain.value = s.musicOn === false ? 0 : s.music * 0.7;   // each player can switch music off
     },
-    resume() { const c = this.ensure(); if (c && c.state === 'suspended') c.resume(); },
+    // (Dec 18) iPhones also pause the sound as 'interrupted' (a call, Siri, an alarm): wake it from either
+    resume() { const c = this.ensure(); if (c && (c.state === 'suspended' || c.state === 'interrupted')) { try { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* fine */ } } },
     // The "room" for the reverb (Nov 29, Keith: "nicer music": made more like a real room).
     // A real room: a tiny wait before the first echo (pre-delay), a few clear early bounces off the walls,
     // then a soft tail that gets darker as it fades (walls soak up the high sounds first). Left and right
@@ -1694,6 +1775,16 @@
       }
     },
   };
+  // (Dec 18, launch build) Phones only let sound start from a touch, and an iPhone pauses it again after a call, Siri or
+  // a trip to the home screen. Every touch, click or key anywhere on the page wakes the sound back up (only once it
+  // exists: nothing here makes sound by itself). touchend and click as well as pointerdown, because older iPhones
+  // only count the END of a touch as "the child wants sound".
+  {
+    const wake = () => { const c = audio.ctx; if (c && c.state !== 'running' && c.state !== 'closed') audio.resume(); };
+    for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(ev, wake, { capture: true, passive: true });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+    addEventListener('pageshow', wake);
+  }
 
   // ------------------------------------------------------------------
   // Particles (confetti, sparkles, dust, splashes)

@@ -698,7 +698,8 @@
       const set = Arcade.store.settings();
       if (set.muted || !window.speechSynthesis) return;
       const u = new SpeechSynthesisUtterance(text);
-      u.rate = 1.15; u.pitch = 1.5; u.volume = Math.min(1, set.sfx + 0.2);
+      if (window.ArcadeVoice && ArcadeVoice.dress) ArcadeVoice.dress(u);   // (Dec 18: the arcade's one warm voice, arcade/voice.js)
+      u.rate = 1.05; u.volume = Math.min(1, set.sfx + 0.2);              // (a touch quicker than the how-to: it's a countdown)
       speechSynthesis.cancel(); speechSynthesis.speak(u);
     } catch (e) { /* no voice: the beeps still play */ }
   }
@@ -1759,7 +1760,7 @@
   // what this phone looks like to the others (avatar + car)
   function meMsg(g) {
     const me = Arcade.profiles.active();
-    return { t: 'me', pet: me.pet, color: me.color, name: (me.name || '').slice(0, 12), car: { color: pickedCar(g).color, style: pickedStyle(g).id, decal: pickedDecal(g), wheels: pickedWheels(g).id, fx: pickedCar(g).fx || null } };
+    return { t: 'me', pet: me.pet, color: me.color, car: { color: pickedCar(g).color, style: pickedStyle(g).id, decal: pickedDecal(g), wheels: pickedWheels(g).id, fx: pickedCar(g).fx || null } };
   }
   // 10 times a second: tell the others where my car is; glide their cars toward
   // where they said they were; work out my place among everyone.
@@ -1793,7 +1794,8 @@
       // (same paint as mine? give it another color so you can tell the cars apart)
       let color = (p.car && p.car.color) || '#4cc9f0';
       if (color === player.color) color = ['#4cc9f0', '#06d6a0', '#ffd166', '#9b5de5'][msg.from % 4] === color ? '#ff8c42' : ['#4cc9f0', '#06d6a0', '#ffd166', '#9b5de5'][msg.from % 4];
-      f = friendCars[msg.from] = { seat: msg.from, name: p.name || '', color, style: p.car && p.car.style, decal: p.car && p.car.decal, wheels: p.car && p.car.wheels, fx: p.car && p.car.fx,
+      f = friendCars[msg.from] = { seat: msg.from, name: '', color,   // (no names between phones: privacy)
+        style: p.car && p.car.style, decal: p.car && p.car.decal, wheels: p.car && p.car.wheels, fx: p.car && p.car.fx,
         x: msg.x, y: msg.y, a: msg.a, tx: msg.x, ty: msg.y, ta: msg.a, h: 0, vF: 200, position: 2, progress: 0, lap: 0, finished: false, finishTime: 0, friend: true };
     }
     // how fast it's going (from where it was 0.1 s ago), for gentle bumps
@@ -6242,6 +6244,24 @@
     ctx.restore();
   }
 
+  // (Dec 18, launch polish) The kit's round ? help button sits left of pause in RC (on touch screens). On a 4:3 tablet
+  // it covered the end of your place ("3rd" read "3r"). helpRoom(g, right) = how far (in view units) something
+  // reaching to x = right must move left to clear the ? button, with a little gap; 0 when the button is hidden or
+  // somewhere else. Measured from the page at most twice a second (it only moves on a resize).
+  let helpAt = 0, helpLeft = Infinity;
+  function helpRoom(g, right) {
+    const now = performance.now();
+    if (now - helpAt > 500) {
+      helpAt = now; helpLeft = Infinity;
+      const b = document.querySelector('.ar-help'), cv = document.querySelector('.ar-stage canvas');
+      if (b && cv && !b.hidden && b.offsetParent) {
+        const r = b.getBoundingClientRect(), c = cv.getBoundingClientRect(), k = c.width / (g.W || W);
+        // (only a button in the top row of the picture counts: under pause it is below the place)
+        if (k > 0 && r.top < c.top + 90 * k && r.right > c.left + (g.W || W) * 0.5 * k) helpLeft = (r.left - c.left) / k;
+      }
+    }
+    return helpLeft === Infinity ? 0 : Math.max(0, right + 8 - helpLeft);
+  }
   function drawHUD(g, ctx) {
     if (mode === 'battle') { drawBattleHUD(g, ctx); return; }
     if (mode === 'rush' && rush) { drawRushHUD(g, ctx); return; }
@@ -6285,7 +6305,7 @@
       drawItemIcon(ctx, 'phase', at(b.p), by, 0.9);
       D.circle(ctx, at(player.finished ? goal : player.progress), by, 13, player.color, 4);
       const pos = player.position;
-      if (countdown <= 0) D.text(ctx, pos === 1 ? '1st' : '2nd', W - 170, 50, { size: 40, color: pos === 1 ? '#ffc93c' : '#dfe7ef' });
+      if (countdown <= 0) D.text(ctx, pos === 1 ? '1st' : '2nd', W - 170 - helpRoom(g, W - 125), 50, { size: 40, color: pos === 1 ? '#ffc93c' : '#dfe7ef' });
       drawMinimap(ctx);
       if (pos === 2 && !player.finished && raceTime < boo.t) edgeArrow(ctx, b.x, b.y, '#f4f1ff', 'dot', g.time);
       return;
@@ -6299,8 +6319,8 @@
       return;
     }
 
-    // place — top right, left of the pause button
-    const pos = player.position, PX = W - 960;            // (PX: a narrower view = further left)
+    // place — top right, left of the pause button (and of the ? help button when it sits there: helpRoom())
+    const pos = player.position, PX = W - 960 - helpRoom(g, 856 + W - 960);   // (PX: a narrower view = further left)
     const col = ['#ffc93c', '#dfe7ef', '#e09f5a', '#ffffff'][pos - 1];
     // (when your place changes the number bounces, with an arrow beside it)
     const bounce = placeFx ? 1 + 0.35 * Math.sin(Math.PI * Math.min(1, (1.4 - placeFx.t) * 2.5)) * (placeFx.up ? 1 : 0.4) : 1;

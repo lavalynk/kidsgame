@@ -1,0 +1,17 @@
+{
+  "appId": "com.lavalynk.kidsarcade",
+  "appName": "Kids Arcade",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": false,
+    "backgroundColor": "#150e38"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover",
+      "hidden": true
+    }
+  }
+}

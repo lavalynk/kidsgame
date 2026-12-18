@@ -91,12 +91,16 @@
   // Talking: the browser's built-in voice reads the questions out loud.
   // ---------------------------------------------------------------
   let voiceOn = true;
+  // (Dec 18, Parent corner check: "All sound off" (the arcade's mute) keeps the voice quiet too)
+  const allMuted = () => { try { return !!(window.Arcade && Arcade.store && Arcade.store.settings().muted); } catch (e) { return false; } };
   function say(text) {
     if (!voiceOn || !window.speechSynthesis) return;
+    if (allMuted()) { try { speechSynthesis.cancel(); } catch (e) { /* fine */ } return; }   // (Dec 18: mute means no talking too)
     try {
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
-      u.rate = 0.9; u.pitch = 1.2;
+      if (window.ArcadeVoice && ArcadeVoice.dress) ArcadeVoice.dress(u);   // (Dec 18: the arcade's one warm voice, arcade/voice.js)
+      u.rate = 0.9;
       speechSynthesis.speak(u);
     } catch (e) { /* no voice on this device: that's fine */ }
   }

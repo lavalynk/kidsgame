@@ -47,7 +47,7 @@
   //   bolt: the bonk is a flying spark instead.  magic: extra oomph for spells.  hearts: extra hearts
   const HEROES = [
     { id: 'knight', name: 'Rowan', speed: 235, dmg: 2, range: 96, deep: 42, cool: 0.4, hearts: 1, magic: 0, color: '#ffd166', stats: [1, 3, 2] },
-    { id: 'ranger', name: 'Fern', speed: 310, dmg: 1, range: 90, deep: 30, cool: 0.22, hearts: 0, magic: 0, bow: true, color: '#b9fbc0', stats: [3, 2, 2] },      // bow: arrows when nothing is close (Dec 17)
+    { id: 'ranger', name: 'Fern', speed: 310, dmg: 1, range: 90, deep: 36, cool: 0.22, hearts: 0, magic: 0, bow: true, color: '#b9fbc0', stats: [3, 2, 2] },      // bow: arrows when nothing is close (Dec 17)
     { id: 'wizard', name: 'Pim', speed: 250, dmg: 1, range: 380, deep: 28, cool: 0.34, hearts: 0, magic: 3, bolt: true, color: '#e0aaff', stats: [2, 1, 3] },
   ];
   // ---- the baddies ----  hp = bonks to poof, r = size, pts = points
@@ -165,7 +165,7 @@
     { id: 's3', name: 'Castle Bridge', theme: 'castle', len: 4600, story: 'The Blob King has a rainbow drop!',
       waves: [
         { at: 760, foes: [['roller', 0], ['hopper', 1], ['hopper', 2, 'L'], ['flutter', 2.5], ['flutter', 3, 'L'], ['blob', 4]] },
-        { at: 1440, foes: [['shroom', 0], ['shroom', 0.5, 'L'], ['shell', 1.5], ['shell', 2.5, 'L'], ['rocky', 3.5]] },
+        { at: 1440, foes: [['shroom', 0], ['shell', 1.5], ['shroom', 2.5, 'L'], ['shell', 3.5, 'L'], ['rocky', 5]] },      // (Dec 18: a bit more room to breathe; pretend children lost hearts here)
         { at: 2120, foes: [['bigblob', 0], ['bigblob', 1, 'L'], ['mini', 2], ['mini', 2.4, 'L'], ['mini', 2.8], ['mini', 3.2, 'L'], ['flutter', 4], ['flutter', 4.5, 'L']] },
         { at: 2800, foes: [['rocky', 0], ['rocky', 1.5, 'L'], ['roller', 3], ['shroom', 4], ['hopper', 5], ['hopper', 5.8, 'L']] },
         { at: 3700, boss: true, foes: [['king', 0.5]] },
@@ -306,8 +306,29 @@
   // ---------------------------------------------------------------
   // Starting a stage
   // ---------------------------------------------------------------
+  // (Dec 18, launch build) a save from an older version, or one that got scrambled, is tidied up before it's used:
+  // anything that isn't a hero, a place, a treasure or a monster this version knows is dropped, so it can never break a game
+  function tidySave(g) {
+    const d = g.save.data, hero = (id) => HEROES.some(h => h.id === id), place = (id) => STAGES.some(s => s.id === id), before = JSON.stringify(d);
+    if (d.hero != null && !hero(d.hero)) delete d.hero;
+    if (d.gear != null) {
+      const gear = {};
+      if (typeof d.gear === 'object') for (const h of HEROES) if (Array.isArray(d.gear[h.id])) gear[h.id] = d.gear[h.id].filter((id, i, a) => GEAR[id] && a.indexOf(id) === i);
+      d.gear = gear;
+    }
+    if (d.seen != null) d.seen = Array.isArray(d.seen) ? d.seen.filter((k, i, a) => Number.isInteger(k) && k >= 0 && k < KINDS && a.indexOf(k) === i) : [];
+    const sp = d.spot;
+    if (sp != null && !(typeof sp === 'object' && place(sp.level) && hero(sp.hero) && Number.isInteger(sp.wave) && sp.wave > 0 && sp.wave < STAGES.find(s => s.id === sp.level).waves.length)) d.spot = null;
+    else if (sp) sp.potions = math.clamp(+sp.potions || 0, 0, MAX_POTIONS);
+    const ca = d.carry;
+    if (ca != null && !(typeof ca === 'object' && place(ca.next) && hero(ca.hero))) d.carry = null;
+    else if (ca) ca.potions = math.clamp(+ca.potions || 0, 0, MAX_POTIONS);
+    if (d.won != null && typeof d.won !== 'object') d.won = {};
+    if (JSON.stringify(d) !== before) g.store();
+  }
   function setup(g, level) {
     G = g; W = g.W;
+    if (!g.demo) tidySave(g);
     const st = STAGES.find(s => s.id === level.id) || STAGES[0];
     // (Dec 17, Keith: "saves so you don't have to start the game all over") the next place and the wave you got to
     // are kept on this device (g.save, so they're still there after closing the browser or an update)
@@ -329,7 +350,7 @@
       go: 0, score: 0, poofed: 0, bumps: 0, waveBumps: {}, waveT: {}, spell: null, won: false, lost: false, chest: false, endT: 0, bot: false, fast: 1, maxSpell: 0,
       story: !back && !g.demo && st.story ? st.story : '', storyT: 0,      // (Dec 17: the story line for this place, shown for a few seconds at the start)
     };
-    S.hero = makeHero(back || on ? HEROES.find(h => h.id === (back || on).hero) : pickedHero(g));
+    S.hero = makeHero((back || on ? HEROES.find(h => h.id === (back || on).hero) : null) || pickedHero(g));      // (a save from an older version can't break this, Dec 18)
     if (back && back.wave > 0) {                       // start just before the wave you got to
       S.hero.x = st.waves[back.wave].at - 420; S.cam = Math.max(0, S.hero.x - W * 0.4);
       S.jars = S.jars.filter(j => j.x > S.hero.x - 100);
@@ -339,7 +360,7 @@
     if (has('bag')) S.potions = Math.max(S.potions, 2);   // the Potion Bag (Dec 17)
     if (g.demo) S.potions = 2;                         // ("Show me": enough potions for a little magic)
     window.__questState = () => ({
-      stage: S.st.id, story: S.storyT < STORY_T ? S.story : '', jars: S.jars.length, endLines: S.endLines || [], happy: !!S.happy, drops5: S.drops5, phase: S.phase, hero: S.hero.def.id, hearts: S.hero.hearts, maxHearts: S.hero.max, potions: S.potions, wave: S.wave, waves: S.st.waves.length, locked: S.locked,
+      stage: S.st.id, story: S.storyT < STORY_T ? S.story : '', jars: S.jars.length, endLines: S.endLines || [], happy: !!S.happy, ending: S.phase === 'ending' ? +S.eT.toFixed(1) : -1, drops5: S.drops5, phase: S.phase, hero: S.hero.def.id, hearts: S.hero.hearts, maxHearts: S.hero.max, potions: S.potions, wave: S.wave, waves: S.st.waves.length, locked: S.locked,
       foes: S.foes.filter(f => f.state !== 'poof').length, poofed: S.poofed, x: Math.round(S.hero.x), y: Math.round(S.hero.y), score: S.score, won: S.won, lost: S.lost, spell: S.maxSpell, bumps: S.bumps,
       boss: (S.foes.find(isBoss) || {}).hp || 0, bossType: (S.foes.find(isBoss) || {}).type || '',
       bossBalls: (S.foes.find(f => f.act === 'snowking') || {}).balls || 0, ballHits: S.ballHits || 0,
@@ -1285,7 +1306,10 @@
     if (S.phase === 'pick') { pickScreen(g); return; }
     if (S.phase === 'back') { backScreen(g); return; }
     if (S.phase === 'treasure') { treasureScreen(g, dt); return; }
+    if (S.phase === 'ending') { endingScreen(g, dt); return; }
     S.storyT += dt;
+    // (Dec 18) little kids can't read yet: the story line is also said out loud (when nothing else is being said)
+    if (S.story && S.storySaid !== S.story && S.storyT > 0.4 && S.storyT < 3.5 && tell(S.story)) S.storySaid = S.story;
     animateHero(dt);
     if (S.won || S.lost) { S.endT += dt; if (S.endT > (S.won ? (S.happy ? 3.4 : 2.2) : 1.2)) finish(g); if (S.won) return; }
     const st = S.st, h = S.hero;
@@ -1334,6 +1358,11 @@
       g.sfx('star'); if (wave.boss) { g.music.mood({ energy: 1, tempo: 1 }); if (g.music.boss && S.wave < st.waves.length) g.music.boss(false); }   // (back to the level's song if there's more to walk; a boss at the end ends on its own song)
     }
     if (S.go > 0) S.go -= dt;
+    // (Dec 18) standing still while the way is open: GO! blinks again every few seconds (a little one may not know to walk on to the chest)
+    if (!S.locked && !S.won && !S.lost && S.go <= 0 && !(S.story && S.storyT < STORY_T)) {
+      if (S.idleX == null || Math.abs(h.x - S.idleX) > 6) { S.idleX = h.x; S.idleT = 0; }
+      else if ((S.idleT += dt) > 4) { S.go = 3; S.idleT = 0; }
+    }
 
     // the wizard's sparks
     for (const b of S.bolts) {
@@ -1369,6 +1398,7 @@
   function finish(g) {
     if (S.done || S.phase === 'treasure') return;
     if (!S.lost && startTreasure(g)) return;
+    if (!S.lost && startEnding(g)) return;          // (Dec 18) Grumbo's Tower: the happy ending scene first
     S.done = true;
     const h = S.hero;
     if (S.lost) {
@@ -1408,6 +1438,11 @@
   }
   function treasureScreen(g, dt) {
     S.tT += dt;
+    if (S.tGotT != null) {                                   // (Dec 18) the treasure you took, big in the middle, for a moment
+      S.tGotT += dt;
+      if (S.tGotT > 1.6) { S.tGotT = null; S.phase = 'play'; finish(g); }
+      return;
+    }
     if (S.tT < 0.6) return;                                  // (a moment to look before a tap counts)
     const p = g.input.pointer, n = S.offer.length;
     if (S.bot && S.tT > 1.2) { takeTreasure(g, 0); return; }
@@ -1419,13 +1454,23 @@
   function takeTreasure(g, i) {
     const id = S.offer[i], all = g.save.data.gear = g.save.data.gear || {};
     all[S.hero.def.id] = (all[S.hero.def.id] || []).concat(id); g.store();
-    S.got = id; S.treasureDone = true; S.phase = 'play';
+    S.got = id; S.treasureDone = true; S.tGotT = 0;
     g.sfx('unlock'); g.sfx('win');
-    finish(g);
+    g.particles.burst(W / 2, 250, { count: 50, shape: 'star', colors: ['#ffd166', '#fff3b0', '#4cc9f0', '#ef476f', '#06d6a0'], speed: 460, size: 13, life: 1.2 });
   }
   function drawTreasure(g, ctx) {
     Art.background(ctx, S.st.theme, S.cam, S.t, W, H, TOP);
     ctx.fillStyle = 'rgba(30,20,70,0.55)'; ctx.fillRect(0, 0, W, H);
+    if (S.tGotT != null) {                                   // the one you took: golden rays, big, with its name
+      const k = 1 - Math.pow(1 - Math.min(1, S.tGotT / 0.45), 3), it = GEAR[S.got], cx = W / 2, cy = 250;
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(S.t * 0.6); ctx.globalAlpha = 0.35 * k;
+      for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-34, -420); ctx.lineTo(34, -420); ctx.closePath(); ctx.fillStyle = i % 2 ? '#ffd166' : '#fff3b0'; ctx.fill(); }
+      ctx.restore(); ctx.globalAlpha = 1;
+      Art.gear(ctx, S.got, cx, cy, (120 + 120 * k) + Math.sin(S.t * 6) * 6, S.t);
+      draw.text(ctx, it.name.join(' ') + '!', cx, 438, { size: 40 * (0.6 + 0.4 * k), color: '#ffd166' });
+      draw.text(ctx, it.say, cx, 486, { size: 24, color: '#fff' });
+      return;
+    }
     draw.text(ctx, 'Pick a treasure!', W / 2, 96, { size: 44, color: '#ffd166' });
     S.offer.forEach((id, i) => {
       const x = CARD.xs[i], on = i === S.tpick, lift = on ? Math.sin(S.t * 5) * 4 - 6 : 0, it = GEAR[id];
@@ -1435,6 +1480,88 @@
       it.name.forEach((ln, k) => draw.text(ctx, ln, x + CARD.w / 2, CARD.y + lift + 222 + k * 32, { size: 28, color: '#ffd166' }));
       draw.text(ctx, it.say, x + CARD.w / 2, CARD.y + lift + 298, { size: 16, color: '#fff', lineWidth: 3 });
     });
+  }
+  // ---------------------------------------------------------------
+  // The happy ending (Dec 18, launch build): after Grumbo's Tower (and its treasure), the 5 rainbow drops fly
+  // together into the Rainbow Potion, a big rainbow comes back over the meadow, and every hero cheers with a
+  // smiling Grumbo. "The End!" Then the results card. A tap (or Space) after a few seconds goes on; it also goes on by itself.
+  // ---------------------------------------------------------------
+  // say something out loud with the arcade's friendly voice (arcade/voice.js: it stays quiet when grown-ups turned it
+  // off or the sound is muted); never over the how-to, which is still talking. true = said (or nothing to say it with)
+  function tell(text) {
+    const V = window.ArcadeVoice;
+    if (G.demo || !V || !V.say) return true;
+    if (V.speaking || V.waiting) return false;
+    V.say(text); return true;
+  }
+  const END = { merge: 2.2, bow: 2.6, theEnd: 5.2, tap: 3, auto: 13 };
+  function startEnding(g) {
+    if (S.endingDone || g.demo || S.st.id !== 's15') return false;
+    S.phase = 'ending'; S.eT = 0; S.eStep = 0;
+    g.sfx('sparkle');
+    return true;
+  }
+  function endingScreen(g, dt) {
+    const was = S.eT; S.eT += dt;
+    const at = (s) => was < s && S.eT >= s;
+    if (at(END.merge)) { g.sfx('unlock'); g.particles.burst(W / 2, 176, { count: 46, shape: 'star', colors: RAINBOW, speed: 420, size: 13, life: 1.2 }); g.juice.flash('#ffffff', 0.25); }
+    if (at(END.bow)) g.sfx('power');
+    if (at(END.bow)) S.endSay = true;
+    if (S.endSay && tell('You saved the rainbow! The end!')) S.endSay = false;
+    if (at(END.theEnd)) { g.sfx('win'); g.particles.burst(W / 2, 290, { count: 60, shape: 'star', colors: RAINBOW.concat('#9d4edd'), speed: 520, size: 14, life: 1.5 }); }
+    if (S.eT > END.theEnd && Math.floor(S.eT * 2) !== Math.floor(was * 2)) g.particles.burst(80 + Math.random() * (W - 160), 40 + Math.random() * 120, { count: 14, shape: 'star', colors: RAINBOW, speed: 260, size: 10, life: 1 });
+    if (S.endingDone) return;                     // (the results card is up: the party goes on behind it)
+    const p = g.input.pointer;
+    if (S.eT > END.auto || (S.bot && S.eT > 8) || (S.eT > END.tap && (p.justUp || g.input.hit('Space', 'Enter')))) { S.endingDone = true; finish(g); }
+  }
+  function rainbowPotion(ctx, x, y, s, t) {          // a big potion bottle full of rainbow
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.translate(-70, -72);
+    ctx.globalAlpha = 0.35 + Math.sin(t * 5) * 0.1; draw.circle(ctx, 70, 82, 58, '#fff6c9', 0); ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.moveTo(62, 40); ctx.lineTo(78, 40); ctx.lineTo(78, 60); ctx.quadraticCurveTo(100, 72, 94, 98); ctx.quadraticCurveTo(70, 114, 46, 98); ctx.quadraticCurveTo(40, 72, 62, 60); ctx.closePath();
+    const gr = ctx.createLinearGradient(0, 56, 0, 108); RAINBOW.concat('#9d4edd').forEach((c, i) => gr.addColorStop(i / 5, c));
+    ctx.fillStyle = gr; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = draw.INK; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(58, 30, 24, 12, 4); ctx.fillStyle = '#c68b59'; ctx.fill(); ctx.stroke();
+    draw.circle(ctx, 58, 84, 6, 'rgba(255,255,255,0.85)', 0); draw.circle(ctx, 66, 74, 3, 'rgba(255,255,255,0.7)', 0);
+    ctx.restore();
+  }
+  function drawEnding(g, ctx) {
+    const t = S.t, e = S.eT, ease = (k) => 1 - Math.pow(1 - math.clamp(k, 0, 1), 3);
+    Art.background(ctx, 'meadow', e * 30, t, W, H, TOP);          // the sunny meadow: no more gloom
+    // the rainbow comes back, band by band, from left to right
+    const k = ease((e - END.bow) / 1.6);
+    if (k > 0) {
+      const cx = W / 2, cy = TOP + 60, cols = RAINBOW.concat('#9d4edd');
+      ctx.globalAlpha = 0.9; ctx.lineCap = 'butt';
+      cols.forEach((c, i) => { ctx.beginPath(); ctx.arc(cx, cy, 300 - i * 17, Math.PI, Math.PI + Math.PI * k); ctx.strokeStyle = c; ctx.lineWidth = 18; ctx.stroke(); });
+      ctx.globalAlpha = 1;
+    }
+    // the heroes cheer (your hero in front), Grumbo smiles in his hat, your little buddy hops
+    const me = S.hero.def.id, others = HEROES.map(q => q.id).filter(id => id !== me);
+    const fig = (id, x, y, sc, i) => { ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); Art.hero(ctx, id, 0, 0, t + i, { cheer: true, face: 1, z: Math.abs(Math.sin(t * 4 + i * 1.3)) * 18 }); ctx.restore(); };
+    fig(others[0], W / 2 - 320, 452, 0.95, 1); fig(others[1], W / 2 - 115, 458, 0.95, 2);
+    Art.foe(ctx, { type: 'grumbo', act: 'king', acc: 'wizard', mood: 'happy', state: 'idle', x: W / 2 + 230, y: 470, z: Math.abs(Math.sin(t * 3)) * 14, r: 58, face: -1, t, flash: 0 }, t);
+    Arcade.buddy.draw(ctx, W / 2 + 90, 478 - Math.abs(Math.sin(t * 5)) * 26, 46, { t, face: -1, happy: true, feet: true });
+    fig(me, W / 2 - 215, 506, 1.15, 0);
+    // the 5 drops fly in from the counter at the top and turn into the Rainbow Potion
+    const px = W / 2, py = 176;
+    if (e < END.merge) {
+      for (let i = 0; i < DROPS.length; i++) {
+        const q = ease((e - i * 0.18) / 1.3), x0 = W - 118 - (DROPS.length - 1 - i) * 26, y0 = 124;
+        const x = math.lerp(x0, px, q), y = math.lerp(y0, py, q) - Math.sin(q * Math.PI) * 90;
+        rainbowDrop(ctx, x, y, 1.2 + q * 0.8, RAINBOW[i]);
+      }
+    } else {
+      const pop = Math.max(0, 1 - (e - END.merge) * 3);
+      rainbowPotion(ctx, px, py + Math.sin(t * 2.5) * 6, 1.6 + pop * 0.6, t);
+    }
+    // words: few and big
+    if (e > END.bow) { ctx.globalAlpha = Math.min(1, (e - END.bow) * 2); draw.text(ctx, 'You saved the rainbow!', W / 2, 74, { size: 42, color: '#ffd166' }); ctx.globalAlpha = 1; }
+    if (e > END.theEnd) { const s = Math.min(1, (e - END.theEnd) * 3); draw.text(ctx, 'The End!', W / 2 + 40, 300, { size: 64 * (0.6 + s * 0.4) + Math.sin(t * 4) * 2, color: '#fff' }); }
+    if (e > END.tap && !S.endingDone) {            // a round "go on" arrow in the corner
+      const bx = W - 64, by = H - 62, r = 34 + Math.sin(t * 5) * 3;
+      draw.circle(ctx, bx, by, r, '#06d6a0', 4);
+      ctx.beginPath(); ctx.moveTo(bx - 9, by - 15); ctx.lineTo(bx + 15, by); ctx.lineTo(bx - 9, by + 15); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = draw.INK; ctx.stroke();
+    }
   }
   const CARD = { w: 250, h: 330, y: 150, get xs() { const gap = Math.min(35, (W - 750) / 4), x0 = (W - 750 - 2 * gap) / 2; return [0, 1, 2].map(i => x0 + i * (250 + gap)); } };
   function pickScreen(g) {
@@ -1560,6 +1687,7 @@
     if (S.phase === 'pick') { drawPick(g, ctx); return; }
     if (S.phase === 'back') { drawBack(g, ctx); return; }
     if (S.phase === 'treasure') { drawTreasure(g, ctx); return; }
+    if (S.phase === 'ending') { drawEnding(g, ctx); return; }
     const st = S.st, h = S.hero, t = S.t;
     ctx.save();
     // (shaking is the kit's g.juice.shake now: it jiggles the whole picture and stops in Calm motion)

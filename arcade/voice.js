@@ -33,6 +33,49 @@
   'use strict';
   if (window.ArcadeVoice) return;
 
+  // ---- the Android app (Dec 18, launch build) ----
+  // The Android app shows the arcade in a web view, and Android's web view has no speechSynthesis. The app hands
+  // us the phone's own voice instead (window.ArcadeNativeTTS: ready(), speak(id, text, rate, pitch, volume, lang),
+  // stop(); it calls window.__arcadeTTSDone(id) when a line is finished). Here it's dressed up as a speechSynthesis,
+  // so everything that talks (the how-to, Bubble School, RC, Hold to hear, the Daily Surprise) works unchanged.
+  // In a browser (it has its own speechSynthesis) this does nothing.
+  (function nativeVoice() {
+    const N = window.ArcadeNativeTTS;
+    if (window.speechSynthesis || !N || typeof N.speak !== 'function') return;
+    let n = 0; const live = new Map();
+    const fire = (u, kind) => { try { if (typeof u['on' + kind] === 'function') u['on' + kind]({ type: kind, utterance: u }); } catch (e) { /* fine */ } };
+    if (typeof window.SpeechSynthesisUtterance === 'undefined') {
+      window.SpeechSynthesisUtterance = function (text) {
+        this.text = text == null ? '' : String(text); this.rate = 1; this.pitch = 1; this.volume = 1; this.lang = ''; this.voice = null;
+      };
+    }
+    const SS = {
+      speaking: false, pending: false, paused: false,
+      getVoices: () => [],
+      speak(u) {
+        if (!u) return;
+        const id = 't' + (++n), text = String(u.text || '');
+        live.set(id, u); SS.speaking = true;
+        if (!text.trim()) { setTimeout(() => window.__arcadeTTSDone(id), 0); return; }   // (the silent "unlock" line)
+        try {
+          N.speak(id, text, +u.rate || 1, +u.pitch || 1, u.volume == null ? 1 : +u.volume, String(u.lang || navigator.language || 'en-US'));
+          fire(u, 'start');
+        } catch (e) { live.delete(id); SS.speaking = live.size > 0; fire(u, 'error'); }
+      },
+      cancel() {
+        const all = [...live.values()]; live.clear(); SS.speaking = false;
+        try { N.stop(); } catch (e) { /* fine */ }
+        for (const u of all) fire(u, 'error');               // (a browser says "interrupted" the same way)
+      },
+      pause() {}, resume() {}, addEventListener() {}, removeEventListener() {},
+    };
+    window.__arcadeTTSDone = (id) => {
+      const u = live.get(String(id)); if (!u) return;
+      live.delete(String(id)); SS.speaking = live.size > 0; fire(u, 'end');
+    };
+    try { Object.defineProperty(window, 'speechSynthesis', { value: SS, configurable: true, writable: true }); } catch (e) { window.speechSynthesis = SS; }
+  })();
+
   // ---- the words ----
   // key: '<game id>|<the step text exactly as on the card>'
   // value: 'spoken words'  or  { say: 'touch screen words', keys: 'computer words' }

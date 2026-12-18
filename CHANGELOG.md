@@ -2,6 +2,101 @@
 
 Newest first. Written for humans.
 
+## 2026-12-18 (Friday) — Launch build: sports games checked on every screen
+
+- **All five sports games played on phones and tablets, both ways round**: no errors, and the menus and results fit every screen.
+- **Fishing Frenzy:** the pond's timed round asks for a few less points, so a little kid's first timed round can win 3 stars
+  (the pond's fish are small; before, little kids always stopped at 2).
+- **Hoop Heroes:** the "Pull back and let go!" card is bigger on small phones.
+
+## Turbo Bike: the Garage says each bike out loud
+- Tap a bike in the Garage and the voice says its name and what it's good at ("Bunny Hopper. Big jumps!"). A bike that still needs coins says how many, and a locked one says what opens it ("Blue Breeze. Finish Dusty Hills."). Only when the voice is on in the Parent corner. (Test: tests/test_bike_garage.py)
+
+## Bubble School: "All sound off" now quiets the talking too
+- When a grown-up turns all sound off (in the Parent corner or the pause menu), Bubble School no longer reads the questions out loud. With the sound back on, it talks again.
+
+## 2026-12-18 (Friday, evening) — Jungle Jump + Space Defender: end screens show pictures, not sentences
+
+- After a level, Jungle Jump used to write "Berries: 7 / 24" and "A treasure is hidden somewhere…". Now it shows little pictures a pre-reader understands: the world's goodie (berry, gem, snowflake…) with how many you got, and the treasure chest (grey until you find it, golden once you have).
+- Space Defender's Endless results said "Loops: 2" and "Best combo: 12"; now a loop arrow and a flame picture stand next to the numbers.
+
+## 2026-12-18 (Friday, evening) — Progress that is never lost
+
+- **The Back button can't wipe new stars any more.** A page the phone brought back from memory (Back button, Android's
+  back gesture) kept the saves it had read before the game, and its next save wrote that old copy over the stars,
+  trophies and stickers just won. Now a page reads the saves again whenever it comes back, is shown again, or another
+  tab saves.
+- **A game's record stays the same record**, so a game can't write its progress into a copy the save no longer has.
+- **Players added or renamed in the Parent corner stay**, even when Back brings the hub back from memory.
+- New check: tests/test_saves_safe.py.
+
+## Title screens and menus: cleaner names, tidier buttons, and screen readers
+- A dash in a game's name looked like an equals sign ("Putt=Putt Park"). It's a proper chunky dash now.
+- On a phone held sideways, Turbo Bike's four small buttons came out three in a row with "Friends" alone underneath. They sit two and two now.
+- Every menu can now be read out by a phone's or computer's screen reader (VoiceOver, TalkBack and the like): each button in sight has a name it can say, and activating it does what a tap does. Nothing changes for anyone else.
+
+## Turbo Bike: every track has its own picture
+- On the Pick a track page, the first five tracks looked the same in different colors. Each one now has its own little mark: a flower and sun for Sunny Start, a cactus for Dusty Hills, pine trees, a snowy top, a smoking volcano. Built tracks get one for their place too.
+
+
+## 2026-12-18 (Friday, evening) — Mini RC Racers + Space Defender: two small fixes
+
+- Mini RC Racers: on tablets, your place in the race ("1st", "3rd"...) used to hide partly behind the round ? help button. It now moves left so it's always fully in sight. Computers and phones look the same as before.
+- Space Defender: on the "Sector clear!" screen, the chip that shows your weapon level was an empty white pill with only "Lv 1". It shows the weapon's picture again.
+
+## 2026-12-18 (Friday, evening) — Sound ready for launch
+
+- **Sound starts on phones.** Any tap, click or key anywhere wakes the sound again, also after an iPhone pauses it
+  for a call, Siri or a trip to the home screen. Older iPhones that only count the end of a touch work too.
+- **Mute means quiet now.** Turning all sound off while a sentence is being read stops the voice straight away.
+- **One warm voice.** Bubble School's questions and Mini RC Racers' "You win!" use the same voice as the spoken how-to,
+  and Bubble School says nothing while the sound is muted. (Test: tests/test_sound_launch.py)
+- **A voice in the Android app.** Android's web view can't talk by itself, so the voice code now talks through the
+  phone's own voice when the app offers it (`window.ArcadeNativeTTS`, see arcade/voice.js). Browsers are unchanged.
+
+## 2026-12-18 (Friday, evening) — Potion Quest: a real ending, safer saves, fairer levels
+
+- **A happy ending.** After the last boss, the five rainbow drops fly together into the Rainbow Potion, a rainbow grows over the meadow, Grumbo cheers with the heroes and it says "The End!". Tap the arrow (or wait) to see the results.
+- **Treasure feels like treasure.** The prize you pick after a boss now shows big and shining with its name for a moment before the results.
+- **The story is read out loud** at the start of each level (when spoken help is on), and the ending says "You saved the rainbow!".
+- **A little nudge to walk on.** If a child stands still after a group of baddies is gone, the green GO! arrow blinks again every few seconds so they know to keep walking to the next group or the treasure chest.
+- **Saves can't break.** If a saved game gets mixed up (an old version, a half-written save), Potion Quest tidies it up instead of getting stuck: unknown heroes, prizes or levels are dropped and the rest is kept.
+- **Fairer for big kids.** A test bot played all 15 levels with every hero. The ranger's close-up bonks now reach a little farther, and Castle Bridge's second wave comes in more slowly, the two places it was losing most.
+
+## 2026-12-18 (Friday, evening) — A privacy page
+
+- **Privacy page** (privacy.html, also for the app stores): what the arcade keeps on the device, that nothing leaves it
+  except a first name, animal and color when children play together with other phones, and how to remove it all.
+  The Parent corner's Help tab has a Privacy button, and its "private by design" words now say the same.
+
+
+## 2026-12-18 (Friday, evening) — Snowy Slopes: a real mountain behind the menus
+
+- Behind the hill picker there's now a picture: blue sky, clouds, snowy mountains, a pine forest and the slope with its snowman. Before, it was plain white snow that looked grey behind the menu.
+- Gentle snow falls over it (it stays still when Calm motion is on).
+
+## 2026-12-18 (Friday, afternoon) — Playing with friends: no names go between phones
+
+- When kids play together on several phones (racing, Hoops, Turbo Bike, Bubble School, Fishing, Archery, Claw Catch and visiting My House), the game used to send the child's typed name to the other phones. Now it never does: friends are shown by their animal and color only.
+- If a friend still has an older copy of the game open, any name it sends is thrown away before it can show.
+
+## Turbo Bike: the results row fits on sideways phones
+- After a race, the time, the medal goal and perfect landings now show as little picture chips (a clock, a medal, a bike landing) instead of long words. Before, on a sideways phone the words ran into each other and got cut off. Checked on phones and tablets both ways.
+
+## How-to cards: the speaker button no longer covers a picture
+- The little speaker button (hear the how-to again) now sits beside the big green Play button instead of on the last picture card. Before, on sideways phones and tablets it covered part of a picture (Jungle Jump's and Snowy Slopes' Wind card). Checked in every game on 4 screen shapes.
+
+## 2026-12-18 (Friday, evening) — Ready for the store: app info, icons, store kit
+
+- **Installs cleanly as an app.** The app info now lists all 18 games, adds a round-launcher icon at every size,
+  small page icons in the browser tab, and long-press shortcuts to Mini RC Racers, Turbo Bike, Potion Quest and Coloring.
+- **Families get new versions even if the arcade stays open.** When the arcade comes back to the screen (at most once
+  every 30 minutes, and only online) it checks for a new version.
+- **Store listing kit** in docs/store: name, short and long description, data safety answers (nothing collected),
+  screenshots to take, a store icon and the banner for the top of the listing.
+- **Accessibility check** (tests/test_a11y.py): every page has a language, a title, the app info, and a name on every
+  button and link.
+
 ## 2026-12-18 (Friday) — Bowling Buddies: curved shots
 
 - **Bend your flick and the ball bends too.** Flick in an arc to the right and the ball swings out to the right, then hooks
@@ -37,6 +132,7 @@ Newest first. Written for humans.
 - **Win one** and you get the new **Neon Orange** paint, plus a house coin the first time you win in each arena.
 - All four arenas: Garden Ring, Snowball Bowl, Candy Dome and Sandy Bay. The computer cars look for empty floor and
   for paint bombs, so they're real opponents.
+
 ## 2026-12-17 (Thursday, night) — The home screen after turning, and the basketball replay
 
 - **The home screen now lays itself out again after every turn**, upright or sideways, however many times the phone
@@ -170,6 +266,7 @@ Treasure Trail was the last game that hadn't had anything from the big looks pla
 - Hoop Heroes: new challenge court, Around the World. The hoop stands at 5 spots; make 2 (little kids: 1) to move it on, and all the way across is a lap worth 10 more.
 - Bowling Buddies: the results screen fits on sideways phones and tablets with no scrolling (a smaller pins row with your counts beside it).
 - Hoop Heroes: a pull-back always counts now, even when the game was busy on the frame your finger first touched (on slow phones and in tests the first throw was sometimes lost).
+
 ## 2026-12-17 (Thursday, afternoon) — Potion Quest saves your place
 
 - **Gentler Big Boss Blob (level 13):** a little smaller, fewer hits to poof, and it wobbles longer before it bumps. A pretend kid playing the Ranger lost to it in 6 of 8 tries before, 2 of 8 now. Levels 10 to 15 were all checked with all 3 heroes, and the rest were fine.

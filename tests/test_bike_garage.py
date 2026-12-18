@@ -74,6 +74,7 @@ with sync_playwright() as pw:
     check(all(f'bike-{k}' in attrs for k in ['red', 'blue', 'green', 'gold', 'bunny', 'magnet', 'monster', 'rocket', 'rainbow']), f'all 9 bikes in the Garage ({attrs})')
     check('back' in attrs and 'shop' in attrs, 'Back and Shop buttons')
     pg.screenshot(path=str(OUT / 'bike-garage.png'))
+    pg.wait_for_function('window.ArcadeVoice && ArcadeVoice.said', timeout=8000)
     tap(pg, 'bike-bunny')
     d = saved(pg)['data']
     check('bike:bunny' in d.get('owned', []) and d.get('wallet') == 80 and d.get('bike') == 'bunny', f"bought Bunny Hopper for 40 and rides it (wallet {d.get('wallet')}, bike {d.get('bike')})")
@@ -84,6 +85,12 @@ with sync_playwright() as pw:
     tap(pg, 'bike-blue')                                     # a locked play-to-open bike: nothing happens
     check(saved(pg)['data'].get('bike') == 'bunny', 'a locked bike can\'t be picked')
     tap(pg, 'bike-red'); check(saved(pg)['data'].get('bike') == 'red', 'tap a bike you have = ride it')
+    # (Dec 18) a tap says the bike's name and its power, or what it still needs (the voice reads it out)
+    heard = pg.evaluate('ArcadeVoice.said.slice()')
+    check('Bunny Hopper. Big jumps!' in heard, f'buying Bunny Hopper says "Big jumps!" ({heard})')
+    check('Rainbow Star. You need 200 coins.' in heard, 'too few coins: it says how many it costs')
+    check('Blue Breeze. Finish Dusty Hills.' in heard, 'a locked bike says what opens it')
+    check('Red Rocket. Good at everything!' in heard, 'picking Red Rocket says what it is good at')
     tap(pg, 'bike-bunny')
     check(saved(pg)['data'].get('wallet') == 80, 'a bike you own is never bought twice')
     pg.reload(); pg.wait_for_timeout(500); cmenu.to_title(pg); garage(pg)

@@ -1,0 +1,146 @@
+# Builds the Kids Arcade Android app (android/README.md says how to install it).
+#
+#  * Test build (a debug APK you can install on your own phone): runs by itself on pushes
+#    that change android/ or this file, and by hand: Actions page -> "Android app" ->
+#    "Run workflow". The APK is on the run's page under "Artifacts" (kids-arcade-test-apk).
+#    Each run uses the arcade's games exactly as they are on that commit.
+#  * Play Store build (an .aab): pick "release" when running it by hand. It is signed only
+#    if you added your own upload key as repository secrets (see android/README.md);
+#    otherwise you get an unsigned bundle, which is fine for checking that it builds.
+#
+# This file is separate from tests.yml (the game tests), so it never slows those down.
+name: Android app
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+    inputs:
+      build:
+        description: 'What to build'
+        type: choice
+        options: [test, release]
+        default: test
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: android/package-lock.json
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Put the games inside the app
+        working-directory: android
+        run: |
+          npm ci
+          npm run sync
+
+      - name: Build the test app (APK)
+        if: github.event_name != 'workflow_dispatch' || inputs.build == 'test'
+        working-directory: android/android
+        run: ./gradlew --no-daemon assembleDebug -PversionCode=${{ github.run_number }} -PversionName=1.0.${{ github.run_number }}
+
+      - name: Name the APK
+        if: github.event_name != 'workflow_dispatch' || inputs.build == 'test'
+        run: |
+          mkdir -p out
+          cp android/android/app/build/outputs/apk/debug/app-debug.apk "out/kids-arcade-test-${{ github.run_number }}.apk"
+          ls -l out
+
+      - uses: actions/upload-artifact@v6
+        if: github.event_name != 'workflow_dispatch' || inputs.build == 'test'
+        with:
+          name: kids-arcade-test-apk
+          path: out/*.apk
+          retention-days: 30
+
+      - name: Build the Play Store bundle (AAB)
+        if: github.event_name == 'workflow_dispatch' && inputs.build == 'release'
+        working-directory: android/android
+        env:
+          KEYSTORE_B64: ${{ secrets.KIDS_ARCADE_KEYSTORE_BASE64 }}
+          KIDS_ARCADE_KEYSTORE_PASSWORD: ${{ secrets.KIDS_ARCADE_KEYSTORE_PASSWORD }}
+          KIDS_ARCADE_KEY_ALIAS: ${{ secrets.KIDS_ARCADE_KEY_ALIAS }}
+          KIDS_ARCADE_KEY_PASSWORD: ${{ secrets.KIDS_ARCADE_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            export KIDS_ARCADE_KEYSTORE="$RUNNER_TEMP/upload.jks"
+            echo "Signing with your upload key."
+          else
+            echo "::notice::No upload key secrets set, so this bundle is unsigned (fine for a check, not for Google Play)."
+          fi
+          ./gradlew --no-daemon bundleRelease -PversionCode=${{ github.run_number }} -PversionName=1.0.${{ github.run_number }}
+          rm -f "$RUNNER_TEMP/upload.jks"
+
+      - uses: actions/upload-artifact@v6
+        if: github.event_name == 'workflow_dispatch' && inputs.build == 'release'
+        with:
+          name: kids-arcade-play-store-aab
+          path: android/android/app/build/outputs/bundle/release/*.aab
+          retention-days: 30
+
+  # A quick check on an Android emulator: opens offline and full screen, Back from a game goes
+  # to the arcade, turning sideways works, saves survive closing the app. It runs after the
+  # APK is already uploaded, so a problem here never holds the test app back.
+  smoke-test:
+    needs: build
+    if: github.event_name != 'workflow_dispatch' || inputs.build == 'test'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # How the emulator draws. "guest" draws inside the test phone; the default
+        # (swiftshader_indirect) crashed the GitHub emulator itself when a game's WebGL started.
+        gpu: [guest]
+    name: smoke-test (${{ matrix.gpu }})
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: android/scripts
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: kids-arcade-test-apk
+          path: apk
+      - name: Let the emulator use the processor's speed-up (KVM)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none -no-metrics
+          script: bash android/scripts/smoke-test.sh "$(ls apk/*.apk | head -1)"

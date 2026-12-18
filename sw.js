@@ -27,39 +27,39 @@
 // Test: tests/test_offline.py (and tests/test_offline_update.py for new versions).
 // =====================================================================
 // ---- generated: start ----
-const VERSION = '202612181024';
+const VERSION = '202612182101';
 const FILES = [
-  ['./', '67a9a01cbc3c7152'],
-  ['index.html', '67a9a01cbc3c7152'],
-  ['manifest.webmanifest', '37468fcb29f2b37c'],
-  ['abc/index.html', '43997f7e7ab2c6dd'],
-  ['archery/index.html', '0bb0997c5650e4f5'],
-  ['bike/index.html', '12569fffca79063f'],
-  ['bowl/index.html', '7fd307cad57f94dd'],
-  ['claw/index.html', 'a6f37c8df0552627'],
-  ['coloring/index.html', '3ef0922c5a7c8fec'],
-  ['feed/index.html', '2a03e96c472b0a22'],
-  ['fishing/index.html', '180658af427a4f22'],
-  ['golf/index.html', 'cf7e51d6d73daf49'],
-  ['hoops/index.html', '5cb7375e7e73ff2a'],
-  ['house/index.html', '63469f8f3e40fc60'],
-  ['jukebox/index.html', '8c13369ed4317434'],
-  ['jungle/index.html', 'c70cfc4372fe7685'],
-  ['maze/index.html', '0c2ddc690e861058'],
-  ['parent/index.html', 'ebc9b5d38c35a294'],
-  ['piano/index.html', '053616e644ae0039'],
-  ['quest/index.html', '47c5b76d1192a7dd'],
-  ['rc/index.html', '1c10e82767355f3c'],
-  ['ski/index.html', 'c0578133f952f0d9'],
-  ['space/index.html', '8bb06e92531f7a88'],
-  ['stickers/index.html', 'aac0f4ef0a37d1a5'],
-  ['trail/index.html', '4feb721723af78f3'],
-  ['abc/abc.js', '46c6a7f2899c6d57'],
+  ['./', '8ce0eaad8e0d1dac'],
+  ['index.html', '8ce0eaad8e0d1dac'],
+  ['manifest.webmanifest', 'ce0940483384a159'],
+  ['abc/index.html', '90075de6c2b41056'],
+  ['archery/index.html', '19bfa33ef07af01d'],
+  ['bike/index.html', 'f5930b8c1f0d3b06'],
+  ['bowl/index.html', 'ad4f9809531f3b59'],
+  ['claw/index.html', '339c6b3a9119336d'],
+  ['coloring/index.html', '651d16dd506f7b4a'],
+  ['feed/index.html', 'cb364f2ce7731235'],
+  ['fishing/index.html', '39da4e3bec5866cc'],
+  ['golf/index.html', 'bd9cbc338db6fa50'],
+  ['hoops/index.html', '135cecb3aed663fc'],
+  ['house/index.html', 'aa12833a1a3872b7'],
+  ['jukebox/index.html', '84c0f8814c43cbaa'],
+  ['jungle/index.html', 'a61f83d294547318'],
+  ['maze/index.html', '75547df23a22fcf3'],
+  ['parent/index.html', 'bfa19d16451322c7'],
+  ['piano/index.html', '856f328155e7518e'],
+  ['quest/index.html', 'b61adf12e60f759b'],
+  ['rc/index.html', '15ec62c16b834e79'],
+  ['ski/index.html', '2f600a3f7187b124'],
+  ['space/index.html', '37df6b891f57099e'],
+  ['stickers/index.html', 'a1f64ca2e83b229a'],
+  ['trail/index.html', '6f65c71385442b11'],
+  ['abc/abc.js', 'd962bb4bfd327f71'],
   ['abc/trace.js', 'c773971a06c1092a'],
   ['arcade/badges.js', '47c57817ae569cd3'],
   ['arcade/band.js', 'cde69d7b751eef16'],
   ['arcade/buddy.js', '4ec9fd19ab64c6dc'],
-  ['arcade/canvasmenu.js', '23d61ce22a6ee480'],
+  ['arcade/canvasmenu.js', '740fdfc1752b966e'],
   ['arcade/daily.js', '15ac74b398d566c7'],
   ['arcade/devtools.js', '5ed14584049d100d'],
   ['arcade/gsap.min.js', '28033e449a31ebcc'],
@@ -67,23 +67,23 @@ const FILES = [
   ['arcade/mascot.js', 'c01e35198c9aa76a'],
   ['arcade/matter.min.js', '72d30be0f579eb02'],
   ['arcade/motion.js', 'bb07778dc6c63e06'],
-  ['arcade/net.js', 'ee9496f839e2f15a'],
+  ['arcade/net.js', 'a7c7638bea455c0e'],
   ['arcade/parent.js', '77587af265b09a14'],
   ['arcade/phaser.min.js', 'e4cc569dd6827499'],
   ['arcade/previews.js', '7dc1bae0de815330'],
   ['arcade/rexui.min.js', '4af4e98eafbc8149'],
-  ['arcade/shared.js', 'a212ee66cc9b4d4e'],
+  ['arcade/shared.js', 'ac5e9b2066577cce'],
   ['arcade/sounds.js', 'f0427dfacd01ed17'],
   ['arcade/stickers.js', '31ec504b8dc076df'],
   ['arcade/swiper.min.js', '0fdfe6b6af0bae19'],
   ['arcade/three.min.js', '83d17fb919c5cf34'],
   ['arcade/tone.min.js', 'd080d2e19bb7c96c'],
-  ['arcade/voice.js', 'bf91e07b6d6b538b'],
+  ['arcade/voice.js', 'b8d84f39704a2448'],
   ['arcade/zzfx.js', 'a1a46b11022991dd'],
   ['archery/archery.js', '78d75f3337f42b63'],
-  ['bike/bike.js', 'd8a3f85cf4c7ad2e'],
+  ['bike/bike.js', '334bdcb61f7f28b0'],
   ['bowl/art.js', 'c61b7e08d4273a03'],
-  ['bowl/bowl.js', '031d84d6e3d887f1'],
+  ['bowl/bowl.js', '026be81170b4a5db'],
   ['claw/claw.js', '1149b6f1f299289e'],
   ['claw/prizes.js', '80e73db47e45999b'],
   ['coloring/animals.js', '74d117743a8526aa'],
@@ -95,36 +95,36 @@ const FILES = [
   ['feed/art.js', 'a281d9ee43c926d8'],
   ['feed/feed.js', '4d2668d8cee3ebee'],
   ['fishing/aquarium.js', '216acb70365d8cb1'],
-  ['fishing/fishing.js', 'a0508fa426876baf'],
+  ['fishing/fishing.js', '35a7a66496328e3e'],
   ['golf/golf.js', 'ef506509c4181261'],
-  ['hoops/hoops.js', '2bd7fdc2ca9d2f0c'],
-  ['house/house.js', '3651a3253af8fbbd'],
+  ['hoops/hoops.js', '91a1fd7195985d3c'],
+  ['house/house.js', '4aa864ac1e0a8582'],
   ['house/pet.js', 'f9272d52b839e240'],
   ['jukebox/jukebox.js', '9314df621c051e02'],
   ['jukebox/songs.js', '472a1abbc5b0d5b3'],
-  ['jungle/jungle.js', 'abe26f307e2ecbe1'],
+  ['jungle/jungle.js', '55f0520df0fa9ae2'],
   ['maze/duo.js', '7bf254f01d186471'],
   ['maze/maze.js', '83dd6f56cd977fbd'],
-  ['parent/parent.js', '776a255c51f7de85'],
+  ['parent/parent.js', 'c8c41df25e1bc4cf'],
   ['piano/notes.js', '443a8dda77194a7f'],
   ['piano/piano.js', 'ce2139ddaa991719'],
   ['piano/songs.js', 'e003ca21a0da573f'],
   ['piano/sound.js', '8e271975703de2dc'],
-  ['quest/art.js', '81018a6c299daf6f'],
+  ['quest/art.js', '72e434fb401faad8'],
   ['quest/heroes.js', '91397609f7cacbdb'],
-  ['quest/quest.js', 'deb51eb40b4c97cc'],
+  ['quest/quest.js', '627b3f3f487600e5'],
   ['quest/scenery.js', '4f0d562a7ca004b9'],
   ['rc/builder.js', '0e9850c9102fe037'],
-  ['rc/rc.js', 'e1a347af024ae4cf'],
+  ['rc/rc.js', '6583377dd32d9e56'],
   ['ski/art.js', '75075f23fcae6213'],
-  ['ski/ski.js', '3b31d5d81d6b5dc2'],
+  ['ski/ski.js', '9f7ddff77fe376b1'],
   ['space/art.js', '78e907e5af6660f2'],
   ['space/data.js', 'a47b0dd342cfcd97'],
-  ['space/space.js', '158b179b62885d8d'],
+  ['space/space.js', 'e79ad3ca28e296ea'],
   ['stickers/alive.js', 'aa6eac8700f0abe0'],
   ['stickers/book.js', '3113b156760746e3'],
   ['trail/trail.js', '4839df3f735c0e6c'],
-  ['arcade/shared.css', '0fe53bfb37c06ce3'],
+  ['arcade/shared.css', '5ebe651aeb61db9f'],
   ['arcade/swiper.min.css', 'e6792bc2356c88d7'],
   ['coloring/pages.css', '606ccad4ba4761ff'],
   ['css/style.css', 'ad9a125d46588bc7'],
@@ -134,7 +134,10 @@ const FILES = [
   ['arcade/fonts/LilitaOne.woff2', 'd2575d4fa3632580'],
   ['icons/apple-touch-icon.png', '1121bf5ebef9efb8'],
   ['icons/icon-192.png', 'b10b3ac24d955cdf'],
+  ['icons/icon-48.png', '55d5aac8e4da4696'],
   ['icons/icon-512.png', 'aeb26eb575066b62'],
+  ['icons/icon-96.png', '1896e64aa4331411'],
+  ['icons/icon-maskable-192.png', 'd89b8d964d255b81'],
   ['icons/icon-maskable-512.png', 'b6ec7554b2dcb75b']
 ];
 // ---- generated: end ----
@@ -157,15 +160,19 @@ const stamp = (res, buf, print) => {
 // download one file and check its fingerprint; once more after a moment if it doesn't match (GitHub Pages still
 // updating); after that, take what the site gives (better than nothing), and say so in the console
 async function download(f, want) {
-  for (let i = 0; i < 2; i++) {
-    const res = await fetch(new Request(withV(f), { cache: i ? 'no-store' : 'reload' }));
-    if (!res.ok) throw new Error(f + ' ' + res.status);
+  // (Dec 18) First ask the browser's own cache: the page on screen has just downloaded most of these files
+  // (same address), so they cost nothing the second time. Then the internet, then once more 3 s later
+  // (a half-updated web server). The fingerprint check means an old copy from any cache is never kept.
+  const tries = ['default', 'reload', 'no-store'];
+  for (let i = 0; i < tries.length; i++) {
+    if (i === 2) await wait(3000);
+    const res = await fetch(new Request(withV(f), { cache: tries[i] }));
+    if (!res.ok) { if (i === 0) continue; throw new Error(f + ' ' + res.status); }
     const buf = await res.arrayBuffer(), print = await printOf(buf);
-    if (print === want || i === 1) {
+    if (print === want || i === tries.length - 1) {
       if (print !== want) console.warn('[offline] ' + f + ' does not match its fingerprint (sw.js not bumped?)');
       return stamp(res, buf, print);
     }
-    await wait(3000);
   }
 }
 
