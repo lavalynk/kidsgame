@@ -347,7 +347,7 @@
       cam: 0, wave: back ? back.wave : 0, locked: false, spawns: [], foes: [], bolts: [], puffs: [], rings: [], drops: [], poofs: [], texts: [], balls: [],
       jars: st.jars.map(([x, kind], i) => ({ x, y: Y0 + 18 + (i % 3) * 38, kind, wob: 0 })),
       shots: [], friend: null, boost: null, arrows: 0, charged: 0, friendHits: 0,
-      go: 0, score: 0, poofed: 0, bumps: 0, waveBumps: {}, waveT: {}, spell: null, won: false, lost: false, chest: false, endT: 0, bot: false, fast: 1, maxSpell: 0,
+      go: 0, intro: null, score: 0, poofed: 0, bumps: 0, waveBumps: {}, waveT: {}, spell: null, won: false, lost: false, chest: false, endT: 0, bot: false, fast: 1, maxSpell: 0,
       story: !back && !g.demo && st.story ? st.story : '', storyT: 0,      // (Dec 17: the story line for this place, shown for a few seconds at the start)
     };
     S.hero = makeHero((back || on ? HEROES.find(h => h.id === (back || on).hero) : null) || pickedHero(g));      // (a save from an older version can't break this, Dec 18)
@@ -360,7 +360,7 @@
     if (has('bag')) S.potions = Math.max(S.potions, 2);   // the Potion Bag (Dec 17)
     if (g.demo) S.potions = 2;                         // ("Show me": enough potions for a little magic)
     window.__questState = () => ({
-      stage: S.st.id, story: S.storyT < STORY_T ? S.story : '', jars: S.jars.length, endLines: S.endLines || [], happy: !!S.happy, ending: S.phase === 'ending' ? +S.eT.toFixed(1) : -1, drops5: S.drops5, phase: S.phase, hero: S.hero.def.id, hearts: S.hero.hearts, maxHearts: S.hero.max, potions: S.potions, wave: S.wave, waves: S.st.waves.length, locked: S.locked,
+      stage: S.st.id, story: S.storyT < STORY_T ? S.story : '', jars: S.jars.length, endLines: S.endLines || [], happy: !!S.happy, intro: S.intro ? S.intro.name : '', ending: S.phase === 'ending' ? +S.eT.toFixed(1) : -1, drops5: S.drops5, phase: S.phase, hero: S.hero.def.id, hearts: S.hero.hearts, maxHearts: S.hero.max, potions: S.potions, wave: S.wave, waves: S.st.waves.length, locked: S.locked,
       foes: S.foes.filter(f => f.state !== 'poof').length, poofed: S.poofed, x: Math.round(S.hero.x), y: Math.round(S.hero.y), score: S.score, won: S.won, lost: S.lost, spell: S.maxSpell, bumps: S.bumps,
       boss: (S.foes.find(isBoss) || {}).hp || 0, bossType: (S.foes.find(isBoss) || {}).type || '',
       bossBalls: (S.foes.find(f => f.act === 'snowking') || {}).balls || 0, ballHits: S.ballHits || 0,
@@ -1308,6 +1308,7 @@
     if (S.phase === 'treasure') { treasureScreen(g, dt); return; }
     if (S.phase === 'ending') { endingScreen(g, dt); return; }
     S.storyT += dt;
+    if (S.intro && (S.intro.t += dt) > INTRO_T) S.intro = null;
     // (Dec 18) little kids can't read yet: the story line is also said out loud (when nothing else is being said)
     if (S.story && S.storySaid !== S.story && S.storyT > 0.4 && S.storyT < 3.5 && tell(S.story)) S.storySaid = S.story;
     animateHero(dt);
@@ -1344,7 +1345,7 @@
       S.locked = true; S.cam = camMax; S.go = 0; S.wavePotions = S.potions;
       S.spawns = wave.foes.map(([type, at, side]) => ({ type, at: S.t + at, left: side === 'L' }));
       // (Dec 17, Keith: "Add boss music") the 5 big bosses get their own song (g.music.boss); sub-bosses keep the level's song
-      if (wave.boss) { g.music.stinger('boss'); if (wave.boss === true && g.music.boss) g.music.boss(true); g.music.mood({ energy: 2, tempo: 1.06 }); say(FOES[wave.foes[0][0]].boss, S.cam + W / 2, 170, '#ffd166', 46); }
+      if (wave.boss) { g.music.stinger('boss'); if (wave.boss === true && g.music.boss) g.music.boss(true); g.music.mood({ energy: 2, tempo: 1.06 }); bossIntro(g, wave.foes[0][0], wave.boss === true); }
     }
     for (const s of S.spawns.slice()) if (S.t >= s.at) { spawn(s.type, s.left); S.spawns.splice(S.spawns.indexOf(s), 1); }
     for (const f of S.foes) updateFoe(g, f, dt);
@@ -1657,6 +1658,31 @@
   }
   // the story line (Dec 17): a little Grumbo in his droopy hat and one short sentence, for a few seconds
   const STORY_T = 5;
+  // (Dec 18) a boss arrives: its name card drops in from the top with its face, a thump and a little shake (the big ones say their name)
+  const INTRO_T = 2.6;
+  function bossIntro(g, type, big) {
+    const def = FOES[type];
+    S.intro = { type, name: def.boss, color: def.color || '#ffd166', big, t: 0 };
+    g.sfx('thud'); if (big) { g.sfx('crash'); G.juice.flash && G.juice.flash('#ffffff', 0.25); }
+    if (big) tell(def.boss);
+  }
+  function introCard(ctx, t) {
+    const I = S.intro, e = I.t, inK = 1 - Math.pow(1 - Math.min(1, e / 0.35), 3), outK = Math.max(0, (e - (INTRO_T - 0.4)) / 0.4);
+    const w = Math.min(W - 60, I.big ? 560 : 460), h = I.big ? 118 : 96, x = W / 2 - w / 2;
+    const y = -h - 10 + (h + 10 + 132) * inK - (h + 150) * outK * outK + (e < 0.6 ? Math.sin(e * 30) * 6 * (1 - e / 0.6) : 0);
+    ctx.save();
+    ctx.fillStyle = I.color; draw.rr(ctx, x, y, w, h, 24); ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = draw.INK; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; draw.rr(ctx, x + 8, y + 8, w - 16, h * 0.38, 16); ctx.fill();
+    const def = FOES[I.type], r = I.big ? 38 : 30, px = x + 18 + r + 6, py = y + h / 2;
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(px, py, r + 10, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = 5; ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.arc(px, py, r + 8, 0, Math.PI * 2); ctx.clip();
+    Art.foe(ctx, { type: I.type, act: def.like || I.type, hue: def.hue, acc: def.acc, x: px, y: py + r * 0.75, z: 0, r, face: 1, state: 'idle', t, flash: 0, mood: 'grumpy' }, t);
+    ctx.restore();
+    const name = I.name.replace(/!$/, '');
+    draw.text(ctx, name + '!', px + r + 14 + (x + w - (px + r + 14)) / 2, py, { size: Math.min(I.big ? 38 : 32, (x + w - px - r - 34) / (name.length * 0.52)), color: '#fff' });
+    if (I.big) for (let i = 0; i < 2; i++) draw.star(ctx, x + w - 24, y + 22 + i * (h - 44), 9 + Math.sin(t * 8 + i) * 2, '#fff3b0', 3);
+    ctx.restore();
+  }
   function storyBanner(ctx) {
     const a = Math.min(1, S.storyT * 3, (STORY_T - S.storyT) * 2), w = Math.min(W - 80, 620), x = W / 2 - w / 2, y = 136;
     ctx.globalAlpha = a;
@@ -1755,6 +1781,7 @@
     // which wave: a row of dots (the crown = the boss)
     st.waves.forEach((w, i) => { const x = W / 2 - (st.waves.length - 1) * 15 + i * 30; if (w.boss) draw.star(ctx, x, 30, w.boss === true ? 11 : 8, i < S.wave ? '#06d6a0' : '#ffc93c', 3); else draw.circle(ctx, x, 30, 8, i < S.wave ? '#06d6a0' : i === S.wave && S.locked ? '#ffd166' : '#fff', 3); });
     if (S.story && S.storyT < STORY_T) storyBanner(ctx);
+    if (S.intro) introCard(ctx, t);
     if (S.go > 0 && !S.locked && !S.won && Math.floor(t * 3) % 2 === 0) {
       draw.text(ctx, 'GO!', W - 150, 200, { size: 44, color: '#06d6a0' });
       ctx.beginPath(); ctx.moveTo(W - 60, 200); ctx.lineTo(W - 96, 174); ctx.lineTo(W - 96, 226); ctx.closePath(); ctx.fillStyle = '#06d6a0'; ctx.fill(); ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.strokeStyle = draw.INK; ctx.stroke();
