@@ -167,7 +167,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 ### Bowling Buddies `bowl/`  [~]
 - [x] Four real places (a park, a snowy valley, a pond, a disco with a glowing floor), soft skies. [x] Polished lane with reflections of ball and pins.
 - [x] Slow-motion replay of the first strike, tap to skip. [x] Pins made of 2 pieces instead of ~25.
-- [ ] Curved shots (bend the flick). [x] Pin machine that really comes down and sweeps (Dec 17: `startSweep`/`stepSweep` in bowl.js, a striped bar `GL.bar` drops, pushes the fallen pins into the pit, standing pins lifted; 1.1 s). [ ] Pins: compare with Rapier on paper before any change. [x] Pins cheer when you aim (Dec 17: a bob + sway in `draw3D`, more while the finger is on the ball; off in Calm, replay and demo).
+- [x] Curved shots (bend the flick) (Dec 18: `bendOf()` in bowl.js measures how far the flick bows; `roll(..., curve)` gives a steady pull + a start the other way, so the ball swings out and still gets to the pins where a straight roll would, at an angle; a ribbon on the lane shows it, `drawSwoosh()`). [x] Pin machine that really comes down and sweeps (Dec 17: `startSweep`/`stepSweep` in bowl.js, a striped bar `GL.bar` drops, pushes the fallen pins into the pit, standing pins lifted; 1.1 s). [ ] Pins: compare with Rapier on paper before any change. [x] Pins cheer when you aim (Dec 17: a bob + sway in `draw3D`, more while the finger is on the ball; off in Calm, replay and demo).
 
 ### Mini RC Racers `rc/`  [x]
 - Has: drifting, skid marks, podium, finish party, living backgrounds, camera zoom.
@@ -295,4 +295,6 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 | Dec 17 | Treasure Trail: everyone on the Animator, live vines, temple dust + light, film bars. Draw 17-21 ms before, 17.3 after on the same (slow) machine; 4x slower 49.8 -> 47.8 | `trail/trail.js`, `tools/preview_trail.py` | `test_trail_alive` (new), `test_trail_new`, `test_playtest` + everything that plays trail |
 
 | Dec 17 | Hoops: balls globe/comet/sun/mint (15 = 3 rows of 5), trophies lap/fullrack/daily3 (ball ok: g.hasTrophy) | `hoops/hoops.js`, `tests/test_hoops_arcade.py` | `test_hoops_arcade` |
+| Dec 18 | Bowling Buddies: curved shots. Over 40 rolls from all over the lane each: the ball reaches the front pin within 0.1 of a straight roll; full curves on Penguin Ice 38-40 strikes (straight 2). Also: a menu's button row that just misses one line closes up instead of wrapping (results scrolled at 667x375 on some machines) | `bowl/bowl.js`, `arcade/canvasmenu.js`, `arcade/voice.js` | `test_bowl` (new curve checks, mouse + finger) |
+
 Pictures: `docs/visual/2026-12-17-trail.jpg` (Treasure Trail before / after), `docs/visual/potion-quest.jpg`, `docs/visual/baseline-2026-12-16.jpg` (every game before), `docs/visual/2026-12-16.jpg` (before / after), `docs/visual/hero-poses.jpg`.

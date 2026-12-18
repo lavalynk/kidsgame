@@ -2,6 +2,20 @@
 
 Newest first. Written for humans.
 
+## 2026-12-18 (Friday) — Bowling Buddies: curved shots
+
+- **Bend your flick and the ball bends too.** Flick in an arc to the right and the ball swings out to the right, then hooks
+  back in to the pins, like a real bowler's curve. It leaves a white swoosh on the lane so you can see the curve.
+- **Straight flicks still go straight**: a wobbly finger or sliding the ball sideways first doesn't count as a bend. On the
+  Easy and Normal alleys a curve never swings so wide that the ball drops off the lane.
+- It's worth trying on Penguin Ice: a straight ball down the exact middle often leaves pins at the sides there, and a
+  curved one usually gets them all.
+- **The helping hand now and then shows a bent flick** (big kids only), until your child has done three. The How to play
+  pictures show it too. Little kids can bend a flick as well, but nobody has to.
+- **New trophy: Curvy ball**, for knocking pins down with a curved shot.
+- **Results on small phones held sideways**: the four buttons at the bottom could miss fitting on one line by a hair, so
+  Arcade dropped to a second line and the rest had to be scrolled. They now sit a little closer together, in every game.
+
 ## 2026-12-17 (Thursday, late night) — The home screen after turning back upright
 
 - **Turned sideways and back upright, the home screen fills the screen again.** Before, the big purple panel kept the

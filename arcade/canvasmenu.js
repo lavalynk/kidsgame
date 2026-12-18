@@ -1914,7 +1914,14 @@
       bareTiles = false;
       return r;
     }
-    if (row.t === 'buttons') return wrapRow(width, row.items.map(it => button(it, it.color === 'big')), 12);
+    if (row.t === 'buttons') {
+      // (Dec 18) a row that misses one line by a few pixels (the results' 4 buttons on a 667 x 375 phone) sits a bit closer
+      // together instead of dropping its last button to a 2nd line, which made the results scroll
+      const bs = row.items.map(it => button(it, it.color === 'big')), n = bs.length - 1;
+      const wide1 = bs.reduce((w, b) => w + Math.max(b.minWidth || 0, b.getChildrenWidth() || 0), 0) / U(1);
+      const gap = n > 0 && wide1 + n * 12 > width - 1 && wide1 + n * 5 <= width - 1 ? Math.floor((width - 1 - wide1) / n) : 12;
+      return wrapRow(width, bs, gap);
+    }
     if (row.t === 'round') {
       const bs = row.items.map(it => roundBtn(it, row.size));
       if (row.cascade) cascadeBar.push(...bs);                    // (Dec 17: the hub's bottom bar pops up button by button)

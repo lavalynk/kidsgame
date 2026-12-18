@@ -126,6 +126,7 @@
     'bowl|The ball slides by itself': 'The ball slides all by itself.',
     'bowl|Press to roll!': 'Press to roll it!',
     'bowl|Flick the ball up!': { say: 'Flick the ball up to roll it!', keys: 'Press space to roll the ball!' },
+    'bowl|Bend it to curve!': 'Bend your flick, and the ball curves too!',
     'bowl|Slide to move it': { say: 'Slide to move the ball.', keys: 'Press left and right to move the ball.' },
     // Snowy Slopes
     'ski|You ski by yourself': 'You ski all by yourself!',

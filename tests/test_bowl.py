@@ -12,6 +12,9 @@ Checks:
   * little kids: a tap rolls the ball straight; Easy + bumpers always; one thumb: the ball slides by itself, Roll rolls
   * a real finger flick on a phone; Show me rolls the ball; Disco Night + Penguin Ice draw fine
   * without WebGL the game still draws + plays (a flat picture)
+  * curved shots (Dec 18): a bent flick (mouse + finger) curves the ball the way it was bent, a straight or wobbly one
+    stays straight, a slide sideways first isn't a bend; the ball still lands where a straight roll would; Normal never
+    swings it into the gutter; the swoosh, the bent hint, the trophy
   * no JavaScript errors
 Screenshots land in tests/out/ (bowl-*.png).
 """
@@ -164,6 +167,43 @@ with sync_playwright() as pw:
     r = pg.evaluate('__bowlTest.rollNow(10, 0, 0.18)')
     check(r and r['n'] >= 3, f'pins knock each other over (one ball, {r and r["n"]} pins)')
 
+    # ---- curved shots (Dec 18) ----
+    def bent(pg, bow, side=0, steps=9):
+        """slide sideways first (px), then flick up in an arc that bows `bow` px to the right"""
+        s = ST(pg)['screenBall']; x0, y0 = to_page(pg, s['x'], s['y'])
+        pg.mouse.move(x0, y0); pg.mouse.down(); pg.wait_for_timeout(40)
+        if side: pg.mouse.move(x0 + side, y0 - 6, steps=8); pg.wait_for_timeout(60)
+        for i in range(1, steps + 1):
+            u = i / steps; pg.mouse.move(x0 + side + bow * 4 * u * (1 - u), y0 - 260 * u); pg.wait_for_timeout(16)
+        pg.mouse.up()
+        pg.wait_for_function("__bowlState().state !== 'aim'", timeout=4000)
+        return ST(pg)['lastRoll']
+    for bow, side, want, what in [(60, 0, 1, 'bent to the right'), (-60, 0, -1, 'bent to the left'), (0, 0, 0, 'straight'), (6, 0, 0, 'a little wobbly'), (0, 90, 0, 'straight after a slide sideways')]:
+        play(pg, 'pond'); lr = bent(pg, bow, side)
+        check(lr['curve'] * want > 0.5 if want else lr['curve'] == 0, f"a flick that is {what}: curve {lr['curve']:.2f}")
+    # the whole way down the lane: out to the side, back where a straight roll lands, never in the gutter before the pins
+    way = pg.evaluate("""() => { const out = []; for (const [x, c] of [[0, 0], [0, 1], [0, -1], [0.5, 1], [-0.7, -1]]) {
+        __game.play({ id: 'pond' }); __bowlTest.step(0.1); __bowlTest.roll(9, 0, x, c);
+        let far = x, gut = 0, end = x, sw = 0; for (let i = 0; i < 400; i++) { __bowlTest.step(1 / 120); const b = __bowlState().ball; if (b.z < -10.3) break; gut = gut || b.gutter; end = b.x; if (Math.abs(b.x - x) > Math.abs(far - x)) far = b.x; }
+        out.push({ x, c, far, end, gut, path: __bowlState().path.length }); } return out; }""")
+    by = {(w['x'], w['c']): w for w in way}
+    check(by[0, 1]['far'] > 0.35 and by[0, -1]['far'] < -0.35 and abs(by[0, 0]['far']) < 0.02, f"a curve swings out to its side ({by[0, 1]['far']:.2f}, {by[0, -1]['far']:.2f}, straight {by[0, 0]['far']:.2f})")
+    check(abs(by[0, 1]['end']) < 0.12 and abs(by[0, -1]['end']) < 0.12, f"... and comes back to the pins ({by[0, 1]['end']:.2f}, {by[0, -1]['end']:.2f})")
+    check(not any(w['gut'] for w in way) and max(abs(w['far']) for w in way) < 0.9, 'Normal: a curve never drops the ball in the gutter on its way')
+    check(by[0, 1]['path'] > 20 and by[0, 0]['path'] == 0, 'only a curved ball leaves a swoosh')
+    play(pg, 'pond'); pg.evaluate('__bowlTest.roll(9, 0, 0, 1)'); pg.wait_for_timeout(700)
+    check(ST(pg)['swoosh'] > 2, f"the swoosh is drawn behind it ({ST(pg)['swoosh']})")
+    pg.screenshot(path=str(OUT / 'bowl-curve.png'))
+    wait_state(pg, ['show', 'sweep', 'replay'])
+    check(pg.evaluate("__game.hasTrophy('curve')"), 'the Curvy ball trophy')
+    # the bent hint: after the first roll, until a few flicks were bent
+    pg.evaluate('__game.save.data.curves = 0'); play(pg, 'pond'); pg.evaluate('__bowlTest.rollNow(9, 0.09, 0.8)')
+    try: pg.wait_for_function('__bowlState().hintBent', timeout=12000); ok = True
+    except Exception: ok = False
+    check(ok, 'the hint hand shows a bent flick now and then'); pg.screenshot(path=str(OUT / 'bowl-bent-hint.png'))
+    pg.evaluate('__game.save.data.curves = 3'); pg.wait_for_timeout(200)
+    check(not any(pg.evaluate('new Promise(r => setTimeout(() => r(__bowlState().hintBent), 300))') for _ in range(9)), '... and stops once a child has bent three')
+
     # ---- Disco Night + Penguin Ice look ----
     # (drawing quality "Always sharp": a slow test machine would switch to the flat alley by itself, on purpose)
     fresh(pg, extra={'kidsArcade.parent': '{"gfx": "sharp"}'})
@@ -237,6 +277,13 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(150)
     check(ST(pg)['state'] == 'roll', f"phone: a finger flick rolls the ball ({ST(pg)['state']})")
     pg.wait_for_timeout(1500); pg.screenshot(path=str(OUT / 'bowl-phone.png'))
+    # a bent finger flick curves it
+    play(pg, 'sunny')
+    s = ST(pg)['screenBall']; x0, y0 = to_page(pg, s['x'], s['y'])
+    touch('touchStart', x0, y0)
+    for i in range(1, 10): pg.wait_for_timeout(16); u = i / 9; touch('touchMove', x0 - 34 * 4 * u * (1 - u), y0 - 140 * u)
+    touch('touchEnd', x0, y0 - 140); pg.wait_for_timeout(200)
+    check(ST(pg)['lastRoll'] and ST(pg)['lastRoll']['curve'] < -0.4, f"phone: a bent finger flick curves the ball ({ST(pg)['lastRoll']})")
     ctx.close()
 
     # ---- the results fit with no scrolling on sideways phones and a sideways tablet ----

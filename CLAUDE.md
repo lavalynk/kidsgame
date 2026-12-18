@@ -42,6 +42,7 @@ of earlier runs, so everything you need is in this repo.
    (Dec 15, Keith live "execute points 18/19/20": 18 Bop's sticker calendar + 19 Dot the helper buddy, done; 20 the big check, done: **only 17 (the rest of the sounds) + 7 (color by number) are left of the 20-point plan.**)
    (Dec 16: point 17, part 3 = the pages' sets (My House, Sticker Book, coloring, maze, Piano's menus) + every game's own beeps
    as named sounds, done: **point 17 is finished; only point 7, color by number, is left of the 20-point plan.**)
+   (Dec 18: visual plan, Phase 4: **Bowling Buddies' curved shots**, done. Next unticked: Bop on the Animator, the film bars in the games that don't have them, then Phase 6's graphics settings.)
    **NOW (Keith, Dec 16): `VISUAL_MODERNIZATION_ROADMAP.md` comes before everything else.** Make the existing games look and feel
    professionally made; **no new games, no coloring batches, color by number waits.** Each run: take the next unticked item there, build it, test
    it, before / after pictures (`tools/visual_shots.py`), speed (`tools/frametime.py`), tick it + add a line to its log. Say in the update
@@ -282,6 +283,7 @@ them alone unless Keith asks to bring traced art back.
   left = steering toward the road ahead; `showMe.sides = { ArrowUp: 'R' }` = which hand a key is on a computer), quest (`demoThink()`
   above `alive()`: no hero picker while `g.demo`, 2 potions; `hand.drag(..., 'L')` = the left finger walks, right = Bonk / Magic),
   space (`demoThink()` above `kidThink()`: relative drags behind the ship; intro 0.6 s). `hand.drag` takes a 7th arg `side`.
+  A `buttons` row that misses one line by a few pixels closes its gaps (12 -> 5 at the least, Dec 18) instead of wrapping.
   Canvas menus drop keys queued while asleep (`M.open`) and a closed menu has no key listener (the Escape that paused RC used to
   reach the old track screen's onKey).
   Part 4 (Nov 24, late night): piano (`demoThink()` above "Pressing a key": taps the glowing key (`keySpot(k)`); two-hands songs:
@@ -931,6 +933,12 @@ them alone unless Keith asks to bring traced art back.
   Stars from the part of all pins knocked. Looks: `['color', 'trail']` (the ball's paint, a trail behind it). Saved `data.pins`,
   `strikes`, `spares`, `games`. Hooks `__bowlState()` (`gl`, `screenBall`, `lastRoll`...), `__bowlTest` (`roll`, `rollNow` = a whole
   roll at once, `step(sec)`, `noGL()`). Test `tests/test_bowl.py`.
+  **Curved shots** (Dec 18, visual plan): the swipe keeps its spots since the lowest point (`S.swipe.pts`); `bendOf(pts)` = -1..1 (how far the
+  middle bows off the straight line; `BEND` from / full = the dead zone, the first 12 px up are left out because they may be the
+  slide sideways). `roll(g, speed, angle, curve)`: `b.pull` = a steady sideways pull until `HEAD_Z` (a bumper, the gutter or the first pin ends
+  it) + a start the other way, so it lands where a straight roll would; `b.out` = how far it swings (Easy / Normal: kept on the lane).
+  `S.path` + `drawSwoosh()` = the ribbon; `S.hintBent` = the bent hint hand until `save.data.curves` is 3; trophy `curve`. Hooks
+  `__bowlTest.roll(speed, angle, x, curve)` / `.rollNow(...)` / `.bendOf(pts)`, `__bowlState().path / .swoosh / .hintBent`, `lastRoll.curve / .out`.
 - **Snowy Slopes** (`ski/`, Dec 15, Keith live: "a game like the old SkiFree"; he picked a friendly snow buddy instead of the
   yeti): `ski/art.js` (`window.SkiArt`: every picture is an SVG: `THINGS` (tree, rock, stump, snowman, mogul (`low`), ramp
   (`ramp`), flagL/flagR (+ `g` = green once passed), flake; each `w`, `h`, `foot` = where it stands, `hit` = its radius on the
