@@ -109,7 +109,7 @@ try:
                 # items reach the other phone: honey lands on B's track, a bubble flies on B's screen
                 check(a.evaluate('__rcState().boxes') > 0, 'friends races have gift boxes')
                 h0 = c.evaluate("__rcHaz().filter(h => h.kind === 'honey').length")
-                a.evaluate("__rcAuto(false); __rcGive('honey')"); a.keyboard.press('Space'); a.evaluate('__rcStep(0.05)')
+                a.evaluate("__rcAuto(false); __rcGive('honey'); __rcExtras.use()"); a.evaluate('__rcStep(0.05)')
                 # (Dec 18: the message can take longer than 400 ms on a busy test machine; wait for it, up to 4 s)
                 try: c.wait_for_function(f"__rcHaz().filter(h => h.kind === 'honey').length > {h0}", timeout=4000)
                 except Exception: pass
@@ -119,7 +119,8 @@ try:
                 # go between two looks. Watch B's screen every frame from before A throws, and count any bubble seen.)
                 watch = "window.__bubSeen = 0; (function look() { try { window.__bubSeen = Math.max(window.__bubSeen, __rcBubbles().length); } catch (e) {} requestAnimationFrame(look); })()"
                 for p in phones: p.evaluate(watch)
-                a.evaluate("__rcGive('bubble')"); a.keyboard.press('Space'); a.evaluate('__rcStep(0.02)')
+                # (Dec 18: a quick Space press could fall between two frames and be missed; use the same useItem the Space key calls)
+                a.evaluate("__rcGive('bubble'); __rcExtras.use()"); a.evaluate('__rcStep(0.02)')
                 try: c.wait_for_function('window.__bubSeen >= 1', timeout=5000)    # (the message can take a moment)
                 except Exception: pass
                 check(c.evaluate('window.__bubSeen') >= 1, f"A's bubble flies on B's screen too (A threw {a.evaluate('window.__bubSeen')})")
