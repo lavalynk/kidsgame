@@ -805,6 +805,8 @@
         }
         case 'aww':    T(392, 0.3, { slide: 370, type: 'sawtooth', vol: 0.2, filter: 1200, vib: 0.02 }); T(370, 0.3, { delay: 0.3, slide: 349, type: 'sawtooth', vol: 0.2, filter: 1200, vib: 0.02 });
                        T(349, 0.8, { delay: 0.6, slide: 262, type: 'sawtooth', vol: 0.2, filter: 1000, vib: 0.03, vibRate: 6 }); break;
+        case 'nicetry': [392, 523, 659].forEach((f, i) => T(f, i === 2 ? 0.45 : 0.2, { delay: i * 0.14, type: 'triangle', vol: 0.22 }));
+                       T(1047, 0.3, { delay: 0.3, type: 'sine', vol: 0.06, pan: 0.3 }); T(1319, 0.3, { delay: 0.36, type: 'sine', vol: 0.04, pan: -0.3 }); break;
         case 'unlock': arp([659, 784, 988, 1319, 1568], 0.07, { type: 'triangle', vol: 0.2, len: 0.25 });
                        for (let i = 0; i < 6; i++) T(2000 + i * 300, 0.2, { delay: 0.3 + i * 0.04, type: 'sine', vol: 0.04, pan: i % 2 ? 0.5 : -0.5 }); break;
         default: T(440, 0.1);
@@ -4347,7 +4349,7 @@
       const moment = bestMoment(result, newBest, before);  // (Dec 17: beat your own best = a short golden moment first)
 
       setTimeout(() => {
-        audio.sfx(result.win ? 'win' : 'aww');
+        audio.sfx(result.win ? 'win' : 'nicetry');   // (Dec 18: not a win still gets a happy "Nice try!" cue, never a sad one)
         if (result.win) confetti();
         // (headless tests that don't ask for it with localStorage 'kidsArcade.testLooks' go straight to the results, like
         //  the controls card: so the older tests that win rounds still find their results screen)
