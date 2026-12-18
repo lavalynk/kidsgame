@@ -27,33 +27,33 @@
 // Test: tests/test_offline.py (and tests/test_offline_update.py for new versions).
 // =====================================================================
 // ---- generated: start ----
-const VERSION = '202612182101';
+const VERSION = '202612182109';
 const FILES = [
-  ['./', '8ce0eaad8e0d1dac'],
-  ['index.html', '8ce0eaad8e0d1dac'],
+  ['./', 'aa23627a09eb64fc'],
+  ['index.html', 'aa23627a09eb64fc'],
   ['manifest.webmanifest', 'ce0940483384a159'],
-  ['abc/index.html', '90075de6c2b41056'],
-  ['archery/index.html', '19bfa33ef07af01d'],
-  ['bike/index.html', 'f5930b8c1f0d3b06'],
-  ['bowl/index.html', 'ad4f9809531f3b59'],
-  ['claw/index.html', '339c6b3a9119336d'],
-  ['coloring/index.html', '651d16dd506f7b4a'],
-  ['feed/index.html', 'cb364f2ce7731235'],
-  ['fishing/index.html', '39da4e3bec5866cc'],
-  ['golf/index.html', 'bd9cbc338db6fa50'],
-  ['hoops/index.html', '135cecb3aed663fc'],
-  ['house/index.html', 'aa12833a1a3872b7'],
-  ['jukebox/index.html', '84c0f8814c43cbaa'],
-  ['jungle/index.html', 'a61f83d294547318'],
-  ['maze/index.html', '75547df23a22fcf3'],
-  ['parent/index.html', 'bfa19d16451322c7'],
-  ['piano/index.html', '856f328155e7518e'],
-  ['quest/index.html', 'b61adf12e60f759b'],
-  ['rc/index.html', '15ec62c16b834e79'],
-  ['ski/index.html', '2f600a3f7187b124'],
-  ['space/index.html', '37df6b891f57099e'],
-  ['stickers/index.html', 'a1f64ca2e83b229a'],
-  ['trail/index.html', '6f65c71385442b11'],
+  ['abc/index.html', 'f24cf68acaf1425c'],
+  ['archery/index.html', 'c41ad4f5219def7e'],
+  ['bike/index.html', '320d23be42aff856'],
+  ['bowl/index.html', '1f241fb9b7084cb8'],
+  ['claw/index.html', 'cf7164e04c9b64aa'],
+  ['coloring/index.html', '3ade10161bfaab6e'],
+  ['feed/index.html', 'cfab71eb0899ad44'],
+  ['fishing/index.html', 'e6f1249d5c93d9fc'],
+  ['golf/index.html', '950512d768ccb2d0'],
+  ['hoops/index.html', 'a401079aca0c3f5e'],
+  ['house/index.html', '3c1700881a757328'],
+  ['jukebox/index.html', 'bf297bc9b406f9ea'],
+  ['jungle/index.html', 'd2b026b828a2296e'],
+  ['maze/index.html', '23b28ca2061849a0'],
+  ['parent/index.html', '01b702451f40a81b'],
+  ['piano/index.html', '7d76a251ea188296'],
+  ['quest/index.html', '008b6bf476bc2d71'],
+  ['rc/index.html', 'c0fbc8b3ea1313ad'],
+  ['ski/index.html', '80cf768803afe806'],
+  ['space/index.html', 'b4db26c0c64518a3'],
+  ['stickers/index.html', '1ff636cfe0c82dba'],
+  ['trail/index.html', '1653ccde2e8b0116'],
   ['abc/abc.js', 'd962bb4bfd327f71'],
   ['abc/trace.js', 'c773971a06c1092a'],
   ['arcade/badges.js', '47c57817ae569cd3'],
@@ -214,7 +214,11 @@ self.addEventListener('install', (e) => {
         }
       }
     };
-    await Promise.all([worker(), worker(), worker(), worker()]);
+    // (Dec 18) on a slow or data-saving connection, one file at a time, so the game the child just tapped
+    // gets most of the line; the offline copy still finishes, just more slowly
+    const line = self.navigator.connection;
+    const slow = !!line && (line.saveData || ['slow-2g', '2g', '3g'].includes(line.effectiveType));
+    await Promise.all(Array.from({ length: slow ? 1 : 4 }, () => worker()));
     await self.skipWaiting();
   })());
 });
