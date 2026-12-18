@@ -3362,7 +3362,10 @@
       // (Dec 17 playtest: hidden while the how-to card is up too: after turning the phone the card's speaker button sat on it)
       const helpOn = g.state === 'play' && !helpOff && !demo && !controlsCard;   // (the ? stands there only while a round plays,
       if (helpBtn.hidden === helpOn) helpBtn.hidden = !helpOn;          //  so the menus never make room for it)
-      const pauseVis = g.state === 'play' || g.state === 'paused' ? '' : 'hidden';   // (Dec 17: no gray, dead pause button over a menu)
+      // (Dec 17: no gray, dead pause button over a menu. Dec 18, launch build: on a small sideways phone it peeked out
+      //  behind the pause menu's corner, so it hides while any menu is up too; the menu has its own Keep playing button.)
+      const menuUp = (CM && CM.isOpen) || overlay.classList.contains('show');
+      const pauseVis = g.state === 'play' || (g.state === 'paused' && !menuUp) ? '' : 'hidden';
       if (pauseBtn.style.visibility !== pauseVis) pauseBtn.style.visibility = pauseVis;
       if (g.state === 'play') watchSpeed(now - last); else warm = 0;
       const dt = Math.min(0.1, (now - last) / 1000);

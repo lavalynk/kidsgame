@@ -44,6 +44,7 @@ with sync_playwright() as pw:
                 vis = pg.evaluate("getComputedStyle(document.querySelector('.ar-pause')).visibility")
                 if how == 'corner on the title menu': check(vis == 'hidden', f'{game}: no gray pause button over the menu (Dec 17)')
                 elif how == 'corner while playing': check(vis == 'visible', f'{game}: the pause button is there while playing')
+                elif how == 'corner on the pause menu': check(vis == 'hidden', f'{game}: no pause button peeking out behind the pause menu (Dec 18)')
                 bx = pg.locator('.ar-back').bounding_box()
                 pg.touchscreen.tap(bx['x'] + bx['width'] / 2, bx['y'] + bx['height'] / 2)
                 if how == 'corner while playing':
