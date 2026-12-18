@@ -409,7 +409,9 @@
     }
     f.t += dt; f.hello += dt;
     // he runs a bit slower than you go straight down, but catches up while you tumble or ski across the hill
-    let sp = SPEED[S.md] * FLUFF_K[S.md] * (g.little ? 0.85 : 1);
+    // (Dec 18, the playtest robot: weaving through Flag Run's gates is slower than skiing straight, so a child who made
+    //  every gate with no tumble still got hugged on Normal. Each gate on a hill slows him a little, up to 10%.)
+    let sp = SPEED[S.md] * FLUFF_K[S.md] * (g.little ? 0.85 : 1) * gateEase();
     const dist = Math.hypot(y.x - f.x, y.y - f.y);
     if (f.puff > 0) {                                       // catching his breath
       f.puff -= dt; sp *= 0.12;
@@ -427,6 +429,7 @@
     if (f.vz || f.z > 0) { f.vz -= GRAV * dt; f.z = Math.max(0, f.z + f.vz * dt); if (f.z === 0) f.vz = 0; }
     if (dist < 34 && y.z < 30 && S.state === 'ski') hugged(g);
   }
+  function gateEase() { return 1 - Math.min(0.1, S.course.gates.length * 0.0065); }
   function hugged(g) {
     S.state = 'hug'; S.hug = 0; S.tagged = true; endAt = performance.now() / 1000;
     S.you.v = 0; S.you.fall = 0;
@@ -1139,7 +1142,7 @@
     place: S.place.id, mode: S.md, state: S.state, clock: S.clock, film: { on: filmOn, name: S.film.name }, endFilm: endOn, len: S.course.len,
     you: { x: S.you.x, y: S.you.y, z: S.you.z, h: S.you.h, v: S.you.v, air: S.you.air, fall: S.you.fall, spinT: S.you.spinT },
     flakes: S.flakes, allFlakes: S.course.flakes, gates: S.gates, allGates: S.course.gates.length, spins: S.spins, falls: S.falls, hops: S.hops,
-    fluff: { on: S.fluff.on, x: S.fluff.x, y: S.fluff.y, puff: S.fluff.puff, puffs: S.fluff.puffs }, chaseAt: S.chaseAt, tagged: S.tagged, finished: S.finished, done: S.done,
+    fluff: { on: S.fluff.on, x: S.fluff.x, y: S.fluff.y, puff: S.fluff.puff, puffs: S.fluff.puffs, ease: gateEase() }, chaseAt: S.chaseAt, tagged: S.tagged, finished: S.finished, done: S.done,
     things: S.course.things.length, tracks: S.tracks.length, sprays, rushes, rushing: G.juice.info().rushing, glints, tiles: Object.keys(tiles),
     scene: Object.assign({ wind: S.wind.k, gusts: S.wind.gusts, strips: Object.keys(banks) }, scene),
     skier: S.you.anim ? Object.assign({ shotsSeen: Object.assign({}, skierShots) }, S.you.anim.info ? S.you.anim.info() : { now: S.you.anim.now }, { pose: Object.assign({}, S.you.pose) }) : null,
