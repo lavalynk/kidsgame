@@ -2,6 +2,11 @@
 
 Newest first. Written for humans.
 
+## 2026-12-18 (Friday, evening) — Mini RC Racers + Space Defender: two small fixes
+
+- Mini RC Racers: on tablets, your place in the race ("1st", "3rd"...) used to hide partly behind the round ? help button. It now moves left so it's always fully in sight. Computers and phones look the same as before.
+- Space Defender: on the "Sector clear!" screen, the chip that shows your weapon level was an empty white pill with only "Lv 1". It shows the weapon's picture again.
+
 ## 2026-12-18 (Friday, evening) — Sound ready for launch
 
 - **Sound starts on phones.** Any tap, click or key anywhere wakes the sound again, also after an iPhone pauses it
@@ -23,6 +28,7 @@ Newest first. Written for humans.
 - **Privacy page** (privacy.html, also for the app stores): what the arcade keeps on the device, that nothing leaves it
   except a first name, animal and color when children play together with other phones, and how to remove it all.
   The Parent corner's Help tab has a Privacy button, and its "private by design" words now say the same.
+
 
 ## 2026-12-18 (Friday, evening) — Snowy Slopes: a real mountain behind the menus
 

@@ -1558,7 +1558,7 @@
       title: sector.final ? 'Galaxy saved!' : 'Sector clear!',
       lines: [
         { icon: shipIconSVG(), text: String(lives) },
-        { icon: WEAPON_SVG(ship.weapon.id), text: 'Lv ' + ship.weapon.lv },
+        { icon: weaponChip(ship.weapon.id), text: 'Lv ' + ship.weapon.lv },   // (Dec 18: an SVG, so the canvas results show it)
         { icon: '<svg viewBox="0 0 40 40"><path d="M20 37 C6 33 8 18 16 6 Q18 16 23 14 C29 21 33 32 20 37 Z" fill="#ff8c42" stroke="#2b2b2b" stroke-width="3"/></svg>', text: String(bestCombo) },
       ],
       next: !sector.final, delay: sector.final ? 300 : 600,
@@ -2369,6 +2369,8 @@
     return `<svg viewBox="0 0 100 72">${defs}${body}</svg>`;
   }
   function shipIconSVG() { return shipSVG(shipDesign || SHIPS[0]); }
+  // (Dec 18) the results chip needs a real SVG: the canvas menus can't draw an <img> tag (the chip was empty)
+  function weaponChip(id) { return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 96 96"><image width="96" height="96" href="${ART.weaponIconURL(WEAPON[id])}" xlink:href="${ART.weaponIconURL(WEAPON[id])}"/></svg>`; }
   function WEAPON_SVG(id) { return `<img alt="" src="${ART.weaponIconURL(WEAPON[id])}" style="width:100%;height:100%">`; }
 
   // Ships, the Weapon Book and auto-fire for the canvas menus (Phaser + Rex UI, Nov 21). redraw() after a change.
