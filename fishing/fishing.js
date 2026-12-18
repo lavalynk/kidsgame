@@ -454,8 +454,8 @@
     const spacePressed = spaceHit || (spaceDown && !prevSpace);
     const spaceReleased = (!spaceDown && prevSpace) || (spaceHit && !spaceDown);
     prevSpace = spaceDown;
-    // (Dec 18: the finger target reaches a bit past the drawn button, so it's at least 48 px tall on a small sideways phone)
-    const onDone = !kid.on && mode === 'relax' && ptr.justDown && inBox(ptr, { x: DONE_BTN.x - 8, y: DONE_BTN.y - 8, w: DONE_BTN.w + 16, h: DONE_BTN.h + 26 });
+    // (Dec 18: the finger target reaches a bit past the drawn button, so it's about 48 px tall even on a 667 x 375 phone, where Fishing's picture is smallest)
+    const onDone = !kid.on && mode === 'relax' && ptr.justDown && inBox(ptr, { x: DONE_BTN.x - 10, y: DONE_BTN.y - 10, w: DONE_BTN.w + 20, h: DONE_BTN.h + 46 });
     const ptrPressed = !kid.on && ptr.justDown && !onDone;
     let pressed = ptrPressed || spacePressed;
     let holding = (!kid.on && ptr.down) || spaceDown;
