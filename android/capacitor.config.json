@@ -2,7 +2,6 @@
   "appId": "com.lavalynk.kidsarcade",
   "appName": "Kids Arcade",
   "webDir": "www",
-  "loggingBehavior": "none",
   "android": {
     "allowMixedContent": false,
     "captureInput": false,
