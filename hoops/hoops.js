@@ -2063,7 +2063,7 @@
     // each level says its own difficulty (so adding levels never shifts the old ones); Friends games: Normal
     levelDifficulty: (lv) => (LEVELS.find(l => l.id === lv.id) || {}).diff || 'normal',
     howTo: [
-      { pic: S(BALL_SVG(40, 26, 14) + `<path d="M40 44 V70 M32 62 L40 70 L48 62" stroke="#2b2b2b" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`), text: 'Pull back, let go!', keys: 'Drag down &middot; or arrows + hold Space' },
+      { pic: S(BALL_SVG(40, 26, 14) + `<path d="M40 44 V70 M32 62 L40 70 L48 62" stroke="#2b2b2b" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`), text: 'Pull back, let go!', keys: 'Drag down · or arrows + hold Space' },
       { pic: S(`<path d="M40 74 C10 66 16 36 32 10 Q36 30 46 26 C56 40 66 62 40 74 Z" fill="#ff8c42" stroke="#2b2b2b" stroke-width="4"/><path d="M40 70 C28 64 30 50 38 40 Q42 52 48 48 C52 58 50 66 40 70 Z" fill="#ffd166"/>`), text: '3 in a row = ON FIRE!' },
       { pic: S(`<circle cx="40" cy="42" r="28" fill="#ffd166" stroke="#2b2b2b" stroke-width="4"/><text x="40" y="53" font-size="32" font-weight="800" text-anchor="middle" font-family="Trebuchet MS, sans-serif" fill="#2b2b2b">3</text>`), text: 'Last 10 seconds: 3 points!' },
       { pic: S(`<circle cx="40" cy="40" r="26" fill="#ef476f" stroke="#2b2b2b" stroke-width="4"/><circle cx="32" cy="36" r="4" fill="#fff"/><circle cx="48" cy="36" r="4" fill="#fff"/><path d="M30 50 Q40 58 50 50" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`), text: 'Beat your rival!' },

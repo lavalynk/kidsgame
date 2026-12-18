@@ -2090,7 +2090,8 @@
     for (const p of popups) D.popup(ctx, p, { life: 1.3 });
     if (g.state === 'play') { ctx.restore(); g.film.hud(ctx); ctx.save(); ctx.translate(OX, 0); }   // (the score stays put while the camera leans in on a bullseye)
     if (replay) { drawReplayBars(ctx); return; }   // (the replay: film bars, no score)
-    if (g.state !== 'menu') { if (friendsGame) drawFriendsHUD(g, ctx); else drawHUD(g, ctx); }
+    if (g.state !== 'menu' && g.state !== 'title') {   // (Dec 18: not behind the title's menus either)
+      if (friendsGame) drawFriendsHUD(g, ctx); else drawHUD(g, ctx); }
     // level name at the start
     if (banner > 0 && g.state === 'play') {
       ctx.globalAlpha = Math.min(1, banner * 2);
@@ -2328,7 +2329,7 @@
     // each level says its own difficulty (Nov 24: so the 4th place didn't move the old levels around)
     levelDifficulty: (lv) => lv.practice ? 'easy' : lv.diff || 'normal',
     howTo: [
-      { pic: S(`<path d="M30 14 Q10 40 30 66" fill="none" stroke="#c1121f" stroke-width="7" stroke-linecap="round"/><path d="M30 14 L14 40 L30 66" fill="none" stroke="#2b2b2b" stroke-width="3"/><circle cx="14" cy="40" r="7" fill="#ffd166" stroke="#2b2b2b" stroke-width="3"/><path d="M34 40 H70 M62 32 L72 40 L62 48" fill="none" stroke="#2b2b2b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`), text: 'Pull back, let go!', keys: 'Drag &amp; let go — or Up/Down + hold Space' },
+      { pic: S(`<path d="M30 14 Q10 40 30 66" fill="none" stroke="#c1121f" stroke-width="7" stroke-linecap="round"/><path d="M30 14 L14 40 L30 66" fill="none" stroke="#2b2b2b" stroke-width="3"/><circle cx="14" cy="40" r="7" fill="#ffd166" stroke="#2b2b2b" stroke-width="3"/><path d="M34 40 H70 M62 32 L72 40 L62 48" fill="none" stroke="#2b2b2b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`), text: 'Pull back, let go!', keys: 'Drag & let go · or Up/Down + hold Space' },
       { pic: S([30, 24, 18, 12, 6].map((r, i) => `<circle cx="40" cy="40" r="${r}" fill="${RING_COLORS[4 - i]}" stroke="#2b2b2b" stroke-width="${i ? 2 : 4}"/>`).join('')), text: 'Middle = most points!' },
       { pic: S(`<ellipse cx="40" cy="32" rx="18" ry="22" fill="#ef476f" stroke="#2b2b2b" stroke-width="4"/><path d="M40 54 Q36 64 42 74" fill="none" stroke="#2b2b2b" stroke-width="3"/><path d="M60 14 L64 22 L72 22 L66 28 L68 36 L60 32 L52 36 L54 28 L48 22 L56 22 Z" fill="#ffc93c" stroke="#2b2b2b" stroke-width="2.5"/>`), text: 'Pop balloons, grab stars' },
       { pic: S(`<path d="M16 66 V14" stroke="#2b2b2b" stroke-width="5" stroke-linecap="round"/><path d="M16 14 Q34 12 46 22 Q34 30 16 30 Z" fill="#ef476f" stroke="#2b2b2b" stroke-width="3.5" stroke-linejoin="round"/><path d="M34 46 H66 M40 58 H70" stroke="#118ab2" stroke-width="5" stroke-linecap="round"/>`), text: 'Wind blows your arrow' },

@@ -2,6 +2,12 @@
 
 Newest first. Written for humans.
 
+## 2026-12-18 (Friday) — Launch build: sports games tidy-up
+
+- **Help cards read cleanly**: Putt-Putt Park, Hoop Heroes and Bullseye Adventure showed bits of web code like "&amp;" and
+  "&middot;" on the How to play card. Now they show a plain "&" and "·".
+- **Bowling Buddies and Bullseye Adventure:** the score bar no longer peeks out behind the title menus (Prizes, Help, level picker).
+
 ## 2026-12-18 (Friday, evening) — Deleting a player asks a grown-up
 
 - **A child can't delete a player by accident any more.** Deleting a player also deletes all their stars, stickers and
