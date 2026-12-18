@@ -13,6 +13,8 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import org.json.JSONObject;
 
 import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Spoken instructions in the app.
@@ -38,6 +40,8 @@ public class ArcadeTtsPlugin extends Plugin {
     private TextToSpeech tts;
     private volatile boolean ready = false;
     private String lastLang = "";
+    /** Lines handed to the phone's voice and not finished yet (some voices report isSpeaking() late). */
+    private final Set<String> queued = ConcurrentHashMap.newKeySet();
 
     @Override
     public void load() {
@@ -65,6 +69,7 @@ public class ArcadeTtsPlugin extends Plugin {
     /** Tells the page a line has ended. The id is quoted as a JS string, never pasted raw. */
     private void done(String id) {
         if (id == null) return;
+        queued.remove(id);
         final String js = "window.__arcadeTTSDone && __arcadeTTSDone(" + JSONObject.quote(id) + ")";
         bridge.executeOnMainThread(() -> {
             WebView web = bridge.getWebView();
@@ -78,9 +83,10 @@ public class ArcadeTtsPlugin extends Plugin {
             return ready;
         }
 
-        /** True while the phone's voice is actually talking (or about to). */
+        /** True while the phone's voice is talking or has lines waiting. */
         @JavascriptInterface
         public boolean speaking() {
+            if (!queued.isEmpty()) return true;
             try { return tts != null && tts.isSpeaking(); } catch (Exception e) { return false; }
         }
 
@@ -99,6 +105,7 @@ public class ArcadeTtsPlugin extends Plugin {
             tts.setPitch(pitch > 0 ? pitch : 1f);
             Bundle params = new Bundle();
             params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, Math.max(0f, Math.min(1f, volume)));
+            if (id != null) queued.add(id);
             int r = tts.speak(text, TextToSpeech.QUEUE_ADD, params, id);
             if (r != TextToSpeech.SUCCESS) done(id);
         }
@@ -106,12 +113,14 @@ public class ArcadeTtsPlugin extends Plugin {
         @JavascriptInterface
         public void stop() {
             if (tts != null) tts.stop();
+            queued.clear();
         }
     }
 
     @Override
     protected void handleOnPause() {
         if (tts != null) tts.stop();
+        queued.clear();
         super.handleOnPause();
     }
 
