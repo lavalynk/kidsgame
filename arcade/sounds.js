@@ -507,13 +507,13 @@
   // run it again after changing a recipe. 'kit' = the kit's set, else a game id. Missing = 1.
   // TRIMS START
   const trim = {
-    kit: { click: 0.37, tick: 0.47, select: 0.63, back: 0.68, beep: 0.25, go: 0.56, jump: 0.51, land: 0.33, step: 0.2, spring: 0.6, swish: 0.11, whoosh: 0.13, boost: 0.37, coin: 1.51, star: 1.02, sparkle: 0.63, power: 0.58, unlock: 0.95, pop: 0.79, hit: 0.6, hurt: 1.04, bonk: 0.54, thud: 0.47, clang: 0.41, plink: 0.48, poof: 0.39, crash: 0.49, shoot: 0.5, zap: 0.37, splash: 0.4, win: 0.72, aww: 1.01 },
+    kit: { click: 0.37, tick: 0.47, select: 0.63, back: 0.68, beep: 0.25, go: 0.56, jump: 0.51, land: 0.33, step: 0.2, spring: 0.6, swish: 0.11, whoosh: 0.13, boost: 0.37, coin: 1.51, star: 1.02, sparkle: 0.63, power: 0.58, unlock: 0.95, pop: 0.79, hit: 0.6, hurt: 1.04, bonk: 0.54, thud: 0.47, clang: 0.41, plink: 0.48, poof: 0.39, crash: 0.49, shoot: 0.5, zap: 0.37, splash: 0.4, win: 0.72, aww: 1.01, nicetry: 1.32 },
     space: { shoot: 0.65, zap: 0.34, pop: 0.48, coin: 1.38, power: 1.19, bonk: 0.56, whoosh: 0.21, blaster: 0.32, beam: 0.18, drone: 0.31, bolt: 0.36, chip: 0.46, puff: 0.39, drip: 0.27, roar: 1.57 },
     jungle: { jump: 0.52, coin: 0.86, whoosh: 0.19, thud: 0.56, spring: 0.58, hurt: 1.2, bigboing: 0.62, boing: 0.52, jelly: 0.51, bop: 0.61 },
     rc: { boost: 0.63, bonk: 0.68, coin: 1.0, pop: 0.66, go: 0.51, quack: 1.02, rocket: 0.37, warble: 0.62, vroom: 0.56, chug: 0.67, splish: 0.91, bong: 1.02, ding: 0.81, jingle: 0.71, twinkle: 0.68, rumble: 0.56, spark: 0.67, zip: 0.54, gift: 0.63, mega: 0.48, freeze: 0.72, fizz: 0.84, ghosty: 0.51, popper: 0.72, warp: 0.68, snow: 0.5, boomer: 0.58, toss: 0.42, bee: 0.53, whirl: 0.71, dragon: 0.34, swap: 0.79, disco: 0.3, ouch: 0.43, heart: 0.55, bigcoin: 0.48, note: 0.5, clock: 0.68, callout: 0.58, tune: 0.46, dirt: 0.4, starup: 0.56, boo: 0.54, pass: 0.53, firework: 0.44 },
     abc: { pop: 0.88, bonk: 0.69, plink: 0.32, coin: 1.06, boop: 0.25, hehe: 0.24, touch: 0.3 },
     bike: { boost: 0.62, whoosh: 0.5, spring: 0.64, land: 0.23, crash: 1.08, coin: 1.55, bonk: 0.67, hit: 0.47, hot: 0.16, flipped: 0.43, twirl: 0.4, twist: 0.46, yay: 0.4, note: 0.36 },
-    hoops: { swish: 0.78, clang: 0.75, thud: 0.58, plink: 0.44, coin: 1.04, whoosh: 0.49, clock: 0.76, buzzer: 1.06, flame: 0.46, dud: 0.34 },
+    hoops: { swish: 0.78, clang: 0.75, thud: 0.58, plink: 0.44, coin: 1.04, whoosh: 0.49, clock: 0.76, buzzer: 1.02, flame: 0.46, dud: 0.34 },
     golf: { hit: 1.06, coin: 1.93, spring: 0.91, splash: 0.45, swish: 0.44, whoosh: 0.55, pop: 0.69, tap: 0.65, crab: 0.24, wall: 0.55, icy: 0.28 },
     archery: { whoosh: 0.59, coin: 1.46, star: 0.98, pop: 1.01, spring: 0.92, power: 0.74, creak: 0.39, twang: 0.72, earth: 0.47, thunk: 0.72 },
     trail: { jump: 0.59, land: 0.38, swish: 0.53, coin: 1.97, spring: 0.42, hurt: 1.11, splash: 0.37, whoosh: 0.48, bonk: 1.19, sink: 0.77 },

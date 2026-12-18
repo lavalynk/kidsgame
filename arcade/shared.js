@@ -1787,6 +1787,50 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
     addEventListener('pageshow', wake);
   }
+  // (Dec 18, launch build) Leaving the screen (the home button, a call, another tab, the phone locking): ALL sound goes
+  // quiet at once, not only the music. A web view inside an app (the Android app) would otherwise keep playing sound
+  // effects in the background. It fades in 0.1 s (no click), then the sound engine sleeps; coming back wakes it, at the
+  // volume the grown-up set. (In a game the game is paused by then, so its music comes back with "Keep playing"; the
+  // arcade's own menu music carries on by itself. The voice stops in arcade/voice.js.)
+  {
+    let napT = 0, napping = false;
+    const nap = () => {
+      const c = audio.ctx; if (!c || napping) return;
+      napping = true;
+      try { const gn = audio.master.gain, now = c.currentTime; gn.cancelScheduledValues(now); gn.setValueAtTime(gn.value, now); gn.setTargetAtTime(0, now, 0.03); } catch (e) { /* fine */ }
+      clearTimeout(napT);
+      napT = setTimeout(() => { if (napping && c.state === 'running') try { const pr = c.suspend(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* fine */ } }, 300);
+    };
+    const back = () => {
+      clearTimeout(napT);
+      if (!napping) return;
+      napping = false;
+      const c = audio.ctx; if (!c) return;
+      try { audio.master.gain.cancelScheduledValues(c.currentTime); } catch (e) { /* fine */ }
+      audio.applyVolumes(); audio.resume();
+    };
+    audio._napping = () => napping;     // (for tests)
+    document.addEventListener('visibilitychange', () => { if (document.hidden) nap(); else back(); });
+    addEventListener('pagehide', nap); addEventListener('pageshow', back);
+    document.addEventListener('pause', nap); document.addEventListener('resume', back);   // (the Android app's own "gone" / "back")
+  }
+  // (Dec 18, launch build) The very first sound shouldn't lose its start. A phone's speaker takes a moment to switch on,
+  // so the first "tock" after opening the app could come out clipped. The first touch or key wakes the sound engine and
+  // plays a moment of silence, before the game itself hears the touch. The Android app may make sound without a touch,
+  // so there it warms up as the page opens.
+  {
+    const warm = () => {
+      const c = audio.ensure(); if (!c) return;
+      audio.resume();
+      try { const b = c.createBuffer(1, Math.ceil(c.sampleRate * 0.05), c.sampleRate), src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.start(); } catch (e) { /* fine */ }
+    };
+    const FIRST = ['pointerdown', 'touchstart', 'keydown'];
+    const first = () => { for (const ev of FIRST) removeEventListener(ev, first, true); warm(); };
+    for (const ev of FIRST) addEventListener(ev, first, { capture: true, passive: true });
+    audio._warm = warm;     // (for tests)
+    const app = window.Capacitor && typeof Capacitor.isNativePlatform === 'function' && Capacitor.isNativePlatform();
+    if (app || window.ArcadeNativeTTS) warm();
+  }
 
   // ------------------------------------------------------------------
   // Particles (confetti, sparkles, dust, splashes)
