@@ -258,11 +258,19 @@ window.QuestScenery = (function () {
   // The trick that makes it fast AND sharp: a layer is painted at exactly the size of the screen's own pixels and
   // always put down on whole pixels, so copying it needs no stretching at all. Rows you can't see are never copied:
   // the empty ones above a layer's paint, and the ones that the layers in front of it cover completely.
-  const cache = {};                          // only the newest place is kept (memory!)
+  const cache = {};                          // only the newest place is kept (memory!), plus the one before it if it is the same place
+  // (Dec 18, launch build) on a slow phone the kit lowers the picture's sharpness during a busy fight and raises it again
+  // later, and each change used to paint every layer again AND read all their pixels back (getImageData, very slow on
+  // phones): a freeze of up to 1.5 s in the middle of a boss fight. Now the rows are measured once per place (kept in
+  // screen units, so any sharpness can use them), and the build for the other sharpness is kept, so going back is free.
+  const ROWS = {};
   const ORDER = ['clouds', 'far', 'hills', 'mid'];
   function layers(c, th, W, H, T) {
     const have = cache.now, cw = c.canvas.width;
     if (have && have.th === th && have.cw === cw && have.H === H) return have;
+    const prev = cache.prev;
+    if (prev && prev.th === th && prev.cw === cw && prev.H === H) { cache.prev = have; return (cache.now = prev); }
+    cache.prev = have && have.th === th && have.H === H ? have : null;
     const m = c.getTransform(), q = min(2, max(0.3, Math.hypot(m.a, m.b)));
     const L = { th, q, cw, H, T, n: 0, w: {}, rows: {} };
     const strip = (k, w, h, paint, down = 0) => {
@@ -275,10 +283,15 @@ window.QuestScenery = (function () {
     for (const k of ORDER) strip(k, SIZE[k], T + 2, (x) => { tint(x); PAINT[k](x, SIZE[k], T, H, b); });
     strip('ground', SIZE.ground, H - T, (x) => { tint(x); PAINT.ground(x, SIZE.ground, T, H, b); });
     strip('front', SIZE.front, FRONT, (x) => { tint(x); PAINT.front(x, SIZE.front, T, H, b); }, H - FRONT);
-    // which rows have paint, and from which row down is a layer solid all the way across?
+    // which rows have paint, and from which row down is a layer solid all the way across? (measured once per place)
+    const key = th + '|' + H + '|' + T, known = ROWS[key] || (ROWS[key] = {});
+    const rowsFor = (k) => {
+      if (!known[k]) { const r = rowsOf(L[k]); known[k] = [r[0] / q, r[1] / q]; }
+      return [Math.max(0, Math.floor(known[k][0] * q)), Math.min(L[k].height, Math.ceil(known[k][1] * q))];
+    };
     let covered = L.mid.height;
     for (const k of ['front', ...ORDER.slice().reverse()]) {
-      const r = rowsOf(L[k]); L.rows[k] = k === 'front' ? [r[0], L[k].height] : [r[0], min(covered, L[k].height)];
+      const r = rowsFor(k); L.rows[k] = k === 'front' ? [r[0], L[k].height] : [r[0], min(covered, L[k].height)];
       if (k !== 'front') covered = min(covered, r[1]);
     }
     L.rows.ground = [0, L.ground.height]; L.skyTo = covered;
