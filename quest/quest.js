@@ -1308,6 +1308,8 @@
     if (S.phase === 'treasure') { treasureScreen(g, dt); return; }
     if (S.phase === 'ending') { endingScreen(g, dt); return; }
     S.storyT += dt;
+    // (Dec 18) little kids can't read yet: the story line is also said out loud (when nothing else is being said)
+    if (S.story && S.storySaid !== S.story && S.storyT > 0.4 && S.storyT < 3.5 && tell(S.story)) S.storySaid = S.story;
     animateHero(dt);
     if (S.won || S.lost) { S.endT += dt; if (S.endT > (S.won ? (S.happy ? 3.4 : 2.2) : 1.2)) finish(g); if (S.won) return; }
     const st = S.st, h = S.hero;
@@ -1464,6 +1466,14 @@
   // together into the Rainbow Potion, a big rainbow comes back over the meadow, and every hero cheers with a
   // smiling Grumbo. "The End!" Then the results card. A tap (or Space) after a few seconds goes on; it also goes on by itself.
   // ---------------------------------------------------------------
+  // say something out loud with the arcade's friendly voice (arcade/voice.js: it stays quiet when grown-ups turned it
+  // off or the sound is muted); never over the how-to, which is still talking. true = said (or nothing to say it with)
+  function tell(text) {
+    const V = window.ArcadeVoice;
+    if (G.demo || !V || !V.say) return true;
+    if (V.speaking || V.waiting) return false;
+    V.say(text); return true;
+  }
   const END = { merge: 2.2, bow: 2.6, theEnd: 5.2, tap: 3, auto: 13 };
   function startEnding(g) {
     if (S.endingDone || g.demo || S.st.id !== 's15') return false;
@@ -1476,6 +1486,8 @@
     const at = (s) => was < s && S.eT >= s;
     if (at(END.merge)) { g.sfx('unlock'); g.particles.burst(W / 2, 176, { count: 46, shape: 'star', colors: RAINBOW, speed: 420, size: 13, life: 1.2 }); g.juice.flash('#ffffff', 0.25); }
     if (at(END.bow)) g.sfx('power');
+    if (at(END.bow)) S.endSay = true;
+    if (S.endSay && tell('You saved the rainbow! The end!')) S.endSay = false;
     if (at(END.theEnd)) { g.sfx('win'); g.particles.burst(W / 2, 290, { count: 60, shape: 'star', colors: RAINBOW.concat('#9d4edd'), speed: 520, size: 14, life: 1.5 }); }
     if (S.eT > END.theEnd && Math.floor(S.eT * 2) !== Math.floor(was * 2)) g.particles.burst(80 + Math.random() * (W - 160), 40 + Math.random() * 120, { count: 14, shape: 'star', colors: RAINBOW, speed: 260, size: 10, life: 1 });
     if (S.endingDone) return;                     // (the results card is up: the party goes on behind it)

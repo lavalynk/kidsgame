@@ -290,6 +290,9 @@ with sync_playwright() as pw:
     s = ST(pg)
     check(s['story'].startswith('Brr') and s['jars'] >= 8, f"a new place starts with its story line and has jars ({s['story']!r}, {s['jars']} jars)")
     pg.screenshot(path=str(OUT / 'quest-story.png'))
+    try: pg.wait_for_function("(window.ArcadeVoice && ArcadeVoice.said || []).some(s => s.startsWith('Brr'))", timeout=6000)
+    except Exception: pass
+    check(pg.evaluate("(window.ArcadeVoice && ArcadeVoice.said || []).some(s => s.startsWith('Brr'))"), "the story line is said out loud too (little kids can't read yet)")
     for sid, boss, big in [('s5', 'bigroller', False), ('s9', 'stomper', True), ('s12', 'cloudking', True), ('s15', 'grumbo', True)]:
         was = pg.evaluate(f"!!((JSON.parse(localStorage.getItem('kidsArcade.v1') || '{{}}').games || {{}}).quest || {{levels: {{}}}}).levels['{sid}']?.done")
         play(pg, sid); pg.evaluate(f'__questPick(0); __questWave(__questState().waves - 1); __questBot(true, 1)')
