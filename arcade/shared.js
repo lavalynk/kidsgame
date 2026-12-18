@@ -346,12 +346,41 @@
     colors: AVATAR_COLORS,
   };
 
+  // (Dec 18, launch build: saves that are never lost)
+  //  * A page that comes BACK from the browser's memory (the phone's Back button, Android's back gesture) used to
+  //    keep the saves it had read when it first opened. The game in between had saved new stars and stickers, and the
+  //    next thing the old page saved (the hub remembers which game was tapped) wrote its old copy over them. Now,
+  //    whenever the page comes back (pageshow from memory, the tab shown again, another tab saving), the saves are
+  //    read again if they changed, INTO the same objects, so a game that holds its record keeps the right one.
+  const readSave = (key) => {
+    let raw = null;
+    try { raw = localStorage.getItem(key); } catch (e) { raw = null; }
+    try { const d = JSON.parse(raw); if (d && typeof d === 'object') return { d, raw }; } catch (e) { /* broken */ }
+    return { d: null, raw: null };
+  };
+  // put `from`'s contents into `into` (the same object stays; each game's record too)
+  const refill = (into, from) => {
+    for (const k of Object.keys(into)) if (!(k in from)) delete into[k];
+    for (const k of Object.keys(from)) {
+      if (k === 'games' && into.games && from.games && typeof from.games === 'object') {
+        for (const id of Object.keys(from.games)) {
+          if (into.games[id] && typeof into.games[id] === 'object' && from.games[id] && typeof from.games[id] === 'object') {
+            const r = into.games[id];
+            for (const q of Object.keys(r)) if (!(q in from.games[id])) delete r[q];
+            Object.assign(r, from.games[id]);
+          } else into.games[id] = from.games[id];
+        }
+        for (const id of Object.keys(into.games)) if (!(id in from.games)) delete into.games[id];
+      } else into[k] = from[k];
+    }
+  };
   const store = {
     data: null,
+    _raw: null, _key: null,
     load() {
       if (this.data) return this.data;
-      let d = null;
-      try { d = JSON.parse(localStorage.getItem(profiles.key(SAVE_KEY))); } catch (e) { d = null; }
+      const key = profiles.key(SAVE_KEY), got = readSave(key), d = got.d;
+      this._key = key; this._raw = got.raw;
       this.data = Object.assign({ settings: {}, games: {}, favorites: [], recent: [] }, d || {});
       // Sound effects volume and "all sound off" are shared by everyone on this device.
       // Music (on/off + volume) and difficulty belong to each player.
@@ -369,12 +398,30 @@
     save() {
       if (window.Arcade && window.Arcade.demoOn) return;   // (the "Show me" demo never saves; see start())
       try {
-        localStorage.setItem(profiles.key(SAVE_KEY), JSON.stringify(this.data));
+        const key = profiles.key(SAVE_KEY), raw = JSON.stringify(this.data);
+        localStorage.setItem(key, raw);
+        this._key = key; this._raw = raw;
         const s = this.data.settings;
         localStorage.setItem(SOUND_KEY, JSON.stringify({ sfx: s.sfx, muted: s.muted }));
       } catch (e) { /* private mode etc. */ }
     },
     settings() { return this.load().settings; },
+    // read the saves again if another page or tab changed them since this page last read or wrote them
+    // (returns true when something changed)
+    fresh() {
+      if (!this.data || this._key !== profiles.key(SAVE_KEY)) return false;
+      let raw = null;
+      try { raw = localStorage.getItem(this._key); } catch (e) { return false; }
+      if (raw == null || raw === this._raw) return false;
+      let d = null;
+      try { d = JSON.parse(raw); } catch (e) { return false; }
+      if (!d || typeof d !== 'object') return false;
+      const keepShared = { sfx: this.data.settings.sfx, muted: this.data.settings.muted };
+      refill(this.data, Object.assign({ settings: {}, games: {}, favorites: [], recent: [] }, d));
+      this._raw = raw;
+      this.data.settings = Object.assign({ difficulty: 'normal', sfx: 0.8, music: 0.4, musicOn: true, muted: false }, this.data.settings, keepShared);
+      return true;
+    },
     // Per-game record: { levels: {id: {score, stars, medal, time}}, best, unlocked: [], data: {} }
     game(id) {
       const g = this.load().games;
@@ -398,6 +445,12 @@
       this.save();
     },
   };
+
+  // (Dec 18) the page came back, or another tab saved: read the saves again if they changed (see readSave above)
+  const refresh = () => { try { store.fresh(); } catch (e) { /* keep what we have */ } };
+  addEventListener('pageshow', (e) => { if (e.persisted) refresh(); });
+  addEventListener('storage', (e) => { if (!e.key || e.key === store._key) refresh(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 
   // make text safe to put inside HTML (player names are typed in by people)
   function escapeHTML(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
