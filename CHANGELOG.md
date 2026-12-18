@@ -2,6 +2,9 @@
 
 Newest first. Written for humans.
 
+## Menu buttons big enough on the smallest sideways phones
+- On the smallest phones held sideways (like an iPhone SE), menu buttons such as Back, Shop, Again, Menu and Arcade came out 42 px high, a bit small for little fingers. They are now at least 50 px. So are small round buttons like Mini RC Racers' Steer and Help. Bigger screens look the same as before.
+
 ## 2026-12-18 (Friday) — Launch build: no little one gets stuck in the sports games
 
 - **Sit still and the game shows you again.** Hoop Heroes brings back its "Pull back and let go!" card after 5 seconds,
