@@ -730,8 +730,12 @@
             clearTimeout(sureTimer); sureTimer = setTimeout(() => t.classList.remove('sure'), 3000);
             return;
           }
-          P.remove(old.id); Arcade.sfx('pop');
-          renderWho(); renderHub(); renderNav(); showPlayers(false);
+          // (Dec 18, launch build) deleting a player also deletes all their stars, stickers and pictures, so a grown-up
+          // says yes first (the Parent corner's number check, arcade/parent.js), every time
+          const doDelete = () => { P.remove(old.id); Arcade.sfx('pop'); renderWho(); renderHub(); renderNav(); showPlayers(false); };
+          t.classList.remove('sure'); clearTimeout(sureTimer);
+          if (Arcade.parent && Arcade.parent.gate) Arcade.parent.gate({ title: 'Delete this player?', onPass: doDelete });
+          else doDelete();
         }
       };
     }
