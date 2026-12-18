@@ -231,7 +231,7 @@
 
     // ---- test hooks ----
     window.__hoopsState = () => ({
-      level: L.id, countdown, started, score, rival: rival ? rival.score : null, timeLeft, over, streak, onFire, made, shots, swishes,
+      level: L.id, countdown, started, still, score, rival: rival ? rival.score : null, timeLeft, over, streak, onFire, made, shots, swishes,
       bonus: inBonus(), hoop: { ...hoop }, flying: balls.filter(b => b.state === 'fly').length, ready,
       hand: { y: proj(START.x, START.h, START.z).y, r: BALL_R * proj(START.x, START.h, START.z).s, pull: PULL },
       balls: balls.map(b => ({ state: b.state, x: +b.x.toFixed(3), h: +b.h.toFixed(3), z: +b.z.toFixed(3) })),

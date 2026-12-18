@@ -65,7 +65,9 @@ def wait_state(pg, want, timeout=9000):
 
 def not_blank(pg):
     """the middle of the game picture has several colors (three.js really drew)"""
-    return pg.evaluate("""(() => { const c = [...document.querySelectorAll('canvas')].filter(c => !c.classList.contains('ar-cmenu') && c.offsetWidth)[0];
+    # (Dec 18: where the 3D picture is its own layer under the game canvas, look at that layer instead)
+    if pg.evaluate('!!(window.__bowlTest && __bowlTest.layered && __bowlTest.layered())'): return pg.evaluate('__bowlTest.colors()')
+    return pg.evaluate("""(() => { const c = [...document.querySelectorAll('canvas')].filter(c => !c.classList.contains('ar-cmenu') && !c.classList.contains('ar-3d') && c.offsetWidth)[0];
         const x = c.getContext('2d'), w = c.width, h = c.height, seen = new Set();
         for (let i = 0; i < 40; i++) { const d = x.getImageData(Math.floor(w * (0.2 + 0.6 * (i % 8) / 7)), Math.floor(h * (0.3 + 0.6 * Math.floor(i / 8) / 4)), 1, 1).data; seen.add(d[0] >> 4 << 8 | d[1] >> 4 << 4 | d[2] >> 4); }
         return seen.size; })()""")

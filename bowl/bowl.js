@@ -66,6 +66,7 @@
   const T = window.THREE;
   let GL = null;                  // { renderer, scene, camera, art, alley, pins: [...meshes], ball, ... }
   let glFailed = !T;
+  let layerAlpha = null, layerBroken = false;   // (can the game's 2D canvas be see-through? a layer that failed once stays off)
   function startGL() {
     if (GL || glFailed) return GL;
     try {
@@ -75,7 +76,7 @@
       const art = A.build3D(T);
       const camera = new T.PerspectiveCamera(46, W / H, 0.1, 80);
       GL = { renderer, art, camera, scene: null, placeId: null, w: 0, h: 0, pins: [], kinds: '' };
-      renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); glFailed = true; GL = null; });
+      renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); renderer.domElement.style.display = 'none'; glFailed = true; GL = null; });
     } catch (e) { glFailed = true; GL = null; }
     return GL;
   }
@@ -619,8 +620,10 @@
     W = g.W || 960;
     if (!S) setup(g, null);
     const t = Arcade.calm && Arcade.calm() ? 0 : S.clock;
-    if (!tooSlow3D(g) && startGL() && GL.scene) draw3D(g, ctx, t);
+    let layered = false;
+    if (!tooSlow3D(g) && startGL() && GL.scene) layered = draw3D(g, ctx, t);
     else drawFlat(g, ctx, t);
+    if (!layered) layerOff();
     drawSwoosh(g, ctx);
     if (g.state !== 'menu' && g.state !== 'title') drawHUD(g, ctx);   // (Dec 18: the frame balls peeked out above the menus)
   }
@@ -718,7 +721,42 @@
     if (ud.discoBall) ud.discoBall.rotation.y = t * 0.8;
     if (ud.spots) ud.spots.forEach((s, i) => s.position.set(Math.sin(t * 0.7 + i * 1.7) * 2.2, 0.01 + i * 0.001, -6 + Math.cos(t * 0.5 + i * 2.3) * 7));
     GL.renderer.render(GL.scene, cam);
+    // (Dec 18, launch build, speed helper: copying the 3D picture onto the 2D canvas was about 3/4 of a frame on a slow
+    //  machine.) Where the game's canvas can be see-through, the 3D canvas sits right under it instead and the 2D
+    //  canvas only clears a window over it: the same picture, no copy. Otherwise (or with the edge bands, which copy
+    //  the 2D canvas's edges) the old copy.
+    if (layerOn(ctx)) { ctx.clearRect(0, 0, W, H); return true; }
     ctx.drawImage(GL.renderer.domElement, 0, 0, W, H);
+    return false;
+  }
+  function layerOn(ctx) {
+    const cv = ctx.canvas, el = GL && GL.renderer.domElement;
+    if (!el || !cv.parentNode || !cv.clientWidth || layerBroken || document.body.classList.contains('ar-bands')) return false;
+    if (layerAlpha == null) { try { layerAlpha = !!(ctx.getContextAttributes && ctx.getContextAttributes().alpha); } catch (e) { layerAlpha = false; } }
+    if (!layerAlpha) return false;
+    try {
+      if (el.parentNode !== cv.parentNode) {
+        el.classList.add('ar-3d'); el.setAttribute('aria-hidden', 'true');
+        Object.assign(el.style, { position: 'absolute', pointerEvents: 'none', transformOrigin: '0 0', boxShadow: 'none', margin: '0' });
+        cv.parentNode.insertBefore(el, cv);
+        if (getComputedStyle(cv).position === 'static') cv.style.position = 'relative';   // (the game canvas stays on top of it)
+      }
+      // the same place and size as the game canvas, moved / scaled with whatever the 2D picture is drawn with (a shake)
+      const cw = cv.clientWidth, ch = cv.clientHeight, r = cv.width / cw, m = ctx.getTransform(), fx = W / cw, fy = H / ch;
+      const key = cv.offsetLeft + ',' + cv.offsetTop + ',' + cw + ',' + ch;
+      if (GL.layerKey !== key) {
+        GL.layerKey = key;
+        Object.assign(el.style, { left: cv.offsetLeft + 'px', top: cv.offsetTop + 'px', width: cw + 'px', height: ch + 'px', borderRadius: getComputedStyle(cv).borderRadius, display: 'block' });
+      }
+      const tr = `matrix(${m.a / r * fx},${m.b / r * fx},${m.c / r * fy},${m.d / r * fy},${m.e / r},${m.f / r})`;
+      if (el.style.transform !== tr) el.style.transform = tr;
+      if (el.style.display !== 'block') el.style.display = 'block';
+      return true;
+    } catch (e) { layerBroken = true; return false; }
+  }
+  function layerOff() {
+    const el = GL && GL.renderer.domElement;
+    if (el && el.parentNode && el.style.display !== 'none') el.style.display = 'none';
   }
   // without WebGL, or on a tablet too slow for 3D: the same alley drawn flat with the same camera.
   // (Dec 17, sports helper: it used to be plain shapes, a box, a tan lane and white sticks. Now it looks like the same
@@ -980,6 +1018,7 @@
 
   Arcade.start({
     id: 'bowl',
+    layer3D: true,       // (Dec 18) ask for a see-through game canvas, so the 3D picture can sit under it (see layerOn)
     title: 'Bowling Buddies',
     looks: { kinds: ['color', 'trail'] },      // (the Star Road: paint the ball; your trail follows it down the lane)
     trophies: [
@@ -1070,6 +1109,19 @@
       return r;
     },
     // the pixel in the middle of the 3D picture (is three.js really drawing?)
-    noGL: () => { glFailed = true; GL = null; },
+    noGL: () => { layerOff(); glFailed = true; GL = null; },
+    // (Dec 18) is the 3D picture shown as its own layer under the game canvas (true) or copied onto it (false)?
+    copyMode: (on) => { layerBroken = !!on; if (on) layerOff(); },   // (for speed tests: the old copy)
+    layered: () => !!(GL && GL.renderer.domElement.parentNode && GL.renderer.domElement.style.display === 'block'),
+    // how many different colors the 3D picture has right now (drawn once more and copied to a little canvas to look)
+    colors() {
+      if (!GL || !GL.scene) return 0;
+      GL.renderer.render(GL.scene, GL.camera);
+      const c = document.createElement('canvas'); c.width = 160; c.height = 90; const x = c.getContext('2d');
+      x.drawImage(GL.renderer.domElement, 0, 0, 160, 90);
+      const seen = new Set();
+      for (let i = 0; i < 40; i++) { const d = x.getImageData(Math.floor(160 * (0.2 + 0.6 * (i % 8) / 7)), Math.floor(90 * (0.3 + 0.6 * Math.floor(i / 8) / 4)), 1, 1).data; seen.add(d[0] >> 4 << 8 | d[1] >> 4 << 4 | d[2] >> 4); }
+      return seen.size;
+    },
   };
 })();
