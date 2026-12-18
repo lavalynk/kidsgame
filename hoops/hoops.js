@@ -884,7 +884,11 @@
     ctx.save();
     ctx.font = '700 24px "Fredoka", "Comic Sans MS", "Chalkboard SE", "Trebuchet MS", sans-serif';
     const tw = ctx.measureText(msg).width, w = tw + 84, h = 52;
-    const x = Math.min(W - 20 - w, b.x + r + 28), y = b.y - h / 2 + (calm ? 0 : Math.sin(t * 2.2) * 3);
+    // Dec 18 (launch build): on a small phone the whole court is shown small, so the card grows (up to x1.45)
+    const ch = ctx.canvas.clientHeight || H, k = Math.min(1.45, Math.max(1, 470 / ch));
+    ctx.translate(Math.min(W - 20 - w * k, b.x + r + 28), b.y - h * k / 2 + (calm ? 0 : Math.sin(t * 2.2) * 3));
+    ctx.scale(k, k);
+    const x = 0, y = 0;
     ctx.fillStyle = 'rgba(20,16,50,0.35)'; D.rr(ctx, x + 3, y + 5, w, h, h / 2); ctx.fill();
     D.box(ctx, x, y, w, h, h / 2, '#fffdf7', 4);
     // the little ball: down for most of a second, then a quick spring up

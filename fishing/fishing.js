@@ -159,6 +159,10 @@
       delay += 1700;
     }
   }
+  // the points a timed round needs for 1, 2, 3 stars (Nov 23 playtest: Challenge was x1.05).
+  // Dec 18 playtest: the pond's fish are small, so a little kid's first timed round always stopped at 2 stars
+  // (82-98 points, 3 stars at 115): the pond asks a bit less (x0.8).
+  const timedGoals = (g) => [55, 130, 230].map(v => Math.round(v * g.pick(0.5, 0.8, 0.9) * (locId === 'pond' ? 0.8 : 1)));
   const locUnlocked = (g, loc) => loc === 'pond' || g.isUnlocked('loc-' + loc);
 
   // ---------------------------------------------------------------
@@ -300,7 +304,7 @@
     window.__fishingKid = (on, seed) => { kidReset(on, seed); };
     window.__fishingStep = (sec) => { for (let i = 0; i < sec * 120 && g.state === 'play' && !ended; i++) { g.time += 1 / 120; update(g, 1 / 120); g.particles.update(1 / 120); } };
     window.__fishingKidReport = () => {
-      const th = [55, 130, 230].map(v => Math.round(v * g.pick(0.5, 0.8, 0.9)));   // (Nov 23 playtest: Challenge was x1.05)
+      const th = timedGoals(g);
       return { level: g.level && g.level.id, mode, loc: locId, diff: g.difficulty, little: !!g.little, oneThumb: !!g.oneThumb, rod: rod.id,
         ended, caught: caughtCount, score, thresholds: th, stars: mode === 'timed' ? (score >= th[2] ? 3 : score >= th[1] ? 2 : score >= th[0] ? 1 : 0) : (caughtCount >= 8 ? 3 : caughtCount >= 4 ? 2 : caughtCount >= 1 ? 1 : 0),
         early: stats.early, late: stats.late, snaps: stats.snaps, kid: JSON.parse(JSON.stringify(kid.stats)) };
@@ -1059,7 +1063,7 @@
     const STAR = icons.star(true), GOAL = '<svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="#ef476f" stroke="#2b2b2b" stroke-width="3"/><circle cx="15" cy="15" r="7" fill="#fff"/><circle cx="15" cy="15" r="3.5" fill="#ef476f"/></svg>';
     if (friendsGame) { tellFriends(true); friendsResults(g, 0); return; }
     if (mode === 'timed') {
-      const th = [55, 130, 230].map(v => Math.round(v * g.pick(0.5, 0.8, 0.9)));   // (Nov 23 playtest: Challenge was x1.05)
+      const th = timedGoals(g);
       const stars = score >= th[2] ? 3 : score >= th[1] ? 2 : score >= th[0] ? 1 : 0;
       if (score >= 600) g.save.data.bigScore = true;
       g.finish({
