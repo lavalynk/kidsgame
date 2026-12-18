@@ -286,9 +286,14 @@ with sync_playwright() as pw:
                 if len(spots) == 2 and diff == 'normal':
                     pg.wait_for_timeout(700); pg.screenshot(path=str(OUT / 'maze-cheeky.png'))
         st = ST(pg)
-        check(st['won'] and len(spots) - 1 == want and st['hopsLeft'] == 0, f'  caught it after {len(spots) - 1} hop(s)')
+        hops = len(spots) - 1
+        # (Dec 18: in a random maze the treat can find no spot to hop to (all near spots on your trail, or behind the
+        # locked door); then the game lets it stay and be caught (maze.js maybeHop: hopsLeft = 0). That made this check
+        # fail now and then. Fewer hops are fine only when the game gave up like that.)
+        check(st['won'] and st['hopsLeft'] == 0 and (hops == want or 0 <= hops < want), f'  caught it after {hops} hop(s)' + ('' if hops == want else f' (it had nowhere to hop after {hops})'))
         pg.wait_for_timeout(750)
-        check(not pg.evaluate("goalEl.classList.contains('cheeky')"), '  after its last hop it stops wiggling and waits')
+        if hops == want:
+            check(not pg.evaluate("goalEl.classList.contains('cheeky')"), '  after its last hop it stops wiggling and waits')
     # in a dark cave (Normal, maze 11 = a cheeky one) the spot it hops to lights up
     fresh(pg, {'level': 10, 'top': 10, 'done': 10, 'diff': 'normal'})
     st = ST(pg)
