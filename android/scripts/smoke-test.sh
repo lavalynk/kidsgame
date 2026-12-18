@@ -162,12 +162,12 @@ adb shell settings put system user_rotation 1; adb shell wm user-rotation lock 1
 # turned: the race starts (the first time, the game shows itself how to play). Tap the ? help button
 # as soon as it answers: that opens the real how-to card, and the voice reads it
 CARD=false
-for i in $(seq 1 30); do
-  CARD=$(js "var b=document.querySelector('.ar-help'); if(b) b.click(); !!document.querySelector('.ar-controls')")
+for i in $(seq 1 60); do
+  CARD=$(js "var b=document.querySelector('.ar-help'); if(b && !document.querySelector('.ar-controls')) b.click(); !!document.querySelector('.ar-controls')")
   [ "$CARD" = "true" ] && break; sleep 1
 done
-sleep 1.5
-SPK=$(js "speechSynthesis.speaking"); SAID=$(js "window.__spoke.filter(function(t){return t.trim()}).slice(-3).join(' / ')")
+for i in $(seq 1 8); do SPK=$(js "speechSynthesis.speaking"); [ "$SPK" = "true" ] && break; sleep 0.5; done
+SAID=$(js "window.__spoke.filter(function(t){return t.trim()}).slice(-3).join(' / ')")
 echo "      how-to card open: $CARD; read out: $SAID"
 [ "$CARD" = "true" ] && [ "$SPK" = "true" ] && pass "turned sideways, RC's how-to card (the ? button) is read out loud" || fail "RC's how-to card wasn't read out (card=$CARD, speaking=$SPK)"
 E0=$(js "window.__ended.length")
@@ -190,6 +190,44 @@ pic abc-after
 Q=$(js "window.__spoke.filter(function(t){return t.trim()}).slice(0,2).join(' / ')")
 echo "      read out: $Q"
 [ -n "$(echo "$Q" | tr -d '\" ')" ] && pass "Bubble School read a question out loud" || echo "NOTE  no Bubble School question was read yet (the taps may not have started a round; see the pictures)"
+
+alive "before step 12"
+echo "--- 12. the Parent corner's backup: saved in Downloads, and the file picker brings it back"
+js "location.href = '/index.html'; 'go'" >/dev/null; sleep 8; forward
+adb shell rm -f /sdcard/Download/kids-arcade-smoke-*.json
+js "window.__saved=[];window.__arcadeFileSaved=function(n,ok,w){window.__saved.push(n+'|'+ok+'|'+w)};'ok'" >/dev/null
+HAS=$(js "typeof window.ArcadeNativeFiles")
+[ "$HAS" = '"object"' ] && pass "the app's file saver is there" || fail "no file saver in the app ($HAS)"
+js "ArcadeNativeFiles.saveText('kids-arcade-smoke-test.json','application/json','{\"smoke\":1}')" >/dev/null; sleep 3
+GOT=$(adb shell cat /sdcard/Download/kids-arcade-smoke-test.json 2>/dev/null | tr -d '\r')
+echo "      saved: $(js "window.__saved.join(', ')"); file holds: $GOT"
+[ "$GOT" = '{"smoke":1}' ] && pass "a backup saved straight into Downloads" || fail "the backup didn't reach Downloads"
+# the plain web way: a download link with a blob
+js "var b=new Blob(['{\"smoke\":2}'],{type:'application/json'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kids-arcade-smoke-link.json';document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},3000);'ok'" >/dev/null; sleep 4
+GOT2=$(adb shell cat /sdcard/Download/kids-arcade-smoke-link.json 2>/dev/null | tr -d '\r')
+[ "$GOT2" = '{"smoke":2}' ] && pass "a download link (blob) saved into Downloads with its own name" || fail "the download link didn't save (got: $GOT2; saved: $(js "window.__saved.join(', ')"))"
+pic saved-toast
+# bring it back: a real tap on a file box opens Android's file picker; pick the saved backup
+js "window.__picked='';var l=document.createElement('label');l.id='smokepick';l.textContent='Bring back a backup';l.style.cssText='position:fixed;inset:0;z-index:2147483647;background:rgba(255,255,255,.85);font:40px sans-serif;display:flex;align-items:center;justify-content:center';var i=document.createElement('input');i.type='file';i.accept='application/json,.json';i.style.display='none';i.onchange=function(){var f=i.files[0];if(f)f.text().then(function(t){window.__picked=f.name+'|'+t})};l.appendChild(i);document.body.appendChild(l);'ok'" >/dev/null
+adb shell input tap 540 1200; sleep 4
+pic file-picker
+tap_text() {  # tap the middle of the first thing on screen whose text or description is $1
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  local b; b=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -F "\"$1\"" | grep -o 'bounds="[^"]*"' | head -1)
+  [ -z "$b" ] && return 1
+  set -- $(echo "$b" | grep -o '[0-9]*'); adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); return 0
+}
+F=kids-arcade-smoke-test.json
+if ! tap_text "$F"; then
+  tap_text "Show roots" && sleep 2 && tap_text "Downloads" && sleep 3 && tap_text "$F" || true
+fi
+sleep 4
+P=$(js "window.__picked")
+echo "      picked: $P"
+echo "$P" | grep -q 'smoke' && pass "the file picker brought the backup back into the page" || fail "the file picker didn't bring the backup back (see the file-picker picture)"
+[ -z "$(echo "$P" | tr -d "\" ")" ] && { pic picker-stuck; adb shell input keyevent KEYCODE_BACK; sleep 2; }
+js "var l=document.getElementById('smokepick'); if(l) l.remove(); 'ok'" >/dev/null
+adb shell rm -f /sdcard/Download/kids-arcade-smoke-*.json
 
 adb shell svc wifi enable; adb shell svc data enable
 echo "--- done: $([ $FAIL = 0 ] && echo 'all checks passed' || echo 'SOME CHECKS FAILED')"
