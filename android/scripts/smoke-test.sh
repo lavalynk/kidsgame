@@ -154,23 +154,29 @@ js "location.href = '/rc/index.html'; 'go'" >/dev/null; sleep 10; forward
 js "$SPY" >/dev/null
 # tap the big green Play button on Mini RC Racers' first screen; the first race shows the how-to card
 adb shell input tap 540 1385; sleep 3; adb shell input tap 540 1385; sleep 4
-pic rc-howto
+pic rc-upright
 N=$(js "(window.ArcadeVoice && ArcadeVoice.said.length) || 0"); HOW="from the game's own how-to card"
 if [ "${N:-0}" = "0" ]; then
   # the taps didn't reach the card on this screen: open the same how-to through the arcade's voice code
-  js "var c=document.createElement('div');document.body.appendChild(c);ArcadeVoice.howTo({game:'rc',steps:[{text:'Steer'},{text:'Go!'},{text:'Grab a gift, then use it'}],touch:true,card:c});'ok'" >/dev/null; sleep 3
-  HOW="by asking the arcade's voice for RC's how-to (the taps missed the card)"
+  js "var c=document.createElement('div');document.body.appendChild(c);ArcadeVoice.howTo({game:'rc',steps:[{text:'Steer'},{text:'Go!'},{text:'Grab a gift, then use it'}],touch:true,card:c});'ok'" >/dev/null; sleep 2
+  HOW="(opened through the arcade's voice code, because the taps missed the card)"
 fi
+# RC is a sideways game: held upright, the "turn the phone" picture covers the card, so the voice waits
+W=$(js "!!(ArcadeVoice.waiting && document.body.classList.contains('ar-turnshow')) && window.__spoke.filter(function(t){return t.trim()}).length===0")
+[ "$W" = "true" ] && pass "held upright, RC's how-to waits until the phone is turned (the turn picture covers the card)" || echo "NOTE  held upright, the how-to didn't wait (waiting/turn picture: $W)"
+adb shell settings put system user_rotation 1; adb shell wm user-rotation lock 1 >/dev/null 2>&1; sleep 2
 SPK=$(js "speechSynthesis.speaking"); SAID=$(js "window.__spoke.filter(function(t){return t.trim()}).slice(0,3).join(' / ')")
 echo "      read out so far: $SAID"
-[ "$SPK" = "true" ] && [ -n "$(echo "$SAID" | tr -d '\" ')" ] && pass "RC's how-to is being read out $HOW" || fail "RC's how-to wasn't read out (speaking=$SPK)"
+[ "$SPK" = "true" ] && [ -n "$(echo "$SAID" | tr -d '\" ')" ] && pass "turned sideways, RC's how-to is read out $HOW" || fail "RC's how-to wasn't read out after turning sideways (speaking=$SPK)"
 E0=$(js "window.__ended.length")
 # the mute button: the same as tapping Sound on / Sound off (settings.muted, then applyVolumes)
 js "var s=Arcade.store.settings();s.muted=true;Arcade.store.save();Arcade.audio.applyVolumes();'muted'" >/dev/null; sleep 1.5
 SPK2=$(js "speechSynthesis.speaking"); E1=$(js "window.__ended.length")
 echo "      after mute: speaking=$SPK2, lines the phone ended: $E0 -> $E1"
 [ "$SPK2" = "false" ] && [ "${E1:-0}" -gt "${E0:-0}" ] && pass "mute stopped the voice mid-sentence (the phone's voice confirmed it stopped)" || fail "mute didn't stop the voice (speaking=$SPK2)"
+pic rc-howto
 js "var s=Arcade.store.settings();s.muted=false;Arcade.store.save();Arcade.audio.applyVolumes();'on'" >/dev/null
+adb shell settings put system user_rotation 0; adb shell wm user-rotation lock 0 >/dev/null 2>&1; sleep 4
 
 alive "before step 11"
 echo "--- 11. Bubble School reads its question out loud"
