@@ -3936,7 +3936,11 @@
         c.wrongWay = along < -60 && !c.onShort && mode !== 'drive' ? c.wrongWay + dt : Math.max(0, c.wrongWay - dt * 2);
         // stuck in the grass? help out after a bit
         const sp = Math.hypot(c.vx, c.vy);
-        if (!autopilot && c.near.dist > T.hw + 20 && sp < 40 && !c.onShort) c.slowT += dt; else c.slowT = 0;
+        // (Dec 18, the playtest robot: a child stuck in the grass by the edge kept backing up and trying again, and each
+        //  little back-up started this count over, so the help never came: 28 s stuck in one race. A short burst of
+        //  speed out there now only lets the count drop slowly; back on the road it starts over.)
+        const offRoad = c.near.dist > T.hw + 20 && !c.onShort;
+        if (!autopilot && offRoad && sp < 40) c.slowT += dt; else if (!offRoad) c.slowT = 0; else c.slowT = Math.max(0, c.slowT - dt * 0.5);
         if (c.slowT > g.pick(2.5, 3.5, 4.5)) { c.slowT = 0; respawn(g, c); }
         // lost out in the grass, driving round and round? (playtest, Nov 23: on Cloud Castle a pretend child spent
         // a whole minute of a race out on the clouds, never slow enough for the help above) -> lift it back too
