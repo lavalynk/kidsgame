@@ -6,7 +6,6 @@
   "android": {
     "allowMixedContent": false,
     "captureInput": false,
-    "webContentsDebuggingEnabled": false,
     "backgroundColor": "#150e38"
   },
   "plugins": {
