@@ -112,10 +112,14 @@ try:
                 a.evaluate("__rcAuto(false); __rcGive('honey')"); a.keyboard.press('Space'); a.evaluate('__rcStep(0.05)')
                 c.wait_for_timeout(400); c.evaluate('__rcStep(0.02)')
                 check(c.evaluate("__rcHaz().filter(h => h.kind === 'honey').length") == h0 + 1, "A's honey appears on B's track")
+                # (Dec 18: B's race keeps running while we wait for the message, so a short-lived bubble could come and
+                # go between two looks. Watch B's screen every frame from before A throws, and count any bubble seen.)
+                watch = "window.__bubSeen = 0; (function look() { try { window.__bubSeen = Math.max(window.__bubSeen, __rcBubbles().length); } catch (e) {} requestAnimationFrame(look); })()"
+                for p in phones: p.evaluate(watch)
                 a.evaluate("__rcGive('bubble')"); a.keyboard.press('Space'); a.evaluate('__rcStep(0.02)')
-                try: c.wait_for_function('__rcBubbles().length >= 1', timeout=2500)    # (the message can take a moment)
+                try: c.wait_for_function('window.__bubSeen >= 1', timeout=5000)    # (the message can take a moment)
                 except Exception: pass
-                check(c.evaluate('__rcBubbles().length') >= 1, "A's bubble flies on B's screen too")
+                check(c.evaluate('window.__bubSeen') >= 1, f"A's bubble flies on B's screen too (A threw {a.evaluate('window.__bubSeen')})")
                 a.evaluate("__rcGive('popper')"); a.keyboard.press('Space'); a.evaluate('__rcStep(0.02); __rcAuto(true)')
                 c.wait_for_timeout(300)
                 c.screenshot(path=str(OUT / 'friends-items.png'))
