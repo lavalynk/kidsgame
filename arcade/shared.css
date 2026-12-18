@@ -676,6 +676,11 @@ html.ar-gsap .ar-panel { animation: none; }
   .ar-ctl-box { padding: 8px 10px 10px; gap: 6px; } .ar-ctl-go { width: 72px; height: 72px; } .ar-ctl-go svg { width: 42px; height: 42px; }
   .ar-ctl-box .ar-step .pic, .ar-ctl-box .ar-step .pic svg { height: 50px; width: 50px; } .ar-ctl-box .ar-step { padding: 6px; font-size: 15px; } }
 @media (prefers-reduced-motion: reduce) { .ar-ctl-go { animation: none; } }
+/* the speaker button (arcade/voice.js) sits beside the green Go button, never on a picture card (Dec 18, QA: in the top
+   right corner it covered the last card, e.g. Jungle Jump's Wind). Its middle lines up with Go's middle. */
+.ar-ctl-box { min-width: min(260px, 100%); }
+.ar-ctl-box > .ar-voice { top: auto; right: 16px; bottom: 38px; }
+@media (max-height: 460px) { .ar-ctl-box > .ar-voice { bottom: 20px; right: 12px; width: 48px; height: 48px; } }
 
 /* "Show me" how to play (Nov 24, new plan point 6): the real game plays itself while a see-through hand does
    the moves. The see-through layer covers the game (a tap anywhere skips); the home button stays on top. */
