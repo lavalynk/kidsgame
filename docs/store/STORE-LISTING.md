@@ -69,7 +69,7 @@ MORE TO ENJOY
   no blood, no scary content, no user chat, no sharing, no purchases, no gambling.
 
 ## Data safety form (Google Play)
-Keep this in step with the privacy page (privacy.html at the site root, from the Parent corner helper).
+Keep this in step with the privacy page (privacy.html at the site root, owned by the Parent corner helper).
 - Data collected: none stored. Data shared: none.
 - Progress, stickers, trophies and settings stay on the device only. No accounts, no sign-in, no analytics,
   no ads SDK.
@@ -80,7 +80,7 @@ Keep this in step with the privacy page (privacy.html at the site root, from the
   collected". Everything else works with no connection.
 - Permissions: internet (only for Friends and downloading updates). No microphone, camera or location.
   The games use on-device speech for read-aloud and an optional short vibration on some phones.
-- Privacy policy link: the privacy page's address once it is live (privacy.html at the site root).
+- Privacy policy link: https://lavalynk.github.io/kidsgame/privacy.html (also linked from Parent corner > Help).
 
 ## Screenshots to take
 Google Play needs at least 2 phone screenshots; tablet screenshots let the app show up as "designed
