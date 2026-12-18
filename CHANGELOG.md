@@ -2,6 +2,16 @@
 
 Newest first. Written for humans.
 
+## 2026-12-18 (Friday, evening) — Happy endings and sound that behaves on Android
+
+- **"Nice try!" sounds happy now.** A round that isn't a win used to end on a sad little trombone. Now it gets three
+  warm notes going up and a sparkle, a smaller, calmer cousin of the win fanfare, so a 3 year old hears "you can do it!".
+- **Hoops' time's-up horn is friendly.** The growly arena buzzer is now a cheery "toot-toooot".
+- **Leaving the app or the tab makes everything quiet**, not only the music: the sound fades out and sleeps, and comes
+  back at the same volume when the child returns (the game waits on its pause screen; the voice stops).
+- **The first sound isn't cut off.** The first touch wakes the speaker with a moment of silence before the game makes
+  its first sound, and the Android app warms its sound up as it opens.
+
 ## 2026-12-18 (Friday, evening) — Deleting a player asks a grown-up
 
 - **A child can't delete a player by accident any more.** Deleting a player also deletes all their stars, stickers and
