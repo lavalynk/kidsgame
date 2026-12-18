@@ -2718,6 +2718,21 @@
   // Menus: level tiles, bike picker, and the track builder
   // ---------------------------------------------------------------
   // a track's picture tile: its sky, a ramp, and (new places) its special thing
+  // (Dec 18, launch polish: the first five tracks' tiles were the same picture in different colors. Each place
+  //  now has its own little mark on the right: a flower, a cactus, pine trees, a snowy top, a smoking volcano...)
+  const THEME_MARK = (theme, t, O) => ({
+    meadow: `<circle cx="16" cy="14" r="7" fill="#ffd166" ${O}/><path d="M100 46 V34" stroke="#3f8f5a" stroke-width="3"/><circle cx="100" cy="31" r="6" fill="#ff70a6" ${O}/><circle cx="100" cy="31" r="2.5" fill="#ffd166"/>`,
+    desert: `<circle cx="16" cy="14" r="7" fill="#ff8c42" ${O}/><path d="M98 46 V28 a4 4 0 0 1 8 0 V46 Z M98 38 h-5 v-6 M106 36 h5 v-6" fill="#5aa65a" ${O} stroke-linejoin="round"/>`,
+    forest: `<path d="M86 46 L94 26 L102 46 Z M100 46 L109 22 L118 46 Z" fill="#2f7449" ${O} stroke-linejoin="round"/>`,
+    snow: `<path d="M51 35 L60 26 L69 35 L64 33 L60 36 L56 33 Z" fill="#fff" ${O} stroke-linejoin="round"/><circle cx="92" cy="18" r="2.5" fill="#fff"/><circle cx="108" cy="30" r="2.5" fill="#fff"/><circle cx="22" cy="24" r="2.5" fill="#fff"/>`,
+    volcano: `<path d="M84 46 L97 26 H105 L118 46 Z" fill="#6b3a2a" ${O} stroke-linejoin="round"/><path d="M97 26 H105 L103 33 L100 30 L98 33 Z" fill="#ff8c42"/><circle cx="102" cy="17" r="5" fill="#b8b0c8"/><circle cx="108" cy="9" r="4" fill="#b8b0c8"/>`,
+    night: `<circle cx="18" cy="14" r="8" fill="#fff7c2"/><circle cx="22" cy="12" r="7" fill="${t.sky[0]}"/><circle cx="92" cy="14" r="2" fill="#fff"/><circle cx="108" cy="24" r="2" fill="#fff"/>`,
+    beach: `<circle cx="16" cy="14" r="7" fill="#ffd166" ${O}/><path d="M104 46 V26" stroke="#2b2b2b" stroke-width="3"/><path d="M90 28 Q104 12 118 28 Z" fill="#ff70a6" ${O} stroke-linejoin="round"/>`,
+    candy: `<path d="M100 46 V32" stroke="#2b2b2b" stroke-width="3"/><circle cx="100" cy="26" r="8" fill="#ffd166" ${O}/><path d="M100 26 m-4 0 a4 4 0 1 1 4 4" fill="none" stroke="#ff70a6" stroke-width="2.5"/>`,
+    jungle: `<path d="M102 46 V26" stroke="#8a5a33" stroke-width="4"/><path d="M102 26 Q90 18 84 28 M102 26 Q114 18 120 28 M102 26 Q100 14 94 12 M102 26 Q106 14 112 12" fill="none" stroke="#2f7449" stroke-width="4" stroke-linecap="round"/>`,
+    winter: `<circle cx="100" cy="38" r="8" fill="#fff" ${O}/><circle cx="100" cy="26" r="6" fill="#fff" ${O}/><circle cx="20" cy="16" r="2.5" fill="#fff"/><circle cx="36" cy="10" r="2.5" fill="#fff"/>`,
+    clouds: `<path d="M84 30 Q86 20 96 24 Q102 14 112 22 Q120 22 118 30 Z" fill="#fff" ${O} stroke-linejoin="round"/>`,
+  }[theme] || '');
   function trackPic(theme, special) {
     const t = THEMES[theme] || THEMES.meadow, O = 'stroke="#2b2b2b" stroke-width="3"';
     const sp = {
@@ -2727,7 +2742,7 @@
       lights: `<rect x="96" y="14" width="4" height="42" fill="#2b2b2b"/><circle cx="104" cy="16" r="6" fill="#fff3a8" ${O}/><circle cx="18" cy="14" r="8" fill="#fff7c2"/>`,
       loop: `<circle cx="95" cy="35" r="18" fill="none" stroke="#2b2b2b" stroke-width="9"/><circle cx="95" cy="35" r="18" fill="none" stroke="${t.ramp}" stroke-width="4"/>`,
       lift: `<path d="M100 54 v-8 l-6 -3 12 -6 -12 -6 6 -3 v-6" fill="none" stroke="#ff8c42" stroke-width="3"/><rect x="86" y="18" width="28" height="6" rx="3" fill="${t.ramp}" ${O}/>`,
-    }[special] || '';
+    }[special] || THEME_MARK(theme, t, O);
     const ramp = special ? 'M0 46 L20 46 L38 28 L56 46 L120 46 V70 H0 Z' : 'M0 46 L40 46 L60 26 L80 46 L120 46 V70 H0 Z';
     return `<svg viewBox="0 0 120 70"><rect width="120" height="70" fill="${t.sky[0]}"/><path d="${ramp}" fill="${t.ramp}" ${O}/><rect y="56" width="120" height="14" fill="${t.dirt}"/>${sp}</svg>`;
   }
