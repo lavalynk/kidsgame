@@ -23,6 +23,7 @@ import com.getcapacitor.BridgeActivity;
  *    the background (saves stay; nothing is lost).
  *  - Leaving the app (home button, a call): the page is told it's hidden, so games
  *    pause and the music and voice stop, exactly as when a browser tab is hidden.
+ *  - Spoken instructions use the phone's text-to-speech voice (see ArcadeTtsPlugin).
  */
 public class MainActivity extends BridgeActivity {
 
@@ -39,6 +40,8 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // The phone's own voice for spoken instructions (the web view has no speechSynthesis).
+        registerPlugin(ArcadeTtsPlugin.class);
         super.onCreate(savedInstanceState);
         // Kept awake while on screen (kids often just watch a demo or a song);
         // Android's normal sleep comes back as soon as the app is closed.
