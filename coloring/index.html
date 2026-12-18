@@ -13,14 +13,14 @@
   <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="48x48" href="../icons/icon-48.png">
   <title>Coloring</title>
-  <link rel="stylesheet" href="../css/style.css?v=202612182120">
+  <link rel="stylesheet" href="../css/style.css?v=202612182131">
   <!-- (Nov 24, plan point 9: start fetching the two menu fonts right away, not after the big scripts;
        only from a web address: a page opened from the disk can't preload fonts) -->
   <script>/* the loading cover (css/style.css "The loading cover"): on at once, off when the first menu is drawn */
   try { if (!navigator.webdriver || localStorage.getItem('kidsArcade.testBoot')) { document.documentElement.classList.add('ar-boot');
     setTimeout(function () { document.documentElement.classList.add('ar-booted'); }, 9000); } } catch (e) { }
   if (/^http/.test(location.protocol)) for (const f of ['LilitaOne', 'Fredoka-600']) document.write('<link rel="preload" href="../arcade/fonts/' + f + '.woff2" as="font" type="font/woff2" crossorigin>');</script>
-  <link rel="stylesheet" href="pages.css?v=202612182120">
+  <link rel="stylesheet" href="pages.css?v=202612182131">
   <style>
     body {
       display: flex;
@@ -461,23 +461,23 @@
     </div>
   </div>
 
-  <script src="animals.js?v=202612182120"></script>
-  <script src="fruit.js?v=202612182120"></script>
-  <script src="things.js?v=202612182120"></script>
-  <script src="render.js?v=202612182120"></script>  <!-- the stickers + pages as SVG (My House uses it too) -->
+  <script src="animals.js?v=202612182131"></script>
+  <script src="fruit.js?v=202612182131"></script>
+  <script src="things.js?v=202612182131"></script>
+  <script src="render.js?v=202612182131"></script>  <!-- the stickers + pages as SVG (My House uses it too) -->
   <!-- traced.js (converted Firefly art) is no longer used: Keith asked for hand-drawn art -->
-  <script src="../arcade/gsap.min.js?v=202612182120"></script>  <!-- GSAP: bouncy menu animations (arcade/LIBRARIES.md) -->
-  <script src="../arcade/zzfx.js?v=202612182120"></script>
-  <script src="../arcade/sounds.js?v=202612182120"></script>
-  <script src="../arcade/shared.js?v=202612182120"></script> <!-- only for saving progress to the arcade -->
-  <script src="../arcade/stickers.js?v=202612182120"></script>  <!-- the sticker book -->
-  <script src="../arcade/daily.js?v=202612182120"></script>  <!-- the daily surprise -->
-  <script src="../arcade/parent.js?v=202612182120"></script>  <!-- play time + time limit (the Parent corner) -->
-  <script src="../arcade/phaser.min.js?v=202612182120"></script>  <!-- Phaser 3: draws the picker + "Done!" -->
-  <script src="../arcade/rexui.min.js?v=202612182120"></script>  <!-- Rex UI: buttons, grids and scrolling panels for Phaser -->
-  <script src="../arcade/canvasmenu.js?v=202612182120"></script>  <!-- the menus, drawn by Phaser (arcade/canvasmenu.js) -->
-  <script src="../arcade/idb-keyval.min.js?v=202612182120"></script>  <!-- idb-keyval: the browser's big storage, for My pictures (arcade/LIBRARIES.md) -->
-  <script src="gallery.js?v=202612182120"></script>  <!-- My pictures in that big storage -->
-  <script src="coloring.js?v=202612182120"></script>
+  <script src="../arcade/gsap.min.js?v=202612182131"></script>  <!-- GSAP: bouncy menu animations (arcade/LIBRARIES.md) -->
+  <script src="../arcade/zzfx.js?v=202612182131"></script>
+  <script src="../arcade/sounds.js?v=202612182131"></script>
+  <script src="../arcade/shared.js?v=202612182131"></script> <!-- only for saving progress to the arcade -->
+  <script src="../arcade/stickers.js?v=202612182131"></script>  <!-- the sticker book -->
+  <script src="../arcade/daily.js?v=202612182131"></script>  <!-- the daily surprise -->
+  <script src="../arcade/parent.js?v=202612182131"></script>  <!-- play time + time limit (the Parent corner) -->
+  <script src="../arcade/phaser.min.js?v=202612182131"></script>  <!-- Phaser 3: draws the picker + "Done!" -->
+  <script src="../arcade/rexui.min.js?v=202612182131"></script>  <!-- Rex UI: buttons, grids and scrolling panels for Phaser -->
+  <script src="../arcade/canvasmenu.js?v=202612182131"></script>  <!-- the menus, drawn by Phaser (arcade/canvasmenu.js) -->
+  <script src="../arcade/idb-keyval.min.js?v=202612182131"></script>  <!-- idb-keyval: the browser's big storage, for My pictures (arcade/LIBRARIES.md) -->
+  <script src="gallery.js?v=202612182131"></script>  <!-- My pictures in that big storage -->
+  <script src="coloring.js?v=202612182131"></script>
 </body>
 </html>
