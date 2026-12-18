@@ -52,6 +52,7 @@ Newest first. Written for humans.
 - **A happy ending.** After the last boss, the five rainbow drops fly together into the Rainbow Potion, a rainbow grows over the meadow, Grumbo cheers with the heroes and it says "The End!". Tap the arrow (or wait) to see the results.
 - **Treasure feels like treasure.** The prize you pick after a boss now shows big and shining with its name for a moment before the results.
 - **The story is read out loud** at the start of each level (when spoken help is on), and the ending says "You saved the rainbow!".
+- **A little nudge to walk on.** If a child stands still after a group of baddies is gone, the green GO! arrow blinks again every few seconds so they know to keep walking to the next group or the treasure chest.
 - **Saves can't break.** If a saved game gets mixed up (an old version, a half-written save), Potion Quest tidies it up instead of getting stuck: unknown heroes, prizes or levels are dropped and the rest is kept.
 - **Fairer for big kids.** A test bot played all 15 levels with every hero. The ranger's close-up bonks now reach a little farther, and Castle Bridge's second wave comes in more slowly, the two places it was losing most.
 
