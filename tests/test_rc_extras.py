@@ -92,12 +92,15 @@ with sync_playwright() as pw:
     check(g['shield'] == 0 and g['spin'] <= 0 and g['wob'] <= 0, 'a shield blocks the snowball')
 
     # ---- Boomerang
-    pg.evaluate(PLACE, [600, 0, 0, 'Mango', 240])
-    pg.evaluate("__rcGive('boomerang'); __rcExtras.use(); __rcStep(0.3)")
-    pg.screenshot(path=str(OUT / 'rc-extras-boomerang.png'))
-    pg.evaluate('__rcStep(0.6)')
-    hit = pg.evaluate("__rcExtras.shots().map(s => s.hit).flat()")
-    pg.evaluate('__rcStep(1.0)')
+    # (Dec 18: the race keeps running on its own between two page.evaluate calls, so on a slow test machine Mango could
+    # drive off, or the boomerang come home, before the next look. Place, throw and step in one go, and keep every hit
+    # the boomerang makes while it flies (window.__bHits), so the check doesn't depend on how fast the machine is.)
+    BSTEP = "(sec) => { for (let i = 0; i < Math.round(sec * 10); i++) { __rcStep(0.1); __rcExtras.shots().forEach(s => s.hit.forEach(h => window.__bHits.add(h))); } }"
+    pg.evaluate("([place, step, args]) => { window.__bHits = new Set(); eval(place)(args); __rcGive('boomerang'); __rcExtras.use(); eval(step)(0.3); }",
+                [PLACE, BSTEP, [600, 0, 0, 'Mango', 240]])
+    cm.shot(pg, OUT / 'rc-extras-boomerang.png')
+    pg.evaluate("(step) => eval(step)(1.6)", BSTEP)
+    hit = pg.evaluate("[...window.__bHits]")
     check('Mango' in hit and pg.evaluate('__rcExtras.shots().length') == 0, f'Boomerang: hits the car on its way ({hit}) and comes back')
 
     # ---- Triple Bubble
