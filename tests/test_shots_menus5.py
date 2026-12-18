@@ -26,7 +26,7 @@ with sync_playwright() as pw:
                 pg.evaluate("p => { localStorage.clear(); localStorage.setItem('kidsArcade.profiles', p); }", json.dumps(prof))
                 pg.reload(); pg.wait_for_timeout(1000); cm.to_title(pg)
                 print('TITLE', tag, [i['attr'] for i in cm.items(pg)])
-                for k in ('box', 'prizes', 'shop'):
+                for k in ('more',):
                     cm.to_title(pg) if ArcadeMenus_screen(pg) != 'title' else None
                     if cm.find(pg, k):
                         cm.tap(pg, k); pg.wait_for_timeout(900); emit(pg, f'{tag}-{k}'); check(pg, f'{tag}-{k}')
@@ -36,7 +36,8 @@ with sync_playwright() as pw:
                         for t in [a for a in its if a.startswith('tab-')][1:3]:
                             cm.tap(pg, t); pg.wait_for_timeout(700); emit(pg, f'{tag}-{k}-{t}'); check(pg, f'{tag}-{k}-{t}')
                         if k != 'levels':
-                            for t in [a for a in its if a not in ('back', 'close', 'ok') and not a.startswith('tab')][:6]:
+                            for t in [a for a in its if a not in ('back', 'close', 'ok') and not a.startswith('tab')][:8]:
+                                if not cm.find(pg, t): cm.tap(pg, 'more'); pg.wait_for_timeout(700)
                                 cm.tap(pg, t); pg.wait_for_timeout(900); emit(pg, f'{tag}-{k}-{t}'); check(pg, f'{tag}-{k}-{t}')
                                 if cm.find(pg, 'back'): cm.tap(pg, 'back'); pg.wait_for_timeout(500)
                                 elif cm.find(pg, 'close'): cm.tap(pg, 'close'); pg.wait_for_timeout(500)

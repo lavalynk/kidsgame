@@ -2148,7 +2148,9 @@
     const cb = cornerBottom(W / 2 - pw / 2, W / 2 + pw / 2);
     if (!wide && cb > cy - ph / 2) { const cut = Math.min(cb - (cy - ph / 2) + U(6), ph / 7); ph -= cut; cy += cut / 2; }
     const panel = scene.rexUI.add.sizer({ x: W / 2, y: cy, width: pw, height: ph, orientation: 'y',
-      space: { left: U(24), right: U(24), top: U(18), bottom: U(20), item: U(12) } });
+      // (Dec 18, launch build: in winter the snow cap's icicles hang about 36 units into the panel and hid the top of
+      //  the hub's logo and the first row of games; the inside starts below them then)
+      space: { left: U(24), right: U(24), top: U(screen.season === 'winter' ? 34 : 18), bottom: U(20), item: U(12) } });
     // (Nov 23) the panel: a drop shadow, a purple that gets deeper towards the bottom, a gold rim, a thin light line
     // just inside the rim and a soft shine across the top
     panel.addBackground(scene.rexUI.add.roundRectangle(0, 0, pw, ph, U(34), 0x000000, 0.35), { top: U(10), bottom: -U(10), left: 0, right: 0 });

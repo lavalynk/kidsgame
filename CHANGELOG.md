@@ -2,6 +2,9 @@
 
 Newest first. Written for humans.
 
+## Home screen in winter: nothing hides under the snow
+- The snow along the top of the home screen hung down over the top of the Kids Arcade logo and the first row of games. Everything now starts just below the icicles.
+
 ## 2026-12-18 (Friday) — Launch build: sports games checked on every screen
 
 - **All five sports games played on phones and tablets, both ways round**: no errors, and the menus and results fit every screen.

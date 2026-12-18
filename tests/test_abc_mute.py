@@ -11,10 +11,10 @@ fails, errors = [], []
 def check(ok, what):
     print(('PASS ' if ok else 'FAIL ') + what)
     if not ok: fails.append(what)
-SPY = """() => { window.__said = []; const real = window.speechSynthesis;
+SPY = """(() => { window.__said = []; const real = window.speechSynthesis;
   const fake = { speak: (u) => __said.push(u.text), cancel: () => {}, getVoices: () => [], speaking: false, pending: false, paused: false,
                  addEventListener: () => {}, removeEventListener: () => {} };
-  try { Object.defineProperty(window, 'speechSynthesis', { value: fake, configurable: true }); } catch (e) {} }"""
+  try { Object.defineProperty(window, 'speechSynthesis', { value: fake, configurable: true }); } catch (e) {} })()"""
 with sync_playwright() as pw:
     b = pw.chromium.launch()
     for muted in (True, False):
