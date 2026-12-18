@@ -135,6 +135,10 @@ with sync_playwright() as pw:
     dk, dp = diff(pg.evaluate(KIDS), before), diff(pg.evaluate(GET_PICS), pics_before)
     check(not dk and not dp, f'closing the check changes nothing ({dk} {dp})')
 
+    loads = []
+    pg.on('load', lambda: loads.append(pg.url.split('/')[-2:]))
+    pg.on('console', lambda m: print('CONSOLE', m.text[:200], flush=True) if m.text.startswith('DIAG') else None)
+    pg.add_init_script("console.log('DIAG load restored=' + sessionStorage.getItem('kidsArcade.restored') + ' at ' + location.pathname.split('/').slice(-2).join('/'))")
     choose(pg, good)
     with pg.expect_navigation(timeout=10000):
         for n in pg.evaluate('Arcade.parent.gateAnswer()'): pg.click(f'[data-gate] [data-gate-key="{n}"]'); pg.wait_for_timeout(80)
@@ -147,6 +151,7 @@ with sync_playwright() as pw:
     # message a moment later; on a busy test machine that came after the look. Wait for it, up to 5 s.)
     try: pg.wait_for_function("ArcadeMenus.list().some(i => i.attr === 'backup-load') && (__backup.msg() || '').includes('backup is back')", timeout=5000)
     except Exception: pass
+    pg.wait_for_timeout(1500); print('DIAG loads after restore:', loads, 'screen', pg.evaluate("ArcadeMenus.isOpen ? ArcadeMenus.screen() : ''"), flush=True)
     check(pg.evaluate("ArcadeMenus.list().some(i => i.attr === 'backup-load')"), 'the page started again on the Device tab')
     check('backup is back' in pg.evaluate('__backup.msg()'), f'it says the backup is back ({pg.evaluate("__backup.msg()")!r})')
 
