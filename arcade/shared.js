@@ -525,7 +525,7 @@
       // (cancel first clears anything waiting behind the how-to, stop() ends the how-to, the last cancel ends the rest)
       if (s.muted && window.speechSynthesis) try { speechSynthesis.cancel(); if (window.ArcadeVoice) ArcadeVoice.stop(); speechSynthesis.cancel(); } catch (e) { /* fine */ }
       if (!this.ctx) return;
-      this.master.gain.value = s.muted ? 0 : 1;
+      this.master.gain.value = s.muted || this._asleep ? 0 : 1;   // (_asleep: the page is off the screen, see below)
       this.sfxGain.gain.value = s.sfx * 0.7;
       this.musicGain.gain.value = s.musicOn === false ? 0 : s.music * 0.7;   // each player can switch music off
     },
@@ -1796,7 +1796,7 @@
     let napT = 0, napping = false;
     const nap = () => {
       const c = audio.ctx; if (!c || napping) return;
-      napping = true;
+      napping = true; audio._asleep = true;      // (so a volume change while away can't turn it back up)
       try { const gn = audio.master.gain, now = c.currentTime; gn.cancelScheduledValues(now); gn.setValueAtTime(gn.value, now); gn.setTargetAtTime(0, now, 0.03); } catch (e) { /* fine */ }
       clearTimeout(napT);
       napT = setTimeout(() => { if (napping && c.state === 'running') try { const pr = c.suspend(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* fine */ } }, 300);
@@ -1804,7 +1804,7 @@
     const back = () => {
       clearTimeout(napT);
       if (!napping) return;
-      napping = false;
+      napping = false; audio._asleep = false;
       const c = audio.ctx; if (!c) return;
       try { audio.master.gain.cancelScheduledValues(c.currentTime); } catch (e) { /* fine */ }
       audio.applyVolumes(); audio.resume();
@@ -1821,7 +1821,7 @@
   {
     const warm = () => {
       const c = audio.ensure(); if (!c) return;
-      audio.resume();
+      audio.resume(); audio._warmed = true;
       try { const b = c.createBuffer(1, Math.ceil(c.sampleRate * 0.05), c.sampleRate), src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.start(); } catch (e) { /* fine */ }
     };
     const FIRST = ['pointerdown', 'touchstart', 'keydown'];

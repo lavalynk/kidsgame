@@ -167,12 +167,12 @@ with sync_playwright() as pw:
 
     # 6. the first touch warms the sound up; the Android app warms up as it opens
     ctx, pg = page(b, 'claw', tag='warm')
-    none = pg.evaluate("!Arcade.audio.ctx")
+    cold = pg.evaluate("!Arcade.audio._warmed")
     pg.evaluate("window.dispatchEvent(new PointerEvent('pointerdown'))"); pg.wait_for_timeout(300)
-    check(none and pg.evaluate("!!Arcade.audio.ctx && Arcade.audio.ctx.state === 'running'"), f'the first touch wakes the sound up before the game hears it (no sound engine before: {none})')
+    check(cold and pg.evaluate("!!Arcade.audio._warmed && Arcade.audio.ctx.state === 'running'"), f'the first touch warms the sound up (cold before: {cold})')
     ctx.close()
     ctx, pg = page(b, 'claw', tag='warm-app', native=True)
-    check(pg.evaluate("!!Arcade.audio.ctx"), 'in the Android app the sound warms up as the page opens')
+    check(pg.evaluate("!!Arcade.audio._warmed"), 'in the Android app the sound warms up as the page opens')
     ctx.close()
 
     # 7. endings
@@ -180,7 +180,7 @@ with sync_playwright() as pw:
     e = pg.evaluate("""() => { const K = ArcadeSounds.kit, H = ArcadeSounds.games.hoops;
       const freqs = (r) => r.map(L => (Array.isArray(L) ? L : L.z)[2]);
       const shapes = (r) => r.map(L => (Array.isArray(L) ? L : L.z)[6] || 0);
-      return { nice: freqs(K.nicetry), niceShapes: shapes(K.nicetry), buzz: freqs(H.buzzer[0]), buzzShapes: shapes(H.buzzer[0]) }; }""")
+      return { nice: freqs(K.nicetry), niceShapes: shapes(K.nicetry), buzz: freqs(H.buzzer), buzzShapes: shapes(H.buzzer) }; }""")
     nice = e['nice'][:3]
     check(nice == sorted(nice) and nice[-1] > nice[0], f"'Nice try!' goes up, like good news ({e['nice']})")
     check(all(s in (0, 1) for s in e['niceShapes']), f"'Nice try!' is made of round sounds only ({e['niceShapes']})")
