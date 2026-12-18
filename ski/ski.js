@@ -598,29 +598,86 @@
       }
     }
   }
-  // (Dec 17) the picture behind the menus before any run: a snowy slope with pine woods down both sides, a rock,
-  // a snowman and a few floating snowflakes (it used to be plain white, which the menu's dimming turned grey)
-  const MENU_THINGS = [['tree', 60, 120], ['tree', 140, 260], ['tree', 40, 420], ['tree', 150, 540], ['tree', 900, 110],
-    ['tree', 820, 250], ['tree', 930, 380], ['tree', 840, 520], ['rock', 330, 380], ['snowman', 640, 230], ['tree', 250, 70], ['tree', 720, 60]];
+  // (Dec 17) the picture behind the menus before any run. (Dec 18, launch polish) It was a plain white slope, which the
+  // menu's dimming turned a dull grey: now a postcard instead. A blue sky, two rows of snowy mountains with blue shade
+  // on their right sides, a pine forest along the foot of them, the slope coming down to us with soft drifts, a few
+  // trees, a rock and a snowman. All of that is painted ONCE into a hidden canvas (menuBack); only the floating
+  // snowflakes and the falling snow move (none of it in Calm motion).
+  const MENU_THINGS = [['tree', 70, 330], ['tree', 150, 420], ['tree', 40, 500], ['tree', 890, 320], ['tree', 820, 430],
+    ['tree', 930, 520], ['rock', 300, 470], ['snowman', 680, 380]];
+  let menuBack = null;
+  function paintMenuBack() {
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d');
+    // the sky: deep blue at the top, pale near the mountains
+    let gr = x.createLinearGradient(0, 0, 0, 260);
+    gr.addColorStop(0, '#4fa3f7'); gr.addColorStop(1, '#cfe8ff');
+    x.fillStyle = gr; x.fillRect(0, 0, W, H);
+    // two soft clouds
+    x.fillStyle = 'rgba(255,255,255,0.85)';
+    for (const [cx, cy, k] of [[180, 70, 1], [760, 50, 0.8]]) {
+      for (const [dx, dy, r] of [[0, 0, 26], [30, -10, 32], [64, 0, 24], [32, 8, 26]]) { x.beginPath(); x.arc(cx + dx * k, cy + dy * k, r * k, 0, Math.PI * 2); x.fill(); }
+    }
+    // a mountain: a white peak with a blue shaded right side and a ragged snow line
+    const mountain = (mx, base, w, h, far) => {
+      x.beginPath(); x.moveTo(mx - w / 2, base); x.lineTo(mx, base - h); x.lineTo(mx + w / 2, base); x.closePath();
+      x.fillStyle = far ? '#dbe9fb' : '#f4f9ff'; x.fill();
+      x.beginPath(); x.moveTo(mx, base - h); x.lineTo(mx + w / 2, base); x.lineTo(mx + w * 0.06, base); x.closePath();
+      x.fillStyle = far ? 'rgba(120,150,210,0.35)' : 'rgba(110,150,215,0.32)'; x.fill();
+      x.lineWidth = far ? 3 : 4; x.strokeStyle = far ? 'rgba(80,110,170,0.35)' : 'rgba(60,90,150,0.55)'; x.lineJoin = 'round';
+      x.beginPath(); x.moveTo(mx - w / 2, base); x.lineTo(mx, base - h); x.lineTo(mx + w / 2, base); x.stroke();
+    };
+    for (const [mx, w, h] of [[120, 420, 150], [470, 520, 190], [840, 460, 160]]) mountain(mx, 250, w, h, true);
+    for (const [mx, w, h] of [[300, 460, 170], [680, 520, 200]]) mountain(mx, 270, w, h, false);
+    // the forest at the foot of the mountains: a row of little dark pines
+    for (let i = 0; i < 34; i++) {
+      const px = i * 30 - 10 + (i % 3) * 6, base = 282 + (i % 2) * 6, ph = 30 + ((i * 7) % 3) * 8;
+      x.fillStyle = i % 2 ? '#2f7d5b' : '#276b4e';
+      x.beginPath(); x.moveTo(px, base - ph); x.lineTo(px + 13, base); x.lineTo(px - 13, base); x.closePath(); x.fill();
+      x.fillStyle = '#ffffff'; x.beginPath(); x.moveTo(px, base - ph); x.lineTo(px + 5, base - ph + 11); x.lineTo(px - 5, base - ph + 11); x.closePath(); x.fill();
+    }
+    // the slope: a big snowy hill in front, with a gentle blue shade at its top edge
+    x.beginPath(); x.moveTo(0, 300); x.quadraticCurveTo(W * 0.3, 262, W * 0.55, 286); x.quadraticCurveTo(W * 0.8, 306, W, 276);
+    x.lineTo(W, H); x.lineTo(0, H); x.closePath();
+    gr = x.createLinearGradient(0, 270, 0, H);
+    gr.addColorStop(0, '#e3eefc'); gr.addColorStop(0.25, '#f7fbff'); gr.addColorStop(1, '#ffffff');
+    x.fillStyle = gr; x.fill();
+    x.lineWidth = 4; x.strokeStyle = 'rgba(120,155,210,0.55)'; x.stroke();
+    // soft drifts and wind streaks on the slope
+    x.strokeStyle = 'rgba(160,190,230,0.45)'; x.lineCap = 'round'; x.lineWidth = 5;
+    for (let i = 0; i < 7; i++) {
+      const sx0 = 220 + (i * 211) % 560, sy0 = 330 + i * 30;
+      x.beginPath(); x.moveTo(sx0, sy0); x.quadraticCurveTo(sx0 + 60, sy0 - 9, sx0 + 140, sy0); x.stroke();
+    }
+    // two ski tracks curving down the middle
+    x.strokeStyle = 'rgba(120,150,200,0.35)'; x.lineWidth = 3.5;
+    for (const side of [-6, 6]) {
+      x.beginPath(); x.moveTo(470 + side, 300);
+      x.bezierCurveTo(560 + side, 360, 380 + side, 420, 500 + side, H + 10); x.stroke();
+    }
+    for (const [k, px, py] of MENU_THINGS) {
+      const T = A.THINGS[k], im = A.thingImg(k); if (!im) return null;   // (a picture not loaded yet: try again next frame)
+      drawShadow(x, px, py, T.hit + 10);
+      x.drawImage(im, px - T.foot[0], py - T.foot[1], T.w, T.h);
+    }
+    return c;
+  }
   function drawMenuSlope(ctx) {
     const t = performance.now() / 1000, calm = Arcade.calm && Arcade.calm();
-    const gr = ctx.createLinearGradient(0, 0, 0, H);
-    gr.addColorStop(0, '#e9f3ff'); gr.addColorStop(1, '#f8fbff');
-    ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = '#dce9f7'; ctx.lineWidth = 6; ctx.lineCap = 'round';
-    for (let i = 0; i < 9; i++) {           // soft wind streaks in the snow
-      const y = 40 + i * 60, x = (i * 173) % 700;
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 60, y - 8, x + 140, y); ctx.stroke();
-    }
-    for (const [k, x, y] of MENU_THINGS) {
-      const T = A.THINGS[k], im = A.thingImg(k); if (!im) continue;
-      drawShadow(ctx, x, y, T.hit + 10);
-      ctx.drawImage(im, x - T.foot[0], y - T.foot[1], T.w, T.h);
-    }
+    if (!menuBack) menuBack = paintMenuBack();
+    if (menuBack) ctx.drawImage(menuBack, 0, 0);
+    else { ctx.fillStyle = '#cfe8ff'; ctx.fillRect(0, 0, W, H); }
     const fl = A.thingImg('flake');
     if (fl) for (let i = 0; i < 5; i++) {
-      const x = 300 + i * 90, y = 150 + (i % 2) * 140 + (calm ? 0 : Math.sin(t * 2 + i) * 6);
+      const x = 300 + i * 90, y = 360 + (i % 2) * 70 + (calm ? 0 : Math.sin(t * 2 + i) * 6);
       ctx.drawImage(fl, x - 22, y - 22, 44, 44);
+    }
+    if (calm) return;
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';      // a gentle snowfall over everything
+    for (let i = 0; i < 40; i++) {
+      const sp = 18 + (i % 5) * 7, r = 1.5 + (i % 3);
+      const yy = ((i * 97 + t * sp) % (H + 20)) - 10, xx = ((i * 211) % W) + Math.sin(t * 0.8 + i) * 12;
+      ctx.beginPath(); ctx.arc(xx, yy, r, 0, Math.PI * 2); ctx.fill();
     }
   }
   function drawShadow(ctx, x, y, w) { ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.3, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(90,120,170,0.22)'; ctx.fill(); }

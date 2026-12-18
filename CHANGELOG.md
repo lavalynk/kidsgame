@@ -2,6 +2,11 @@
 
 Newest first. Written for humans.
 
+## 2026-12-18 (Friday, evening) — Snowy Slopes: a real mountain behind the menus
+
+- Behind the hill picker there's now a picture: blue sky, clouds, snowy mountains, a pine forest and the slope with its snowman. Before, it was plain white snow that looked grey behind the menu.
+- Gentle snow falls over it (it stays still when Calm motion is on).
+
 ## 2026-12-18 (Friday, afternoon) — Playing with friends: no names go between phones
 
 - When kids play together on several phones (racing, Hoops, Turbo Bike, Bubble School, Fishing, Archery, Claw Catch and visiting My House), the game used to send the child's typed name to the other phones. Now it never does: friends are shown by their animal and color only.
