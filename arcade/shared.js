@@ -2485,15 +2485,34 @@
     return s + '</span>';
   }
 
-  let toastTimer = null;
+  let toastTimer = null, toastWatch = null, toastHeld = null, toastOn = '', toastLive = false;
+  // (Dec 18, launch build: on a small sideways phone the "Surprise!" note slid in over the first tile of a level
+  //  picker. Now a note that came on a menu screen slides away when the child moves on to another screen (news from
+  //  playing stays while the results open; tap-to-start + the title menu count as one), and on a short screen a note
+  //  that arrives while a level picker is open waits until the child leaves the picker.)
+  const menuNow = () => { if (!(window.ArcadeMenus && ArcadeMenus.isOpen && ArcadeMenus.screen)) return '';
+    const id = ArcadeMenus.screen() || 'menu'; return id === 'tap' ? 'title' : id; };
+  const toastWaits = () => innerHeight < 520 && menuNow() === 'levels';
   function toast(html, icon = icons.trophy) {
     if (window.Arcade && window.Arcade.demoOn) return;   // (no news during the "Show me" demo)
+    if (toastWaits()) { toastHeld = [html, icon]; watchToast(); return; }
     let t = document.querySelector('.ar-toast');
     if (!t) { t = h('div', { class: 'ar-toast' }); document.body.appendChild(t); }
     t.innerHTML = icon + '<span>' + html + '</span>';
     requestAnimationFrame(() => t.classList.add('show'));
+    toastOn = menuNow(); toastLive = true;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+    toastTimer = setTimeout(() => { t.classList.remove('show'); toastLive = false; }, 2600);
+    watchToast();
+  }
+  function watchToast() {
+    if (toastWatch) return;
+    toastWatch = setInterval(() => {
+      const t = document.querySelector('.ar-toast'), showing = toastLive && !!t;
+      if (showing && toastOn && menuNow() !== toastOn) { t.classList.remove('show'); clearTimeout(toastTimer); toastLive = false; }
+      else if (!showing && toastHeld && !toastWaits()) { const [a, b] = toastHeld; toastHeld = null; toast(a, b); return; }
+      if (!showing && !toastHeld) { clearInterval(toastWatch); toastWatch = null; }
+    }, 200);
   }
 
   // Full-screen confetti for celebrations (its own little canvas + loop)
