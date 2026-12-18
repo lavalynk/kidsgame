@@ -1358,6 +1358,11 @@
       g.sfx('star'); if (wave.boss) { g.music.mood({ energy: 1, tempo: 1 }); if (g.music.boss && S.wave < st.waves.length) g.music.boss(false); }   // (back to the level's song if there's more to walk; a boss at the end ends on its own song)
     }
     if (S.go > 0) S.go -= dt;
+    // (Dec 18) standing still while the way is open: GO! blinks again every few seconds (a little one may not know to walk on to the chest)
+    if (!S.locked && !S.won && !S.lost && S.go <= 0 && !(S.story && S.storyT < STORY_T)) {
+      if (S.idleX == null || Math.abs(h.x - S.idleX) > 6) { S.idleX = h.x; S.idleT = 0; }
+      else if ((S.idleT += dt) > 4) { S.go = 3; S.idleT = 0; }
+    }
 
     // the wizard's sparks
     for (const b of S.bolts) {
