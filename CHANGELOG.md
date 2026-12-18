@@ -2,6 +2,11 @@
 
 Newest first. Written for humans.
 
+## 2026-12-18 (Friday, evening) — Jungle Jump + Space Defender: end screens show pictures, not sentences
+
+- After a level, Jungle Jump used to write "Berries: 7 / 24" and "A treasure is hidden somewhere…". Now it shows little pictures a pre-reader understands: the world's goodie (berry, gem, snowflake…) with how many you got, and the treasure chest (grey until you find it, golden once you have).
+- Space Defender's Endless results said "Loops: 2" and "Best combo: 12"; now a loop arrow and a flame picture stand next to the numbers.
+
 ## 2026-12-18 (Friday, evening) — Progress that is never lost
 
 - **The Back button can't wipe new stars any more.** A page the phone brought back from memory (Back button, Android's
@@ -19,6 +24,7 @@ Newest first. Written for humans.
 
 ## Turbo Bike: every track has its own picture
 - On the Pick a track page, the first five tracks looked the same in different colors. Each one now has its own little mark: a flower and sun for Sunny Start, a cactus for Dusty Hills, pine trees, a snowy top, a smoking volcano. Built tracks get one for their place too.
+
 
 ## 2026-12-18 (Friday, evening) — Mini RC Racers + Space Defender: two small fixes
 

@@ -1571,7 +1571,7 @@
     if (sector.endless) {
       if (endlessLoop >= 2) g.achieve('loop3');
       const stars = score >= 60000 ? 3 : score >= 30000 ? 2 : score >= 10000 ? 1 : 0;
-      g.finish({ win: false, score, stars, title: 'Great flying!', lines: ['Loops: ' + (endlessLoop + 1), 'Best combo: ' + bestCombo], delay: 1200 });
+      g.finish({ win: false, score, stars, title: 'Great flying!', lines: [{ icon: icons.again, text: String(endlessLoop + 1) }, { icon: icons.fire, text: 'Combo ' + bestCombo }]   /* (Dec 18: pictures, like the other results) */, delay: 1200 });
       return;
     }
     const lines = sector.final ? ['You reached: ' + CHIMERA_PHASES[chim.phase].part] : ['You got to ' + (boss ? (boss.kind === 'mini' ? 'the mini boss' : 'the big boss') : 'wave ' + Math.max(1, waveIdx + 1))];
