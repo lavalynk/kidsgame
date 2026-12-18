@@ -2,6 +2,17 @@
 
 Newest first. Written for humans.
 
+## 2026-12-18 (Friday) — Launch build: no little one gets stuck in the sports games
+
+- **Sit still and the game shows you again.** Hoop Heroes brings back its "Pull back and let go!" card after 5 seconds,
+  Putt-Putt Park its pulling hand after 6, Fishing Frenzy its "Hold, then let go to cast!" card after 7. Before, each
+  tip only showed before the very first shot. Touching the screen starts the wait over.
+- **Bullseye Adventure** gets a pulling hand at Pip's bow too: before the first arrow, and again after 6 seconds still.
+- **Fishing Frenzy:** the Done button is easier to hit (the finger target reaches a bit past the drawn button).
+- **Bowling Buddies (getting ready for speed):** the 3D picture can now sit as its own layer under the game instead of
+  being copied onto it every frame (about 130 ms down to about 1 ms a frame on a slow test computer). It switches on
+  once the shared kit lets Bowling's canvas be see-through; until then nothing changes.
+
 ## 2026-12-18 (Friday, evening) — Backups in the Parent corner
 
 - **Save a backup, bring it back later.** Parent corner > Device has two new buttons. "Save a backup" saves one file

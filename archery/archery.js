@@ -192,6 +192,7 @@
   let aim = { angle: 20 * DEG, power: 0 };
   let drag = null;      // {mode:'ptr'|'key', sx, sy} while pulling
   let arrowsLeft = 0, shots = 0, score = 0, waitT = 0;
+  let still = 0;        // (Dec 18) seconds ready to shoot with nothing pressed: a hand shows how to pull
   let wind = 0;         // wind strength for this level (+ = pushes right)
   let thresholds = [0, 0, 0];
   let stats = null, popups = [], pops = [], banner = 0, pendingShot = null, ended = false;
@@ -298,7 +299,7 @@
     document.body.style.setProperty('--ar-bg', L.time ? TIMES[L.time].sky[0] : theme.bg);
     hatId = ownedPick(g, HATS, g.save.data.hat);
     trailId = ownedPick(g, TRAILS, g.save.data.trail);
-    clock = 0; twang = null; arrows = []; flying = null; phase = 'ready'; drag = null; pendingShot = null; ended = false; lastPath = null;
+    clock = 0; still = 0; twang = null; arrows = []; flying = null; phase = 'ready'; drag = null; pendingShot = null; ended = false; lastPath = null;
     bestArrow = null; replay = null; robotShot = false;
     aim = { angle: 20 * DEG, power: 0 };
     shots = 0; score = 0; waitT = 0; popups = []; pops = []; hatsOff = []; banner = 2.2;
@@ -328,7 +329,7 @@
 
     // peek hooks for automated tests
     window.__archeryState = () => ({
-      level: L.id, phase, score, friends: friendsGame && { order: order.slice(), mySeat, shots: Object.assign({}, frShots), scores: Object.assign({}, frScores), turn: shooterSeat(), queue: frQueue.length }, arrowsLeft: L.practice ? -1 : arrowsLeft, shots, wind, thresholds, stats: Object.assign({}, stats),
+      level: L.id, phase, still, score, friends: friendsGame && { order: order.slice(), mySeat, shots: Object.assign({}, frShots), scores: Object.assign({}, frScores), turn: shooterSeat(), queue: frQueue.length }, arrowsLeft: L.practice ? -1 : arrowsLeft, shots, wind, thresholds, stats: Object.assign({}, stats),
       aim: { angle: aim.angle / DEG, power: aim.power },
       bullSlows, film: g.film && g.film.info(),
       best: bestArrow && { n: bestArrow.n, q: bestArrow.q, frames: bestArrow.rec.length }, replay: replay && { t: replay.t, end: replay.end, age: replay.age, landed: replay.landed },
@@ -532,6 +533,7 @@
       if (inp.down('ArrowUp', 'KeyW')) aim.angle = Math.min(MAX_A, aim.angle + 45 * DEG * dt);
       if (inp.down('ArrowDown', 'KeyS')) aim.angle = Math.max(MIN_A, aim.angle - 45 * DEG * dt);
     }
+    still = phase === 'ready' && myTurn() && !ptr.down && !inp.down('ArrowUp', 'KeyW', 'ArrowDown', 'KeyS', 'Space') && !g.demo ? still + dt : 0;
     if (phase === 'ready' && myTurn()) {
       if (pendingShot) {                   // test helper
         aim.angle = math.clamp(pendingShot.angle, MIN_A, MAX_A); aim.power = math.clamp(pendingShot.power, 0, 1);
@@ -1960,6 +1962,19 @@
     D.circle(ctx, p.x - OX, p.y, 16, 'rgba(255,209,102,0.85)', 4);
   }
 
+  // (Dec 18, launch build) a hand that pulls back from Pip's bow and lets go: shown before the first arrow and
+  // again after 6 s of sitting still, so a little one who doesn't know what to do sees it (the same hand as golf's)
+  function drawPullHand(ctx) {
+    const p = launchPoint(aim.angle, 0), dx = Math.cos(aim.angle), dy = -Math.sin(aim.angle);
+    const k = (clock * 0.7) % 1, pull = Math.min(1, k * 1.6) * 80;
+    const x = p.nx - dx * (24 + pull), y = p.ny - dy * (24 + pull);
+    ctx.save(); ctx.globalAlpha = k > 0.85 ? (1 - k) / 0.15 : 0.9;
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 5; ctx.setLineDash([6, 8]);
+    ctx.beginPath(); ctx.moveTo(p.nx, p.ny); ctx.lineTo(x, y); ctx.stroke(); ctx.setLineDash([]);
+    D.circle(ctx, x, y, 14, '#ffd6a5', 3.5); D.circle(ctx, x, y, 5, '#fff', 0);
+    ctx.restore();
+  }
+
   function arrowIcon(ctx, x, y, on) {
     ctx.save(); ctx.translate(x, y); ctx.rotate(-Math.PI / 2); ctx.globalAlpha = on ? 1 : 0.3; ctx.scale(0.7, 0.7);
     arrowShape(ctx, ARROW_LEN); ctx.restore();
@@ -2087,6 +2102,7 @@
     if (flying) drawFlying(ctx, flying);
     if (replay && !replay.landed) drawFlying(ctx, replay.ghost);
     drawPull(g, ctx);
+    if (canShoot && phase === 'ready' && g.state === 'play' && !replay && still > (arrows.length ? 6 : 1.5)) drawPullHand(ctx);
     for (const p of popups) D.popup(ctx, p, { life: 1.3 });
     if (g.state === 'play') { ctx.restore(); g.film.hud(ctx); ctx.save(); ctx.translate(OX, 0); }   // (the score stays put while the camera leans in on a bullseye)
     if (replay) { drawReplayBars(ctx); return; }   // (the replay: film bars, no score)

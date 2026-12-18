@@ -158,6 +158,7 @@
   let L, balls, score, rival, timeLeft, started, over, endWait, streak, onFire, made, shots, swishes,
     bestStreak, bonusMade, hoop, rimR, assist, popups, fx, aim, charge, drag, wasDown = false, nextBall, ready, design,
     bigText, clock, net, buzzerBeater, crowd, neighbors;
+  let still = 0;      // (Dec 18) seconds with a ball ready and no finger down: the tip card comes back after a while
   let countdown = 0;   // Friends games: "3, 2, 1, GO!" on every phone at once, then everyone's clock starts
 
   // ---------------------------------------------------------------
@@ -219,7 +220,7 @@
     rack = L.court === 'rack' ? { hits: {}, marks: {}, full: 0, stars: 0 } : null;
     RIM_H = rimAt(0); hoop.z = hoopZAt(0);           // (the challenge courts' moving hoop starts in the middle)
     rival = L.rival ? { ...L.rival, score: 0, t: 0.8, mult: g.pick(0.7, 1, 1), seed: 7 } : null;
-    aim = 0; charge = null; drag = null; nextBall = 0; ready = true; bigText = null; crowd = 0; aww = 0; fansW = -1;
+    aim = 0; charge = null; drag = null; nextBall = 0; ready = true; still = 0; bigText = null; crowd = 0; aww = 0; fansW = -1;
     net = { swish: 0, fire: 0 };
     if (L.court === 'hot') onFire = true;           // Hot Shots: the net is on fire from the start
     // the two machines next to yours: a kid on the left, your rival on the right
@@ -230,7 +231,7 @@
 
     // ---- test hooks ----
     window.__hoopsState = () => ({
-      level: L.id, countdown, started, score, rival: rival ? rival.score : null, timeLeft, over, streak, onFire, made, shots, swishes,
+      level: L.id, countdown, started, still, score, rival: rival ? rival.score : null, timeLeft, over, streak, onFire, made, shots, swishes,
       bonus: inBonus(), hoop: { ...hoop }, flying: balls.filter(b => b.state === 'fly').length, ready,
       hand: { y: proj(START.x, START.h, START.z).y, r: BALL_R * proj(START.x, START.h, START.z).s, pull: PULL },
       balls: balls.map(b => ({ state: b.state, x: +b.x.toFixed(3), h: +b.h.toFixed(3), z: +b.z.toFixed(3) })),
@@ -493,6 +494,7 @@
       shoot(g, p * 1.15, aim); charge = null;
     }
 
+    still = ready && started && !over && !drag && charge == null && !pt.down && !g.demo ? still + dt : 0;
     // ---- the balls ----
     for (const b of balls) moveBall(g, b, dt);
     // (Nov 24, the Star Road) the trail picked in Looks follows each ball through the air
@@ -873,7 +875,7 @@
       // big 3, 2, 1 in the middle (with a little bounce on each number)
       const n = Math.max(1, Math.ceil(countdown - 0.2)), f = (countdown - 0.2) % 1;
       D.text(ctx, String(n), W / 2, 300, { size: 130 * (0.85 + 0.25 * f), color: '#ffd166' });
-    } else if (!started && !over) drawPullHint(ctx, t);
+    } else if ((!started || still > 5) && !over) drawPullHint(ctx, t);   // (and again after 5 s sitting still)
   }
 
   // The first-throw tip (Dec 17): a soft white card beside the ball instead of white words over the net, with a
