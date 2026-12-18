@@ -273,6 +273,24 @@ window.QuestScenery = (function () {
     cache.prev = have && have.th === th && have.H === H ? have : null;
     const m = c.getTransform(), q = min(2, max(0.3, Math.hypot(m.a, m.b)));
     const L = { th, q, cw, H, T, n: 0, w: {}, rows: {} };
+    // (Dec 18) same place, same height: never paint it all again. The same sharpness (only the screen's width changed)
+    // = the same pictures; less sharp (a slow phone turning the picture down mid-fight) = the sharp ones shrunk, which
+    // is one quick copy each instead of thousands of shapes through a color filter.
+    const from = have && have.th === th && have.H === H && have.T === T && have.q >= q - 0.001 ? have : null;
+    if (from) {
+      for (const k of ['sky', ...ORDER, 'ground', 'front']) {
+        const src = from[k], h = src.height / from.q;
+        if (Math.abs(from.q - q) < 0.001) L[k] = src;
+        else {
+          const cv = document.createElement('canvas'); cv.width = Math.round(from.w[k] * q); cv.height = Math.ceil(h * q);
+          cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height); L[k] = cv;
+        }
+        L.w[k] = from.w[k]; L.n++;
+      }
+      Object.assign(L.rows, from.rows); L.skyTo = from.skyTo;
+      if (Math.abs(from.q - q) >= 0.001) measure(L, th, H, T, q);
+      return (cache.now = L);
+    }
     const strip = (k, w, h, paint, down = 0) => {
       const cv = document.createElement('canvas'); cv.width = Math.round(w * q); cv.height = Math.ceil(h * q);
       const x = cv.getContext('2d', { willReadFrequently: false }); x.setTransform(cv.width / w, 0, 0, q, 0, -down * q); paint(x);
@@ -283,7 +301,11 @@ window.QuestScenery = (function () {
     for (const k of ORDER) strip(k, SIZE[k], T + 2, (x) => { tint(x); PAINT[k](x, SIZE[k], T, H, b); });
     strip('ground', SIZE.ground, H - T, (x) => { tint(x); PAINT.ground(x, SIZE.ground, T, H, b); });
     strip('front', SIZE.front, FRONT, (x) => { tint(x); PAINT.front(x, SIZE.front, T, H, b); }, H - FRONT);
-    // which rows have paint, and from which row down is a layer solid all the way across? (measured once per place)
+    measure(L, th, H, T, q);
+    return (cache.now = L);
+  }
+  // which rows have paint, and from which row down is a layer solid all the way across? (measured once per place)
+  function measure(L, th, H, T, q) {
     const key = th + '|' + H + '|' + T, known = ROWS[key] || (ROWS[key] = {});
     const rowsFor = (k) => {
       if (!known[k]) { const r = rowsOf(L[k]); known[k] = [r[0] / q, r[1] / q]; }
@@ -295,7 +317,6 @@ window.QuestScenery = (function () {
       if (k !== 'front') covered = min(covered, r[1]);
     }
     L.rows.ground = [0, L.ground.height]; L.skyTo = covered;
-    return (cache.now = L);
   }
   const FRONT = 70;                          // (the front layer is only this high)
   function rowsOf(cv) {                      // [first row with paint, the row from which every pixel is solid down to the bottom]
