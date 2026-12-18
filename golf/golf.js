@@ -1670,7 +1670,7 @@
     // lets go (the test bot's best putt), up to 2 putts. A putt that goes in ends the demo ("Your turn!").
     showMe: { secs: 7, think: demoThink },
     howTo: [
-      { pic: Sv(`<circle cx="52" cy="28" r="12" fill="#fff" ${LINK}/><path d="M44 38 L24 62" stroke="#2b2b2b" stroke-width="4" stroke-dasharray="5 6" stroke-linecap="round"/><circle cx="22" cy="64" r="10" fill="#ffd6a5" ${LINK}/>`), text: 'Pull back, let go!', keys: 'Drag &middot; or arrows + hold Space' },
+      { pic: Sv(`<circle cx="52" cy="28" r="12" fill="#fff" ${LINK}/><path d="M44 38 L24 62" stroke="#2b2b2b" stroke-width="4" stroke-dasharray="5 6" stroke-linecap="round"/><circle cx="22" cy="64" r="10" fill="#ffd6a5" ${LINK}/>`), text: 'Pull back, let go!', keys: 'Drag · or arrows + hold Space' },
       { pic: Sv(`<ellipse cx="40" cy="62" rx="20" ry="8" fill="#2b2b2b"/><path d="M40 62 V16" ${LINK}/><path d="M40 16 L64 24 L40 34 Z" fill="#ef476f" ${LINK}/>`), text: 'Get it in the cup' },
       { pic: Sv(`<circle cx="40" cy="40" r="26" fill="#ef476f" ${LINK}/><circle cx="40" cy="40" r="15" fill="#fff" ${LINK}/><circle cx="40" cy="40" r="6" fill="#ffd166" ${LINK}/>`), text: 'Bumpers go boing!' },
       { pic: Sv(`<ellipse cx="40" cy="44" rx="32" ry="22" fill="#4cc9f0" ${LINK}/><path d="M22 40 q6 -6 12 0 q6 6 12 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="52" cy="50" r="7" fill="#fff" ${LINK}/>`), text: 'Splash? Just try again' },

@@ -16,7 +16,7 @@ def ArcadeMenus_screen(pg): return pg.evaluate('ArcadeMenus.screen()')
 prof = {'active': 'p1', 'list': [{'id': 'p1', 'name': '', 'pet': 'cat', 'color': '#ef476f', 'age': 'big'}]}
 with sync_playwright() as pw:
     br = pw.chromium.launch(args=['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'])
-    for game in ['archery', 'bowl']:
+    for game in ['archery', 'golf', 'hoops']:
         for vw, vh in ((667, 375),):
             ctx = br.new_context(viewport={'width': vw, 'height': vh}, has_touch=True, is_mobile=True, device_scale_factor=1)
             pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
@@ -26,6 +26,8 @@ with sync_playwright() as pw:
                 pg.evaluate("p => { localStorage.clear(); localStorage.setItem('kidsArcade.profiles', p); }", json.dumps(prof))
                 pg.reload(); pg.wait_for_timeout(1000); cm.to_title(pg)
                 print('TITLE', tag, [i['attr'] for i in cm.items(pg)])
+                for k in ('more',):
+                    pass
                 for k in ('more',):
                     cm.to_title(pg) if ArcadeMenus_screen(pg) != 'title' else None
                     if cm.find(pg, k):
