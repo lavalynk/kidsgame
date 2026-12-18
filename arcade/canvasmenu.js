@@ -2354,6 +2354,47 @@
     root.push(s);
   }
 
+  // ---- For screen readers (Dec 18, launch build: the accessibility check found the drawn menus can't be read) ----
+  // The menu is a picture, so a screen reader finds nothing in it. Over every button that is in sight lies an invisible
+  // twin made of plain page parts (role=button, its spoken name as its label), in the same place: VoiceOver/TalkBack
+  // users can feel their way round the screen and double-tap, and a desktop reader lists them. The twins take no
+  // finger taps (pointer-events: none) and no Tab (the menu's own Tab and arrow keys still move its ring), so nothing
+  // changes for anyone else. Kept in step about twice a second (things scroll and slide in); the canvas itself is
+  // hidden from readers.
+  let srBox = null, srKey = '';
+  function srSync() {
+    if (!holder) return;
+    if (!srBox) {
+      srBox = document.createElement('div'); srBox.className = 'ar-sr'; srBox.setAttribute('role', 'group');
+      srBox.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden';
+      holder.appendChild(srBox);
+    }
+    const cv = game && game.canvas; if (cv && !cv.hasAttribute('aria-hidden')) cv.setAttribute('aria-hidden', 'true');
+    const open = M.isOpen && ready && scene;
+    const items = open ? hits.filter(h => h.obj.active && h.it.onTap && !h.slider).map(h => {
+      const b = h.obj.getBounds(), say = spoken(h.it);
+      let shown = say && b.centerY >= 0 && b.centerY <= game.scale.height && b.centerX >= 0 && b.centerX <= game.scale.width;
+      if (shown && h.inScroll && M.scroller) { const v = M.scroller.getBounds(); shown = b.centerY >= v.top && b.centerY <= v.bottom; }
+      return shown ? { h, say, x: Math.round(b.x / dpr), y: Math.round(b.y / dpr), w: Math.round(b.width / dpr), hh: Math.round(b.height / dpr) } : null;
+    }).filter(Boolean) : [];
+    const key = (current && current.id || '') + '|' + items.map(i => [i.say, i.x, i.y, i.w, i.hh].join(',')).join(';');
+    if (key === srKey) return;
+    srKey = key;
+    srBox.setAttribute('aria-label', current && current.title ? String(current.title).replace(/<[^>]*>/g, '') : 'Menu');
+    while (srBox.children.length > items.length) srBox.lastChild.remove();
+    items.forEach((i, n) => {
+      let el = srBox.children[n];
+      if (!el) { el = document.createElement('div'); el.setAttribute('role', 'button'); el.tabIndex = -1; srBox.appendChild(el);
+        el.addEventListener('click', () => { const t = el._hit; if (t && t.obj.active && t.it.onTap && M.isOpen) t.it.onTap(t.obj); }); }
+      el._hit = i.h;
+      el.setAttribute('aria-label', i.say);
+      if (i.h.it.picked) el.setAttribute('aria-pressed', 'true'); else el.removeAttribute('aria-pressed');
+      if (i.h.it.locked) el.setAttribute('aria-disabled', 'true'); else el.removeAttribute('aria-disabled');
+      el.style.cssText = `position:absolute;opacity:0;pointer-events:none;overflow:hidden;outline:none;left:${i.x}px;top:${i.y}px;width:${i.w}px;height:${i.hh}px`;
+    });
+  }
+  setInterval(() => { if (!document.hidden) srSync(); }, 500);
+
   // ---- test hooks: what can be tapped, and tap it ----
   // list(): every tappable thing on the open screen with its label + where it is (CSS pixels)
   M.list = () => hits.filter(h => h.obj.active).map(h => {
