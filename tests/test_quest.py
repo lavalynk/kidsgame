@@ -308,6 +308,14 @@ with sync_playwright() as pw:
             try: pg.wait_for_function('__questState().got', timeout=8000)
             except Exception: pass
         check(bool(ST(pg)['got']) == big, f"{sid}: {'a treasure to pick' if big else 'no treasure'} after {boss} ({ST(pg)['got']})")
+        if sid == 's15':                                                 # (Dec 18) the happy ending scene, then the results
+            pg.evaluate('__questBot(false)')
+            try: pg.wait_for_function('__questState().ending >= 6', timeout=20000)
+            except Exception: pass
+            e = ST(pg)
+            check(e['phase'] == 'ending' and e['ending'] >= 6, f"Grumbo's Tower: the happy ending: the rainbow comes back, The End! ({e['phase']}, {e['ending']}s)")
+            pg.screenshot(path=str(OUT / 'quest-ending.png'))
+            pg.keyboard.press('Space')
         cm.wait_screen(pg, 'results')
     res = {'lines': ST(pg)['endLines']}
     check(ST(pg)['happy'], "Grumbo's Tower: at the end of the story Grumbo is happy again")
@@ -361,6 +369,18 @@ with sync_playwright() as pw:
     check(len(before['levels']) >= 3 and not after['levels'] and not after['data'] and after['achievements'] == before['achievements'],
           f"Start fresh: after the check every place, hero and treasure is gone, trophies stay ({len(before['levels'])} places -> {len(after['levels'])})")
     check(pg.locator('[data-gate]').count() == 0, 'Start fresh: back to the places, with Potion Quest from the start')
+
+    # ---- (Dec 18, launch build) a scrambled save from an older version is tidied up and never breaks the game ----
+    pg.evaluate('''() => { const s = JSON.parse(localStorage.getItem('kidsArcade.v1')); s.games.quest.data = { hero: 'dragon', gear: { knight: ['nope', 'goldsword', 'goldsword'], cat: ['x'] },
+      seen: [1, 1, 'x', 500], spot: { level: 's99', wave: 2, hero: 'knight' }, carry: { next: 's2', hero: 'ghost', potions: 3 }, won: 5 }; localStorage.setItem('kidsArcade.v1', JSON.stringify(s)); }''')
+    pg.reload(); pg.wait_for_timeout(1500)
+    play(pg, 's2'); pg.wait_for_timeout(300); s = ST(pg)
+    check(s['phase'] == 'pick', f"scrambled save: the place starts at Pick your hero ({s['phase']})")
+    pg.keyboard.press('Space'); pg.wait_for_timeout(300); s = ST(pg)
+    d = saved()['data']
+    check(s['phase'] == 'play' and s['hero'] == 'knight' and s['gear'] == ['goldsword'], f"scrambled save: Space picks a hero and plays, the real treasure stays ({s['phase']}, {s['hero']}, {s['gear']})")
+    check(d.get('gear') == {'knight': ['goldsword']} and d.get('seen') == [1] and not d.get('spot') and not d.get('carry') and d.get('won') == {},
+          f"scrambled save: only what this version knows is kept ({d})")
 
     # ---- out of hearts: "Nice try!", and Again starts at the same wave ----
     play(pg, 's2'); pg.evaluate('__questPick(0); __questWave(2)')

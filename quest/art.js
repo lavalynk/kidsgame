@@ -124,7 +124,7 @@ window.QuestArt = (function () {
   }
   function foe(ctx, f, t) {
     const dizzy = f.state === 'stun' || f.state === 'dizzy' || f.state === 'fly', wind = f.state === 'windup';
-    const mood = dizzy ? 'dizzy' : 'grumpy';
+    const mood = f.mood || (dizzy ? 'dizzy' : 'grumpy');          // (f.mood = 'happy': Grumbo in the happy ending, Dec 18)
     const R = f.r, z = f.z || 0;
     shadow(ctx, f.x, f.y, R * 1.05, 1 - Math.min(0.5, z / 300));
     ctx.save(); ctx.translate(f.x, f.y - z);
