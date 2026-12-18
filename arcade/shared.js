@@ -525,7 +525,7 @@
       // (cancel first clears anything waiting behind the how-to, stop() ends the how-to, the last cancel ends the rest)
       if (s.muted && window.speechSynthesis) try { speechSynthesis.cancel(); if (window.ArcadeVoice) ArcadeVoice.stop(); speechSynthesis.cancel(); } catch (e) { /* fine */ }
       if (!this.ctx) return;
-      this.master.gain.value = s.muted ? 0 : 1;
+      this.master.gain.value = s.muted || this._asleep ? 0 : 1;   // (_asleep: the page is off the screen, see below)
       this.sfxGain.gain.value = s.sfx * 0.7;
       this.musicGain.gain.value = s.musicOn === false ? 0 : s.music * 0.7;   // each player can switch music off
     },
@@ -805,6 +805,8 @@
         }
         case 'aww':    T(392, 0.3, { slide: 370, type: 'sawtooth', vol: 0.2, filter: 1200, vib: 0.02 }); T(370, 0.3, { delay: 0.3, slide: 349, type: 'sawtooth', vol: 0.2, filter: 1200, vib: 0.02 });
                        T(349, 0.8, { delay: 0.6, slide: 262, type: 'sawtooth', vol: 0.2, filter: 1000, vib: 0.03, vibRate: 6 }); break;
+        case 'nicetry': [392, 523, 659].forEach((f, i) => T(f, i === 2 ? 0.45 : 0.2, { delay: i * 0.14, type: 'triangle', vol: 0.22 }));
+                       T(1047, 0.3, { delay: 0.3, type: 'sine', vol: 0.06, pan: 0.3 }); T(1319, 0.3, { delay: 0.36, type: 'sine', vol: 0.04, pan: -0.3 }); break;
         case 'unlock': arp([659, 784, 988, 1319, 1568], 0.07, { type: 'triangle', vol: 0.2, len: 0.25 });
                        for (let i = 0; i < 6; i++) T(2000 + i * 300, 0.2, { delay: 0.3 + i * 0.04, type: 'sine', vol: 0.04, pan: i % 2 ? 0.5 : -0.5 }); break;
         default: T(440, 0.1);
@@ -1784,6 +1786,50 @@
     for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(ev, wake, { capture: true, passive: true });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
     addEventListener('pageshow', wake);
+  }
+  // (Dec 18, launch build) Leaving the screen (the home button, a call, another tab, the phone locking): ALL sound goes
+  // quiet at once, not only the music. A web view inside an app (the Android app) would otherwise keep playing sound
+  // effects in the background. It fades in 0.1 s (no click), then the sound engine sleeps; coming back wakes it, at the
+  // volume the grown-up set. (In a game the game is paused by then, so its music comes back with "Keep playing"; the
+  // arcade's own menu music carries on by itself. The voice stops in arcade/voice.js.)
+  {
+    let napT = 0, napping = false;
+    const nap = () => {
+      const c = audio.ctx; if (!c || napping) return;
+      napping = true; audio._asleep = true;      // (so a volume change while away can't turn it back up)
+      try { const gn = audio.master.gain, now = c.currentTime; gn.cancelScheduledValues(now); gn.setValueAtTime(gn.value, now); gn.setTargetAtTime(0, now, 0.03); } catch (e) { /* fine */ }
+      clearTimeout(napT);
+      napT = setTimeout(() => { if (napping && c.state === 'running') try { const pr = c.suspend(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* fine */ } }, 300);
+    };
+    const back = () => {
+      clearTimeout(napT);
+      if (!napping) return;
+      napping = false; audio._asleep = false;
+      const c = audio.ctx; if (!c) return;
+      try { audio.master.gain.cancelScheduledValues(c.currentTime); } catch (e) { /* fine */ }
+      audio.applyVolumes(); audio.resume();
+    };
+    audio._napping = () => napping;     // (for tests)
+    document.addEventListener('visibilitychange', () => { if (document.hidden) nap(); else back(); });
+    addEventListener('pagehide', nap); addEventListener('pageshow', back);
+    document.addEventListener('pause', nap); document.addEventListener('resume', back);   // (the Android app's own "gone" / "back")
+  }
+  // (Dec 18, launch build) The very first sound shouldn't lose its start. A phone's speaker takes a moment to switch on,
+  // so the first "tock" after opening the app could come out clipped. The first touch or key wakes the sound engine and
+  // plays a moment of silence, before the game itself hears the touch. The Android app may make sound without a touch,
+  // so there it warms up as the page opens.
+  {
+    const warm = () => {
+      const c = audio.ensure(); if (!c) return;
+      audio.resume(); audio._warmed = true;
+      try { const b = c.createBuffer(1, Math.ceil(c.sampleRate * 0.05), c.sampleRate), src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.start(); } catch (e) { /* fine */ }
+    };
+    const FIRST = ['pointerdown', 'touchstart', 'keydown'];
+    const first = () => { for (const ev of FIRST) removeEventListener(ev, first, true); warm(); };
+    for (const ev of FIRST) addEventListener(ev, first, { capture: true, passive: true });
+    audio._warm = warm;     // (for tests)
+    const app = window.Capacitor && typeof Capacitor.isNativePlatform === 'function' && Capacitor.isNativePlatform();
+    if (app || window.ArcadeNativeTTS) warm();
   }
 
   // ------------------------------------------------------------------
@@ -4366,7 +4412,7 @@
       const moment = bestMoment(result, newBest, before);  // (Dec 17: beat your own best = a short golden moment first)
 
       setTimeout(() => {
-        audio.sfx(result.win ? 'win' : 'aww');
+        audio.sfx(result.win ? 'win' : 'nicetry');   // (Dec 18: not a win still gets a happy "Nice try!" cue, never a sad one)
         if (result.win) confetti();
         // (headless tests that don't ask for it with localStorage 'kidsArcade.testLooks' go straight to the results, like
         //  the controls card: so the older tests that win rounds still find their results screen)
