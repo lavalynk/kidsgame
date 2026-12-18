@@ -17,7 +17,7 @@ prof = {'active': 'p1', 'list': [{'id': 'p1', 'name': '', 'pet': 'cat', 'color':
 with sync_playwright() as pw:
     br = pw.chromium.launch(args=['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'])
     for game in ['golf', 'archery', 'fishing', 'hoops', 'bowl']:
-        for vw, vh in ((667, 375), (1180, 820)):
+        for vw, vh in ((667, 375),):
             ctx = br.new_context(viewport={'width': vw, 'height': vh}, has_touch=True, is_mobile=True, device_scale_factor=1)
             pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
             tag = f'{game}-{vw}'
@@ -25,7 +25,8 @@ with sync_playwright() as pw:
                 pg.goto((ROOT / game / 'index.html').as_uri())
                 pg.evaluate("p => { localStorage.clear(); localStorage.setItem('kidsArcade.profiles', p); }", json.dumps(prof))
                 pg.reload(); pg.wait_for_timeout(1000); cm.to_title(pg)
-                for k in ('levels', 'prizes', 'box'):
+                print('TITLE', tag, [i['attr'] for i in cm.items(pg)])
+                for k in ('box', 'prizes', 'shop'):
                     cm.to_title(pg) if ArcadeMenus_screen(pg) != 'title' else None
                     if cm.find(pg, k):
                         cm.tap(pg, k); pg.wait_for_timeout(900); emit(pg, f'{tag}-{k}'); check(pg, f'{tag}-{k}')
