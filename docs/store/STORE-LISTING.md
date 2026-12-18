@@ -75,9 +75,11 @@ Keep this in step with the privacy page (privacy.html at the site root, owned by
   no ads SDK.
 - One feature uses the internet: the Friends button (in 8 games) lets phones play together. Phones meet
   in a "room" on the arcade's own relay (a Cloudflare Worker, server/), using a 3-picture room code.
-  Only game moves pass through it (pet, color, positions on screen); no names, nothing is stored, and the
-  room is gone when everyone leaves. In the Play form this is "data is processed ephemerally / not
-  collected". Everything else works with no connection.
+  Only game moves pass through it (positions on screen, plus the animal and color each player picked, and
+  the car's look in Mini RC Racers); names are never sent, nothing is stored, no logs are kept, a room
+  holds at most four phones and is gone when everyone leaves. Like any website, Cloudflare sees each
+  phone's internet address while passing messages along. In the Play form this is "data is processed
+  ephemerally / not collected". Everything else works with no connection.
 - Permissions: internet (only for Friends and downloading updates). No microphone, camera or location.
   The games use on-device speech for read-aloud and an optional short vibration on some phones.
 - Privacy policy link: https://lavalynk.github.io/kidsgame/privacy.html (also linked from Parent corner > Help).
