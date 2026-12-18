@@ -2,6 +2,11 @@
 
 Newest first. Written for humans.
 
+## Title screens and menus: cleaner names, tidier buttons, and screen readers
+- A dash in a game's name looked like an equals sign ("Putt=Putt Park"). It's a proper chunky dash now.
+- On a phone held sideways, Turbo Bike's four small buttons came out three in a row with "Friends" alone underneath. They sit two and two now.
+- Every menu can now be read out by a phone's or computer's screen reader (VoiceOver, TalkBack and the like): each button in sight has a name it can say, and activating it does what a tap does. Nothing changes for anyone else.
+
 ## Turbo Bike: every track has its own picture
 - On the Pick a track page, the first five tracks looked the same in different colors. Each one now has its own little mark: a flower and sun for Sunny Start, a cactus for Dusty Hills, pine trees, a snowy top, a smoking volcano. Built tracks get one for their place too.
 
