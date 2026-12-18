@@ -2,6 +2,16 @@
 
 Newest first. Written for humans.
 
+## 2026-12-18 (Friday, evening) — Progress that is never lost
+
+- **The Back button can't wipe new stars any more.** A page the phone brought back from memory (Back button, Android's
+  back gesture) kept the saves it had read before the game, and its next save wrote that old copy over the stars,
+  trophies and stickers just won. Now a page reads the saves again whenever it comes back, is shown again, or another
+  tab saves.
+- **A game's record stays the same record**, so a game can't write its progress into a copy the save no longer has.
+- **Players added or renamed in the Parent corner stay**, even when Back brings the hub back from memory.
+- New check: tests/test_saves_safe.py.
+
 ## Title screens and menus: cleaner names, tidier buttons, and screen readers
 - A dash in a game's name looked like an equals sign ("Putt=Putt Park"). It's a proper chunky dash now.
 - On a phone held sideways, Turbo Bike's four small buttons came out three in a row with "Friends" alone underneath. They sit two and two now.
