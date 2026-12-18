@@ -1435,7 +1435,7 @@
   const tap = (fn) => () => { Arcade.audio.resume(); fn(); };
   let shownWide = innerWidth >= innerHeight;
   function houseScreen() {
-    const wide = shownWide = innerWidth >= innerHeight, h = house(), T = wide ? 74 : 70;
+    const wide = shownWide = innerWidth >= innerHeight, h = house(), short = wide && innerHeight < 420, T = short ? 88 : wide ? 74 : 70;
     // the top row
     // (Dec 17, playtest: the Home tile looked like one of the room tabs and random taps left the game: Home is the
     //  round corner button now, like in every game, see cornerHome below)
@@ -1452,7 +1452,7 @@
     if (visiting == null && HP) { const mp = myPet(); nav.push({ pic: mp ? HP.svg(mp.kind, mp.color, 'happy') : HP.ICON, name: '', fill: true, attr: 'pet', label: 'My pet', color: '#ffe3ee',
       badge: mp && !petToday().happy ? HP.ICON : undefined, onTap: tap(() => { Arcade.sfx('click'); petScreen(); }) }); }
     if (visiting == null && LK) nav.push({ pic: LK.ICON, name: '', fill: true, attr: 'looks', label: 'Looks', color: '#f3e8ff', onTap: tap(() => { Arcade.sfx('click'); looksScreen(); }) });
-    const navRow = { t: 'tiles', w: T, h: T, items: nav, gap: wide && nav.length > 8 ? 6 : 12 };   // (Dec 8: 9 tiles with the pet: closer together, so they stay on one line)
+    const navRow = { t: 'tiles', w: T, h: T, items: nav, gap: wide && (nav.length > 8 || short) ? 6 : 12 };   // (Dec 8: 9 tiles with the pet: closer together, so they stay on one line)
     const roomRow = (w) => ({ t: 'live', canvas: rcv, w, attr: 'room', label: 'room', onDown: roomDown, onMove: roomMove, onUp: roomUp });
     if (visiting != null) {
       ArcadeMenus.open({ id: 'house', top: [navRow], rows: [roomRow(wide ? 520 : 420)], onKey: keys });
@@ -1479,12 +1479,11 @@
         onTap: () => shopTap(it.id) });
     }
     if (h.pos[sp.id] && h.placed[sp.id]) items.push({ pic: BACK, name: '', attr: 'back', label: 'Put it back', onTap: () => shopTap('back') });
-    // (Dec 18, launch check) a short sideways phone (an iPhone SE: 320 tall): everything was squeezed to 41 px. There the
-    //  room is a little smaller and the shop tiles as tall as the others, so the buttons stay at least 48 px.
-    const short = wide && innerHeight < 420;
-    const shopRow = { t: 'tiles', w: wide ? (short ? 84 : 90) : 88, h: wide ? (short ? 84 : 100) : 96, items };
-    const roomW = short ? 330 : 414;
-    if (wide) ArcadeMenus.open({ id: 'house', top: [navRow, { t: 'cols', keep: true, gap: 14, cols: [{ w: roomW, rows: [roomRow(roomW)] }, { w: 332, rows: [spots] }] }], rows: [shopRow], onKey: keys });
+    // (Dec 18, launch check) a short sideways phone (an iPhone SE: 320 tall): the buttons came out 41 px. There (`short`)
+    //  the tiles are bigger (T 88), closer together, the room a little smaller, so they stay at least 48 px.
+    const shopRow = { t: 'tiles', w: wide ? (short ? T : 90) : 88, h: wide ? (short ? T : 100) : 96, items };
+    const roomW = short ? 350 : 414, spotsW = short ? 4 * T + 12 : 332;
+    if (wide) ArcadeMenus.open({ id: 'house', top: [navRow, { t: 'cols', keep: true, gap: 14, cols: [{ w: roomW, rows: [roomRow(roomW)] }, { w: spotsW, rows: [spots] }] }], rows: [shopRow], onKey: keys });
     else ArcadeMenus.open({ id: 'house', top: [navRow, roomRow(420)], rows: [spots, shopRow], onKey: keys });
   }
   // the Looks screen (Nov 24): your animal big with what it wears, then every hat and trail. The ones you
