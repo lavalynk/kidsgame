@@ -2,6 +2,9 @@
 
 Newest first. Written for humans.
 
+## Turbo Bike: every track has its own picture
+- On the Pick a track page, the first five tracks looked the same in different colors. Each one now has its own little mark: a flower and sun for Sunny Start, a cactus for Dusty Hills, pine trees, a snowy top, a smoking volcano. Built tracks get one for their place too.
+
 ## 2026-12-18 (Friday, evening) — Mini RC Racers + Space Defender: two small fixes
 
 - Mini RC Racers: on tablets, your place in the race ("1st", "3rd"...) used to hide partly behind the round ? help button. It now moves left so it's always fully in sight. Computers and phones look the same as before.
