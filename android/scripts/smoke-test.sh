@@ -172,12 +172,13 @@ for i in $(seq 1 20); do SPK=$(js "speechSynthesis.speaking"); N1=$(js "ArcadeVo
 SAID=$(js "ArcadeVoice.said.slice($N0).slice(0,3).join(' / ')")
 echo "      how-to card open: $CARD; read out: $SAID"
 [ "$CARD" = "true" ] && [ "$SPK" = "true" ] && [ -n "$(echo "$SAID" | tr -d '\" ')" ] && pass "turned sideways, RC's how-to card (the ? button) is read out loud" || fail "RC's how-to card wasn't read out (card=$CARD, speaking=$SPK)"
-E0=$(js "window.__ended.length")
+# the phone's own voice should be talking now
+for i in $(seq 1 10); do NS=$(js "ArcadeNativeTTS.speaking()"); [ "$NS" = "true" ] && break; sleep 0.3; done
 # the mute button: the same as tapping Sound on / Sound off (settings.muted, then applyVolumes)
-js "var s=Arcade.store.settings();s.muted=true;Arcade.store.save();Arcade.audio.applyVolumes();'muted'" >/dev/null; sleep 1.5
-SPK2=$(js "speechSynthesis.speaking"); E1=$(js "window.__ended.length")
-echo "      after mute: speaking=$SPK2, lines the phone ended: $E0 -> $E1"
-[ "$SPK2" = "false" ] && [ "${E1:-0}" -gt "${E0:-0}" ] && pass "mute stopped the voice mid-sentence (the phone's voice confirmed it stopped)" || fail "mute didn't stop the voice (speaking=$SPK2)"
+js "var s=Arcade.store.settings();s.muted=true;Arcade.store.save();Arcade.audio.applyVolumes();'muted'" >/dev/null; sleep 1
+SPK2=$(js "speechSynthesis.speaking"); NS2=$(js "ArcadeNativeTTS.speaking()")
+echo "      phone's voice talking before mute: $NS; after mute: page=$SPK2, phone=$NS2"
+[ "$NS" = "true" ] && [ "$SPK2" = "false" ] && [ "$NS2" = "false" ] && pass "mute stopped the phone's voice mid-sentence" || fail "mute didn't stop the voice (before: $NS, after: page=$SPK2 phone=$NS2)"
 pic rc-howto
 js "var s=Arcade.store.settings();s.muted=false;Arcade.store.save();Arcade.audio.applyVolumes();'on'" >/dev/null
 adb shell settings put system user_rotation 0; adb shell wm user-rotation lock 0 >/dev/null 2>&1; sleep 4
@@ -211,7 +212,10 @@ GOT2=$(adb shell cat /sdcard/Download/kids-arcade-smoke-link.json 2>/dev/null | 
 pic saved-toast
 # bring it back: a real tap on a file box opens Android's file picker; pick the saved backup
 js "window.__picked='';var l=document.createElement('label');l.id='smokepick';l.textContent='Bring back a backup';l.style.cssText='position:fixed;inset:0;z-index:2147483647;background:rgba(255,255,255,.85);font:40px sans-serif;display:flex;align-items:center;justify-content:center';var i=document.createElement('input');i.type='file';i.accept='application/json,.json';i.style.display='none';i.onchange=function(){var f=i.files[0];if(f)f.text().then(function(t){window.__picked=f.name+'|'+t})};l.appendChild(i);document.body.appendChild(l);'ok'" >/dev/null
-adb shell input tap 540 1200; sleep 4
+for t in 1 2 3; do
+  adb shell input tap 540 1200; sleep 4
+  adb shell dumpsys activity activities | grep -m1 topResumedActivity | grep -qi documentsui && break
+done
 pic file-picker
 tap_text() {  # tap the middle of the first thing on screen whose text or description is $1
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1

@@ -24,6 +24,7 @@ import java.util.Locale;
  *   ArcadeNativeTTS.ready()                                   -> true once the voice is set up
  *   ArcadeNativeTTS.speak(id, text, rate, pitch, volume, lang) -> queued after anything playing
  *   ArcadeNativeTTS.stop()                                    -> stops at once, clears the queue
+ *   ArcadeNativeTTS.speaking()                                -> true while the phone's voice talks
  *
  * When a line finishes (or fails, or is never spoken because the voice isn't ready), the page's
  * window.__arcadeTTSDone(id) is called. arcade/voice.js sits on top of this.
@@ -75,6 +76,12 @@ public class ArcadeTtsPlugin extends Plugin {
         @JavascriptInterface
         public boolean ready() {
             return ready;
+        }
+
+        /** True while the phone's voice is actually talking (or about to). */
+        @JavascriptInterface
+        public boolean speaking() {
+            try { return tts != null && tts.isSpeaking(); } catch (Exception e) { return false; }
         }
 
         @JavascriptInterface
