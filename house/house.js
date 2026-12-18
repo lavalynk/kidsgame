@@ -1037,7 +1037,7 @@
         const h = house(), me = Arcade.profiles.active(), c = myCtx();
         const wr = myWear();
         const mp = myPet(), mpi = mp ? HP.petById(mp.kind).colors.indexOf(mp.color) : -1;
-        r.send({ t: 'hm', who: { pet: me.pet, color: me.color, name: (me.name || '').slice(0, 12), hat: wr.hat, trail: wr.trail, pt: mp ? [mp.kind, Math.max(0, mpi)] : null }, ctx: { trophies: c.trophies, sticker: c.sticker, cup: c.cup } });
+        r.send({ t: 'hm', who: { pet: me.pet, color: me.color, hat: wr.hat, trail: wr.trail, pt: mp ? [mp.kind, Math.max(0, mpi)] : null }, ctx: { trophies: c.trophies, sticker: c.sticker, cup: c.cup } });
         for (const room of ROOMS) {
           const s = room.spots.map(sp => { const id = h.placed[sp.id], k = sp.items.findIndex(it => it.id === id), p = h.pos[sp.id] || [0, 0]; return [k, p[0], p[1]]; });
           const me2 = h.pos['me:' + room.id] || [0, 0]; s.push([0, me2[0], me2[1]]);
@@ -1136,7 +1136,7 @@
     }
     // in a room: the 3 pictures, me, and every friend (tap a friend = visit their house)
     const me = Arcade.profiles.active();
-    const friends = friendSeats().map(s => `<button type="button" class="fav" data-visit="${s}" aria-label="Visit ${Arcade.escapeHTML(peers[s].who.name || 'friend')}">${Arcade.profiles.avatar(peers[s].who)}<span class="go">${MYHOUSE}</span></button>`).join('');
+    const friends = friendSeats().map(s => `<button type="button" class="fav" data-visit="${s}" aria-label="Visit friend">${Arcade.profiles.avatar(peers[s].who)}<span class="go">${MYHOUSE}</span></button>`).join('');
     ovp.innerHTML = Arcade.net.codeHTML(net.code, 64) +
       `<div class="frow"><span class="fav me">${Arcade.profiles.avatar(me)}</span>${friends || `<span class="wait">${Arcade.net.FRIENDS_PIC}</span>`}</div>` +
       `<div class="frow"><button type="button" class="round leave" data-leave="1" aria-label="Leave the room">${Arcade.icons.left}</button>${close}</div>`;

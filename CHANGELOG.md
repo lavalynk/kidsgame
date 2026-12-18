@@ -2,8 +2,14 @@
 
 Newest first. Written for humans.
 
+## 2026-12-18 (Friday, afternoon) — Playing with friends: no names go between phones
+
+- When kids play together on several phones (racing, Hoops, Turbo Bike, Bubble School, Fishing, Archery, Claw Catch and visiting My House), the game used to send the child's typed name to the other phones. Now it never does: friends are shown by their animal and color only.
+- If a friend still has an older copy of the game open, any name it sends is thrown away before it can show.
+
 ## Turbo Bike: the results row fits on sideways phones
 - After a race, the time, the medal goal and perfect landings now show as little picture chips (a clock, a medal, a bike landing) instead of long words. Before, on a sideways phone the words ran into each other and got cut off. Checked on phones and tablets both ways.
+
 
 ## How-to cards: the speaker button no longer covers a picture
 - The little speaker button (hear the how-to again) now sits beside the big green Play button instead of on the last picture card. Before, on sideways phones and tablets it covered part of a picture (Jungle Jump's and Snowy Slopes' Wind card). Checked in every game on 4 screen shapes.

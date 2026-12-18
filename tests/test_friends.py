@@ -54,9 +54,12 @@ try:
         phones = []
         for i in range(2):
             ctx = b.new_context(viewport={'width': 1280, 'height': 760})
+            # (privacy, Dec 18) remember every message this phone sends, to check no child's name goes out
+            ctx.add_init_script("(() => { window.__sentMsgs = []; const s = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { try { window.__sentMsgs.push(String(d)); } catch (e) {} return s.call(this, d); }; })()")
             pg = ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e)))
             pg.goto((ROOT / 'rc' / 'index.html').as_uri())
             pg.evaluate(f"localStorage.clear(); localStorage.setItem('kidsArcade.server', 'ws://127.0.0.1:{PORT}')")
+            pg.evaluate("localStorage.setItem('kidsArcade.profiles', JSON.stringify({ active: 'p1', list: [{ id: 'p1', name: 'Zelda" + str(i) + "', pet: 'cat', color: '#ef476f' }] }))")
             pg.reload(); pg.wait_for_timeout(400)
             pg.wait_for_function("window.ArcadeMenus && ArcadeMenus.isOpen && ArcadeMenus.list().length > 0", timeout=8000)   # (Dec 17: straight to the main menu)
             cm.click(pg, '[data-menu=free]'); pg.wait_for_timeout(300)
@@ -87,6 +90,10 @@ try:
         c.wait_for_function('typeof __rcState === "function" && __rcState().mode === "friends"', timeout=5000)
         check(a.evaluate('__rcState().mode') == 'friends' and c.evaluate('__rcState().track') == 't1', 'both phones start the same race')
         check(len(a.evaluate('__rcState().racers')) == 1, 'no computer racers in a friends race')
+        # privacy (Dec 18): the 'me' message has the animal + color, never the child's name
+        sent = a.evaluate('__sentMsgs') + c.evaluate('__sentMsgs')
+        mes = [m for m in sent if '"t":"me"' in m]
+        check(len(mes) > 0 and not any('Zelda' in m or '"name"' in m for m in sent), f"no child's name is ever sent to other phones ({len(sent)} messages, {len(mes)} 'me')")
 
         # race on autopilot, a bit at a time on each phone (so messages flow between steps)
         for p in phones: p.evaluate('__rcAuto(true)')

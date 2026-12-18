@@ -121,6 +121,12 @@
     ws.onopen = () => { room.open = true; fire('open', {}); };
     ws.onmessage = (e) => {
       let msg; try { msg = JSON.parse(e.data); } catch (err) { return; }
+      if (!msg || typeof msg !== 'object') return;
+      // Kids' privacy (launch, Dec 18): a child's typed name never travels between phones.
+      // We don't send it any more, and we drop it if an older copy of the game still does.
+      // Friends are shown by their animal + color only.
+      if (msg.t === 'me') delete msg.name;
+      if (msg.who && typeof msg.who === 'object') delete msg.who.name;
       if (msg.t === 'hello') { room.seat = msg.seat; room.players = msg.players; }
       if (msg.t === 'join' && !room.players.includes(msg.seat)) room.players.push(msg.seat);
       if (msg.t === 'leave') room.players = room.players.filter(s => s !== msg.seat);
@@ -152,7 +158,7 @@
   //   Arcade.net.party.menu(g, { choices: [{ id, pic, name }], onStart(id), onBack() })
   // shows: Make a room / Join -> the room's 3 pictures, everyone's animal, and
   // (for whoever made the room) the choices: tap one and every phone starts it.
-  //   party.tell(msg), party.on(type, fn), party.peers (seat -> {pet, color, name}), party.start(id)
+  //   party.tell(msg), party.on(type, fn), party.peers (seat -> {pet, color}; never a name), party.start(id)
   // ---------------------------------------------------------------
   const FRIENDS_PIC = `<svg viewBox="0 0 48 48"><circle cx="16" cy="16" r="8" fill="#ffd166" stroke="#2b2b2b" stroke-width="3.5"/><path d="M4 42 Q4 26 16 26 Q28 26 28 42 Z" fill="#ef476f" stroke="#2b2b2b" stroke-width="3.5" stroke-linejoin="round"/><circle cx="33" cy="18" r="7" fill="#ffd166" stroke="#2b2b2b" stroke-width="3.5"/><path d="M22 42 Q22 28 33 28 Q44 28 44 42 Z" fill="#4cc9f0" stroke="#2b2b2b" stroke-width="3.5" stroke-linejoin="round"/></svg>`;
   const party = {
@@ -161,7 +167,7 @@
     fire(t, m) { (this.handlers[t] || []).forEach(fn => fn(m)); },
     tell(msg) { if (this.room) this.room.send(msg); },
     host() { const r = this.room; return !!r && r.seat != null && r.seat === Math.min(...r.players); },
-    me() { const p = Arcade.profiles.active(); return { t: 'me', pet: p.pet, color: p.color, name: (p.name || '').slice(0, 12) }; },
+    me() { const p = Arcade.profiles.active(); return { t: 'me', pet: p.pet, color: p.color }; },   // (no name: privacy)
     open(g, code) {
       this.leave();
       this.code = code; this.peers = {};

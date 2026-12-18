@@ -541,7 +541,9 @@ them alone unless Keith asks to bring traced art back.
   rules are in each game's "Dot, the helper buddy" section (`PAL` = the timings, `newPal()`, `updatePal()`; state `pal` / `S.pal`: act fly / fetch /
   carry / guard / dart). Hooks `__spaceState().pal`, `__spaceTest.pal()`, `__questTest.pal()`. Test `tests/test_buddy.py`.
 - **Friends (several phones)**: `server/` is a Cloudflare Worker (one Durable Object per room, relays JSON
-  messages, stores nothing; see `server/README.md`). `arcade/net.js` is the client: 3-picture room codes, picker,
+  messages, stores nothing; see `server/README.md`). **No names between phones** (Dec 18, launch privacy): `me` / `hm.who` carry the animal + color only; `net.js`'s
+  `onmessage` deletes `name` from `me` messages and `who` objects (older clients); show friends by `Arcade.profiles.avatar()`, never a name
+  (`tests/test_friends.py` records every sent message and checks no name goes out). `arcade/net.js` is the client: 3-picture room codes, picker,
   `Arcade.net.join(code)`. Its `SERVER` is Keith's deployed switchboard (wss://kids-arcade.lavalynk.workers.dev); redeploy with `cd server; npx wrangler deploy`.
   RC has a Friends race (`mode === 'friends'`, levels `fr-<track>`; items that reach other cars are sent with `tell()`
   and handled in `friendItem()`: each phone only ever changes its own car). Test: `tests/test_friends.py` (runs a local switchboard).
