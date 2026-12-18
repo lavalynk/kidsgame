@@ -163,12 +163,13 @@ adb shell settings put system user_rotation 1; adb shell wm user-rotation lock 1
 # as soon as it answers: that opens the real how-to card, and the voice reads it
 CARD=false
 for i in $(seq 1 60); do
-  N0=$(js "window.__spoke.length")
+  N0=$(js "(window.ArcadeVoice && ArcadeVoice.said.length) || 0")
   CARD=$(js "var b=document.querySelector('.ar-help'); if(b && !document.querySelector('.ar-controls')) b.click(); !!document.querySelector('.ar-controls')")
   [ "$CARD" = "true" ] && break; sleep 1
 done
-for i in $(seq 1 12); do SPK=$(js "speechSynthesis.speaking"); N1=$(js "window.__spoke.length"); [ "$SPK" = "true" ] && [ "${N1:-0}" -gt "${N0:-0}" ] && break; sleep 0.5; done
-SAID=$(js "window.__spoke.slice($N0).filter(function(t){return t.trim()}).slice(0,3).join(' / ')")
+# (arcade/voice.js keeps every line it reads in ArcadeVoice.said; speechSynthesis.speaking is the phone's voice talking)
+for i in $(seq 1 20); do SPK=$(js "speechSynthesis.speaking"); N1=$(js "ArcadeVoice.said.length"); [ "$SPK" = "true" ] && [ "${N1:-0}" -gt "${N0:-0}" ] && break; sleep 0.3; done
+SAID=$(js "ArcadeVoice.said.slice($N0).slice(0,3).join(' / ')")
 echo "      how-to card open: $CARD; read out: $SAID"
 [ "$CARD" = "true" ] && [ "$SPK" = "true" ] && [ -n "$(echo "$SAID" | tr -d '\" ')" ] && pass "turned sideways, RC's how-to card (the ? button) is read out loud" || fail "RC's how-to card wasn't read out (card=$CARD, speaking=$SPK)"
 E0=$(js "window.__ended.length")
