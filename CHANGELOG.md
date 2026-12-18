@@ -2,6 +2,12 @@
 
 Newest first. Written for humans.
 
+## 2026-12-18 (Friday, evening) — Deleting a player asks a grown-up
+
+- **A child can't delete a player by accident any more.** Deleting a player also deletes all their stars, stickers and
+  pictures, so after the two taps on the bin the grown-up number check (the same one as the Parent corner) asks first.
+  Closing it keeps the player.
+
 ## Dec 18, 2026: Snowy Slopes: a clean Flag Run now beats Fluff
 
 - A pretend child skied Flag Run on Normal through almost every gate without one tumble, and Fluff still caught them every time. Weaving between the flags is slower than skiing straight down, so that wasn't fair.

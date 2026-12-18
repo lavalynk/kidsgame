@@ -29,8 +29,8 @@
 // ---- generated: start ----
 const VERSION = '202612182148';
 const FILES = [
-  ['./', '20c21bacf9676297'],
-  ['index.html', '20c21bacf9676297'],
+  ['./', '4a34d4498c8d3a7d'],
+  ['index.html', '4a34d4498c8d3a7d'],
   ['manifest.webmanifest', 'ce0940483384a159'],
   ['abc/index.html', 'eb1ce7f697cf2bb4'],
   ['archery/index.html', 'e7bbb40c8337f19c'],
