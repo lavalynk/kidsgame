@@ -39,6 +39,8 @@ phone or plug the phone in and run `adb install -r kids-arcade-test-NN.apk`.
 - **Back button.** In a game it does what the game's house button does (back to the arcade or the
   game's menu). On the arcade's main screen it closes the app to the background; progress is kept.
 - **Leaving the app** (home button, a phone call) pauses the game and stops music and voices.
+- **Spoken instructions** (how-to cards, Bubble School questions, Hold to hear) use the phone's own
+  text-to-speech voice, because Android's web view has no voice of its own. Mute stops it at once.
 - **Sound** starts after the first tap, as on the website (Android's rule for every app's web pages).
 - **Saves** (players, stickers, trophies, pictures) stay on the phone, and Android's own backup
   can bring them back on a new phone.
@@ -46,6 +48,9 @@ phone or plug the phone in and run `adb install -r kids-arcade-test-NN.apk`.
   in the app every file is already on the phone, and a second saved copy could outlive an app update
   and show old games. The arcade's code already skips offline mode quietly when `sw.js` isn't there.
 - The screen stays on while the arcade is open.
+- On phones with a camera notch, the page stays just below the notch on older Android web views
+  (the strip is the arcade's dark purple); newer ones draw under it and the arcade's own safe-area
+  spacing keeps buttons clear.
 
 Why this way (Capacitor, files inside the app) and not a "web wrapper" that opens the website: a
 wrapper needs the internet the first time, needs Chrome, and only hides the address bar if a
@@ -60,20 +65,36 @@ which this repository can't publish. Bundling avoids all three.
   (leaves out notes, tests, tools, the server, this folder and `sw.js`). `www/` isn't committed.
 - `android/`: the Android Studio project. The custom parts are
   `app/src/main/java/com/lavalynk/kidsarcade/MainActivity.java` (full screen, Back, pausing),
+  `ArcadeTtsPlugin.java` (the phone's own voice for spoken instructions, used by `arcade/voice.js`),
   `app/src/main/res/values/styles.xml` (dark purple, no white flash, opening screen),
   the launcher icons in `app/src/main/res/mipmap-*` (made from `icons/icon-maskable-512.png` and
   `icons/icon-512.png`) and `app/build.gradle` (version numbers, optional release signing).
 - `.github/workflows/android.yml` (at the repository root): the GitHub build.
 
-Build it yourself (needs Node 22+, JDK 21 and Android Studio or the Android SDK):
+### Build it yourself (the same APK the GitHub build makes)
+
+You need: **Node 22** (the GitHub build uses 22), **JDK 21**, and the **Android SDK with
+platform 36** (Android Studio installs it; set `ANDROID_HOME` or let Android Studio write
+`android/android/local.properties`). Everything else is pinned: `npm ci` installs the exact
+Capacitor versions in `package-lock.json`, and Gradle downloads its own pinned version.
 
 ```
+git checkout <the commit you want>       # e.g. main, or a commit id from GitHub
 cd android
-npm ci
-npm run sync            # copies the games in and updates the Android project
+npm ci                                    # exact versions from package-lock.json
+npm run sync                              # copies the games into the app, updates the project
 cd android
-./gradlew assembleDebug # test APK: app/build/outputs/apk/debug/app-debug.apk
+./gradlew --no-daemon assembleDebug       # test APK: app/build/outputs/apk/debug/app-debug.apk
 ```
+
+**Version numbers come from the arcade itself**, so one commit always gives the same numbers:
+`sw.js` has `const VERSION = '202612182050'` (a date and time, updated with every arcade change).
+The app turns it into versionName `2026.12.18.2050` and versionCode = the minutes from
+2020-01-01 to that time (`3663170` for that example). Each arcade update makes a bigger number,
+which is what Google Play needs. To see what a build got:
+`$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer manifest version-name app/build/outputs/apk/debug/app-debug.apk`
+(and `version-code`), or on the phone: Settings -> Apps -> Kids Arcade (test), at the bottom.
+`-PversionCode=...` and `-PversionName=...` still override them, if ever needed.
 
 `npm run open` opens the project in Android Studio.
 
@@ -105,7 +126,9 @@ and keep a backup copy somewhere safe (if it's lost, Google can reset it, but it
 
 ### 3. Build the Play Store bundle (.aab)
 
-Either way, every upload needs a bigger version number (`versionCode`).
+Every upload needs a bigger versionCode than the last one. It comes from the arcade's version
+(see "Build it yourself"), so build each release from a commit whose arcade version is newer
+than the last upload, and it's bigger by itself.
 
 **On GitHub (no Android Studio needed):** add four repository secrets yourself
 (GitHub -> Settings -> Secrets and variables -> Actions -> New repository secret):
@@ -118,8 +141,7 @@ Either way, every upload needs a bigger version number (`versionCode`).
 - `KIDS_ARCADE_KEY_PASSWORD`: the same password (unless you gave the key its own)
 
 Then **Actions** -> **Android app** -> **Run workflow** -> pick **release**. The signed bundle is
-on the run's page under Artifacts (`kids-arcade-play-store-aab`). The run number becomes the
-versionCode, so each new run is bigger.
+on the run's page under Artifacts (`kids-arcade-play-store-aab`).
 
 **On your own computer:**
 
@@ -127,7 +149,7 @@ versionCode, so each new run is bigger.
 cd android && npm ci && npm run sync && cd android
 export KIDS_ARCADE_KEYSTORE=/path/to/kids-arcade-upload.jks
 export KIDS_ARCADE_KEYSTORE_PASSWORD='your password'
-./gradlew bundleRelease -PversionCode=2 -PversionName=1.0.2
+./gradlew --no-daemon bundleRelease
 ```
 
 The bundle is `app/build/outputs/bundle/release/app-release.aab`.
@@ -167,6 +189,26 @@ The bundle is `app/build/outputs/bundle/release/app-release.aab`.
   minutes), then **Closed testing** (the 12 testers for 14 days, for a new personal account), then
   **Production**. Read the **pre-launch report** Google makes on real devices after each upload.
 - Kids' apps get a closer review; the first one can take several days.
+
+### 5. Your release, step by step (all of this is yours to do)
+
+1. Sign up for the Play Console and pass the identity check (section 1).
+2. On your own computer, make the upload key with the `keytool` line in section 2. Put the
+   `.jks` file and its password in your password manager and a backup; never in the repository.
+3. Add the four GitHub secrets (section 3), or set the three `KIDS_ARCADE_*` variables locally.
+4. Build the bundle: **Actions** -> **Android app** -> **Run workflow** -> **release**, then
+   download `kids-arcade-play-store-aab` from the run's page and unzip it to get the `.aab`.
+5. In Play Console: **Create app**, then fill in **Store listing**, **Privacy policy** and every
+   **App content** form (section 4).
+6. **Testing -> Internal testing -> Create new release**. Accept **Play App Signing** when asked
+   (Google keeps the real signing key; yours is only for uploads). Upload the `.aab`, write a
+   line of release notes, **Next**, **Save**, then **Start rollout to Internal testing**.
+7. Add your own Gmail as a tester, open the opt-in link on your phone and install from Play.
+   Read the **pre-launch report** a few hours later.
+8. Then **Closed testing** with 12 testers for 14 days (new personal accounts), and
+   **Production** -> **Create new release** -> pick the same bundle -> **Send for review**.
+9. Next update: bump the arcade (its version changes), build a new release bundle, and
+   **Create new release** on the track you're on.
 
 ### Things only you can do
 
