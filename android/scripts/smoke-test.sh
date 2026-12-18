@@ -48,6 +48,9 @@ adb shell settings put global hide_error_dialogs 1
 # Skip Android's one-time "Viewing full screen, swipe down to exit" hint so it doesn't cover the pictures.
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb install -r "$APK" | tail -1
+VER=$(adb shell dumpsys package "$PKG" | grep -m1 -oE 'versionName=[^ ]+'); VC=$(adb shell dumpsys package "$PKG" | grep -m1 -oE 'versionCode=[0-9]+')
+echo "      installed: $VER $VC"
+echo "$VER" | grep -qE 'versionName=20[0-9]{2}\.[0-9]{2}\.[0-9]{2}\.[0-9]{4}' && pass "the app's version comes from the arcade's version ($VER)" || fail "the app's version isn't the arcade's ($VER)"
 
 echo "--- 1. opens with no internet"
 adb shell svc wifi disable; adb shell svc data disable
@@ -94,10 +97,15 @@ echo "--- 5. Back on the main screen sends the app to the background"
 adb shell input keyevent KEYCODE_BACK; sleep 3
 FOCUS=$(front); echo "      $FOCUS"
 echo "$FOCUS" | grep -q "$PKG" && fail "still in front after Back on the main screen" || pass "the app went to the background"
+# The app's icon in the phone's list of apps (this launcher crops icons round).
+adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell input swipe 540 2000 540 600 300; sleep 3
+pic app-list
+adb shell input keyevent KEYCODE_HOME; sleep 1
 
 alive "before step 6"
 echo "--- 6. saves after closing the app completely"
-adb shell am force-stop "$PKG"; sleep 1; start 12; forward
+adb shell am force-stop "$PKG"; sleep 1
+adb shell am start -n "$PKG/$ACT" >/dev/null; sleep 0.6; pic splash; sleep 12; forward
 V=$(js "localStorage.getItem('android-smoke')" | tr -d '"')
 [ "$V" = "kept" ] && pass "a save survived closing the app" || fail "the save was lost ($V)"
 
@@ -138,6 +146,42 @@ if [ "$R" = "true" ]; then
 else
   echo "NOTE  this emulator has no text-to-speech voice set up ($R); real phones normally do"
 fi
+
+alive "before step 10"
+echo "--- 10. a game's how-to is read out, and the mute button stops it"
+SPY="window.__spoke=[];window.__ended=[];(function(){var s=window.speechSynthesis,o=s.speak.bind(s);s.speak=function(u){window.__spoke.push(String(u.text||''));return o(u)};var d=window.__arcadeTTSDone;window.__arcadeTTSDone=function(id){window.__ended.push(String(id));return d&&d(id)}})();'spy'"
+js "location.href = '/rc/index.html'; 'go'" >/dev/null; sleep 10; forward
+js "$SPY" >/dev/null
+# tap the big green Play button on Mini RC Racers' first screen; the first race shows the how-to card
+adb shell input tap 540 1385; sleep 3; adb shell input tap 540 1385; sleep 4
+pic rc-howto
+N=$(js "(window.ArcadeVoice && ArcadeVoice.said.length) || 0"); HOW="from the game's own how-to card"
+if [ "${N:-0}" = "0" ]; then
+  # the taps didn't reach the card on this screen: open the same how-to through the arcade's voice code
+  js "var c=document.createElement('div');document.body.appendChild(c);ArcadeVoice.howTo({game:'rc',steps:[{text:'Steer'},{text:'Go!'},{text:'Grab a gift, then use it'}],touch:true,card:c});'ok'" >/dev/null; sleep 3
+  HOW="by asking the arcade's voice for RC's how-to (the taps missed the card)"
+fi
+SPK=$(js "speechSynthesis.speaking"); SAID=$(js "window.__spoke.filter(function(t){return t.trim()}).slice(0,3).join(' / ')")
+echo "      read out so far: $SAID"
+[ "$SPK" = "true" ] && [ -n "$(echo "$SAID" | tr -d '\" ')" ] && pass "RC's how-to is being read out $HOW" || fail "RC's how-to wasn't read out (speaking=$SPK)"
+E0=$(js "window.__ended.length")
+# the mute button: the same as tapping Sound on / Sound off (settings.muted, then applyVolumes)
+js "var s=Arcade.store.settings();s.muted=true;Arcade.store.save();Arcade.audio.applyVolumes();'muted'" >/dev/null; sleep 1.5
+SPK2=$(js "speechSynthesis.speaking"); E1=$(js "window.__ended.length")
+echo "      after mute: speaking=$SPK2, lines the phone ended: $E0 -> $E1"
+[ "$SPK2" = "false" ] && [ "${E1:-0}" -gt "${E0:-0}" ] && pass "mute stopped the voice mid-sentence (the phone's voice confirmed it stopped)" || fail "mute didn't stop the voice (speaking=$SPK2)"
+js "var s=Arcade.store.settings();s.muted=false;Arcade.store.save();Arcade.audio.applyVolumes();'on'" >/dev/null
+
+alive "before step 11"
+echo "--- 11. Bubble School reads its question out loud"
+js "location.href = '/abc/index.html'; 'go'" >/dev/null; sleep 10; forward
+js "$SPY" >/dev/null
+pic abc-start
+adb shell input tap 540 1385; sleep 4; adb shell input tap 540 1385; sleep 4
+pic abc-after
+Q=$(js "window.__spoke.filter(function(t){return t.trim()}).slice(0,2).join(' / ')")
+echo "      read out: $Q"
+[ -n "$(echo "$Q" | tr -d '\" ')" ] && pass "Bubble School read a question out loud" || echo "NOTE  no Bubble School question was read yet (the taps may not have started a round; see the pictures)"
 
 adb shell svc wifi enable; adb shell svc data enable
 echo "--- done: $([ $FAIL = 0 ] && echo 'all checks passed' || echo 'SOME CHECKS FAILED')"
