@@ -200,6 +200,21 @@ with sync_playwright() as pw:
     check('Surprise' in text or 'Surprise' in early, f'... it showed on the title, or shows once the child leaves the picker ({early!r}, {text!r})')
     sp.close()
 
+    # ---- Dec 18: in Coloring on an upright phone the note never covers the page's buttons ----
+    cp = b.new_page(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
+    cp.on('pageerror', lambda e: errors.append('coloring: ' + str(e)))
+    cp.goto((ROOT / 'coloring' / 'index.html').as_uri()); cp.wait_for_timeout(1500)
+    cm.tap(cp, next(i for i in cm.items(cp) if i['attr'].startswith('page-'))['attr']); cp.wait_for_timeout(1200)   # (a picture open: the page's own buttons show)
+    cp.evaluate("Arcade.toast('A stamp from Bop!')"); cp.wait_for_timeout(900)
+    over = cp.evaluate('''(() => { const t = document.querySelector('.ar-toast').getBoundingClientRect(), out = [];
+      for (const b of document.querySelectorAll('button, .round-btn, .ar-corner')) { const r = b.getBoundingClientRect();
+        if (!r.width || !r.height || getComputedStyle(b).visibility === 'hidden') continue;
+        if (r.left < t.right && r.right > t.left && r.top < t.bottom && r.bottom > t.top) out.push(b.id || b.className); }
+      return { out, top: Math.round(t.top), shown: t.right > 0 }; })()''')
+    check(over['shown'] and not over['out'], f'Coloring, upright phone: the "A stamp from Bop!" note sits clear of the page buttons ({over})')
+    cp.screenshot(path=str(OUT / 'daily-coloring-toast.png'))
+    cp.close()
+
     b.close()
 
 check(not errors, f'no JavaScript errors ({errors[:3]})')
