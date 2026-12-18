@@ -13,32 +13,32 @@
   <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="48x48" href="../icons/icon-48.png">
   <title>Potion Quest</title>
-  <link rel="stylesheet" href="../css/style.css?v=202612182109">
+  <link rel="stylesheet" href="../css/style.css?v=202612182119">
   <!-- (Nov 24, plan point 9: start fetching the two menu fonts right away, not after the big scripts;
        only from a web address: a page opened from the disk can't preload fonts) -->
   <script>/* the loading cover (css/style.css "The loading cover"): on at once, off when the first menu is drawn */
   try { if (!navigator.webdriver || localStorage.getItem('kidsArcade.testBoot')) { document.documentElement.classList.add('ar-boot');
     setTimeout(function () { document.documentElement.classList.add('ar-booted'); }, 9000); } } catch (e) { }
   if (/^http/.test(location.protocol)) for (const f of ['LilitaOne', 'Fredoka-600']) document.write('<link rel="preload" href="../arcade/fonts/' + f + '.woff2" as="font" type="font/woff2" crossorigin>');</script>
-  <link rel="stylesheet" href="../arcade/shared.css?v=202612182109">
+  <link rel="stylesheet" href="../arcade/shared.css?v=202612182119">
 </head>
 <body>
-  <script src="../arcade/gsap.min.js?v=202612182109"></script>  <!-- GSAP: bouncy menu animations (arcade/LIBRARIES.md) -->
-  <script src="../arcade/zzfx.js?v=202612182109"></script>
-  <script src="../arcade/sounds.js?v=202612182109"></script>
-  <script src="../arcade/shared.js?v=202612182109"></script>
-  <script src="../arcade/motion.js?v=202612182109"></script>  <!-- characters that feel alive, suspension, replays (Dec 16) -->
-  <script src="../arcade/stickers.js?v=202612182109"></script>  <!-- the sticker book -->
-  <script src="../arcade/daily.js?v=202612182109"></script>  <!-- the daily surprise -->
-  <script src="../arcade/parent.js?v=202612182109"></script>  <!-- play time + time limit (the Parent corner) -->
-  <script src="../arcade/badges.js?v=202612182109"></script>
-  <script src="../arcade/buddy.js?v=202612182109"></script>  <!-- Dot, the helper buddy for little kids -->
-  <script src="../arcade/phaser.min.js?v=202612182109"></script>  <!-- Phaser 3.80.1: the game engine (runs the game world) + the menus -->
-  <script src="../arcade/rexui.min.js?v=202612182109"></script>  <!-- Rex UI: buttons, grids and scrolling panels for Phaser -->
-  <script src="../arcade/canvasmenu.js?v=202612182109"></script>  <!-- the menus, drawn by Phaser (arcade/canvasmenu.js) -->
-  <script src="heroes.js?v=202612182109"></script>  <!-- the three heroes + how they move -->
-  <script src="scenery.js?v=202612182109"></script>  <!-- the places, painted in layers -->
-  <script src="art.js?v=202612182109"></script>  <!-- every drawing -->
-  <script src="quest.js?v=202612182109"></script>
+  <script src="../arcade/gsap.min.js?v=202612182119"></script>  <!-- GSAP: bouncy menu animations (arcade/LIBRARIES.md) -->
+  <script src="../arcade/zzfx.js?v=202612182119"></script>
+  <script src="../arcade/sounds.js?v=202612182119"></script>
+  <script src="../arcade/shared.js?v=202612182119"></script>
+  <script src="../arcade/motion.js?v=202612182119"></script>  <!-- characters that feel alive, suspension, replays (Dec 16) -->
+  <script src="../arcade/stickers.js?v=202612182119"></script>  <!-- the sticker book -->
+  <script src="../arcade/daily.js?v=202612182119"></script>  <!-- the daily surprise -->
+  <script src="../arcade/parent.js?v=202612182119"></script>  <!-- play time + time limit (the Parent corner) -->
+  <script src="../arcade/badges.js?v=202612182119"></script>
+  <script src="../arcade/buddy.js?v=202612182119"></script>  <!-- Dot, the helper buddy for little kids -->
+  <script src="../arcade/phaser.min.js?v=202612182119"></script>  <!-- Phaser 3.80.1: the game engine (runs the game world) + the menus -->
+  <script src="../arcade/rexui.min.js?v=202612182119"></script>  <!-- Rex UI: buttons, grids and scrolling panels for Phaser -->
+  <script src="../arcade/canvasmenu.js?v=202612182119"></script>  <!-- the menus, drawn by Phaser (arcade/canvasmenu.js) -->
+  <script src="heroes.js?v=202612182119"></script>  <!-- the three heroes + how they move -->
+  <script src="scenery.js?v=202612182119"></script>  <!-- the places, painted in layers -->
+  <script src="art.js?v=202612182119"></script>  <!-- every drawing -->
+  <script src="quest.js?v=202612182119"></script>
 </body>
 </html>
