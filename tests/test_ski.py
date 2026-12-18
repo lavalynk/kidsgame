@@ -239,6 +239,9 @@ with sync_playwright() as pw:
       for (let i = 0; i < 160; i++) { __skiTest.step(0.05); const s = __skiState(); puffs = Math.max(puffs, s.fluff.puffs); if (s.tagged) hug = true; if (s.state !== 'ski') break; }
       inp.down = real; return { puffs, hug }; }''')
     check(seen['puffs'] >= 2, f"Fluff stops to catch his breath when he gets close ({seen})")
+    start(fp, 'flags')
+    ease = fp.evaluate("__skiState().fluff.ease")
+    check(0.88 < ease < 0.92, f"Flag Run: weaving through 16 gates is slower, so Fluff runs a little slower there ({ease:.3f})")
     fp.close()
 
     # (Show me: tests/test_showme.py plays it, like every game's)

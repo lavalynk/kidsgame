@@ -2,6 +2,11 @@
 
 Newest first. Written for humans.
 
+## Dec 18, 2026: Snowy Slopes: a clean Flag Run now beats Fluff
+
+- A pretend child skied Flag Run on Normal through almost every gate without one tumble, and Fluff still caught them every time. Weaving between the flags is slower than skiing straight down, so that wasn't fair.
+- Fluff now runs a little slower on hills with gates (10% slower on Flag Run). The same pretend child now beats him most runs; a sloppy run still gets a big snowy hug.
+
 ## Turbo Bike: the cup trophy screen fits sideways phones
 - When a cup ends, the trophy and the podium now show without the extra row of stars (the trophy already says how you did), so the whole screen and its buttons fit a sideways phone without scrolling.
 
@@ -14,6 +19,7 @@ Newest first. Written for humans.
 - **Fishing Frenzy:** the pond's timed round asks for a few less points, so a little kid's first timed round can win 3 stars
   (the pond's fish are small; before, little kids always stopped at 2).
 - **Hoop Heroes:** the "Pull back and let go!" card is bigger on small phones.
+
 
 ## Turbo Bike: the Garage says each bike out loud
 - Tap a bike in the Garage and the voice says its name and what it's good at ("Bunny Hopper. Big jumps!"). A bike that still needs coins says how many, and a locked one says what opens it ("Blue Breeze. Finish Dusty Hills."). Only when the voice is on in the Parent corner. (Test: tests/test_bike_garage.py)

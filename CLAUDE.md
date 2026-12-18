@@ -959,7 +959,7 @@ them alone unless Keith asks to bring traced art back.
   tap = `jump()`; Easy / little / one thumb: `danger()` nudges you away; one thumb: `autoPilot()` (next flake / gate). `hits()`:
   flakes, ramps (big jump, tap in the air = spin `SPIN_T`; Challenge: landing mid-spin = tumble), moguls (a little bounce),
   the rest = `tumble()` unless high enough (`tall` needs z > 70), flags just wobble; gates counted when you pass their y.
-  Fluff (`chase()`): wakes at `chaseAt` (55% / Easy 62%), runs at `SPEED x FLUFF_K[md]` straight at you, hurries back when off
+  Fluff (`chase()`; Dec 18: x `gateEase()` = 0.65% slower per gate, at most 10%, `__skiState().fluff.ease`): wakes at `chaseAt` (55% / Easy 62%), runs at `SPEED x FLUFF_K[md]` straight at you, hurries back when off
   the top, hops over things; < 34 px = `hugged()` -> `endRun()` (win: true, "Tag! Nice try!"); `crossFinish()` at len - 260.
   Results (Dec 17): a small pics row (60) + `chipsBeside: true` (a kit result option: the game's last `pics` row and the chips
   share one `cols` line, stacked on an upright phone) so a sideways phone / tablet shows it all.
