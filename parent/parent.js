@@ -26,6 +26,7 @@
   // It will be readable by anyone who looks at this file on GitHub.)
   const REPORT_EMAIL = '';
 
+  const BREAK_HINT = 'After this much play in a row, a calm "Time for a break!" screen asks them to stretch and have a drink of water. Five minutes away from the arcade counts as the break; to keep playing sooner, a grown-up passes the number check.';
   const LIMITS = [0, 15, 30, 45, 60, 90, 120];       // minutes per day (0 = no limit)
   const BEDTIMES = [0, 1110, 1140, 1170, 1200, 1230, 1260];   // minutes after midnight: off, 6:30 pm ... 9 pm
   const bedName = (m) => m ? PA.clock(m) : 'No bedtime';
@@ -123,6 +124,12 @@
       late.addEventListener('click', () => { PA.stayUp(p.id); render(); });
       row.appendChild(late);
     }
+    // break time (Dec 18)
+    const bk = PA.breakMin(p.id);
+    const ksel = Arcade.h('select', { 'data-break': p.id, 'aria-label': 'Break time' },
+      PA.BREAKS.map(m => `<option value="${m}"${m === bk ? ' selected' : ''}>${m ? 'Every ' + m + ' minutes' : 'Off'}</option>`).join(''));
+    ksel.addEventListener('change', () => { PA.setBreak(p.id, +ksel.value); render(); });
+    const lk = Arcade.h('label', {}, 'Break time '); lk.appendChild(ksel); row.appendChild(lk);
     // this kid's music
     const mus = Arcade.h('button', { type: 'button', class: 'btn' + (info.s.musicOn !== false ? ' on' : ''), 'data-music': p.id }, info.s.musicOn !== false ? 'Music: on' : 'Music: off');
     mus.addEventListener('click', () => { asPlayer(p.id, () => { const s = Arcade.store.settings(); s.musicOn = s.musicOn === false; Arcade.store.save(); }); render(); });
@@ -133,6 +140,7 @@
     const l2 = Arcade.h('label', {}, 'Music volume '); l2.appendChild(vol); row.appendChild(l2);
     card.appendChild(row);
     if (bed) card.appendChild(Arcade.h('p', { class: 'hint', 'data-bedtext': p.id }, bedText(p.id)));
+    card.appendChild(Arcade.h('p', { class: 'hint' }, BREAK_HINT));
     if (lim) card.appendChild(Arcade.h('p', { class: 'hint' }, 'When the time is up, a sleepy moon says "All done for today!" and the games wait until tomorrow. Its grown-ups button gives ' + PA.MORE_MIN + ' more minutes after a quick check (tap the numbers it spells out).'));
     return card;
   }
@@ -251,12 +259,24 @@
   function saveBackup() {
     backupMsg = 'Making the backup...'; render();
     return makeBackup().then((b) => {
-      const blob = new Blob([JSON.stringify(b)], { type: 'application/json' });
+      const name = backupName(), text = JSON.stringify(b);
+      // the Android app (android/, Dec 18) saves it for us: straight into Downloads, and says when it's done
+      if (window.ArcadeNativeFiles && ArcadeNativeFiles.saveText) {
+        window.__arcadeFileSaved = (n, ok, where) => {
+          backupMsg = ok ? 'Saved ' + n + ' in ' + (where || 'Downloads') + '. Keep it somewhere safe.' : 'Couldn\'t save the backup. Nothing was changed.';
+          render();
+        };
+        let started = false;
+        try { started = !!ArcadeNativeFiles.saveText(name, 'application/json', text); } catch (e) { started = false; }
+        if (started) { backupMsg = 'Saving the backup...'; render(); return; }
+      }
+      const blob = new Blob([text], { type: 'application/json' });
       const href = URL.createObjectURL(blob);
-      const a = Arcade.h('a', { href, download: backupName(), style: 'display:none' });
-      document.body.appendChild(a); a.click(); a.remove();
+      const a = Arcade.h('a', { href, download: name, style: 'display:none' });
+      document.body.appendChild(a); a.click();
+      setTimeout(() => a.remove(), 1500);              // (the Android app looks the name up on the link for a moment)
       setTimeout(() => URL.revokeObjectURL(href), 60000);
-      backupMsg = 'Saved ' + backupName() + ' in this device\'s downloads. Keep it somewhere safe.';
+      backupMsg = 'Saved ' + name + ' in this device\'s downloads. Keep it somewhere safe.';
       render();
     }).catch(() => { backupMsg = 'Couldn\'t make the backup on this device. Nothing was changed.'; render(); });
   }
@@ -529,6 +549,12 @@
       rows.push({ t: 'text', text: bedText(p.id), size: 18 });
       rows.push({ t: 'buttons', items: [{ icon: PLUS, label: PA.MORE_MIN + ' more minutes tonight', attr: 'late', color: 'green', onTap: tapDo(() => { PA.stayUp(p.id); pageScreen(); }) }] });
     } else rows.push({ t: 'text', text: 'Pick a time and the games wait from then until ' + PA.clock(PA.WAKE) + ' in the morning.', size: 18 });
+    // break time (Dec 18): a calm "Time for a break!" after this much play in a row
+    const brk = PA.breakMin(p.id);
+    rows.push(heading('Break time'));
+    rows.push({ t: 'buttons', items: PA.BREAKS.map(m => ({ label: m ? 'Every ' + m + ' min' : 'Off', attr: 'break-' + m, minW: 100, color: m === brk ? 'yellow' : 'white',
+      onTap: tapDo(() => { PA.setBreak(p.id, m); pageScreen(); }) })) });
+    rows.push({ t: 'text', size: 18, text: BREAK_HINT });
     // touch buttons (Nov 23, new plan point 4, part 2): Auto (one thumb for little kids) / One thumb / All buttons
     const th = p.thumb == null ? 'auto' : p.thumb ? 'one' : 'all';
     rows.push(heading('Touch buttons (phones + tablets)'));
