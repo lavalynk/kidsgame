@@ -202,7 +202,15 @@
     // (Dec 17, speed helper: it used to start at "load", while Phaser was still drawing the first menu, and its
     //  download of the whole arcade slowed that first menu down on a slow tablet. Now it starts once the first screen is
     //  up (the loading cover gone) and the browser has a quiet moment.)
-    const startWorker = () => navigator.serviceWorker.register(new URL('sw.js', ROOT).href, { scope: ROOT.href }).catch(() => { /* no offline, still fine */ });
+    // (Dec 18, launch build: an arcade left open on a tablet for days never opens a new page, so the browser never
+    //  looks for a new version. Each time the arcade comes back to the screen, at most once in 30 minutes, we ask.)
+    let lastCheck = Date.now();
+    const startWorker = () => navigator.serviceWorker.register(new URL('sw.js', ROOT).href, { scope: ROOT.href }).then(reg => {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible' || !navigator.onLine || Date.now() - lastCheck < 30 * 60e3) return;
+        lastCheck = Date.now(); reg.update().catch(() => { });
+      });
+    }).catch(() => { /* no offline, still fine */ });
     addEventListener('load', () => {
       let tries = 0;
       const go = () => {
