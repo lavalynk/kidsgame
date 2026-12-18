@@ -25,6 +25,8 @@ forward() {
   adb forward tcp:9222 "localabstract:$sock" >/dev/null
 }
 path() { js "location.pathname" | tr -d '"'; }
+# Which app is on screen: the resumed activity (not the focused window, which a system box can take).
+front() { adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1; sleep 1; adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity'; }
 # Stop with a clear line if the test phone itself (the emulator) has gone away.
 alive() {
   if [ "$(adb get-state 2>/dev/null)" != "device" ]; then
@@ -39,6 +41,10 @@ adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 0
+adb shell wm user-rotation lock 0 >/dev/null 2>&1
+# The slow emulator's own home screen sometimes shows "isn't responding"; don't let that box
+# cover the app or steal the focus that the checks look at.
+adb shell settings put global hide_error_dialogs 1
 # Skip Android's one-time "Viewing full screen, swipe down to exit" hint so it doesn't cover the pictures.
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb install -r "$APK" | tail -1
@@ -80,13 +86,13 @@ adb shell input tap $(( PW / 2 )) $(( PH / 2 )); sleep 2
 pic rc-upright
 adb shell input keyevent KEYCODE_BACK; sleep 8; forward
 P=$(path); { [ "$P" = "/" ] || [ "$P" = "/index.html" ]; } && pass "Back in a game went to the arcade" || fail "Back in a game went to $P"
-FOCUS=$(adb shell dumpsys window | grep -m1 mCurrentFocus); echo "      $FOCUS"
+FOCUS=$(front); echo "      $FOCUS"
 echo "$FOCUS" | grep -q "$PKG" && pass "the app stayed open" || fail "the app closed on Back in a game"
 
 alive "before step 5"
 echo "--- 5. Back on the main screen sends the app to the background"
 adb shell input keyevent KEYCODE_BACK; sleep 3
-FOCUS=$(adb shell dumpsys window | grep -m1 mCurrentFocus); echo "      $FOCUS"
+FOCUS=$(front); echo "      $FOCUS"
 echo "$FOCUS" | grep -q "$PKG" && fail "still in front after Back on the main screen" || pass "the app went to the background"
 
 alive "before step 6"
@@ -97,12 +103,12 @@ V=$(js "localStorage.getItem('android-smoke')" | tr -d '"')
 
 alive "before step 7"
 echo "--- 7. sideways"
-adb shell settings put system user_rotation 1; sleep 5; forward
+adb shell settings put system user_rotation 1; adb shell wm user-rotation lock 1 >/dev/null 2>&1; sleep 6; forward
 W=$(js "innerWidth > innerHeight" ); [ "$W" = "true" ] && pass "the page turned sideways" || fail "the page didn't turn ($W)"
 pic hub-sideways
 js "location.href = '/coloring/index.html'; 'go'" >/dev/null; sleep 8
 pic coloring-sideways
-adb shell settings put system user_rotation 0
+adb shell settings put system user_rotation 0; adb shell wm user-rotation lock 0 >/dev/null 2>&1; sleep 3
 
 alive "before step 8"
 echo "--- 8. the page knows when the app is hidden (games pause)"
