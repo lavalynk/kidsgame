@@ -7,10 +7,14 @@ android {
         applicationId "com.lavalynk.kidsarcade"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        // Every Play Store upload needs a bigger versionCode. The GitHub build passes its run
-        // number (-PversionCode=...); on your own computer: ./gradlew bundleRelease -PversionCode=5
-        versionCode((project.findProperty('versionCode') ?: '1').toString().toInteger())
-        versionName((project.findProperty('versionName') ?: '1.0').toString())
+        // The app's version comes from the arcade's own version (const VERSION = '202612182050'
+        // in sw.js, a date and time). So the same commit always builds the same numbers:
+        //   versionName "2026.12.18.2050"
+        //   versionCode = minutes from 2020-01-01 to that time (it only grows, as Google Play needs)
+        // -PversionCode=... / -PversionName=... still win, if you ever need to force a number.
+        def arcade = arcadeVersion()
+        versionCode((project.findProperty('versionCode') ?: arcade.code).toString().toInteger())
+        versionName((project.findProperty('versionName') ?: arcade.name).toString())
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -76,4 +80,17 @@ try {
     }
 } catch(Exception e) {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}
+
+// The arcade's version from sw.js at the top of the repository (see defaultConfig above).
+def arcadeVersion() {
+    def sw = new File(rootProject.projectDir, '../../sw.js')
+    def m = sw.exists() ? (sw.text =~ /const VERSION = '(\d{12})'/) : null
+    if (m == null || !m.find()) return [code: 1, name: '1.0']
+    def v = m.group(1)
+    def fmt = new java.text.SimpleDateFormat('yyyyMMddHHmm')
+    fmt.setTimeZone(TimeZone.getTimeZone('UTC'))
+    def start = fmt.parse('202001010000').time
+    def code = (int) ((fmt.parse(v).time - start) / 60000L)
+    return [code: code, name: "${v[0..3]}.${v[4..5]}.${v[6..7]}.${v[8..11]}"]
 }
