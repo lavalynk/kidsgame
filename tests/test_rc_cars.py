@@ -63,6 +63,11 @@ with sync_playwright() as pw:
     pg.screenshot(path=str(OUT / 'rc-cars-locked.png'))
     # ---- a locked car: "how to win it" screen, then Go! takes you there
     cm.tap_shown(pg, 'style-icecream'); cm.wait_screen(pg, 'rc-carwin')
+    # (Dec 18: ArcadeMenus.texts() lists every word drawn, so right after the screen change the My Car words can still be
+    # fading out while the new words are fading in; on a slow runner that read missed "Win 3 races" now and then.
+    # Wait for the new words to be drawn, up to a few seconds, then check them.)
+    try: pg.wait_for_function("ArcadeMenus.texts().some(t => t.text.includes('Win 3 races'))", timeout=5000)
+    except Exception: pass
     words = ' '.join(t.get('text', '') for t in pg.evaluate('ArcadeMenus.texts()'))
     check('Win 3 races' in words and '0 / 3' in words, f'locked Ice Cream Van: shows "Win 3 races" + 0 / 3 ({words[:120]})')
     check(pg.evaluate("__game.save.data.style || ''") != 'icecream', 'tapping a locked car does not pick it')
