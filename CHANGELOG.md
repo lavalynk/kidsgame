@@ -2,6 +2,9 @@
 
 Newest first. Written for humans.
 
+## Maze: a bigger maze on sideways phones
+- On a phone held sideways, the maze's buttons now sit in a small block in the top left corner, so the maze fills the whole height of the screen (it was about half as big before).
+
 ## Menus: the corner Home button no longer sits on the menu panel
 - On phones held upright, the menus (My House, the coloring book, game screens) now start just under the corner Home button instead of under its edge.
 
