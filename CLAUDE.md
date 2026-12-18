@@ -672,6 +672,7 @@ them alone unless Keith asks to bring traced art back.
   `followStars()` from the part of the notes caught; `data.followBest`. Both: just you, sunny, no gift boxes, laps 99, never a
   race win. Track picker `playMenu(g, kind)`. Test hooks `__rcState().rush/.follow`, `__rcRush()`, `__rcFollow`; with `__rcAuto`
   the player follows Pip (`followPilot`). Test: `tests/test_rc_modes.py`.
+  **Clear of the ? button** (Dec 18): `helpRoom(g, right)` (above `drawHUD`) measures the kit's `.ar-help` button twice a second; the place (and the ghost race's place) moves left when the button would cover it (tablets).
   **Screen steering** (Nov 27, Keith; 20-point plan #1): `screenSteer(g, c, steer)` above "Show me" (`SCREEN`: flip / settle):
   with `data.screenSteer` on, Left / Right swap while the car points down the screen (`c.ssDown`, with a sideways band that keeps the
   last meaning) and a press held until the car points to that side holds it straight across (`c.ssWant` / `c.ssStart`). Used in both
@@ -717,6 +718,7 @@ them alone unless Keith asks to bring traced art back.
   balloon splash) are `traps` (`updateTraps` / `drawTraps`, races + battle); balloon / bee / whirl / dragon are `shots`;
   `c.grippy` (Monster Wheels), `c.trioLeft` (Turbo Trio), `c.disco`. Old odds were scaled x0.75 to make room (`NEW_ODDS`).
   Test hooks `__rcItems.roll(n, rival)`, `__rcExtras.traps()`. Test: `tests/test_rc_items.py`.
+- **Results chips, not sentences** (Dec 18): Jungle's results lines are `goodieChip()` (the world's goodie painted on a canvas, wrapped as an SVG `<image>`) + `chestChip()` (grey until found); Space's weapon chip is `weaponChip()` the same way (a canvas menu can't draw an `<img>` tag), Endless = loops + combo chips.
 - **Jungle Jump** (`jungle/jungle.js`) runs on **Phaser 3** (Keith, Nov 20; `arcade/phaser.min.js`, 3.80.1, MIT) and its menus are
   canvas menus (`canvasMenus: true`, `extraRows` = the hero picker). Phaser runs HEADLESS: it is only the world engine (Arcade Physics
   bodies for the ground, boulders, thin platforms, moving platforms, critters, the hero, and overlap sensors for goodies, chests,
@@ -957,7 +959,7 @@ them alone unless Keith asks to bring traced art back.
   the top, hops over things; < 34 px = `hugged()` -> `endRun()` (win: true, "Tag! Nice try!"); `crossFinish()` at len - 260.
   Results (Dec 17): a small pics row (60) + `chipsBeside: true` (a kit result option: the game's last `pics` row and the chips
   share one `cols` line, stacked on an upright phone) so a sideways phone / tablet shows it all.
-  Stars: 1 + half the flakes (gates on Flag Run) + finished. Camera: you at `YOU_Y` 205 from the top. Looks hat + trail (world
+  Stars: 1 + half the flakes (gates on Flag Run) + finished. Menu backdrop (Dec 18): `paintMenuBack()` paints sky, mountains, pines and the slope once into `menuBack` (null = a picture not loaded yet, tries again next frame); `drawMenuSlope()` adds the falling snow (not in Calm). Camera: you at `YOU_Y` 205 from the top. Looks hat + trail (world
   `fx`). Hooks `__skiState()`, `__skiTest` (step, goTo(y, x), things(kind), gates, jump, danger, clear, makeCourse). Test
   `tests/test_ski.py`; (Dec 17) `endAt` = when the finish / hug began, the film bars close in on the real clock in render (the game stops stepping after `g.finish()`), `__skiState().endFilm`. Before any run, render draws `drawMenuSlope()` (snow, pines, a snowman) as the picture behind the menus. Visual (Dec 17): snow spray in `move()` (`sprays`), `slopeTile(P)` (a 480 tile painted once per hill: drifts + streaks, `tiles`) + `drawSlope()` (glints, not in Calm / lite), `drawTracks()` = a groove that fades; `__skiState().sprays / .glints / .tiles`.
   **The mountain** (Dec 17, visual plan; section "The mountain" above `drawFinish()`): `bankStrip()` (a snowbank strip painted once per place, mirrored for the right edge), `drawLift()` (`LIFT_X` on the right bank; the right-hand woods stand back `LIFT_ROOM`; towers every `TOWER_GAP`, `cableH(y)` = the sag; drawn after everything), `drawFlag()` (gate flags drawn live, they flap), `windTick()` / `drawWind()` (`S.wind`: gusts, looks only). `sceneT()` = 0 in Calm. Hooks `__skiState().scene`, `__skiTest.gust(dir)`.
