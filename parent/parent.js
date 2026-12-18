@@ -138,6 +138,155 @@
   }
 
   // ---- sound + graphics for the whole device ----
+  // =====================================================================
+  // Backup (Dec 18, launch build): "Save a backup" puts everything the arcade keeps on this device in one
+  // file in the device's Downloads (kids-arcade-backup-YYYY-MM-DD.json, application/json); "Bring back a
+  // backup" reads one back, after the grown-up check. Nothing is sent anywhere: the file is made and read
+  // right here in the browser.
+  //   in the file: every localStorage entry whose name starts with 'kids' (players, saves, stickers,
+  //   trophies, coloring and maze saves, RC tracks, the Parent corner's settings and play time), except
+  //   the test notes and the developer's switchboard address; and the coloring book's pictures from the
+  //   browser's big storage (IndexedDB 'keyval-store' / 'keyval', names starting 'gallery:', coloring/gallery.js).
+  //   Bringing one back: the file is checked first (a wrong or newer file changes nothing); the pictures go
+  //   in with one IndexedDB transaction (all or nothing); then the saves are swapped. If anything fails on
+  //   the way, what was here before is put back. Then the page starts again with the backup's saves.
+  // =====================================================================
+  const BACKUP_APP = 'kids-arcade-backup', BACKUP_VERSION = 1, BACKUP_MAX = 200 * 1024 * 1024;
+  const BACKUP_SKIP = /^kidsArcade\.(test|server$|parentOK$|restored$)/;
+  const BACKUP_JSON = /^(kidsArcade\.v1|kidsColoring\.v1|kidsMaze\.v1)(\.p\d+)?$|^kidsArcade\.(profiles|parent|sound)$/;
+  const RESTORED_KEY = 'kidsArcade.restored';       // (sessionStorage: "the backup came back", shown after the page starts again)
+  let backupMsg = '';
+  try { if (sessionStorage.getItem(RESTORED_KEY)) { sessionStorage.removeItem(RESTORED_KEY); backupMsg = 'The backup is back. Everything from it is on this device now.'; } } catch (e) { /* no storage */ }
+  const backupOK = (k) => typeof k === 'string' && k.startsWith('kids') && !BACKUP_SKIP.test(k);
+  function backupKeys() {
+    const out = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (backupOK(k)) out.push(k); }
+    return out.sort();
+  }
+  // the coloring pictures' database (made the way idb-keyval makes it, if it isn't there yet)
+  function picsDB() {
+    return new Promise((ok, no) => {
+      if (!window.indexedDB) { ok(null); return; }
+      let r;
+      try { r = indexedDB.open('keyval-store'); } catch (e) { ok(null); return; }
+      r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('keyval')) r.result.createObjectStore('keyval'); };
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => no(r.error || new Error('pictures'));
+      r.onblocked = () => no(new Error('pictures blocked'));
+    });
+  }
+  function readPics() {
+    return picsDB().then((db) => new Promise((ok, no) => {
+      const out = {};
+      if (!db) { ok(out); return; }
+      try {
+        const tx = db.transaction('keyval', 'readonly'), req = tx.objectStore('keyval').openCursor();
+        req.onsuccess = () => { const c = req.result; if (!c) return; if (typeof c.key === 'string' && c.key.startsWith('gallery:')) out[c.key] = c.value; c.continue(); };
+        tx.oncomplete = () => { db.close(); ok(out); };
+        tx.onerror = tx.onabort = () => { db.close(); no(tx.error || new Error('pictures')); };
+      } catch (e) { db.close(); no(e); }
+    }));
+  }
+  // all the 'gallery:' pictures become exactly `pics` (one transaction: all of it happens, or none of it)
+  function writePics(pics) {
+    return picsDB().then((db) => new Promise((ok, no) => {
+      if (!db) { if (Object.keys(pics).length) no(new Error('no big storage here')); else ok(); return; }
+      try {
+        const tx = db.transaction('keyval', 'readwrite'), st = tx.objectStore('keyval'), req = st.openCursor();
+        req.onsuccess = () => {
+          const c = req.result;
+          if (c) { if (typeof c.key === 'string' && c.key.startsWith('gallery:')) c.delete(); c.continue(); return; }
+          for (const k of Object.keys(pics)) st.put(pics[k], k);
+        };
+        tx.oncomplete = () => { db.close(); ok(); };
+        tx.onerror = tx.onabort = () => { db.close(); no(tx.error || new Error('pictures')); };
+      } catch (e) { db.close(); no(e); }
+    }));
+  }
+  function makeBackup() {
+    const local = {};
+    for (const k of backupKeys()) local[k] = localStorage.getItem(k);
+    return readPics().catch(() => ({})).then((pictures) => ({ app: BACKUP_APP, version: BACKUP_VERSION, made: new Date().toISOString(), local, pictures }));
+  }
+  // is this text a backup we can bring back? -> { ok: true, data } or { ok: false, msg }
+  function checkBackup(text) {
+    const bad = { ok: false, msg: 'That file isn\'t an arcade backup. Nothing was changed.' };
+    let d;
+    try { d = JSON.parse(text); } catch (e) { return bad; }
+    if (!d || typeof d !== 'object' || d.app !== BACKUP_APP) return bad;
+    if (typeof d.version !== 'number' || d.version > BACKUP_VERSION) return { ok: false, msg: 'That backup comes from a newer arcade. Update the arcade on this device first. Nothing was changed.' };
+    if (d.version < 1 || !d.local || typeof d.local !== 'object' || Array.isArray(d.local)) return bad;
+    const keys = Object.keys(d.local);
+    if (!keys.length) return { ok: false, msg: 'That backup is empty. Nothing was changed.' };
+    for (const k of keys) {
+      const v = d.local[k];
+      if (!backupOK(k) || typeof v !== 'string') return bad;
+      if (BACKUP_JSON.test(k)) { try { const o = JSON.parse(v); if (!o || typeof o !== 'object') return bad; } catch (e) { return bad; } }
+    }
+    const pics = d.pictures == null ? {} : d.pictures;
+    if (typeof pics !== 'object' || Array.isArray(pics)) return bad;
+    for (const k of Object.keys(pics)) if (!k.startsWith('gallery:') || !Array.isArray(pics[k])) return bad;
+    return { ok: true, data: { local: d.local, pictures: pics, made: d.made } };
+  }
+  // swap this device's saves for the backup's; on any trouble put the old ones back (and say so)
+  function restoreBackup(data) {
+    const before = {};
+    for (const k of backupKeys()) before[k] = localStorage.getItem(k);
+    let oldPics = null;
+    const putLocal = (from) => {
+      for (const k of backupKeys()) localStorage.removeItem(k);
+      for (const k of Object.keys(from)) localStorage.setItem(k, from[k]);
+    };
+    return readPics().then((p) => { oldPics = p; return writePics(data.pictures); }).then(() => {
+      try { putLocal(data.local); } catch (e) {
+        try { putLocal(before); } catch (e2) { /* tried */ }
+        return writePics(oldPics).catch(() => {}).then(() => { throw e; });
+      }
+    });
+  }
+  function backupName() {
+    const d = new Date(), p = (n) => String(n).padStart(2, '0');
+    return `kids-arcade-backup-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`;
+  }
+  function saveBackup() {
+    backupMsg = 'Making the backup...'; render();
+    return makeBackup().then((b) => {
+      const blob = new Blob([JSON.stringify(b)], { type: 'application/json' });
+      const href = URL.createObjectURL(blob);
+      const a = Arcade.h('a', { href, download: backupName(), style: 'display:none' });
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(href), 60000);
+      backupMsg = 'Saved ' + backupName() + ' in this device\'s downloads. Keep it somewhere safe.';
+      render();
+    }).catch(() => { backupMsg = 'Couldn\'t make the backup on this device. Nothing was changed.'; render(); });
+  }
+  function loadBackup() {
+    const inp = Arcade.h('input', { type: 'file', accept: '.json,application/json', 'data-backup-file': '1', style: 'display:none' });
+    inp.addEventListener('change', () => {
+      const f = inp.files && inp.files[0];
+      inp.remove();
+      if (!f) return;
+      if (f.size > BACKUP_MAX) { backupMsg = 'That file is too big to be an arcade backup. Nothing was changed.'; render(); return; }
+      const rd = new FileReader();
+      rd.onerror = () => { backupMsg = 'Couldn\'t read that file. Nothing was changed.'; render(); };
+      rd.onload = () => {
+        const c = checkBackup(String(rd.result || ''));
+        if (!c.ok) { backupMsg = c.msg; render(); return; }
+        PA.gate({ title: 'Bring back this backup?', onPass: () => {
+          backupMsg = 'Bringing the backup back...'; render();
+          restoreBackup(c.data).then(() => {
+            try { sessionStorage.setItem(RESTORED_KEY, '1'); } catch (e) { /* fine */ }
+            location.reload();
+          }).catch(() => { backupMsg = 'Couldn\'t bring the backup back on this device. Everything that was here is kept.'; render(); });
+        } });
+      };
+      rd.readAsText(f);
+    });
+    document.body.appendChild(inp);
+    inp.click();
+  }
+  const BACKUP_HINT = 'Moving to a new phone or tablet, or clearing the browser? Save a backup first. The file holds every player, their stickers, trophies, levels and pictures, and these settings. It is saved only on this device, in its downloads; nothing is sent anywhere. Bringing a backup back replaces what is on this device now.';
+  window.__backup = { make: makeBackup, check: checkBackup, restore: restoreBackup, name: backupName, msg: () => backupMsg };   // (for the tests)
   function deviceCard() {
     const card = Arcade.h('section', { class: 'card', 'data-device': '1' }, `<h2>This device</h2>`);
     const s = Arcade.store.settings();
@@ -192,6 +341,16 @@
     const lV = Arcade.h('label', {}, 'Read how-to out loud '); lV.appendChild(vsel); rowV.appendChild(lV);
     card.appendChild(rowV);
     card.appendChild(Arcade.h('p', { class: 'hint' }, VOICE_HINT));
+    // backup (Dec 18)
+    card.appendChild(Arcade.h('h3', {}, 'Backup'));
+    const rowB = Arcade.h('div', { class: 'row' });
+    const bs = Arcade.h('button', { type: 'button', class: 'btn', 'data-backup-save': '1' }, 'Save a backup');
+    bs.addEventListener('click', saveBackup);
+    const bl = Arcade.h('button', { type: 'button', class: 'btn', 'data-backup-load': '1' }, 'Bring back a backup');
+    bl.addEventListener('click', loadBackup);
+    rowB.appendChild(bs); rowB.appendChild(bl); card.appendChild(rowB);
+    if (backupMsg) card.appendChild(Arcade.h('p', { class: 'hint', 'data-backup-msg': '1', role: 'status' }, esc(backupMsg)));
+    card.appendChild(Arcade.h('p', { class: 'hint' }, BACKUP_HINT));
     return card;
   }
   // Read how-to out loud (Dec 17): see arcade/voice.js (it reads the same localStorage key)
@@ -258,7 +417,7 @@
   // Reading is fine here: this page is for grown-ups.
   // =====================================================================
   const CANVAS = !!window.ArcadeMenus;
-  let tab = null;                 // the open tab: a player id, 'device' or 'help'
+  let tab = backupMsg ? 'device' : null;   // the open tab: a player id, 'device' or 'help' (a backup just came back: device)
   let sureClear = false;          // "tap again to clear it"
   const GEAR = `<svg viewBox="0 0 48 48"><path d="M24 4 L28 4 L29 10 L34 12 L39 8 L42 11 L38 16 L40 21 L46 22 L46 26 L40 27 L38 32 L42 37 L39 40 L34 36 L29 38 L28 44 L20 44 L19 38 L14 36 L9 40 L6 37 L10 32 L8 27 L2 26 L2 22 L8 21 L10 16 L6 11 L9 8 L14 12 L19 10 L20 4 Z" fill="#8ecae6" stroke="#2b2b2b" stroke-width="3.5" stroke-linejoin="round"/><circle cx="24" cy="24" r="7" fill="#fff" stroke="#2b2b2b" stroke-width="3.5"/></svg>`;
   const CLOCK = `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="#fff" stroke="#2b2b2b" stroke-width="4"/><path d="M24 12 V24 L32 29" fill="none" stroke="#ef476f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -425,6 +584,14 @@
         { t: 'buttons', items: [[true, 'On'], [false, 'Off']].map(([v, label]) => ({ label, attr: 'buzz-' + (v ? 'on' : 'off'), color: PA.buzzOn() === v ? 'yellow' : 'white',
           onTap: tapDo(() => { PA.setBuzz(v); if (v) try { navigator.vibrate(25); } catch (e) { /* fine */ } pageScreen(); }) })) },
         { t: 'text', size: 18, text: 'Phones that can buzz do it for a moment on a big hit or a hard landing.' }] : []),
+      // Backup (Dec 18): see "Backup" above deviceCard
+      heading('Backup'),
+      { t: 'buttons', items: [
+        { label: 'Save a backup', attr: 'backup-save', color: 'green', onTap: tapDo(saveBackup) },
+        { label: 'Bring back a backup', attr: 'backup-load', color: 'blue', onTap: tapDo(loadBackup) },
+      ] },
+      ...(backupMsg ? [{ t: 'text', size: 22, text: backupMsg }] : []),
+      { t: 'text', size: 18, text: BACKUP_HINT },
     ];
   }
   function helpRows() {
