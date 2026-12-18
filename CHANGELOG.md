@@ -41,6 +41,8 @@ Newest first. Written for humans.
 - **Mute means quiet now.** Turning all sound off while a sentence is being read stops the voice straight away.
 - **One warm voice.** Bubble School's questions and Mini RC Racers' "You win!" use the same voice as the spoken how-to,
   and Bubble School says nothing while the sound is muted. (Test: tests/test_sound_launch.py)
+- **A voice in the Android app.** Android's web view can't talk by itself, so the voice code now talks through the
+  phone's own voice when the app offers it (`window.ArcadeNativeTTS`, see arcade/voice.js). Browsers are unchanged.
 
 ## 2026-12-18 (Friday, evening) — Potion Quest: a real ending, safer saves, fairer levels
 

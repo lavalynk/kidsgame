@@ -6,6 +6,8 @@
 3. One warm voice: Bubble School (abc) reads its questions in the same voice and tone as the spoken how-to
    (ArcadeVoice.dress, pitch 1.08), and says nothing at all while the sound is muted. Mini RC Racers' "You win!"
    uses the same voice (checked in the code: the race is long to drive in a test).
+4. The Android app (a web view with no speechSynthesis): arcade/voice.js talks through the app's own voice
+   (window.ArcadeNativeTTS), so the spoken how-to still reads out loud, in the same warm tone; a cancel stops it.
 Run: python3 tests/test_sound_launch.py
 """
 import sys, pathlib
@@ -27,10 +29,20 @@ SPY = """(() => {
   hook(); addEventListener('DOMContentLoaded', hook);
 })()"""
 
-def page(b, game, mobile=False, tag=''):
+# the Android app's web view: no speechSynthesis, but the app's own voice (a pretend one here)
+NATIVE = """(() => {
+  delete Window.prototype.speechSynthesis; try { delete window.speechSynthesis; } catch (e) {}
+  window.__native = []; window.__nstops = 0;
+  window.ArcadeNativeTTS = { ready: () => true,
+    speak: (id, text, rate, pitch, vol, lang) => { __native.push({ id, text, rate, pitch, vol, lang });
+      setTimeout(() => window.__arcadeTTSDone && __arcadeTTSDone(id), 40); },
+    stop: () => { __nstops++; } };
+})()"""
+
+def page(b, game, mobile=False, tag='', native=False):
     vp = {'width': 390, 'height': 844} if mobile else {'width': 1000, 'height': 600}
     ctx = b.new_context(viewport=vp, has_touch=True, is_mobile=mobile)
-    pg = ctx.new_page(); pg.add_init_script(SPY)
+    pg = ctx.new_page(); pg.add_init_script(NATIVE if native else SPY)
     pg.on('pageerror', lambda e: errors.append(f'{game} {tag}: {e} | {e.stack[:300] if getattr(e, "stack", None) else ""}'))
     pg.goto((ROOT / game / 'index.html').as_uri()); pg.wait_for_timeout(1200)
     return ctx, pg
@@ -96,6 +108,20 @@ with sync_playwright() as pw:
     play(pg); pg.wait_for_timeout(2500)
     said = pg.evaluate('__said.slice()')
     check(not said, f"Bubble School says nothing while all sound is muted: {said[:3]}")
+    ctx.close()
+    # 4. the Android app
+    ctx, pg = page(b, 'claw', tag='android', native=True)
+    pg.evaluate("localStorage.clear(); localStorage.setItem('kidsArcade.testControls', '1')"); pg.reload(); pg.wait_for_timeout(1000)
+    print('   (no speechSynthesis of its own:', pg.evaluate("!Object.getOwnPropertyDescriptor(Window.prototype, 'speechSynthesis')"), ')')
+    play(pg); pg.wait_for_timeout(2500)
+    nat = pg.evaluate('__native.slice()')
+    words = [x['text'] for x in nat if x['text'].strip()]
+    check(len(words) >= 2 and words[-1].startswith('Tap to play'), f"the Android app reads the how-to with the phone's own voice: {words[:4]}")
+    check(all(abs(x['pitch'] - 1.08) < 0.001 and abs(x['rate'] - 0.9) < 0.001 for x in nat if x['text'].strip()), 'in the same warm tone (pitch 1.08, a little slow)')
+    r = pg.evaluate("""() => { const before = __nstops; ArcadeVoice.say(['One more line.'], { force: true });
+      Arcade.store.settings().muted = true; Arcade.audio.applyVolumes(); Arcade.store.settings().muted = false;
+      return __nstops - before; }""")
+    check(r >= 1, f'muting stops the phone\'s voice too ({r} stops)')
     ctx.close()
     b.close()
 
