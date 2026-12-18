@@ -72,11 +72,14 @@ with sync_playwright() as pw:
 
     # ---- 4. two tabs ----
     fresh_hub(pg)
+    pg.evaluate("window.__heard = 0; addEventListener('storage', () => { window.__heard++; })")   # (after the arcade's own listener)
     pg2 = ctx.new_page(); pg2.on('pageerror', lambda e: errors.append(str(e)))
     pg2.goto(url('golf/index.html')); pg2.wait_for_function("window.Arcade && Arcade.store", timeout=8000); pg2.wait_for_timeout(500)
     pg2.evaluate("() => { const r = Arcade.store.game('golf'); r.levels['3'] = { stars: 3, done: true }; r.achievements.push('ace');"
                  " const d = Arcade.store.load(); d.stickers = { have: ['golf-1'], seen: [] }; Arcade.store.save(); }")
-    pg.wait_for_timeout(300)
+    try: pg.wait_for_function("window.__heard > 0", timeout=5000 * cm.SLOW)   # (the other tab's news can be slow on CI)
+    except Exception: pass
+    pg.wait_for_timeout(100)
     pg.evaluate("Arcade.store.markPlayed('bike')")
     check(golf_kept(pg), 'two tabs: one saves, then the other saves: the first one\'s progress is kept')
     pg2.close()
