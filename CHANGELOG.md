@@ -2,6 +2,9 @@
 
 Newest first. Written for humans.
 
+## Maze: a treat that can't hop any more stops wiggling
+- When the cheeky treat has nowhere left to hop, it now stops wiggling and simply waits to be caught, so it no longer looks like it's about to run off again.
+
 ## Menu buttons big enough on the smallest sideways phones
 - On the smallest phones held sideways (like an iPhone SE), menu buttons such as Back, Shop, Again, Menu and Arcade came out 42 px high, a bit small for little fingers. They are now at least 50 px. So are small round buttons like Mini RC Racers' Steer and Help. Bigger screens look the same as before.
 
