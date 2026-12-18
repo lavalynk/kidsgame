@@ -2,6 +2,15 @@
 
 Newest first. Written for humans.
 
+## 2026-12-18 (Friday, evening) — Break time
+
+- **A grown-up can ask for breaks.** Parent corner > each player: Break time, Off (as before) or every 15, 30, 45 or 60
+  minutes. After that much play in a row, a calm "Time for a break!" screen (a cloud slowly breathing in and out, a
+  sun peeking, a cup of water) asks them to stretch and have a drink; the game pauses underneath. Five minutes away
+  from the arcade counts as the break; to keep playing sooner, a grown-up passes the number check. It only comes up
+  between saves, so no progress is lost. Calm motion keeps the picture still.
+- In the Android app, "Save a backup" now goes straight into Downloads.
+
 ## 2026-12-18 (Friday, evening) — Backups in the Parent corner
 
 - **Save a backup, bring it back later.** Parent corner > Device has two new buttons. "Save a backup" saves one file
