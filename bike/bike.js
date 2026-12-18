@@ -1429,6 +1429,9 @@
     }, 1800);
     g.finish({
       win: true, stars: [3, 2, 1][rank - 1] || 0, delay: 1300,      // (no medal: the trophy is the prize)
+      // (Dec 18, launch polish: the stars still count, but the trophy + podium say it; without the stars row
+      //  the whole podium and its chip fit a sideways phone without scrolling)
+      starsRow: false,
       title: rank === 1 ? cup.name + ' champion!' : rank <= 3 ? cup.name + ': ' + ['', '1st', '2nd', '3rd'][rank] + '!' : 'Cup done! Nice try!',
       lines: CANVAS ? [] : [cupPodiumHTML(g, c, rank)],
       rows: [cupPodiumRow(g, c, rank)],

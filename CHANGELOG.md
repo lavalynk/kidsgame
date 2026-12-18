@@ -2,6 +2,9 @@
 
 Newest first. Written for humans.
 
+## Turbo Bike: the cup trophy screen fits sideways phones
+- When a cup ends, the trophy and the podium now show without the extra row of stars (the trophy already says how you did), so the whole screen and its buttons fit a sideways phone without scrolling.
+
 ## Home screen in winter: nothing hides under the snow
 - The snow along the top of the home screen hung down over the top of the Kids Arcade logo and the first row of games. Everything now starts just below the icicles.
 
