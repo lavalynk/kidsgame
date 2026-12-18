@@ -1295,7 +1295,7 @@
   // ---------------------------------------------------------------
   function update(g, dt) { for (let i = 0; i < (S.fast || 1); i++) tick(g, dt); }
   function tick(g, dt) {
-    if (W !== g.W) { W = g.W; if (S.locked) S.cam = S.st.waves[S.wave].at - W / 2; }        // (the screen was turned)
+    if (W !== g.W) turned(g);
     S.t += dt;
     if (S.locked) S.waveT[S.wave] = (S.waveT[S.wave] || 0) + dt;      // (the playtest robot: how long each wave takes)
     for (const q of S.texts) q.t += dt; S.texts = S.texts.filter(q => q.t < 1.1);
@@ -1756,9 +1756,12 @@
     ctx.beginPath(); ctx.moveTo(f.x - R * 0.6, y - R * 0.5); ctx.lineTo(f.x - R * 0.2, y - R * 0.8); ctx.stroke();
     ctx.globalAlpha = 1;
   }
+  // (the screen was turned, or the window changed width) a locked wave's arena stays centred on the screen
+  // (Dec 18: render used to take the new width first, so tick never saw the change and the arena stayed off to one side)
+  function turned(g) { W = g.W; if (S && S.locked && S.st.waves[S.wave]) S.cam = S.st.waves[S.wave].at - W / 2; }
   function render(g, ctx) {
     if (!S) return;
-    W = g.W;
+    if (W !== g.W) turned(g);
     if (S.phase === 'pick') { drawPick(g, ctx); return; }
     if (S.phase === 'back') { drawBack(g, ctx); return; }
     if (S.phase === 'treasure') { drawTreasure(g, ctx); return; }
