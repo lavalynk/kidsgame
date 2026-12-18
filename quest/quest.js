@@ -47,7 +47,7 @@
   //   bolt: the bonk is a flying spark instead.  magic: extra oomph for spells.  hearts: extra hearts
   const HEROES = [
     { id: 'knight', name: 'Rowan', speed: 235, dmg: 2, range: 96, deep: 42, cool: 0.4, hearts: 1, magic: 0, color: '#ffd166', stats: [1, 3, 2] },
-    { id: 'ranger', name: 'Fern', speed: 310, dmg: 1, range: 90, deep: 30, cool: 0.22, hearts: 0, magic: 0, bow: true, color: '#b9fbc0', stats: [3, 2, 2] },      // bow: arrows when nothing is close (Dec 17)
+    { id: 'ranger', name: 'Fern', speed: 310, dmg: 1, range: 90, deep: 36, cool: 0.22, hearts: 0, magic: 0, bow: true, color: '#b9fbc0', stats: [3, 2, 2] },      // bow: arrows when nothing is close (Dec 17)
     { id: 'wizard', name: 'Pim', speed: 250, dmg: 1, range: 380, deep: 28, cool: 0.34, hearts: 0, magic: 3, bolt: true, color: '#e0aaff', stats: [2, 1, 3] },
   ];
   // ---- the baddies ----  hp = bonks to poof, r = size, pts = points
@@ -165,7 +165,7 @@
     { id: 's3', name: 'Castle Bridge', theme: 'castle', len: 4600, story: 'The Blob King has a rainbow drop!',
       waves: [
         { at: 760, foes: [['roller', 0], ['hopper', 1], ['hopper', 2, 'L'], ['flutter', 2.5], ['flutter', 3, 'L'], ['blob', 4]] },
-        { at: 1440, foes: [['shroom', 0], ['shroom', 0.5, 'L'], ['shell', 1.5], ['shell', 2.5, 'L'], ['rocky', 3.5]] },
+        { at: 1440, foes: [['shroom', 0], ['shell', 1.5], ['shroom', 2.5, 'L'], ['shell', 3.5, 'L'], ['rocky', 5]] },      // (Dec 18: a bit more room to breathe; pretend children lost hearts here)
         { at: 2120, foes: [['bigblob', 0], ['bigblob', 1, 'L'], ['mini', 2], ['mini', 2.4, 'L'], ['mini', 2.8], ['mini', 3.2, 'L'], ['flutter', 4], ['flutter', 4.5, 'L']] },
         { at: 2800, foes: [['rocky', 0], ['rocky', 1.5, 'L'], ['roller', 3], ['shroom', 4], ['hopper', 5], ['hopper', 5.8, 'L']] },
         { at: 3700, boss: true, foes: [['king', 0.5]] },
