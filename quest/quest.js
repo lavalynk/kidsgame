@@ -1538,10 +1538,10 @@
     // the heroes cheer (your hero in front), Grumbo smiles in his hat, your little buddy hops
     const me = S.hero.def.id, others = HEROES.map(q => q.id).filter(id => id !== me);
     const fig = (id, x, y, sc, i) => { ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); Art.hero(ctx, id, 0, 0, t + i, { cheer: true, face: 1, z: Math.abs(Math.sin(t * 4 + i * 1.3)) * 18 }); ctx.restore(); };
-    fig(others[0], W / 2 - 290, 452, 0.95, 1); fig(others[1], W / 2 - 160, 458, 0.95, 2);
+    fig(others[0], W / 2 - 320, 452, 0.95, 1); fig(others[1], W / 2 - 115, 458, 0.95, 2);
     Art.foe(ctx, { type: 'grumbo', act: 'king', acc: 'wizard', mood: 'happy', state: 'idle', x: W / 2 + 230, y: 470, z: Math.abs(Math.sin(t * 3)) * 14, r: 58, face: -1, t, flash: 0 }, t);
     Arcade.buddy.draw(ctx, W / 2 + 90, 478 - Math.abs(Math.sin(t * 5)) * 26, 46, { t, face: -1, happy: true, feet: true });
-    fig(me, W / 2 - 225, 504, 1.15, 0);
+    fig(me, W / 2 - 215, 506, 1.15, 0);
     // the 5 drops fly in from the counter at the top and turn into the Rainbow Potion
     const px = W / 2, py = 176;
     if (e < END.merge) {
