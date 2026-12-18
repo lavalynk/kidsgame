@@ -13,7 +13,7 @@ name: Android app
 
 on:
   push:
-    branches: [main, android-app, android-smoke]
+    branches: [main, android-app, android-smoke, android-smoke2]
     paths:
       - 'android/**'
       - '.github/workflows/android.yml'
@@ -113,9 +113,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Two ways the emulator can draw. The games draw with WebGL, which can crash the
-        # emulator's own software drawing; running both shows whether a failure is the app's.
-        gpu: [swiftshader_indirect, guest]
+        # How the emulator draws. "guest" draws inside the test phone; the default
+        # (swiftshader_indirect) crashed the GitHub emulator itself when a game's WebGL started.
+        gpu: [guest]
     name: smoke-test (${{ matrix.gpu }})
     steps:
       - uses: actions/checkout@v6
