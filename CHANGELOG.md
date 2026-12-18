@@ -2,6 +2,14 @@
 
 Newest first. Written for humans.
 
+## 2026-12-18 (Friday, evening) — Backups in the Parent corner
+
+- **Save a backup, bring it back later.** Parent corner > Device has two new buttons. "Save a backup" saves one file
+  (kids-arcade-backup-date.json) in the device's downloads with every player, their stars, stickers, trophies, levels
+  and pictures, and the settings. "Bring back a backup" reads one back on the same or a new device, after the grown-up
+  number check. A wrong file or one from a newer arcade gives a friendly message and changes nothing, and if anything
+  goes wrong halfway, what was on the device before is put back. Nothing is sent anywhere; the privacy page says so.
+
 ## 2026-12-18 (Friday, evening) — Happy endings and sound that behaves on Android
 
 - **"Nice try!" sounds happy now.** A round that isn't a win used to end on a sad little trombone. Now it gets three
