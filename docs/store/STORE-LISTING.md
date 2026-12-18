@@ -21,9 +21,9 @@ Kids Arcade
 Kids Arcade is a bright, friendly game room with 18 games made for young kids. The games can read their
 instructions out loud, so children who can't read yet can still play on their own.
 
-No ads. No in-app purchases. No accounts. Nothing is sent anywhere: stickers, trophies and progress stay
-on your device. Once installed, the whole arcade works without internet, so it's ready for car rides,
-planes and waiting rooms.
+No ads. No in-app purchases. No accounts. Stickers, trophies and progress stay on your device. Once installed,
+the whole arcade works without internet, so it's ready for car rides, planes and waiting rooms. (Only the
+Friends button, for playing together on two phones, needs a connection, and it stores nothing.)
 
 RACE AND ZOOM
 - Turbo Bike: race your dirt bike over big jumps. Don't overheat!
@@ -69,14 +69,18 @@ MORE TO ENJOY
   no blood, no scary content, no user chat, no sharing, no purchases, no gambling.
 
 ## Data safety form (Google Play)
-- Data collected: none. Data shared: none.
-- The app stores progress, stickers and settings only on the device (browser storage).
-- No accounts, no sign-in, no analytics, no ads SDK, no network requests after install
-  (the only network use is downloading the app's own files and updates from its own site).
-- Permissions: none needed. (The games use on-device speech for read-aloud and an optional short
-  vibration on some phones. No microphone, camera or location.)
-- Privacy policy: Google Play requires a link even when nothing is collected. The Parent corner owns the
-  saves/privacy page; use its web address once it is live.
+Keep this in step with the privacy page (privacy.html at the site root, from the Parent corner helper).
+- Data collected: none stored. Data shared: none.
+- Progress, stickers, trophies and settings stay on the device only. No accounts, no sign-in, no analytics,
+  no ads SDK.
+- One feature uses the internet: the Friends button (in 8 games) lets phones play together. Phones meet
+  in a "room" on the arcade's own relay (a Cloudflare Worker, server/), using a 3-picture room code.
+  Only game moves pass through it (pet, color, positions on screen); no names, nothing is stored, and the
+  room is gone when everyone leaves. In the Play form this is "data is processed ephemerally / not
+  collected". Everything else works with no connection.
+- Permissions: internet (only for Friends and downloading updates). No microphone, camera or location.
+  The games use on-device speech for read-aloud and an optional short vibration on some phones.
+- Privacy policy link: the privacy page's address once it is live (privacy.html at the site root).
 
 ## Screenshots to take
 Google Play needs at least 2 phone screenshots; tablet screenshots let the app show up as "designed
@@ -110,10 +114,8 @@ pause menu or a half-finished loading screen.
 - Splash screen: Android builds it from the manifest's `background_color` (#150e38), the icon and
   the name, which matches the arcade's purple loading cover.
 
-## For the Android wrapper (reuse, don't copy)
-- Start address: `https://lavalynk.github.io/kidsgame/index.html` (manifest `start_url`, `scope ./`).
-- Manifest: `manifest.webmanifest` (name, colors, icons, fullscreen display, any orientation,
-  shortcuts to four games).
-- Offline: `sw.js` already caches every file and updates only what changed, so the app works offline
-  inside a Trusted Web Activity with nothing extra.
-- Theme color #2a1e66, background color #150e38.
+## For the Android app (android/, Capacitor)
+- The Android app bundles every game file, so it works offline on its own; sw.js is for the web version.
+- Name, colors and icons: reuse manifest.webmanifest and icons/ (theme #2a1e66, background #150e38,
+  maskable icons for round launchers). Store icon and banner are in this folder.
+- The web version's address, if a web link is needed: https://lavalynk.github.io/kidsgame/index.html
