@@ -45,9 +45,11 @@ permissions:
 # older run meant main was almost never tested to the end). GitHub keeps one run going and the
 # newest push waiting; a push that arrives while another waits replaces the waiting one.
 # Everywhere else (scratch branches, pull requests, runs by hand) a newer run cancels the older one.
+# Dec 18 (launch build): the 2-hourly full run, and a full run started by hand on main, get a group of their own
+# (with the run's number), so nothing can cancel or replace them: main always gets whole runs to the end.
 concurrency:
-  group: tests-${{ github.ref }}-${{ github.event_name }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' || github.event_name != 'push' }}
+  group: tests-${{ github.ref }}-${{ github.event_name }}${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) && format('-{0}', github.run_id) || '' }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' && (github.ref != 'refs/heads/main' || github.event_name == 'pull_request') }}
 
 jobs:
   # 1. make the list of test files (so a new tests/test_*.py is picked up by itself)
