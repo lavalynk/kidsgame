@@ -212,6 +212,18 @@
     .maze-home.armed .maze-hometip { display: block; }
     /* phones: use 90% of the screen, a 5% border all round (Keith) */
     html.ar-phone body { padding: 5vh 5vw; }
+    /* (Dec 18, launch polish) a phone held sideways: the buttons in a little block of two columns on the left, so the
+       maze gets the whole height (with the buttons in a row on top it used only about half of it) */
+    @media (orientation: landscape) and (max-height: 500px) and (min-height: 300px) {
+      body:not(.making):not(.duo) { flex-direction: row; }
+      body:not(.making):not(.duo) .top { display: grid; grid-template-columns: repeat(2, 56px); grid-auto-rows: 56px; gap: 8px;
+        align-content: center; justify-content: center; padding: 4px 4px 4px 0; }
+      body:not(.making):not(.duo) .top .mid { display: contents; }
+      body:not(.making):not(.duo) .top .round-btn { width: 56px; height: 56px; }
+      body:not(.making):not(.duo) .top .round-btn svg { width: 34px; height: 34px; }
+      body:not(.making):not(.duo) .stage { padding: 4px 8px; }
+      .maze-hometip { left: calc(200% + 18px); }
+    }
   </style>
 </head>
 <body>
