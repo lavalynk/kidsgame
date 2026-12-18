@@ -27,33 +27,33 @@
 // Test: tests/test_offline.py (and tests/test_offline_update.py for new versions).
 // =====================================================================
 // ---- generated: start ----
-const VERSION = '202612182034';
+const VERSION = '202612182039';
 const FILES = [
-  ['./', 'df33a31d645f76d4'],
-  ['index.html', 'df33a31d645f76d4'],
+  ['./', 'f8696b7b6b6a864b'],
+  ['index.html', 'f8696b7b6b6a864b'],
   ['manifest.webmanifest', 'ce0940483384a159'],
-  ['abc/index.html', 'ddaae037c342df24'],
-  ['archery/index.html', '2d1748d8602c0d97'],
-  ['bike/index.html', 'f5728183d7ff4445'],
-  ['bowl/index.html', '3967b352e35ae200'],
-  ['claw/index.html', '3b1b7cb7ade6bd44'],
-  ['coloring/index.html', 'd7361cacd2f75947'],
-  ['feed/index.html', '5a825215f76df6a1'],
-  ['fishing/index.html', 'a1f1d3d6ad3b22e9'],
-  ['golf/index.html', '8cd66696045a4359'],
-  ['hoops/index.html', 'b1d669f815e3fe3c'],
-  ['house/index.html', '8c17385900012243'],
-  ['jukebox/index.html', '00e056ad81335db0'],
-  ['jungle/index.html', 'df286ae2606be619'],
-  ['maze/index.html', '514fc8e3484cd502'],
-  ['parent/index.html', '1164a24dd308cd84'],
-  ['piano/index.html', 'd6dbc98bb2d4ed22'],
-  ['quest/index.html', '0908fdc5060a530f'],
-  ['rc/index.html', '4aacd825a33c8869'],
-  ['ski/index.html', 'fcd91a1231a41c92'],
-  ['space/index.html', '4760308de4092ead'],
-  ['stickers/index.html', 'efc38d316627e175'],
-  ['trail/index.html', 'ddf63f3415aaa347'],
+  ['abc/index.html', '22f8dac700124da9'],
+  ['archery/index.html', '5c76b353f6718e60'],
+  ['bike/index.html', '481b3f70e6ba41e8'],
+  ['bowl/index.html', '7fe1944779b704cd'],
+  ['claw/index.html', '733db5da44584aec'],
+  ['coloring/index.html', '864d276a97a80c07'],
+  ['feed/index.html', 'e57bc70bef8bc4a8'],
+  ['fishing/index.html', '838901ab4bd17c90'],
+  ['golf/index.html', 'ee40ba65b20dcdd6'],
+  ['hoops/index.html', '5ab1e232f7a36d30'],
+  ['house/index.html', '41943f68fb2bd397'],
+  ['jukebox/index.html', '761b94a2afb3d2b6'],
+  ['jungle/index.html', '72ab17b6b9bebf35'],
+  ['maze/index.html', '13c6c200a3026bab'],
+  ['parent/index.html', '258ef94f3c9f442c'],
+  ['piano/index.html', '3948f654df8f52a0'],
+  ['quest/index.html', '8fab652da0b44fd4'],
+  ['rc/index.html', 'a7c9185f2cebe00e'],
+  ['ski/index.html', '94fe7e3b3d023e0c'],
+  ['space/index.html', '2e8d21de3690b67a'],
+  ['stickers/index.html', 'f466fe7b6e0fa8f3'],
+  ['trail/index.html', 'c9e29b7da2cc8eaa'],
   ['abc/abc.js', 'd2082918b7316e57'],
   ['abc/trace.js', 'c773971a06c1092a'],
   ['arcade/badges.js', '47c57817ae569cd3'],
@@ -160,15 +160,19 @@ const stamp = (res, buf, print) => {
 // download one file and check its fingerprint; once more after a moment if it doesn't match (GitHub Pages still
 // updating); after that, take what the site gives (better than nothing), and say so in the console
 async function download(f, want) {
-  for (let i = 0; i < 2; i++) {
-    const res = await fetch(new Request(withV(f), { cache: i ? 'no-store' : 'reload' }));
-    if (!res.ok) throw new Error(f + ' ' + res.status);
+  // (Dec 18) First ask the browser's own cache: the page on screen has just downloaded most of these files
+  // (same address), so they cost nothing the second time. Then the internet, then once more 3 s later
+  // (a half-updated web server). The fingerprint check means an old copy from any cache is never kept.
+  const tries = ['default', 'reload', 'no-store'];
+  for (let i = 0; i < tries.length; i++) {
+    if (i === 2) await wait(3000);
+    const res = await fetch(new Request(withV(f), { cache: tries[i] }));
+    if (!res.ok) { if (i === 0) continue; throw new Error(f + ' ' + res.status); }
     const buf = await res.arrayBuffer(), print = await printOf(buf);
-    if (print === want || i === 1) {
+    if (print === want || i === tries.length - 1) {
       if (print !== want) console.warn('[offline] ' + f + ' does not match its fingerprint (sw.js not bumped?)');
       return stamp(res, buf, print);
     }
-    await wait(3000);
   }
 }
 
