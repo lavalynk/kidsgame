@@ -6243,6 +6243,24 @@
     ctx.restore();
   }
 
+  // (Dec 18, launch polish) The kit's round ? help button sits left of pause in RC (on touch screens). On a 4:3 tablet
+  // it covered the end of your place ("3rd" read "3r"). helpRoom(g, right) = how far (in view units) something
+  // reaching to x = right must move left to clear the ? button, with a little gap; 0 when the button is hidden or
+  // somewhere else. Measured from the page at most twice a second (it only moves on a resize).
+  let helpAt = 0, helpLeft = Infinity;
+  function helpRoom(g, right) {
+    const now = performance.now();
+    if (now - helpAt > 500) {
+      helpAt = now; helpLeft = Infinity;
+      const b = document.querySelector('.ar-help'), cv = document.querySelector('.ar-stage canvas');
+      if (b && cv && !b.hidden && b.offsetParent) {
+        const r = b.getBoundingClientRect(), c = cv.getBoundingClientRect(), k = c.width / (g.W || W);
+        // (only a button in the top row of the picture counts: under pause it is below the place)
+        if (k > 0 && r.top < c.top + 90 * k && r.right > c.left + (g.W || W) * 0.5 * k) helpLeft = (r.left - c.left) / k;
+      }
+    }
+    return helpLeft === Infinity ? 0 : Math.max(0, right + 8 - helpLeft);
+  }
   function drawHUD(g, ctx) {
     if (mode === 'battle') { drawBattleHUD(g, ctx); return; }
     if (mode === 'rush' && rush) { drawRushHUD(g, ctx); return; }
@@ -6286,7 +6304,7 @@
       drawItemIcon(ctx, 'phase', at(b.p), by, 0.9);
       D.circle(ctx, at(player.finished ? goal : player.progress), by, 13, player.color, 4);
       const pos = player.position;
-      if (countdown <= 0) D.text(ctx, pos === 1 ? '1st' : '2nd', W - 170, 50, { size: 40, color: pos === 1 ? '#ffc93c' : '#dfe7ef' });
+      if (countdown <= 0) D.text(ctx, pos === 1 ? '1st' : '2nd', W - 170 - helpRoom(g, W - 125), 50, { size: 40, color: pos === 1 ? '#ffc93c' : '#dfe7ef' });
       drawMinimap(ctx);
       if (pos === 2 && !player.finished && raceTime < boo.t) edgeArrow(ctx, b.x, b.y, '#f4f1ff', 'dot', g.time);
       return;
@@ -6300,8 +6318,8 @@
       return;
     }
 
-    // place — top right, left of the pause button
-    const pos = player.position, PX = W - 960;            // (PX: a narrower view = further left)
+    // place — top right, left of the pause button (and of the ? help button when it sits there: helpRoom())
+    const pos = player.position, PX = W - 960 - helpRoom(g, 856 + W - 960);   // (PX: a narrower view = further left)
     const col = ['#ffc93c', '#dfe7ef', '#e09f5a', '#ffffff'][pos - 1];
     // (when your place changes the number bounces, with an arrow beside it)
     const bounce = placeFx ? 1 + 0.35 * Math.sin(Math.PI * Math.min(1, (1.4 - placeFx.t) * 2.5)) * (placeFx.up ? 1 : 0.4) : 1;
