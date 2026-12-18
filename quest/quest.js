@@ -1433,6 +1433,11 @@
   }
   function treasureScreen(g, dt) {
     S.tT += dt;
+    if (S.tGotT != null) {                                   // (Dec 18) the treasure you took, big in the middle, for a moment
+      S.tGotT += dt;
+      if (S.tGotT > 1.6) { S.tGotT = null; S.phase = 'play'; finish(g); }
+      return;
+    }
     if (S.tT < 0.6) return;                                  // (a moment to look before a tap counts)
     const p = g.input.pointer, n = S.offer.length;
     if (S.bot && S.tT > 1.2) { takeTreasure(g, 0); return; }
@@ -1444,13 +1449,23 @@
   function takeTreasure(g, i) {
     const id = S.offer[i], all = g.save.data.gear = g.save.data.gear || {};
     all[S.hero.def.id] = (all[S.hero.def.id] || []).concat(id); g.store();
-    S.got = id; S.treasureDone = true; S.phase = 'play';
+    S.got = id; S.treasureDone = true; S.tGotT = 0;
     g.sfx('unlock'); g.sfx('win');
-    finish(g);
+    g.particles.burst(W / 2, 250, { count: 50, shape: 'star', colors: ['#ffd166', '#fff3b0', '#4cc9f0', '#ef476f', '#06d6a0'], speed: 460, size: 13, life: 1.2 });
   }
   function drawTreasure(g, ctx) {
     Art.background(ctx, S.st.theme, S.cam, S.t, W, H, TOP);
     ctx.fillStyle = 'rgba(30,20,70,0.55)'; ctx.fillRect(0, 0, W, H);
+    if (S.tGotT != null) {                                   // the one you took: golden rays, big, with its name
+      const k = 1 - Math.pow(1 - Math.min(1, S.tGotT / 0.45), 3), it = GEAR[S.got], cx = W / 2, cy = 250;
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(S.t * 0.6); ctx.globalAlpha = 0.35 * k;
+      for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-34, -420); ctx.lineTo(34, -420); ctx.closePath(); ctx.fillStyle = i % 2 ? '#ffd166' : '#fff3b0'; ctx.fill(); }
+      ctx.restore(); ctx.globalAlpha = 1;
+      Art.gear(ctx, S.got, cx, cy, (120 + 120 * k) + Math.sin(S.t * 6) * 6, S.t);
+      draw.text(ctx, it.name.join(' ') + '!', cx, 438, { size: 40 * (0.6 + 0.4 * k), color: '#ffd166' });
+      draw.text(ctx, it.say, cx, 486, { size: 24, color: '#fff' });
+      return;
+    }
     draw.text(ctx, 'Pick a treasure!', W / 2, 96, { size: 44, color: '#ffd166' });
     S.offer.forEach((id, i) => {
       const x = CARD.xs[i], on = i === S.tpick, lift = on ? Math.sin(S.t * 5) * 4 - 6 : 0, it = GEAR[id];
