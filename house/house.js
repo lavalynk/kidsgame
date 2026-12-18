@@ -1479,8 +1479,12 @@
         onTap: () => shopTap(it.id) });
     }
     if (h.pos[sp.id] && h.placed[sp.id]) items.push({ pic: BACK, name: '', attr: 'back', label: 'Put it back', onTap: () => shopTap('back') });
-    const shopRow = { t: 'tiles', w: wide ? 90 : 88, h: wide ? 100 : 96, items };
-    if (wide) ArcadeMenus.open({ id: 'house', top: [navRow, { t: 'cols', keep: true, gap: 14, cols: [{ w: 414, rows: [roomRow(414)] }, { w: 332, rows: [spots] }] }], rows: [shopRow], onKey: keys });
+    // (Dec 18, launch check) a short sideways phone (an iPhone SE: 320 tall): everything was squeezed to 41 px. There the
+    //  room is a little smaller and the shop tiles as tall as the others, so the buttons stay at least 48 px.
+    const short = wide && innerHeight < 420;
+    const shopRow = { t: 'tiles', w: wide ? (short ? 84 : 90) : 88, h: wide ? (short ? 84 : 100) : 96, items };
+    const roomW = short ? 330 : 414;
+    if (wide) ArcadeMenus.open({ id: 'house', top: [navRow, { t: 'cols', keep: true, gap: 14, cols: [{ w: roomW, rows: [roomRow(roomW)] }, { w: 332, rows: [spots] }] }], rows: [shopRow], onKey: keys });
     else ArcadeMenus.open({ id: 'house', top: [navRow, roomRow(420)], rows: [spots, shopRow], onKey: keys });
   }
   // the Looks screen (Nov 24): your animal big with what it wears, then every hat and trail. The ones you
