@@ -1039,12 +1039,19 @@
     });
     // layer by layer over ALL the letters, so no letter's outline is painted over its neighbor's face
     const each = (fn) => { for (const l of L) { c.save(); c.translate(l.x, l.y); c.rotate(l.a); fn(l); c.restore(); } };
-    each(l => { c.translate(0, 14); c.lineWidth = 26; c.strokeStyle = '#2b2b2b'; c.fillStyle = '#2b2b2b'; c.strokeText(l.ch, 0, 0); c.fillText(l.ch, 0, 0); });
-    for (let k = 12; k > 0; k -= 2) each(l => { c.translate(0, k); c.lineWidth = 14; c.strokeStyle = '#2b2b2b'; c.strokeText(l.ch, 0, 0); c.fillStyle = spec.deep; c.fillText(l.ch, 0, 0); });
+    // (Dec 18, launch build) a dash is a thin bar, thinner than the letters' 3D edge, so its edge showed as a second
+    // bar under it and "Putt-Putt" read "Putt=Putt". A dash is drawn as a chunky rounded bar instead, as tall as a stroke
+    // of the letters, so its 3D edge sits under it like everyone else's.
+    const dash = (ch) => ch === '-' || ch === '\u2010' || ch === '\u2013';
+    const shape = (l) => { const w = ws[L.indexOf(l)] * 0.92, h = size * 0.24; c.beginPath(); c.roundRect(-w / 2, -size * 0.31 - h / 2, w, h, h * 0.42); };
+    const S = (l) => { if (dash(l.ch)) { shape(l); c.stroke(); } else c.strokeText(l.ch, 0, 0); };
+    const F = (l) => { if (dash(l.ch)) { shape(l); c.fill(); } else c.fillText(l.ch, 0, 0); };
+    each(l => { c.translate(0, 14); c.lineWidth = 26; c.strokeStyle = '#2b2b2b'; c.fillStyle = '#2b2b2b'; S(l); F(l); });
+    for (let k = 12; k > 0; k -= 2) each(l => { c.translate(0, k); c.lineWidth = 14; c.strokeStyle = '#2b2b2b'; S(l); c.fillStyle = spec.deep; F(l); });
     const g = c.createLinearGradient(0, -size * 0.75, 0, 0);
     g.addColorStop(0, spec.light); g.addColorStop(0.45, spec.c1); g.addColorStop(1, spec.c2);
-    each(l => { c.lineWidth = 12; c.strokeStyle = '#2b2b2b'; c.strokeText(l.ch, 0, 0); c.fillStyle = g; c.fillText(l.ch, 0, 0); });
-    each(l => { c.translate(-2, -4); c.globalAlpha = 0.7; c.lineWidth = 3; c.strokeStyle = '#ffffff'; c.strokeText(l.ch, 0, 0); });
+    each(l => { c.lineWidth = 12; c.strokeStyle = '#2b2b2b'; S(l); c.fillStyle = g; F(l); });
+    each(l => { c.translate(-2, -4); c.globalAlpha = 0.7; c.lineWidth = 3; c.strokeStyle = '#ffffff'; S(l); });
   }
   // the whole logo as moving pieces, centered on (cx, cy), `room` canvas pixels wide
   function drawLogo(spec, cx, cy, room, popIn) {
@@ -2329,7 +2336,10 @@
     const short = wide && innerHeight <= 440;
     for (const row of screen.rows) {
       const r = short && row.t === 'round' && !row.size ? Object.assign({}, row, { size: row.items.some(it => it.big) ? 150 : 104 }) : row;
-      col.add(rowObject(r, width), { align: 'center' });
+      // (Dec 18, launch build) four small buttons there came out three and one ("Friends" alone underneath): two and two
+      const n = r.items ? r.items.length : 0, gap = r.gap != null ? r.gap : 10;
+      const rw = short && r.t === 'round' && r.size === 104 && n === 4 ? 2 * 104 + gap + 2 : width;
+      col.add(rowObject(r, rw), { align: 'center' });
     }
     s.add(col, { proportion: wide ? 1 : 0, align: 'center' });
     if (!wide) s.addSpace();
