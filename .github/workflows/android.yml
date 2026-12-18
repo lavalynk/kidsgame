@@ -60,7 +60,7 @@ jobs:
       - name: Build the test app (APK)
         if: github.event_name != 'workflow_dispatch' || inputs.build == 'test'
         working-directory: android/android
-        run: ./gradlew --no-daemon assembleDebug -PversionCode=${{ github.run_number }} -PversionName=1.0.${{ github.run_number }}
+        run: ./gradlew --no-daemon assembleDebug
 
       - name: Name the APK
         if: github.event_name != 'workflow_dispatch' || inputs.build == 'test'
@@ -92,7 +92,7 @@ jobs:
           else
             echo "::notice::No upload key secrets set, so this bundle is unsigned (fine for a check, not for Google Play)."
           fi
-          ./gradlew --no-daemon bundleRelease -PversionCode=${{ github.run_number }} -PversionName=1.0.${{ github.run_number }}
+          ./gradlew --no-daemon bundleRelease
           rm -f "$RUNNER_TEMP/upload.jks"
 
       - uses: actions/upload-artifact@v6
