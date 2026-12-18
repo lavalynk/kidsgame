@@ -238,7 +238,7 @@
   function render() {
     if (CANVAS) { pageScreen(); return; }
     main.innerHTML = '';
-    main.appendChild(Arcade.h('section', { class: 'card private' }, `<p><b>Private by design.</b> Play time, stickers and settings are kept only in this browser on this device. The arcade has no accounts, no ads and no tracking. Nothing about your children leaves this device, except a first name, animal and color when you play together with other phones.</p>`));
+    main.appendChild(Arcade.h('section', { class: 'card private' }, `<p><b>Private by design.</b> Play time, stickers and settings are kept only in this browser on this device. The arcade has no accounts, no ads and no tracking. Nothing about your children leaves this device; their names are never sent.</p>`));
     P.list().forEach((p, i) => main.appendChild(kidCard(p, i + 1)));
     main.appendChild(deviceCard());
     main.appendChild(helpCard());
@@ -431,7 +431,7 @@
     return [
       { t: 'text', text: 'Help', size: 34, big: true },
       { t: 'pics', items: [SHIELD], size: 64 },
-      { t: 'text', size: 18, text: 'Private by design. Play time, stickers and settings are kept only in this browser on this device. The arcade has no accounts, no ads and no tracking. Nothing about your children leaves this device, except a first name, animal and color when you play together with other phones.' },
+      { t: 'text', size: 18, text: 'Private by design. Play time, stickers and settings are kept only in this browser on this device. The arcade has no accounts, no ads and no tracking. Nothing about your children leaves this device; their names are never sent.' },
       { t: 'buttons', items: [
         { icon: MAIL, label: 'Report a problem', attr: 'report', color: 'yellow', onTap: tapDo(() => { location.href = reportLink(); }) },
         { icon: SHIELD, label: 'Privacy', attr: 'privacy', color: 'green', onTap: tapDo(() => { Arcade.goTo('../privacy.html', { wait: 0 }); }) },

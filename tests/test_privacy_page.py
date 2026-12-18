@@ -22,8 +22,10 @@ html = (ROOT / 'privacy.html').read_text()
 outside = [u for u in re.findall(r'(?:href|src)="([^"]+)"', html) if re.match(r'(?:[a-z]+:)?//', u)]
 check(not outside, f'no links, scripts or pictures from other sites ({outside})')
 check('<script' not in html, 'the page runs no scripts')
-for words in ['stays on this device', 'No accounts, no ads', 'Friends button', 'up to 12 letters', 'Report a problem']:
+for words in ['stays on this device', 'No accounts, no ads', 'Friends button', 'Names are never sent', 'Report a problem']:
     check(words in html, f'it says: {words}')
+for words in ['first name', '12 letters', 'nickname']:
+    check(words not in html, f'it no longer says: {words} (names stopped going between phones on Dec 18)')
 
 with sync_playwright() as pw:
     b = pw.chromium.launch()

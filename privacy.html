@@ -10,7 +10,7 @@
        Every sentence here has to stay true of the code: if a game starts storing or sending something new, change this page.
        Facts checked on Dec 18 2026: saves in localStorage (kidsArcade.*, kidsColoring.v1, kidsMaze.v1) and IndexedDB (keyval-store);
        the only network use is arcade/net.js (Friends button, wss://kids-arcade.lavalynk.workers.dev, server/src/index.js keeps nothing),
-       which sends Arcade.net me(): pet, color and the first 12 letters of the name; rc.js adds the car's looks.
+       which sends Arcade.net me(): the animal and color only, no name (since b90c1d8); rc.js adds the car's looks.
        No cookies, no analytics, no fetch/beacon calls, fonts are local, the voice is speechSynthesis. -->
   <style>
     html { background: #f4f1ea; }
@@ -41,7 +41,7 @@
     <ul>
       <li>Everything the arcade remembers stays on this device.</li>
       <li>No accounts, no ads, no in-app purchases, no tracking, no analytics, no cookies.</li>
-      <li>Nothing about your children is sent anywhere, except a first name, animal and color when you choose to play together with other phones (below).</li>
+      <li>Nothing about your children is sent anywhere. Their names never leave the device.</li>
     </ul>
   </section>
 
@@ -60,9 +60,8 @@
 
   <section data-together="1">
     <h2>Playing together on several phones</h2>
-    <p>Some games have a Friends button. Only if someone taps it and the phones share the same three-picture room code, the phones in that room send each other game moves (for example where each car is) and, so the other children can see who is playing, the player's first name (up to 12 letters), animal and color. Mini RC Racers also sends the look of the car.</p>
+    <p>Some games have a Friends button. Only if someone taps it and the phones share the same three-picture room code, the phones in that room send each other game moves (for example where each car is) and, so the other children can see who is playing, the animal and color each player picked. Mini RC Racers also sends the look of the car. Names are never sent.</p>
     <p>These messages pass through a small switchboard on Cloudflare's servers. It has no accounts, keeps no logs and saves nothing: a room only exists while the phones are connected. Like any website, Cloudflare sees each phone's internet address while it passes the messages along. A room holds at most four phones.</p>
-    <p>If you would rather not share a name, use a nickname or leave the name empty in the Parent corner.</p>
   </section>
 
   <section data-voice="1">
