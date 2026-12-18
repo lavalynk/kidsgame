@@ -65,6 +65,7 @@ Newest first. Written for humans.
   and Bubble School says nothing while the sound is muted. (Test: tests/test_sound_launch.py)
 - **A voice in the Android app.** Android's web view can't talk by itself, so the voice code now talks through the
   phone's own voice when the app offers it (`window.ArcadeNativeTTS`, see arcade/voice.js). Browsers are unchanged.
+  The first how-to after the app opens waits (up to 2 seconds) for the phone's voice to wake up, so it isn't lost.
 
 ## 2026-12-18 (Friday, evening) — Potion Quest: a real ending, safer saves, fairer levels
 
