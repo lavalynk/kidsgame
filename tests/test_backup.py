@@ -143,6 +143,10 @@ with sync_playwright() as pw:
     check(all(after.get(k) == v for k, v in loc.items()), 'every save and setting from the backup is back')
     check(json.loads(after['kidsArcade.profiles'])['list'][1]['name'] == 'Bo', 'both players are back')
     check(pics_after.get('gallery:kidsColoring.v1') == PIC and 'gallery:kidsColoring.v1.p3' not in pics_after, 'the backup\'s pictures are back (and only those)')
+    # (Dec 18: after the page starts again it opens Parent corner first, then moves to the Device tab and shows the
+    # message a moment later; on a busy test machine that came after the look. Wait for it, up to 5 s.)
+    try: pg.wait_for_function("ArcadeMenus.list().some(i => i.attr === 'backup-load') && (__backup.msg() || '').includes('backup is back')", timeout=5000)
+    except Exception: pass
     check(pg.evaluate("ArcadeMenus.list().some(i => i.attr === 'backup-load')"), 'the page started again on the Device tab')
     check('backup is back' in pg.evaluate('__backup.msg()'), f'it says the backup is back ({pg.evaluate("__backup.msg()")!r})')
 
