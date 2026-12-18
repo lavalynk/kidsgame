@@ -2,6 +2,11 @@
 
 Newest first. Written for humans.
 
+## 2026-12-18 (Friday, afternoon) — Playing with friends: no names go between phones
+
+- When kids play together on several phones (racing, Hoops, Turbo Bike, Bubble School, Fishing, Archery, Claw Catch and visiting My House), the game used to send the child's typed name to the other phones. Now it never does: friends are shown by their animal and color only.
+- If a friend still has an older copy of the game open, any name it sends is thrown away before it can show.
+
 ## 2026-12-18 (Friday) — Bowling Buddies: curved shots
 
 - **Bend your flick and the ball bends too.** Flick in an arc to the right and the ball swings out to the right, then hooks

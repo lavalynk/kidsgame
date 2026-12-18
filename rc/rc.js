@@ -1759,7 +1759,7 @@
   // what this phone looks like to the others (avatar + car)
   function meMsg(g) {
     const me = Arcade.profiles.active();
-    return { t: 'me', pet: me.pet, color: me.color, name: (me.name || '').slice(0, 12), car: { color: pickedCar(g).color, style: pickedStyle(g).id, decal: pickedDecal(g), wheels: pickedWheels(g).id, fx: pickedCar(g).fx || null } };
+    return { t: 'me', pet: me.pet, color: me.color, car: { color: pickedCar(g).color, style: pickedStyle(g).id, decal: pickedDecal(g), wheels: pickedWheels(g).id, fx: pickedCar(g).fx || null } };
   }
   // 10 times a second: tell the others where my car is; glide their cars toward
   // where they said they were; work out my place among everyone.
@@ -1793,7 +1793,8 @@
       // (same paint as mine? give it another color so you can tell the cars apart)
       let color = (p.car && p.car.color) || '#4cc9f0';
       if (color === player.color) color = ['#4cc9f0', '#06d6a0', '#ffd166', '#9b5de5'][msg.from % 4] === color ? '#ff8c42' : ['#4cc9f0', '#06d6a0', '#ffd166', '#9b5de5'][msg.from % 4];
-      f = friendCars[msg.from] = { seat: msg.from, name: p.name || '', color, style: p.car && p.car.style, decal: p.car && p.car.decal, wheels: p.car && p.car.wheels, fx: p.car && p.car.fx,
+      f = friendCars[msg.from] = { seat: msg.from, name: '', color,   // (no names between phones: privacy)
+        style: p.car && p.car.style, decal: p.car && p.car.decal, wheels: p.car && p.car.wheels, fx: p.car && p.car.fx,
         x: msg.x, y: msg.y, a: msg.a, tx: msg.x, ty: msg.y, ta: msg.a, h: 0, vF: 200, position: 2, progress: 0, lap: 0, finished: false, finishTime: 0, friend: true };
     }
     // how fast it's going (from where it was 0.1 s ago), for gentle bumps
