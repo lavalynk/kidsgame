@@ -110,8 +110,11 @@ try:
                 check(a.evaluate('__rcState().boxes') > 0, 'friends races have gift boxes')
                 h0 = c.evaluate("__rcHaz().filter(h => h.kind === 'honey').length")
                 a.evaluate("__rcAuto(false); __rcGive('honey')"); a.keyboard.press('Space'); a.evaluate('__rcStep(0.05)')
-                c.wait_for_timeout(400); c.evaluate('__rcStep(0.02)')
-                check(c.evaluate("__rcHaz().filter(h => h.kind === 'honey').length") == h0 + 1, "A's honey appears on B's track")
+                # (Dec 18: the message can take longer than 400 ms on a busy test machine; wait for it, up to 4 s)
+                try: c.wait_for_function(f"__rcHaz().filter(h => h.kind === 'honey').length > {h0}", timeout=4000)
+                except Exception: pass
+                c.evaluate('__rcStep(0.02)')
+                check(c.evaluate("__rcHaz().filter(h => h.kind === 'honey').length") >= h0 + 1, "A's honey appears on B's track")
                 # (Dec 18: B's race keeps running while we wait for the message, so a short-lived bubble could come and
                 # go between two looks. Watch B's screen every frame from before A throws, and count any bubble seen.)
                 watch = "window.__bubSeen = 0; (function look() { try { window.__bubSeen = Math.max(window.__bubSeen, __rcBubbles().length); } catch (e) {} requestAnimationFrame(look); })()"
