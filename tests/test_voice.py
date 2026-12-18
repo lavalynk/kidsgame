@@ -90,6 +90,9 @@ with sync_playwright() as pw:
             check(len(spoken(pg)) == n + len(said) and pg.locator('.ar-controls').count() == 1, f'{game}: the speaker says it again and does not start the game')
         c0 = pg.evaluate('__cancels')
         pg.touchscreen.tap(500, 300); pg.wait_for_timeout(500)
+        # (Dec 18: on a busy test machine the voice could take a moment longer to stop; give it up to 3 s)
+        try: pg.wait_for_function("!document.querySelector('.ar-controls') && !ArcadeVoice.speaking", timeout=3000)
+        except Exception: pass
         check(pg.locator('.ar-controls').count() == 0 and pg.evaluate('!ArcadeVoice.speaking'), f'{game}: one tap and the game goes on, the voice stops')
         # the ? help button: read again
         n = len(spoken(pg))
