@@ -85,6 +85,14 @@ jobs:
           fail=0
           for f in $(git ls-files '*.js'); do node --check "$f" || fail=1; done
           exit $fail
+      - name: No leftover merge conflict markers in .js, .html or .css files
+        # (Dec 18: a merge leftover broke Bubble School on main for a few minutes; this catches it on every push)
+        run: |
+          if git ls-files -z '*.js' '*.html' '*.css' | xargs -0 grep -nE '^(<{7}|={7}|>{7})( |$)'; then
+            echo "::error::Merge conflict markers found above: finish the merge before pushing"
+            exit 1
+          fi
+          echo "No conflict markers."
 
   # 3. play the games in a headless browser
   play:
