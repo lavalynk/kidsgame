@@ -96,6 +96,16 @@ with sync_playwright() as pw:
     check(data.get('pictures', {}).get('gallery:kidsColoring.v1') == PIC, 'the coloring pictures are in it')
     check('Saved' in pg.evaluate('__backup.msg()'), f'it says where the file went ({pg.evaluate("__backup.msg()")!r})')
 
+    # ---- in the Android app: the app saves the file (window.ArcadeNativeFiles), and says when it's done ----
+    pg.evaluate("""window.ArcadeNativeFiles = { saveText(n, t, x) { window.__nat = [n, t, JSON.parse(x).app];
+      setTimeout(() => window.__arcadeFileSaved && __arcadeFileSaved(n, true, 'Downloads'), 50); return true; } }""")
+    cm.tap_shown(pg, 'backup-save'); pg.wait_for_timeout(800)
+    nat = pg.evaluate('window.__nat || null')
+    check(nat and re.fullmatch(r'kids-arcade-backup-\d{4}-\d\d-\d\d\.json', nat[0]) and nat[1] == 'application/json' and nat[2] == 'kids-arcade-backup',
+          f'in the Android app: the app gets the name, the type and the backup ({nat})')
+    check('in Downloads' in pg.evaluate('__backup.msg()'), f'...and the page says where the app saved it ({pg.evaluate("__backup.msg()")!r})')
+    pg.evaluate('delete window.ArcadeNativeFiles')
+
     # ---- change the device, then try bad files ----
     pg.evaluate("localStorage.setItem('kidsArcade.v1', JSON.stringify({games: {}})); localStorage.removeItem('kidsArcade.v1.p2'); localStorage.setItem('kidsArcade.profiles', JSON.stringify({active: 'p1', list: [{id: 'p1', name: 'Zed', pet: 'cat', color: '#ef476f'}]}))")
     pg.evaluate(SET_PIC, ['gallery:kidsColoring.v1', None])
