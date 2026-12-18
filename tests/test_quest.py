@@ -333,7 +333,7 @@ with sync_playwright() as pw:
       const paint = (hue) => { const c = document.createElement('canvas'); c.width = c.height = 160; const x = c.getContext('2d');
         QuestArt.foe(x, { x: 80, y: 140, r: 36, type: 'blob', state: 'chase', face: 1, t: 0, hue }, 0);
         return x.getImageData(0, 0, 160, 160).data; };
-      QuestArt.noFilter = true; const plain = paint(0), turned = paint(140); QuestArt.noFilter = false;
+      const was = QuestArt.noFilter; QuestArt.noFilter = true; const plain = paint(0), turned = paint(140); QuestArt.noFilter = was;
       let diff = 0; for (let i = 0; i < plain.length; i += 4) diff += Math.abs(plain[i] - turned[i]) + Math.abs(plain[i + 1] - turned[i + 1]) + Math.abs(plain[i + 2] - turned[i + 2]);
       const after = (() => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = '#ff0000'; return c.fillStyle; })();
       return { diff, red: QuestArt.hueTurn('#ff0000', 120), after };
