@@ -44,6 +44,10 @@ phone or plug the phone in and run `adb install -r kids-arcade-test-NN.apk`.
 - **Sound** starts after the first tap, as on the website (Android's rule for every app's web pages).
 - **Saves** (players, stickers, trophies, pictures) stay on the phone, and Android's own backup
   can bring them back on a new phone.
+- **Backup files** from the Parent corner ("Save a backup") go into the phone's Downloads folder on
+  Android 10 and newer, with a short "Saved in Downloads" note. On Android 7 to 9 the share / save sheet
+  opens instead, so a grown-up picks where it goes (Drive, Files, email). "Bring back a backup" opens
+  Android's file picker, where Downloads is listed.
 - **No service worker.** The website's offline helper (`sw.js`) is left out of the app on purpose:
   in the app every file is already on the phone, and a second saved copy could outlive an app update
   and show old games. The arcade's code already skips offline mode quietly when `sw.js` isn't there.
@@ -66,6 +70,8 @@ which this repository can't publish. Bundling avoids all three.
 - `android/`: the Android Studio project. The custom parts are
   `app/src/main/java/com/lavalynk/kidsarcade/MainActivity.java` (full screen, Back, pausing),
   `ArcadeTtsPlugin.java` (the phone's own voice for spoken instructions, used by `arcade/voice.js`),
+  `ArcadeFilesPlugin.java` (saving files such as the Parent corner backup: `window.ArcadeNativeFiles`
+  and download links),
   `app/src/main/res/values/styles.xml` (dark purple, no white flash, opening screen),
   the launcher icons in `app/src/main/res/mipmap-*` (made from `icons/icon-maskable-512.png` and
   `icons/icon-512.png`) and `app/build.gradle` (version numbers, optional release signing).
