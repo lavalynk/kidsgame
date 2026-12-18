@@ -2,6 +2,49 @@
 
 Newest first. Written for humans.
 
+## 2026-12-18 (Friday) — Launch build: no little one gets stuck in the sports games
+
+- **Sit still and the game shows you again.** Hoop Heroes brings back its "Pull back and let go!" card after 5 seconds,
+  Putt-Putt Park its pulling hand after 6, Fishing Frenzy its "Hold, then let go to cast!" card after 7. Before, each
+  tip only showed before the very first shot. Touching the screen starts the wait over.
+- **Bullseye Adventure** gets a pulling hand at Pip's bow too: before the first arrow, and again after 6 seconds still.
+- **Fishing Frenzy:** the Done button is easier to hit (the finger target reaches a bit past the drawn button).
+- **Bowling Buddies (getting ready for speed):** the 3D picture can now sit as its own layer under the game instead of
+  being copied onto it every frame (about 130 ms down to about 1 ms a frame on a slow test computer). It switches on
+  once the shared kit lets Bowling's canvas be see-through; until then nothing changes.
+
+## 2026-12-18 (Friday, evening) — Backups in the Parent corner
+
+- **Save a backup, bring it back later.** Parent corner > Device has two new buttons. "Save a backup" saves one file
+  (kids-arcade-backup-date.json) in the device's downloads with every player, their stars, stickers, trophies, levels
+  and pictures, and the settings. "Bring back a backup" reads one back on the same or a new device, after the grown-up
+  number check. A wrong file or one from a newer arcade gives a friendly message and changes nothing, and if anything
+  goes wrong halfway, what was on the device before is put back. Nothing is sent anywhere; the privacy page says so.
+
+## 2026-12-18 (Friday, evening) — Happy endings and sound that behaves on Android
+
+- **"Nice try!" sounds happy now.** A round that isn't a win used to end on a sad little trombone. Now it gets three
+  warm notes going up and a sparkle, a smaller, calmer cousin of the win fanfare, so a 3 year old hears "you can do it!".
+- **Hoops' time's-up horn is friendly.** The growly arena buzzer is now a cheery "toot-toooot".
+- **Leaving the app or the tab makes everything quiet**, not only the music: the sound fades out and sleeps, and comes
+  back at the same volume when the child returns (the game waits on its pause screen; the voice stops).
+- **The first sound isn't cut off.** The first touch wakes the speaker with a moment of silence before the game makes
+  its first sound, and the Android app warms its sound up as it opens.
+
+## Turbo Bike: a helping hand for new riders, and a push when stuck
+- **First ride:** on Sunny Start, if a new rider hasn't pressed Gas a second after GO, a pointing hand bobs on the green button and the voice says "Hold the green button to go!". The first time they fly off a ramp it says "Tap the picture to do a flip!". Once they've ridden, it never shows on that track again.
+- **Sitting still:** anyone who lets go of everything for 8 seconds sees the hand again. Sitting still never moves the bike by itself.
+- **Stuck:** a rider who keeps trying (or keeps tumbling) for 20 seconds without getting further gets "Here's a push!" onto flat ground just ahead. Not in races with friends. (Test: tests/test_bike_help.py, which also checks every button is at least 48 px on a small sideways phone.)
+
+## Dec 18, 2026: The little news notes never cover the level pictures
+
+- On a small phone turned sideways, the "Surprise!" note (today's Daily Surprise is in this game) slid in over the first level picture in Fishing and other games.
+- Now a note that pops up on a menu slides away as soon as you move on to the next screen, and a note that arrives while the level pictures are open waits until you leave them. News you win while playing still stays while the results open.
+
+## Maze: a bigger maze on sideways phones
+- On a phone held sideways, the maze's buttons now sit in a small block in the top left corner, so the maze fills the whole height of the screen (it was about half as big before).
+
+
 ## Menus: the corner Home button no longer sits on the menu panel
 - On phones held upright, the menus (My House, the coloring book, game screens) now start just under the corner Home button instead of under its edge.
 

@@ -27,33 +27,33 @@
 // Test: tests/test_offline.py (and tests/test_offline_update.py for new versions).
 // =====================================================================
 // ---- generated: start ----
-const VERSION = '202612182155';
+const VERSION = '202612182225';
 const FILES = [
-  ['./', '5c055fbb379af3d1'],
-  ['index.html', '5c055fbb379af3d1'],
+  ['./', 'cf0bdc40d3d3eaa3'],
+  ['index.html', 'cf0bdc40d3d3eaa3'],
   ['manifest.webmanifest', 'ce0940483384a159'],
-  ['abc/index.html', '039ed88ce2f39d97'],
-  ['archery/index.html', '50f7b961231e472f'],
-  ['bike/index.html', '7fbabcaeb77ac87a'],
-  ['bowl/index.html', '144a6d99729603fb'],
-  ['claw/index.html', '6e895275b8a63ed5'],
-  ['coloring/index.html', 'cf63b7eaac5e4078'],
-  ['feed/index.html', '63dd2d7f3c096d26'],
-  ['fishing/index.html', '9c1db14c9d62f5d5'],
-  ['golf/index.html', 'c5891624263c573e'],
-  ['hoops/index.html', 'a402e1a0b3b55161'],
-  ['house/index.html', 'e251f069a7e540c5'],
-  ['jukebox/index.html', '2cfc1ebd30100595'],
-  ['jungle/index.html', '612afc08060245c3'],
-  ['maze/index.html', '6c7d8311054a7dd3'],
-  ['parent/index.html', '8d4117972f67cf1e'],
-  ['piano/index.html', 'd515e9f203b66aed'],
-  ['quest/index.html', '435746543c8f5332'],
-  ['rc/index.html', '891f5ed2f936cf1e'],
-  ['ski/index.html', '44d8991d7076a776'],
-  ['space/index.html', '92ae053f71a1874c'],
-  ['stickers/index.html', 'a7e05cc6732be110'],
-  ['trail/index.html', '9a985c5d1ddef91c'],
+  ['abc/index.html', '9bf378e2e6bed2f7'],
+  ['archery/index.html', '1fec08c65f7a96c8'],
+  ['bike/index.html', '4f0c38ad19f27d4b'],
+  ['bowl/index.html', 'cc7683e2878e37a2'],
+  ['claw/index.html', '68c6613fcfda560f'],
+  ['coloring/index.html', 'e19c4600b8afbd0b'],
+  ['feed/index.html', 'ea9287351e64029c'],
+  ['fishing/index.html', '1e9bb0882336e210'],
+  ['golf/index.html', 'dd8e681c301eb353'],
+  ['hoops/index.html', '293b508c558a862d'],
+  ['house/index.html', 'fa46f2134e6484b4'],
+  ['jukebox/index.html', '14f37416c2175f8d'],
+  ['jungle/index.html', 'd3fef3175eb94821'],
+  ['maze/index.html', '73c3858c94dd279a'],
+  ['parent/index.html', 'baa989b4f6ec9644'],
+  ['piano/index.html', '1686389c006e4952'],
+  ['quest/index.html', '23a0e1025c6b1856'],
+  ['rc/index.html', '3b98e3b59901e76a'],
+  ['ski/index.html', 'e5270106fa500f1b'],
+  ['space/index.html', 'e8ec83d99de935af'],
+  ['stickers/index.html', '000bae7fdaee0886'],
+  ['trail/index.html', '13e3be2cce854cbb'],
   ['abc/abc.js', 'd962bb4bfd327f71'],
   ['abc/trace.js', 'c773971a06c1092a'],
   ['arcade/badges.js', '47c57817ae569cd3'],
@@ -72,18 +72,18 @@ const FILES = [
   ['arcade/phaser.min.js', 'e4cc569dd6827499'],
   ['arcade/previews.js', '7dc1bae0de815330'],
   ['arcade/rexui.min.js', '4af4e98eafbc8149'],
-  ['arcade/shared.js', 'ac5e9b2066577cce'],
-  ['arcade/sounds.js', 'f0427dfacd01ed17'],
+  ['arcade/shared.js', '4d7ca38bcb61786e'],
+  ['arcade/sounds.js', 'accec1629dea823d'],
   ['arcade/stickers.js', '31ec504b8dc076df'],
   ['arcade/swiper.min.js', '0fdfe6b6af0bae19'],
   ['arcade/three.min.js', '83d17fb919c5cf34'],
   ['arcade/tone.min.js', 'd080d2e19bb7c96c'],
   ['arcade/voice.js', '4c896bcdb916eab4'],
   ['arcade/zzfx.js', 'a1a46b11022991dd'],
-  ['archery/archery.js', '3c450bd6febe731a'],
-  ['bike/bike.js', 'b48a743d3b3ad1de'],
+  ['archery/archery.js', '90ff9a4e39f89093'],
+  ['bike/bike.js', '43d70f13d1a77cfc'],
   ['bowl/art.js', 'c61b7e08d4273a03'],
-  ['bowl/bowl.js', '080a296cc1391c41'],
+  ['bowl/bowl.js', '7adeb4c90d84adbe'],
   ['claw/claw.js', '1149b6f1f299289e'],
   ['claw/prizes.js', '80e73db47e45999b'],
   ['coloring/animals.js', '74d117743a8526aa'],
@@ -95,9 +95,9 @@ const FILES = [
   ['feed/art.js', 'a281d9ee43c926d8'],
   ['feed/feed.js', '4d2668d8cee3ebee'],
   ['fishing/aquarium.js', '216acb70365d8cb1'],
-  ['fishing/fishing.js', '35a7a66496328e3e'],
-  ['golf/golf.js', 'd6561677da914693'],
-  ['hoops/hoops.js', '285652227d6823e9'],
+  ['fishing/fishing.js', '84bddff927518939'],
+  ['golf/golf.js', '55aa7859f0e91c98'],
+  ['hoops/hoops.js', 'c48b56e6ad4e1d6c'],
   ['house/house.js', '4aa864ac1e0a8582'],
   ['house/pet.js', 'f9272d52b839e240'],
   ['jukebox/jukebox.js', '9314df621c051e02'],
@@ -105,7 +105,7 @@ const FILES = [
   ['jungle/jungle.js', '55f0520df0fa9ae2'],
   ['maze/duo.js', '7bf254f01d186471'],
   ['maze/maze.js', '83dd6f56cd977fbd'],
-  ['parent/parent.js', 'c8c41df25e1bc4cf'],
+  ['parent/parent.js', 'cb1f3a79429f5775'],
   ['piano/notes.js', '443a8dda77194a7f'],
   ['piano/piano.js', 'ce2139ddaa991719'],
   ['piano/songs.js', 'e003ca21a0da573f'],
@@ -132,13 +132,13 @@ const FILES = [
   ['arcade/fonts/Fredoka-OFL.txt', '9bbd4f5f107895d5'],
   ['arcade/fonts/LilitaOne-OFL.txt', '18aabf190848725e'],
   ['arcade/fonts/LilitaOne.woff2', 'd2575d4fa3632580'],
-  ['icons/apple-touch-icon.png', '1121bf5ebef9efb8'],
-  ['icons/icon-192.png', 'b10b3ac24d955cdf'],
+  ['icons/apple-touch-icon.png', 'bcdf6bbc9b165794'],
+  ['icons/icon-192.png', '4166868ecc3fa528'],
   ['icons/icon-48.png', '55d5aac8e4da4696'],
-  ['icons/icon-512.png', 'aeb26eb575066b62'],
+  ['icons/icon-512.png', 'c7284d6beef01f80'],
   ['icons/icon-96.png', '1896e64aa4331411'],
   ['icons/icon-maskable-192.png', 'd89b8d964d255b81'],
-  ['icons/icon-maskable-512.png', 'b6ec7554b2dcb75b']
+  ['icons/icon-maskable-512.png', '7234f96ad40624ff']
 ];
 // ---- generated: end ----
 const CACHE = 'kids-arcade-' + VERSION;
@@ -250,6 +250,11 @@ self.addEventListener('fetch', (e) => {
       if (await printOf(buf) === want) await c.put(req.mode === 'navigate' ? req : withV(p.slice(new URL(self.registration.scope).pathname.length)), stamp(res, buf, want));
     };
     if (req.mode === 'navigate') {
+      // (Dec 18) the device knows it has no internet: open the saved page straight away, no waiting
+      if (self.navigator.onLine === false) {
+        const s = await saved();
+        if (s) return s;
+      }
       try {
         const res = await Promise.race([
           fetch(req, { cache: 'no-cache' }),

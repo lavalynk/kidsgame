@@ -183,6 +183,23 @@ with sync_playwright() as pw:
     check('Cupcake' in words(), f'book: the Cupcake sticker, big ({words()})')
     pg.screenshot(path=str(OUT / 'daily-book-cupcake.png'))
 
+    # ---- Dec 18: on a small sideways phone the "Surprise!" note never covers a level picker's tiles ----
+    sp = b.new_page(viewport={'width': 667, 'height': 375}, has_touch=True, is_mobile=True)
+    sp.on('pageerror', lambda e: errors.append('phone: ' + str(e)))
+    sp.goto((ROOT / 'fishing' / 'index.html').as_uri()); sp.evaluate("localStorage.clear(); localStorage.setItem('kidsArcade.testSeen', '1')")
+    day = sp.evaluate('''() => { for (let i = 0; i < 120; i++) { const d = new Date(Date.UTC(2026, 11, 1) + i * 864e5).toISOString().slice(0, 10);
+      localStorage.setItem('kidsArcade.testDay', d); if (Arcade.daily.today().ch.game === 'fishing') return d; } return null; }''')
+    sp.reload(); cm.to_title(sp)
+    early = sp.evaluate("(() => { const t = document.querySelector('.ar-toast'); return t ? t.textContent : ''; })()")   # (it may have come on the title already)
+    cm.tap(sp, 'levels'); cm.wait_screen(sp, 'levels'); sp.wait_for_timeout(1500)
+    shown = sp.evaluate("(() => { const t = document.querySelector('.ar-toast'); return !!(t && t.classList.contains('show') && t.getBoundingClientRect().right > 0); })()")
+    check(day and not shown, f'small phone, Fishing\'s level picker: the "Surprise!" note waits instead of covering the first tile ({day}, {shown})')
+    sp.screenshot(path=str(OUT / 'daily-phone-levels.png'))
+    cm.tap(sp, 'back'); sp.wait_for_function("ArcadeMenus.screen() !== 'levels'", timeout=5000); sp.wait_for_timeout(600)
+    text = sp.evaluate("(() => { const t = document.querySelector('.ar-toast'); return t && t.classList.contains('show') ? t.textContent : ''; })()")
+    check('Surprise' in text or 'Surprise' in early, f'... it showed on the title, or shows once the child leaves the picker ({early!r}, {text!r})')
+    sp.close()
+
     b.close()
 
 check(not errors, f'no JavaScript errors ({errors[:3]})')

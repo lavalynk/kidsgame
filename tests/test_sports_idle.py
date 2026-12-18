@@ -35,7 +35,8 @@ with sync_playwright() as pw:
     pg = page(b, 'hoops')
     play(pg, "__hoopsScene.level('r1')")
     pg.evaluate('__hoopsShoot(0.9, 0)')
-    pg.wait_for_timeout(6500)
+    try: pg.wait_for_function('__hoopsState().still > 5.2', timeout=15000)
+    except Exception: pass
     s = pg.evaluate('__hoopsState()')
     check(s['started'] and s['still'] > 5, f"hoops: after a throw and 6 s still, the tip card is back (still {s['still']:.1f} s)")
     pg.screenshot(path=str(OUT / 'idle-hoops.png'))
@@ -53,8 +54,10 @@ with sync_playwright() as pw:
     pg.wait_for_function("__archeryState().phase === 'ready'", timeout=15000)
     pg.wait_for_timeout(3000)
     check(pg.evaluate('__archeryState().still') < 6, 'archery: after an arrow the hand waits a while before coming back')
-    pg.wait_for_timeout(3800)
-    check(pg.evaluate('__archeryState().still') > 6, 'archery: after 6 s still the hand comes back')
+    # (game time, not the clock on the wall: a slow test computer runs the game a bit slower)
+    try: pg.wait_for_function('__archeryState().still > 6', timeout=15000)
+    except Exception: pass
+    check(pg.evaluate('__archeryState().still') > 6, f"archery: after 6 s still the hand comes back (still {pg.evaluate('__archeryState().still'):.1f} s)")
     pg.screenshot(path=str(OUT / 'idle-archery.png'))
     pg.close()
 
@@ -64,7 +67,8 @@ with sync_playwright() as pw:
     pg.evaluate('__golfShoot(0, 0.12)')
     pg.wait_for_function("__golfState().state === 'aim' || __golfState().done", timeout=15000)
     if not pg.evaluate('__golfState().done'):
-        pg.wait_for_timeout(6500)
+        try: pg.wait_for_function('__golfState().still > 6.2', timeout=15000)
+        except Exception: pass
         s = pg.evaluate('__golfState()')
         check(s['strokes'] >= 1 and s['still'] > 6, f"golf: after a putt and 6 s still, the pulling hand is back (still {s['still']:.1f} s)")
         pg.screenshot(path=str(OUT / 'idle-golf.png'))
@@ -82,7 +86,8 @@ with sync_playwright() as pw:
     for _ in range(40):
         if pg.evaluate("__fishingState().phase === 'idle'"): break
         pg.mouse.click(480, 300); pg.wait_for_timeout(250)
-    pg.wait_for_timeout(7600)
+    try: pg.wait_for_function('__fishingState().still > 7.2', timeout=15000)
+    except Exception: pass
     s = pg.evaluate('__fishingState()')
     check(s['phase'] == 'idle' and s['still'] > 7, f"fishing: after a fish and 7 s still, the cast card is back ({s['phase']}, still {s['still']:.1f} s)")
     pg.screenshot(path=str(OUT / 'idle-fishing.png'))

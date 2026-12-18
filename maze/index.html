@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="48x48" href="../icons/icon-48.png">
   <title>Maze</title>
-  <link rel="stylesheet" href="../css/style.css?v=202612182155">
+  <link rel="stylesheet" href="../css/style.css?v=202612182225">
   <!-- (Nov 24, plan point 9: start fetching the two menu fonts right away, not after the big scripts;
        only from a web address: a page opened from the disk can't preload fonts) -->
   <script>/* the loading cover (css/style.css "The loading cover"): on at once, off when the first menu is drawn */
@@ -212,6 +212,18 @@
     .maze-home.armed .maze-hometip { display: block; }
     /* phones: use 90% of the screen, a 5% border all round (Keith) */
     html.ar-phone body { padding: 5vh 5vw; }
+    /* (Dec 18, launch polish) a phone held sideways: the buttons in a little block of two columns on the left, so the
+       maze gets the whole height (with the buttons in a row on top it used only about half of it) */
+    @media (orientation: landscape) and (max-height: 500px) and (min-height: 300px) {
+      body:not(.making):not(.duo) { flex-direction: row; }
+      body:not(.making):not(.duo) .top { display: grid; grid-template-columns: repeat(2, 56px); grid-auto-rows: 56px; gap: 8px;
+        align-content: start; justify-content: center; padding: 0 4px 4px 0; }
+      body:not(.making):not(.duo) .top .mid { display: contents; }
+      body:not(.making):not(.duo) .top .round-btn { width: 56px; height: 56px; }
+      body:not(.making):not(.duo) .top .round-btn svg { width: 34px; height: 34px; }
+      body:not(.making):not(.duo) .stage { padding: 4px 8px; }
+      .maze-hometip { left: calc(200% + 18px); }
+    }
   </style>
 </head>
 <body>
@@ -283,17 +295,17 @@
 
   <div id="winStars" class="winstars"></div>
 
-  <script src="../arcade/gsap.min.js?v=202612182155"></script>  <!-- GSAP: bouncy menu animations (arcade/LIBRARIES.md) -->
-  <script src="../arcade/zzfx.js?v=202612182155"></script>
-  <script src="../arcade/sounds.js?v=202612182155"></script>
-  <script src="../arcade/shared.js?v=202612182155"></script> <!-- only for saving progress to the arcade -->
-  <script src="../arcade/stickers.js?v=202612182155"></script>  <!-- the sticker book -->
-  <script src="../arcade/daily.js?v=202612182155"></script>  <!-- the daily surprise -->
-  <script src="../arcade/parent.js?v=202612182155"></script>  <!-- play time + time limit (the Parent corner) -->
-  <script src="../arcade/phaser.min.js?v=202612182155"></script>  <!-- Phaser 3: draws the map menu -->
-  <script src="../arcade/rexui.min.js?v=202612182155"></script>  <!-- Rex UI: buttons, grids and scrolling panels for Phaser -->
-  <script src="../arcade/canvasmenu.js?v=202612182155"></script>  <!-- the menus, drawn by Phaser (arcade/canvasmenu.js) -->
-  <script src="maze.js?v=202612182155"></script>
-  <script src="duo.js?v=202612182155"></script>  <!-- Maze for two (two kids, one tablet) -->
+  <script src="../arcade/gsap.min.js?v=202612182225"></script>  <!-- GSAP: bouncy menu animations (arcade/LIBRARIES.md) -->
+  <script src="../arcade/zzfx.js?v=202612182225"></script>
+  <script src="../arcade/sounds.js?v=202612182225"></script>
+  <script src="../arcade/shared.js?v=202612182225"></script> <!-- only for saving progress to the arcade -->
+  <script src="../arcade/stickers.js?v=202612182225"></script>  <!-- the sticker book -->
+  <script src="../arcade/daily.js?v=202612182225"></script>  <!-- the daily surprise -->
+  <script src="../arcade/parent.js?v=202612182225"></script>  <!-- play time + time limit (the Parent corner) -->
+  <script src="../arcade/phaser.min.js?v=202612182225"></script>  <!-- Phaser 3: draws the map menu -->
+  <script src="../arcade/rexui.min.js?v=202612182225"></script>  <!-- Rex UI: buttons, grids and scrolling panels for Phaser -->
+  <script src="../arcade/canvasmenu.js?v=202612182225"></script>  <!-- the menus, drawn by Phaser (arcade/canvasmenu.js) -->
+  <script src="maze.js?v=202612182225"></script>
+  <script src="duo.js?v=202612182225"></script>  <!-- Maze for two (two kids, one tablet) -->
 </body>
 </html>

@@ -820,6 +820,11 @@ them alone unless Keith asks to bring traced art back.
   still missing (`ArcadeVoice.say`, so only with the voice on). Results chips are pictures (`CLOCK_ICON` time, `GOAL_ICON`
   medal time when there's no medal, `LAND_ICON` perfect landings) so the row fits a sideways phone. `trackPic()` adds
   `THEME_MARK` (cactus, pines, volcano...) when a track has no `special`. The cup's last results use `starsRow: false`.
+  **Helping hands** (Dec 18): `helpTick()` each frame. First ride on t1 (`data.rodeOnce` not set, not little / one thumb):
+  no Gas 1 s after GO = `showHand()` (a page element `.bike-help-hand` over `.ar-pad button[data-key="ArrowRight"]`)
+  + "Hold the green button to go!"; first big air says the flip tip once (`data.toldFlip`). 8 s with no input = the hand
+  again. 20 s trying (or 3 tumbles) without 250 px progress = "Here's a push!" to `flatSpot()` (never when idle, never in
+  Friends). `__bikeState().help` {hand, said, nudges, idle, pushGround}. Test: `tests/test_bike_help.py` (also 48 px buttons).
   **Builder** (Nov 21, night, plan #8): screen `build`: top buttons `add` / `remove` / `dice` (`diceTrack()`), a `cols` row =
   the track's boxes `piece-<i>` (picked = the box a piece goes in) + every piece `put-<name>` (`BUILD_PIECES`), places `theme-*`,
   `race`. 4-12 boxes (`MIN_BOXES` / `MAX_BOXES`), saved in `data.custom` on every change. Piece `boost` / `boost2` = boost pads
@@ -1068,6 +1073,7 @@ them alone unless Keith asks to bring traced art back.
   button (the corner home does it). `tests/cmenu.py` `find`/`tap` open the box by themselves for those attrs (`BOX`).
   Dec 17: a game may add ONE more round button right after Levels with `config.titleExtras(g) = [{ icon, label, attr, onClick(g), say }]`
   (only the first item is used; HTML fallback gets `data-<attr>`; games without it are unchanged). See arcade/README.md.
+- **News notes** (Dec 18): the kit's `toast()` (shared.js) remembers the menu screen it came on (`menuNow()`, tap + title count as one) and slides away when that screen changes (`watchToast()`; notes from playing stay while results open); on a screen under 520 px tall a note that comes while screen `levels` is open is held (`toastHeld`) until the picker closes. Test: end of `tests/test_daily.py`.
 - **Forgiving taps** (Nov 29, Keith: "had to hit the home button 5 times"): top of shared.js; buttons have `touch-action: none`
   (css/style.css) and never move when pressed; the home button is z 46 (above the "turn me" picture). Test `tests/test_taps.py`.
 - **Hoops' aim dots** = `flightPath()` (the real flight via `helped()`, the same numbers `shoot()` uses); hook `__hoopsGuide`.
