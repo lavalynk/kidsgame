@@ -2090,7 +2090,8 @@
     for (const p of popups) D.popup(ctx, p, { life: 1.3 });
     if (g.state === 'play') { ctx.restore(); g.film.hud(ctx); ctx.save(); ctx.translate(OX, 0); }   // (the score stays put while the camera leans in on a bullseye)
     if (replay) { drawReplayBars(ctx); return; }   // (the replay: film bars, no score)
-    if (g.state !== 'menu') { if (friendsGame) drawFriendsHUD(g, ctx); else drawHUD(g, ctx); }
+    if (g.state !== 'menu' && g.state !== 'title') {   // (Dec 18: not behind the title's menus either)
+      if (friendsGame) drawFriendsHUD(g, ctx); else drawHUD(g, ctx); }
     // level name at the start
     if (banner > 0 && g.state === 'play') {
       ctx.globalAlpha = Math.min(1, banner * 2);

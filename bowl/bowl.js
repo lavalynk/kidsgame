@@ -622,7 +622,7 @@
     if (!tooSlow3D(g) && startGL() && GL.scene) draw3D(g, ctx, t);
     else drawFlat(g, ctx, t);
     drawSwoosh(g, ctx);
-    if (g.state !== 'menu') drawHUD(g, ctx);           // (Dec 18: the frame balls peeked out above the alley picker)
+    if (g.state !== 'menu' && g.state !== 'title') drawHUD(g, ctx);   // (Dec 18: the frame balls peeked out above the menus)
   }
   // a curved ball's swoosh: a ribbon on the lane behind it, wide + bright at the ball, gone after a moment
   function drawSwoosh(g, ctx) {

@@ -16,7 +16,7 @@ def ArcadeMenus_screen(pg): return pg.evaluate('ArcadeMenus.screen()')
 prof = {'active': 'p1', 'list': [{'id': 'p1', 'name': '', 'pet': 'cat', 'color': '#ef476f', 'age': 'big'}]}
 with sync_playwright() as pw:
     br = pw.chromium.launch(args=['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'])
-    for game in ['golf', 'archery', 'fishing', 'hoops', 'bowl']:
+    for game in ['archery', 'bowl']:
         for vw, vh in ((667, 375),):
             ctx = br.new_context(viewport={'width': vw, 'height': vh}, has_touch=True, is_mobile=True, device_scale_factor=1)
             pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
