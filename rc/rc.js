@@ -698,7 +698,8 @@
       const set = Arcade.store.settings();
       if (set.muted || !window.speechSynthesis) return;
       const u = new SpeechSynthesisUtterance(text);
-      u.rate = 1.15; u.pitch = 1.5; u.volume = Math.min(1, set.sfx + 0.2);
+      if (window.ArcadeVoice && ArcadeVoice.dress) ArcadeVoice.dress(u);   // (Dec 18: the arcade's one warm voice, arcade/voice.js)
+      u.rate = 1.05; u.volume = Math.min(1, set.sfx + 0.2);              // (a touch quicker than the how-to: it's a countdown)
       speechSynthesis.cancel(); speechSynthesis.speak(u);
     } catch (e) { /* no voice: the beeps still play */ }
   }

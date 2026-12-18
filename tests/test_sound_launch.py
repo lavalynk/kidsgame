@@ -1,0 +1,107 @@
+"""Launch-build sound checks (Dec 18, Keith: "extremely polished and ready to launch").
+
+1. Phones: after a call, Siri or the home screen an iPhone leaves the sound 'interrupted' (or 'suspended').
+   Any touch, click or key anywhere on the page wakes it again (arcade/shared.js, the wake-up right after `audio`).
+2. Mute means quiet NOW: turning all sound off while a sentence is being read stops the voice too.
+3. One warm voice: Bubble School (abc) reads its questions in the same voice and tone as the spoken how-to
+   (ArcadeVoice.dress, pitch 1.08), and says nothing at all while the sound is muted. Mini RC Racers' "You win!"
+   uses the same voice (checked in the code: the race is long to drive in a test).
+Run: python3 tests/test_sound_launch.py
+"""
+import sys, pathlib
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import cmenu as cm
+from playwright.sync_api import sync_playwright
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+fails, errors = [], []
+def check(ok, what):
+    print(('PASS ' if ok else 'FAIL ') + what)
+    if not ok: fails.append(what)
+
+# remember what the page asks the voice to say (text + pitch), and every cancel; say "done" a moment later
+SPY = """(() => {
+  window.__said = []; window.__cancels = 0;
+  const hook = () => { if (!window.speechSynthesis || speechSynthesis.__spy) return; speechSynthesis.__spy = 1;
+    speechSynthesis.speak = (u) => { window.__said.push({ t: u.text, p: u.pitch }); setTimeout(() => u.onend && u.onend(), 30); };
+    speechSynthesis.cancel = () => { window.__cancels++; }; };
+  hook(); addEventListener('DOMContentLoaded', hook);
+})()"""
+
+def page(b, game, mobile=False):
+    vp = {'width': 390, 'height': 844} if mobile else {'width': 1000, 'height': 600}
+    ctx = b.new_context(viewport=vp, has_touch=True, is_mobile=mobile)
+    pg = ctx.new_page(); pg.add_init_script(SPY)
+    pg.on('pageerror', lambda e: errors.append(f'{game}: {e}'))
+    pg.goto((ROOT / game / 'index.html').as_uri()); pg.wait_for_timeout(1200)
+    return ctx, pg
+
+def play(pg):
+    if cm.is_canvas(pg):
+        cm.to_title(pg); pg.wait_for_timeout(600); cm.tap(pg, 'start')
+    else:
+        pg.mouse.click(500, 300); pg.wait_for_timeout(800)
+        for _ in range(4):
+            if pg.evaluate('__game.state') == 'play': break
+            start = pg.locator('[data-start]:visible, .ar-btn.big:visible').first
+            if start.count(): start.evaluate('b => b.click()')
+            else: pg.keyboard.press('Enter')
+            pg.wait_for_timeout(700)
+    pg.wait_for_timeout(500)
+
+with sync_playwright() as pw:
+    b = pw.chromium.launch()
+
+    # 1. waking the sound on phones
+    ctx, pg = page(b, 'claw', mobile=True)
+    r = pg.evaluate("""async () => {
+      const A = Arcade.audio, real = A.ensure(); const out = {};
+      await real.suspend(); out.before = real.state;
+      document.body.dispatchEvent(new Event('touchend', { bubbles: true }));
+      await new Promise(r => setTimeout(r, 300)); out.afterTouch = real.state;
+      // an iPhone's 'interrupted' (headless Chrome never makes one: stand in a pretend context for a moment)
+      let woke = 0; const fake = { state: 'interrupted', resume() { woke++; return Promise.resolve(); } };
+      A.ctx = fake; document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      out.interrupted = woke;
+      fake.state = 'running'; document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      out.runningLeftAlone = woke === 1;
+      A.ctx = real; return out; }""")
+    check(r['before'] == 'suspended' and r['afterTouch'] == 'running', f"a touch anywhere wakes paused sound ({r['before']} -> {r['afterTouch']})")
+    check(r['interrupted'] == 1, "a tap wakes an iPhone's 'interrupted' sound")
+    check(r['runningLeftAlone'], "sound that's already playing is left alone")
+    ctx.close()
+
+    # 2. mute stops a sentence in the middle
+    ctx, pg = page(b, 'claw')
+    n = pg.evaluate("""() => { ArcadeVoice.say(['Tap the claw to grab a toy.', 'Tap to play!'], { force: true });
+      const before = window.__cancels; Arcade.store.settings().muted = true; Arcade.audio.applyVolumes();
+      return { more: window.__cancels - before, speaking: ArcadeVoice.speaking }; }""")
+    check(n['more'] >= 1 and not n['speaking'], f"muting stops the voice mid-sentence (cancels {n['more']}, still talking {n['speaking']})")
+    pg.evaluate("() => { Arcade.store.settings().muted = false; Arcade.audio.applyVolumes(); }")
+    ctx.close()
+
+    # 3. Bubble School: the how-to's warm voice, and silent when muted
+    ctx, pg = page(b, 'abc')
+    pg.evaluate("__game.save.data.voice = true")
+    play(pg); pg.wait_for_timeout(2500)
+    said = pg.evaluate('__said.slice()')
+    check(len(said) > 0, f"Bubble School reads out loud ({len(said)} lines)")
+    off = [s for s in said if s['p'] is None or abs(s['p'] - 1.08) > 0.001]
+    check(not off, f"every line is in the one warm voice (pitch 1.08): {off[:3]}")
+    ctx.close()
+
+    ctx, pg = page(b, 'abc')
+    pg.evaluate("() => { __game.save.data.voice = true; Arcade.store.settings().muted = true; }")
+    play(pg); pg.wait_for_timeout(2500)
+    said = pg.evaluate('__said.slice()')
+    check(not said, f"Bubble School says nothing while all sound is muted: {said[:3]}")
+    ctx.close()
+    b.close()
+
+src = (ROOT / 'rc' / 'rc.js').read_text()
+i = src.find('function say(text)')
+check(i > 0 and 'ArcadeVoice.dress' in src[i:i + 600], "Mini RC Racers' voice uses the arcade's one warm voice")
+
+for e in errors: print('PAGE ERROR', e)
+check(not errors, 'no page errors')
+print(f"\n{'ALL GOOD' if not fails else str(len(fails)) + ' FAILED'}")
+sys.exit(1 if fails else 0)

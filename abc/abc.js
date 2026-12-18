@@ -93,10 +93,12 @@
   let voiceOn = true;
   function say(text) {
     if (!voiceOn || !window.speechSynthesis) return;
+    try { if (Arcade.store.settings().muted) return; } catch (e) { /* fine */ }   // (Dec 18: mute means no talking too)
     try {
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
-      u.rate = 0.9; u.pitch = 1.2;
+      if (window.ArcadeVoice && ArcadeVoice.dress) ArcadeVoice.dress(u);   // (Dec 18: the arcade's one warm voice, arcade/voice.js)
+      u.rate = 0.9;
       speechSynthesis.speak(u);
     } catch (e) { /* no voice on this device: that's fine */ }
   }
