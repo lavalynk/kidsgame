@@ -27,11 +27,11 @@ SPY = """(() => {
   hook(); addEventListener('DOMContentLoaded', hook);
 })()"""
 
-def page(b, game, mobile=False):
+def page(b, game, mobile=False, tag=''):
     vp = {'width': 390, 'height': 844} if mobile else {'width': 1000, 'height': 600}
     ctx = b.new_context(viewport=vp, has_touch=True, is_mobile=mobile)
     pg = ctx.new_page(); pg.add_init_script(SPY)
-    pg.on('pageerror', lambda e: errors.append(f'{game}: {e}'))
+    pg.on('pageerror', lambda e: errors.append(f'{game} {tag}: {e} | {e.stack[:300] if getattr(e, "stack", None) else ""}'))
     pg.goto((ROOT / game / 'index.html').as_uri()); pg.wait_for_timeout(1200)
     return ctx, pg
 
@@ -52,26 +52,28 @@ with sync_playwright() as pw:
     b = pw.chromium.launch()
 
     # 1. waking the sound on phones
-    ctx, pg = page(b, 'claw', mobile=True)
+    ctx, pg = page(b, 'claw', mobile=True, tag='wake')
     r = pg.evaluate("""async () => {
       const A = Arcade.audio, real = A.ensure(); const out = {};
       await real.suspend(); out.before = real.state;
       document.body.dispatchEvent(new Event('touchend', { bubbles: true }));
       await new Promise(r => setTimeout(r, 300)); out.afterTouch = real.state;
-      // an iPhone's 'interrupted' (headless Chrome never makes one: stand in a pretend context for a moment)
-      let woke = 0; const fake = { state: 'interrupted', resume() { woke++; return Promise.resolve(); } };
-      A.ctx = fake; document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      // an iPhone's 'interrupted' (headless Chrome never makes one: pretend, on the real context, for a moment)
+      let woke = 0, st = 'interrupted'; const realResume = real.resume.bind(real);
+      Object.defineProperty(real, 'state', { configurable: true, get: () => st });
+      real.resume = () => { woke++; return Promise.resolve(); };
+      document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       out.interrupted = woke;
-      fake.state = 'running'; document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      st = 'running'; document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       out.runningLeftAlone = woke === 1;
-      A.ctx = real; return out; }""")
+      delete real.state; real.resume = realResume; return out; }""")
     check(r['before'] == 'suspended' and r['afterTouch'] == 'running', f"a touch anywhere wakes paused sound ({r['before']} -> {r['afterTouch']})")
     check(r['interrupted'] == 1, "a tap wakes an iPhone's 'interrupted' sound")
     check(r['runningLeftAlone'], "sound that's already playing is left alone")
     ctx.close()
 
     # 2. mute stops a sentence in the middle
-    ctx, pg = page(b, 'claw')
+    ctx, pg = page(b, 'claw', tag='mute')
     n = pg.evaluate("""() => { ArcadeVoice.say(['Tap the claw to grab a toy.', 'Tap to play!'], { force: true });
       const before = window.__cancels; Arcade.store.settings().muted = true; Arcade.audio.applyVolumes();
       return { more: window.__cancels - before, speaking: ArcadeVoice.speaking }; }""")
