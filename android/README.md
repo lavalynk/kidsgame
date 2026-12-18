@@ -140,7 +140,8 @@ The bundle is `app/build/outputs/bundle/release/app-release.aab`.
   at least 2 phone screenshots, and 7-inch and 10-inch tablet screenshots (all in
   `docs/store/STORE-LISTING.md`). A contact email is required.
 - **Privacy policy**: a public web address is required for every app, and especially for kids'
-  apps, even when nothing is collected (the Parent corner's privacy page, once it's live).
+  apps, even when nothing is collected. Use the arcade's own privacy page from the Parent corner
+  (`privacy.html` at the site root, once it's published).
 - **App content** forms:
   - Ads: **No ads**.
   - App access: all of it works without signing in.
@@ -155,10 +156,11 @@ The bundle is `app/build/outputs/bundle/release/app-release.aab`.
     for kids; anything that leaves the app or contacts someone kept behind a grown-up check (the
     arcade's "Report a problem" email is in the Parent corner, which already has one). Your app must
     also follow COPPA (US) and similar laws.
-  - **Data safety**: what the app collects and shares. Check one point first: in "play with friends"
-    the game sends each player's arcade name (up to 12 letters, as typed on the player screen) to the
-    other phones through the arcade's own game server. Answer the form with that in mind, or have the
-    friends mode send only the animal picture and color instead of the name.
+  - **Data safety**: the app collects nothing about the child. Saves, stickers and settings stay on
+    the phone (Android's own device backup may copy them to the family's Google account). In "play
+    with friends" the phones swap only game moves, the animal picture and its color through the
+    arcade's own game server, never the child's name (since the Dec 18 launch build). No ads, no
+    analytics, no accounts.
   - Government apps, news, health, financial features: **No**.
 - **Testing**: upload the .aab to **Internal testing** first (up to 100 testers by email, live in
   minutes), then **Closed testing** (the 12 testers for 14 days, for a new personal account), then
