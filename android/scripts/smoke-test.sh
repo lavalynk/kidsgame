@@ -155,19 +155,21 @@ js "$SPY" >/dev/null
 # tap the big green Play button on Mini RC Racers' first screen; the first race shows the how-to card
 adb shell input tap 540 1385; sleep 3; adb shell input tap 540 1385; sleep 4
 pic rc-upright
-N=$(js "(window.ArcadeVoice && ArcadeVoice.said.length) || 0"); HOW="from the game's own how-to card"
-if [ "${N:-0}" = "0" ]; then
-  # the taps didn't reach the card on this screen: open the same how-to through the arcade's voice code
-  js "var c=document.createElement('div');document.body.appendChild(c);ArcadeVoice.howTo({game:'rc',steps:[{text:'Steer'},{text:'Go!'},{text:'Grab a gift, then use it'}],touch:true,card:c});'ok'" >/dev/null; sleep 2
-  HOW="(opened through the arcade's voice code, because the taps missed the card)"
-fi
-# RC is a sideways game: held upright, the "turn the phone" picture covers the card, so the voice waits
-W=$(js "!!(ArcadeVoice.waiting && document.body.classList.contains('ar-turnshow')) && window.__spoke.filter(function(t){return t.trim()}).length===0")
-[ "$W" = "true" ] && pass "held upright, RC's how-to waits until the phone is turned (the turn picture covers the card)" || echo "NOTE  held upright, the how-to didn't wait (waiting/turn picture: $W)"
-adb shell settings put system user_rotation 1; adb shell wm user-rotation lock 1 >/dev/null 2>&1; sleep 2
-SPK=$(js "speechSynthesis.speaking"); SAID=$(js "window.__spoke.filter(function(t){return t.trim()}).slice(0,3).join(' / ')")
-echo "      read out so far: $SAID"
-[ "$SPK" = "true" ] && [ -n "$(echo "$SAID" | tr -d '\" ')" ] && pass "turned sideways, RC's how-to is read out $HOW" || fail "RC's how-to wasn't read out after turning sideways (speaking=$SPK)"
+# RC is a sideways game: held upright, the "turn the phone" picture is up and nothing is read out yet
+W=$(js "document.body.classList.contains('ar-turnshow') && window.__spoke.filter(function(t){return t.trim()}).length===0")
+[ "$W" = "true" ] && pass "held upright, RC shows the turn-the-phone picture and reads nothing yet" || echo "NOTE  held upright, no turn picture yet (see the rc-upright picture)"
+adb shell settings put system user_rotation 1; adb shell wm user-rotation lock 1 >/dev/null 2>&1; sleep 3
+# turned: the race starts (the first time, the game shows itself how to play). Tap the ? help button
+# as soon as it answers: that opens the real how-to card, and the voice reads it
+CARD=false
+for i in $(seq 1 30); do
+  CARD=$(js "var b=document.querySelector('.ar-help'); if(b) b.click(); !!document.querySelector('.ar-controls')")
+  [ "$CARD" = "true" ] && break; sleep 1
+done
+sleep 1.5
+SPK=$(js "speechSynthesis.speaking"); SAID=$(js "window.__spoke.filter(function(t){return t.trim()}).slice(-3).join(' / ')")
+echo "      how-to card open: $CARD; read out: $SAID"
+[ "$CARD" = "true" ] && [ "$SPK" = "true" ] && pass "turned sideways, RC's how-to card (the ? button) is read out loud" || fail "RC's how-to card wasn't read out (card=$CARD, speaking=$SPK)"
 E0=$(js "window.__ended.length")
 # the mute button: the same as tapping Sound on / Sound off (settings.muted, then applyVolumes)
 js "var s=Arcade.store.settings();s.muted=true;Arcade.store.save();Arcade.audio.applyVolumes();'muted'" >/dev/null; sleep 1.5
