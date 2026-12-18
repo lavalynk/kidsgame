@@ -426,7 +426,7 @@
       timeLeft = Math.max(0, timeLeft - dt);
       if (before > 10 && timeLeft <= 10 && L.time > 10 && L.court !== 'world') { bigText = { text: '3-POINT BONUS!', t: 2, color: '#ffd166' }; g.sfx('unlock'); g.juice.pop('big', 0.5); if (L.court !== 'zoom') announce('Three point time!', true); }
       if (Math.ceil(before) !== Math.ceil(timeLeft) && timeLeft <= 5 && timeLeft > 0) g.sfx('clock');
-      if (timeLeft <= 0) { over = true; endWait = 1.6; g.sfx('buzzer'); bigText = { text: 'BUZZER!', t: 1.4, color: '#ef476f' }; g.juice.pop('big', 0.5); }
+      if (timeLeft <= 0) { over = true; endWait = 1.6; g.sfx('buzzer'); bigText = { text: "Time's up!", t: 1.4, color: '#ffd166' }; g.juice.pop('big', 0.5); }   // (Dec 18: a cheery word for the cheery toot)
     }
     // the hoop: slides back for the bonus round, and wiggles on some levels
     const wantZ = inBonus() || (over && timeLeft <= 0 && L.time > 10 && hoop.z > HOOP_Z + 0.5) ? BONUS_Z : HOOP_Z;

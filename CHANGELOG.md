@@ -2,6 +2,14 @@
 
 Newest first. Written for humans.
 
+## 2026-12-18 (Friday) — Launch build: Hoop Heroes says "Time's up!"
+
+- **Hoop Heroes:** when the clock runs out the screen says "Time's up!" in yellow, to go with the new cheery toot,
+  instead of a red "BUZZER!".
+- **Fishing Frenzy:** the Done button's finger target is about 48 px tall even on the smallest sideways phone.
+- **Bowling Buddies** now really shows its 3D picture as its own layer (the shared kit's see-through canvas is live):
+  about 1 ms a frame to draw instead of about 130 ms on a slow test computer, and it looks the same.
+
 ## Dec 18, 2026: Bowling Buddies gets ready to run smoothly
 
 - A small change in the shared game code: the game picture is now see-through only in Bowling Buddies (so its 3D alley can show underneath it without being copied every frame). Every other game keeps its solid picture, exactly as before.
