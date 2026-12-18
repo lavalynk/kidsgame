@@ -1074,6 +1074,7 @@ them alone unless Keith asks to bring traced art back.
   Dec 17: a game may add ONE more round button right after Levels with `config.titleExtras(g) = [{ icon, label, attr, onClick(g), say }]`
   (only the first item is used; HTML fallback gets `data-<attr>`; games without it are unchanged). See arcade/README.md.
 - **News notes** (Dec 18): the kit's `toast()` (shared.js) remembers the menu screen it came on (`menuNow()`, tap + title count as one) and slides away when that screen changes (`watchToast()`; notes from playing stay while results open); on a screen under 520 px tall a note that comes while screen `levels` is open is held (`toastHeld`) until the picker closes. Test: end of `tests/test_daily.py`.
+- **News notes on other pages** (Dec 18): outside kit games `toast()` calls `clearOfButtons()`: the note moves down below any visible HTML button it would cover (canvas-menu buttons aren't seen). Test: end of `tests/test_daily.py`.
 - **Pause button** (Dec 18): the kit's loop shows `.ar-pause` only while playing, or paused with no menu up (`CM.isOpen` / the HTML overlay); test_home checks it's hidden on the pause menu.
 - **Forgiving taps** (Nov 29, Keith: "had to hit the home button 5 times"): top of shared.js; buttons have `touch-action: none`
   (css/style.css) and never move when pressed; the home button is z 46 (above the "turn me" picture). Test `tests/test_taps.py`.

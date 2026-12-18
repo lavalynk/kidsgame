@@ -2,6 +2,10 @@
 
 Newest first. Written for humans.
 
+## Dec 18, 2026: Coloring: Bop's stamp note no longer covers the top buttons
+
+- On an upright phone, "A stamp from Bop!" slid in over the My pictures and Music buttons at the top of Coloring. On pages like Coloring, the Maze, My House and the Sticker Book, a note now moves down just below any button it would cover.
+
 ## 2026-12-18 (Friday, evening) — Break time
 
 - **A grown-up can ask for breaks.** Parent corner > each player: Break time, Off (as before) or every 15, 30, 45 or 60
