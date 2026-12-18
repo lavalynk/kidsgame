@@ -140,8 +140,9 @@ The bundle is `app/build/outputs/bundle/release/app-release.aab`.
   at least 2 phone screenshots, and 7-inch and 10-inch tablet screenshots (all in
   `docs/store/STORE-LISTING.md`). A contact email is required.
 - **Privacy policy**: a public web address is required for every app, and especially for kids'
-  apps, even when nothing is collected. Use the arcade's own privacy page from the Parent corner
-  (`privacy.html` at the site root, once it's published).
+  apps, even when nothing is collected. Use the arcade's own privacy page:
+  https://lavalynk.github.io/kidsgame/privacy.html (the Parent corner links to it, and the app
+  carries a copy too).
 - **App content** forms:
   - Ads: **No ads**.
   - App access: all of it works without signing in.
