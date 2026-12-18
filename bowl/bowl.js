@@ -7,6 +7,7 @@
 //
 //   How to roll:  slide the finger sideways first to move the ball, then flick UP
 //                 (a faster flick = a faster ball; a flick to one side = it goes that way).
+//                 BEND the flick (Dec 18) and the ball bends the same way: out to the side, then back in to the pins.
 //                 Keys / buttons: Left + Right move the ball, Space (or Up) rolls it.
 //                 Little kids may just TAP: the ball rolls straight.
 //                 One thumb: the ball slides by itself, Roll when it's lined up.
@@ -48,6 +49,9 @@
   const FRAMES = { easy: 3, normal: 5, challenge: 5 };
   const HELP = { easy: [0.26, 2.2], normal: [0.55, 0.7], challenge: [9, 0] };   // [how near the middle it steers to, how strongly]
   const SPEED = { easy: [7.5, 10], normal: [6.5, 11], challenge: [6, 11.5] };   // the slowest / fastest roll
+  // curved shots (Dec 18): how far the flick must bow before it counts (part of its length: little wobbles and a thumb's
+  // natural arc stay straight), where it's a full curve, and how far out the ball then swings (lane units)
+  const BEND = { from: 0.06, full: 0.2, out: 0.5 };
   const mode = (g) => (g.little ? 'easy' : g.difficulty) || 'normal';
   const bumpersOn = (g) => mode(g) === 'easy';
 
@@ -152,24 +156,48 @@
   }
   function newBall(g) {
     S.ball = { x: 0, z: BALL_Z, y: 0, vx: 0, vz: 0, rolling: false, gutter: 0, inPit: false, q: S.ball ? S.ball.q : null };
-    S.state = 'aim'; S.t = 0; S.idle = 0; S.swipe = null; S.bumps = 0; S.firstHit = false; S.hitT = 0;
+    S.state = 'aim'; S.t = 0; S.idle = 0; S.swipe = null; S.path = []; S.bumps = 0; S.firstHit = false; S.hitT = 0;
   }
 
   // ---------------------------------------------------------------
   // Rolling the ball
   // ---------------------------------------------------------------
-  // speed in lane units / s, angle in radians (+ = to the right)
-  function roll(g, speed, angle) {
+  // speed in lane units / s, angle in radians (+ = to the right), curve -1..1 (+ = swings out to the right, then back left)
+  function roll(g, speed, angle, curve = 0) {
     if (S.state !== 'aim') return;
     const [lo, hi] = SPEED[S.md];
     speed = clamp(speed, lo, hi);
     angle = clamp(angle, -0.09, 0.09);
     const b = S.ball;
     b.vx = Math.sin(angle) * speed; b.vz = -Math.cos(angle) * speed; b.rolling = true;
+    // A curve: a steady pull to one side, with a start the other way that makes up for it. So the ball still gets to the
+    // pins where a straight roll would, but it comes in at an angle (like a real bowler's hook).
+    let out = BEND.out * clamp(curve, -1, 1);
+    if (out && S.md !== 'challenge') {                 // (Easy + Normal: never so far out that it drops off the lane)
+      const side = Math.sign(out), mid = b.x + Math.tan(angle) * (BALL_Z - HEAD_Z) / 2;
+      out = side * clamp(L.HALF - BALL_R - 0.04 - side * mid, 0, Math.abs(out));
+    }
+    const time = (BALL_Z - HEAD_Z) / -b.vz;            // how long it takes to reach the pins
+    b.vx += 4 * out / time; b.pull = -8 * out / (time * time); b.out = out;
+    S.path = [];
     S.state = 'roll'; S.t = 0; S.swipe = null; S.rec.clear();
-    S.lastRoll = { x: b.x, speed, angle };
+    S.lastRoll = { x: b.x, speed, angle, curve, out };
     g.sfx('whoosh'); g.juice.squash('ball').hit(-0.2);
     if (g.demo) S.demoRolls++;
+  }
+  // How much a flick bends, -1..1: how far its middle bows away from the straight line between its two ends.
+  // pts = the finger's spots since its lowest point. The first bit is left out: it may still be the slide sideways.
+  function bendOf(pts) {
+    const y0 = pts.length ? pts[0].y : 0, i0 = pts.findIndex(q => y0 - q.y >= 12);
+    if (i0 < 0 || pts.length - i0 < 4) return 0;       // (too few spots to tell: straight)
+    const a = pts[i0], z = pts[pts.length - 1], dx = z.x - a.x, dy = z.y - a.y, len = Math.hypot(dx, dy);
+    if (len < 60) return 0;
+    let bow = 0;
+    for (let i = i0 + 1; i < pts.length - 1; i++) {
+      const off = ((pts[i].x - a.x) * -dy + (pts[i].y - a.y) * dx) / len;      // + = right of the line (going up)
+      if (Math.abs(off) > Math.abs(bow)) bow = off;
+    }
+    return Math.sign(bow) * clamp((Math.abs(bow) / len - BEND.from) / (BEND.full - BEND.from), 0, 1);
   }
   // the finger: slide sideways to move the ball, then flick up
   function aimInput(g, dt) {
@@ -179,13 +207,15 @@
     if (p.justDown) {
       // where the finger went down (a very quick flick can be down, up and gone within one picture)
       const sx = p.startX != null ? p.startX : p.x, sy = p.startY != null ? p.startY : p.y;
-      S.swipe = { sx, sy, bx: b.x, low: { x: sx, y: sy, t: now - 1 / 60 }, up: false };
+      S.swipe = { sx, sy, bx: b.x, low: { x: sx, y: sy, t: now - 1 / 60 }, up: false, pts: [{ x: sx, y: sy }] };
       S.idle = 0;
     }
     const sw = S.swipe;
     if (sw && p.down) {
       // the flick starts from the LOWEST point the finger reached (after any sliding sideways)
-      if (p.y >= sw.low.y) sw.low = { x: p.x, y: p.y, t: now };
+      if (p.y >= sw.low.y) { sw.low = { x: p.x, y: p.y, t: now }; sw.pts = []; }
+      const last = sw.pts[sw.pts.length - 1];
+      if (!last || Math.hypot(p.x - last.x, p.y - last.y) > 2) sw.pts.push({ x: p.x, y: p.y });
       if (sw.sy - p.y > 28) sw.up = true;
       // before the flick: the ball follows the finger sideways
       if (!sw.up && !g.oneThumb) b.x = clamp(sw.bx + (p.x - sw.sx) / 330, -L.HALF + BALL_R, L.HALF - BALL_R);
@@ -197,7 +227,7 @@
       // a flick (or a slow, clear push up: little hands are often slow): faster = faster ball; sideways = the way it goes
       if (upBy > 50 && (vy < -120 || upBy > 90)) {
         const speed = 5.5 + clamp((-vy - 150) / 1500, 0, 1) * 6.5;
-        roll(g, speed, Math.atan2(vx, Math.max(60, -vy)) * 0.3);
+        roll(g, speed, Math.atan2(vx, Math.max(60, -vy)) * 0.3, bendOf(sw.pts.concat([{ x: p.x, y: p.y }])));
       } else if (Math.abs(p.x - sw.sx) < 20 && Math.abs(sw.sy - p.y) < 20 && (g.little || g.oneThumb)) {
         roll(g, 8.6, 0);                 // little kids: a tap rolls it straight
       }
@@ -220,12 +250,16 @@
     const b = S.ball;
     if (!b.rolling) return;
     if (b.inPit) return;
+    // a curved shot: the steady pull, until it gets to the pins (a bumper or the gutter ends it)
+    if (b.pull && (b.gutter || S.bumps || S.firstHit || b.z < HEAD_Z)) b.pull = 0;
+    const pull = b.pull || 0;
+    b.vx += pull * dt;
     // a gentle helper: the ball curves towards the pins (Easy most, Challenge never)
     const [near, k] = HELP[S.md];
     if (k > 0 && b.z > HEAD_Z + 2 && !b.gutter) {
       const tt = (b.z - HEAD_Z) / Math.max(1, -b.vz);
-      const land = b.x + b.vx * tt, want = clamp(land, -near, near);
-      b.vx += ((want - b.x) / tt - b.vx) * Math.min(1, dt * k);
+      const land = b.x + b.vx * tt + pull * tt * tt / 2, want = clamp(land, -near, near);
+      b.vx += ((want - b.x) / tt - pull * tt / 2 - b.vx) * Math.min(1, dt * k);
     }
     b.x += b.vx * dt; b.z += b.vz * dt;
     // the lane slows it a tiny bit
@@ -255,6 +289,9 @@
     if (sp < 0.4) b.inPit = true;
     // the rolling rumble
     if (!b.inPit && Math.floor(S.clock * 9) !== Math.floor((S.clock - dt) * 9) && !g.demo) g.sfx('roll', { rate: (62 + sp * 4) / 90 });
+    // where it has been (a curved ball leaves a swoosh on the lane)
+    const lp = S.path[S.path.length - 1];
+    if (b.out && !b.gutter && !b.inPit && (!lp || lp.z - b.z > 0.15)) S.path.push({ x: b.x, z: b.z, t: S.clock });
     // the worn trail (the Star Road) follows the ball on the screen
     const at = toScreen(b.x, BALL_R, b.z);
     if (at) g.looks.trail(at.x, at.y, { on: !b.inPit && !b.gutter });
@@ -490,6 +527,7 @@
       if (kind === 'strike') { d.strikes = (d.strikes || 0) + 1; g.achieve('strike', 'STRIKE!'); }
       if (kind === 'spare') { d.spares = (d.spares || 0) + 1; g.achieve('spare', 'Spare!'); }
       if (now > 0) g.achieve('first', 'Pins down!');
+      if (Math.abs(S.ball.out || 0) > 0.15) { d.curves = (d.curves || 0) + 1; if (now > 0) g.achieve('curve', 'Curvy ball!'); }
       if (d.pins >= 100) g.achieve('hundred', 'Pin crusher!');
       g.store();
     }
@@ -583,7 +621,26 @@
     const t = Arcade.calm && Arcade.calm() ? 0 : S.clock;
     if (!tooSlow3D(g) && startGL() && GL.scene) draw3D(g, ctx, t);
     else drawFlat(g, ctx, t);
+    drawSwoosh(g, ctx);
     drawHUD(g, ctx);
+  }
+  // a curved ball's swoosh: a ribbon on the lane behind it, wide + bright at the ball, gone after a moment
+  function drawSwoosh(g, ctx) {
+    const pts = S.path; S.swoosh = 0;
+    if (!pts || pts.length < 3 || (S.state !== 'roll' && S.state !== 'settle')) return;
+    const edge = [], back = [], b = S.ball;
+    for (const q of pts) {
+      const k = 1 - (S.clock - q.t) / 0.8;
+      if (k <= 0 || q.z > S.cam.z - 0.9 || q.z < b.z + BALL_R * 0.4) continue;
+      const w = BALL_R * 0.75 * k, l = toScreen(q.x - w, 0.01, q.z), r = toScreen(q.x + w, 0.01, q.z);
+      if (l && r) { edge.push(l); back.unshift(r); }
+    }
+    if (edge.length < 2) return;
+    S.swoosh = edge.length;
+    const first = edge[0], end = edge[edge.length - 1], gr = ctx.createLinearGradient(0, first.y, 0, end.y);
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,0.85)');
+    ctx.beginPath(); edge.concat(back).forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath();
+    ctx.fillStyle = gr; ctx.fill();
   }
   // Older tablets (Dec 15, the big check): lite drawing makes the 3D picture smaller (below). Still fewer than ~20 pictures
   // a second for 3 s while playing? Then this device is too slow for 3D: the flat alley (drawFlat, ~15x quicker) from
@@ -617,6 +674,7 @@
       const sp = Math.hypot(b.vx, b.vz);
       const dt = Math.min(0.1, S.clock - (GL.spunAt || S.clock)); GL.spunAt = S.clock;
       if (sp > 0.01) { tmpV.set(-b.vz / sp, 0, b.vx / sp); tmpQ.setFromAxisAngle(tmpV, -sp / BALL_R * dt); ball.userData.spin.quaternion.premultiply(tmpQ); }
+      if (b.pull) { tmpQ.setFromAxisAngle(tmpV.set(0, 1, 0), -Math.sign(b.pull) * 7 * dt); ball.userData.spin.quaternion.premultiply(tmpQ); }   // (a curved ball also spins sideways)
     }
     const paint = g.looks.paint(t);
     ball.userData.mat.color.set(paint || S.place.ball).multiplyScalar(1.25);
@@ -830,20 +888,26 @@
     // aiming: dots straight ahead + (after a while, or for the first roll) a hand flicking up
     if (S.state === 'aim') {
       const b = S.ball, help = S.md !== 'challenge';
-      if (help) for (let i = 1; i <= 7; i++) {
+      const hinting = (S.idle > 2.5 || (S.frame === 0 && S.roll === 0 && S.idle > 0.8)) && !S.swipe && !g.demo;
+      // until a child has bent a few flicks, every other hint shows a bent one (not in the first roll, not for little kids)
+      S.hintBent = hinting && !g.little && !g.oneThumb && (S.frame > 0 || S.roll > 0) && (g.save.data.curves || 0) < 3 && Math.floor(S.idle * 0.8) % 2 === 1;
+      if (help && !S.hintBent) for (let i = 1; i <= 7; i++) {
         const s = toScreen(b.x, 0.02, b.z - i * 1.5);
         if (!s) continue;
         ctx.beginPath(); ctx.arc(s.x, s.y, Math.max(2, 0.06 * s.s), 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fill();
       }
-      if ((S.idle > 2.5 || (S.frame === 0 && S.roll === 0 && S.idle > 0.8)) && !S.swipe && !g.demo) {
+      if (hinting) {
         const s = toScreen(b.x, BALL_R, b.z);
         if (s) {
-          const u = (S.idle * 0.8) % 1, y = s.y + 30 - 170 * Math.min(1, u * 1.6);
+          const u = (S.idle * 0.8) % 1, up = 170 * Math.min(1, u * 1.6);
+          const bent = S.hintBent ? 64 : 0;
+          const bow = (v) => bent * 4 * (v / 150) * (1 - v / 150);       // how far right of straight, v px up
           ctx.save(); ctx.globalAlpha = u < 0.75 ? 0.9 : 0.9 * (1 - (u - 0.75) * 4);
           ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 6; ctx.setLineDash([4, 12]); ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x, s.y - 150); ctx.stroke(); ctx.setLineDash([]);
-          ctx.beginPath(); ctx.moveTo(s.x - 16, s.y - 134); ctx.lineTo(s.x, s.y - 156); ctx.lineTo(s.x + 16, s.y - 134); ctx.stroke();
-          hand(ctx, s.x + 8, y);
+          ctx.beginPath(); ctx.moveTo(s.x, s.y); for (let v = 10; v <= 150; v += 10) ctx.lineTo(s.x + bow(v), s.y - v); ctx.stroke(); ctx.setLineDash([]);
+          ctx.save(); ctx.translate(s.x, s.y - 152); if (bent) ctx.rotate(-0.85);
+          ctx.beginPath(); ctx.moveTo(-16, 20); ctx.lineTo(0, -2); ctx.lineTo(16, 20); ctx.stroke(); ctx.restore();
+          hand(ctx, s.x + 8 + bow(clamp(up - 30, 0, 150)), s.y + 30 - up);
           ctx.restore();
         }
       }
@@ -924,6 +988,7 @@
       { id: 'spare', name: 'Spare!', how: 'All the pins with two balls' },
       { id: 'game', name: 'Bowling buddy', how: 'Finish a game' },
       { id: 'double', name: 'Two strikes', how: 'Two strikes in one game' },
+      { id: 'curve', name: 'Curvy ball', how: 'Bend your flick and knock pins over' },
       { id: 'all', name: 'Every alley', how: 'Finish all 4 alleys' },
       { id: 'hundred', name: 'Pin crusher', how: 'Knock over 100 pins' },
       { id: 'boing', name: 'Boing boing', how: 'Bounce off the bumpers 3 times in one roll', secret: true },
@@ -962,7 +1027,7 @@
     howTo: [
       { pic: Sv(LANE + at(A.pinInner('pin'), 32, 4, 0.16) + at(A.pinInner('penguin'), 22, 8, 0.14) + at(A.pinInner('duck'), 44, 8, 0.14) + `<circle cx="40" cy="56" r="9" fill="#ef476f" ${CI}/>` + `<path d="M40 44 V22" fill="none" ${CI} stroke-dasharray="3 6"/><path d="M34 28 L40 20 L46 28" fill="none" ${CI}/>` + HAND(42, 50)), text: 'Flick the ball up!', keys: 'or Space' },
       { pic: Sv(LANE + `<circle cx="40" cy="62" r="9" fill="#ef476f" ${CI}/><path d="M24 70 L18 62 L24 54 M56 70 L62 62 L56 54" fill="none" ${CI}/>`), text: 'Slide to move it', keys: 'Left + Right' },
-      { pic: Sv(at(A.pinInner('pin'), 6, 30, 0.34) + `<g transform="rotate(50 50 60)">${at(A.pinInner('penguin'), 36, 26, 0.34)}</g>` + `<path d="M40 14 l3 7 7 1 -5 5 1 7 -6 -3 -6 3 1 -7 -5 -5 7 -1z" fill="#ffd166" ${CIW(2.5)}/>`), text: 'Knock them over!' },
+      { pic: Sv(LANE + at(A.pinInner('pin'), 33, 2, 0.15) + `<path d="M38 58 C58 46 58 32 43 22" fill="none" ${CI} stroke-dasharray="3 6"/><path d="M52 21 L42 21 L45 31" fill="none" ${CI}/><circle cx="36" cy="64" r="9" fill="#ef476f" ${CI}/>`), text: 'Bend it to curve!' },
       { pic: Sv(`<path d="M8 20 H72 V60 H8 Z" fill="#f6d7a7" ${CI}/><path d="M8 26 H72 M8 54 H72" stroke="#ef476f" stroke-width="7"/><circle cx="30" cy="40" r="8" fill="#ef476f" ${CI}/><path d="M38 34 L50 28" ${CI}/>`), text: 'Bumpers help!', keys: 'on Easy' },
     ],
     controlsSteps: 2,
@@ -978,7 +1043,7 @@
     place: S.place.id, mode: S.md, state: S.state, clock: S.clock, frame: S.frame, frames: S.frames, roll: S.roll, score: S.score, pinsDown: S.pinsDown,
     strikes: S.strikes, spares: S.spares, bumps: S.bumps, bumpers: G ? bumpersOn(G) : false, done: !!S.done,
     gl: !!(GL && GL.scene) && !slow3D.flat, glFailed, flat: slow3D.flat, banner: S.banner && { kind: S.banner.kind, n: S.banner.n },
-    ball: { x: S.ball.x, z: S.ball.z, vx: S.ball.vx, vz: S.ball.vz, rolling: S.ball.rolling, gutter: S.ball.gutter, inPit: S.ball.inPit },
+    ball: { x: S.ball.x, z: S.ball.z, vx: S.ball.vx, vz: S.ball.vz, rolling: S.ball.rolling, gutter: S.ball.gutter, inPit: S.ball.inPit, pull: S.ball.pull || 0 }, path: S.path.map(q => [+q.x.toFixed(3), +q.z.toFixed(2)]), swoosh: S.swoosh || 0, hintBent: !!S.hintBent,
     pins: S.pins.map(p => ({ kind: p.kind, x: p.x, z: p.z, tilt: p.tilt, down: isDown(p), gone: p.gone, out: p.out })),
     standing: S.pins.filter(p => !isDown(p)).length, lastRoll: S.lastRoll,
     screenBall: toScreen(S.ball.x, BALL_R, S.ball.z),
@@ -986,7 +1051,8 @@
     cheer: GL ? GL.cheer || 0 : 0,
   });
   window.__bowlTest = {
-    roll: (speed = 9, angle = 0, x) => { if (x != null) S.ball.x = x; roll(G, speed, angle); return S.state === 'roll'; },
+    bendOf,
+    roll: (speed = 9, angle = 0, x, curve) => { if (x != null) S.ball.x = x; roll(G, speed, angle, curve); return S.state === 'roll'; },
     screen: (x, y, z) => toScreen(x, y, z),
     scene: () => GL && GL.scene,
     gpu: () => GL ? Object.assign({ calls: GL.renderer.info.render.calls, tris: GL.renderer.info.render.triangles }, GL.renderer.info.memory) : null,   // (what the graphics chip holds)
@@ -994,10 +1060,10 @@
     // run the rules for a while at once (no drawing): for quick tests of many rolls
     step: (sec) => { for (let i = 0; i < Math.round(sec * 120); i++) update(G, 1 / 120); return S.state; },
     // one whole roll at once: { down, kind } (the game goes on to its next roll)
-    rollNow(speed, angle, x) {
+    rollNow(speed, angle, x, curve) {
       if (S.state !== 'aim') return null;
       if (x != null) S.ball.x = x;
-      roll(G, speed, angle);
+      roll(G, speed, angle, curve);
       for (let i = 0; i < 120 * 8 && S.state !== 'show'; i++) update(G, 1 / 120);
       const r = S.banner && { kind: S.banner.kind, n: S.banner.n };
       for (let i = 0; i < 120 * 4 && S.state !== 'aim' && S.state !== 'done'; i++) update(G, 1 / 120);

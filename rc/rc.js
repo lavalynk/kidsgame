@@ -108,8 +108,22 @@
     { id: 'rainbow',   color: '#ff5fa2', fx: 'rainbow', name: 'Rainbow', need: 'Win on every track',            ok: g => TRACKS.every(t => (feat(g).won || {})[t.id]) },
     { id: 'neonyellow', color: '#faff00', fx: 'neon', name: 'Neon Yellow', need: 'Win a Heart Battle',       ok: g => (g.save.data.battleWins || 0) >= 1 },
     { id: 'neonpurple', color: '#c77dff', fx: 'neon', name: 'Neon Purple', need: 'Beat Boo 3 times',         ok: g => (g.save.data.booWins || 0) >= 3 },
+    { id: 'neonorange', color: '#ff7b00', fx: 'neon', name: 'Neon Orange', need: 'Win a Paint Party',        ok: g => (g.save.data.paintWins || 0) >= 1 },   // (Dec 17)
   ];
   const paintOk = (g, p) => !p.ok || !!p.ok(g);
+  // Wheel colors (Dec 17, Keith: "more colors"): a 4th tab in My Car. Just looks. 10 free ones, 3 you win.
+  // fx 'gold' = shiny gold tires, 'rainbow' = every tire a different color, 'glow' = tires that light up.
+  const WHEELS = [
+    { id: 'black', color: '#333333' }, { id: 'white', color: '#f1f3f5' }, { id: 'red', color: '#ef476f' }, { id: 'orange', color: '#ff8c42' },
+    { id: 'yellow', color: '#ffc93c' }, { id: 'green', color: '#06d6a0' }, { id: 'blue', color: '#118ab2' }, { id: 'purple', color: '#9b5de5' },
+    { id: 'pink', color: '#ff8fab' }, { id: 'brown', color: '#8a5a33' },
+    { id: 'gold', color: '#f2b705', fx: 'gold', name: 'Gold Wheels', need: 'Win a race', ok: g => (feat(g).wins || 0) >= 1 },
+    { id: 'rainbow', color: '#ff5fa2', fx: 'rainbow', name: 'Rainbow Wheels', need: 'Play 3 Heart Battles', ok: g => (g.save.data.battles || 0) >= 3 },
+    { id: 'glow', color: '#39ff14', fx: 'glow', name: 'Glow Wheels', need: 'Drive 10 laps', ok: g => (feat(g).laps || 0) >= 10 },
+  ];
+  const WHEEL_RAINBOW = ['#ef476f', '#ffc93c', '#06d6a0', '#4cc9f0', '#9b5de5', '#ff8c42'];
+  const wheelOk = (g, w) => !w.ok || !!w.ok(g);
+  function pickedWheels(g) { const w = WHEELS.find(x => x.id === g.save.data.wheels); return w && wheelOk(g, w) ? w : WHEELS[0]; }
 
   // Car styles. Each one has a SPECIAL thing it's good at (its "perk") — small
   // helps, so any car can still win. Unlocked with Grand Prix trophies and feats.
@@ -132,6 +146,9 @@
     { id: 'firetruck', name: 'Fire Truck',  perk: 'magnet',  does: 'Grabs gifts + hearts from far away', need: 'Win a race',        ok: g => (feat(g).wins || 0) >= 1 },
     { id: 'ladybug', name: 'Ladybug',       perk: 'heart',   does: 'One more heart in Heart Battle', need: 'Play 2 Heart Battles', mine: true, ok: g => (g.save.data.battles || 0) >= 2 },
     { id: 'dragon',  name: 'Dragon',        perk: 'roar',    does: 'ROAR! Pushes close cars away', need: 'Win a Heart Battle', mine: true, ok: g => (g.save.data.battleWins || 0) >= 1 },
+    // (Dec 17, later: two more, won in Coin Rush and Follow the Leader. Neither is a boost.)
+    { id: 'bunny',   name: 'Bouncy Bunny',  perk: 'bounce',  does: 'Boing! Bounces off the edge', need: 'Play Coin Rush', mine: true, ok: g => Object.keys(g.save.data.rushBest || {}).length >= 1 },
+    { id: 'turtle',  name: 'Turtle',        perk: 'shell',   does: 'Spin-outs are over twice as fast', need: 'Play Follow the Leader', mine: true, ok: g => Object.keys(g.save.data.followBest || {}).length >= 1 },
     // SECRET (Keith, Nov 15): beat Boo in the Ghost Race on 10 different days. It stays hidden
     // until then: no locked tile, no hint. It drives through everything (cars, oil, puddles,
     // honey, bubbles, crabs...) with a maxed engine + tires, but gift boxes go right through it too.
@@ -179,7 +196,13 @@
     { id: 'checkers',  name: 'Checkered',  price: 200 },
     { id: 'rainbow',   name: 'Rainbow',    price: 220 },
     { id: 'galaxy',    name: 'Galaxy',     price: 250 },
+    // (Dec 17) won, not bought: the first Heart Battle win in each arena gives its sticker
+    { id: 'flower',    name: 'Flower',     arena: 'hb-yard' },
+    { id: 'flake',     name: 'Snowflake',  arena: 'hb-snow' },
+    { id: 'lolly',     name: 'Lollipop',   arena: 'hb-candy' },
+    { id: 'beachball', name: 'Beach ball', arena: 'hb-beach' },
   ];
+  const SHOP_DECALS = DECALS.filter(d => d.price);   // the ones the Grand Prix garage sells
   // Weather. grip/top change how cars drive; the Grand Prix has set weather per race.
   const WEATHER = {
     sun:  { name: 'Sunny', grip: 1,    top: 1,    corner: 1 },
@@ -423,7 +446,7 @@
   function buildTrack(def) {
     if (built[def.id]) return built[def.id];
     const main = makePath(spline(def.pts, true), true);
-    const T = { def, main, hw: def.hw, L: main.L, theme: THEMES[def.theme], short: null, shw: 66 };
+    const T = { def, main, hw: def.hw, L: main.L, theme: def.road ? Object.assign({}, THEMES[def.theme], { road: def.road }) : THEMES[def.theme], short: null, shw: 66 };
     // shortcut: snap its ends onto the centerline
     if (def.short) {
       const a = nearest(main, def.short.from[0], def.short.from[1]);
@@ -613,11 +636,13 @@
   // and pop up a message for every special paint it unlocked.
   function addFeat(g, change) {
     const before = PAINTS.filter(p => paintOk(g, p)).map(p => p.id), beforeS = STYLES.filter(st => st.ok(g)).map(st => st.id);
+    const beforeW = WHEELS.filter(w => wheelOk(g, w)).map(w => w.id);
     g.save.data.feats = g.save.data.feats || {};
     change(g.save.data.feats);
     g.store();
     PAINTS.filter(p => paintOk(g, p) && !before.includes(p.id)).forEach(p => g.toast('New paint: ' + p.name + '!'));
     STYLES.filter(st => st.ok(g) && !beforeS.includes(st.id)).forEach(st => g.toast('New car: ' + st.name + '!'));
+    WHEELS.filter(w => wheelOk(g, w) && !beforeW.includes(w.id)).forEach(w => g.toast('New wheels: ' + w.name + '!'));
     checkSpecials(g);   // (winning races unlocks the Mega Car)
   }
   // a hue (0-360) as a #rrggbb color, for the rainbow paint
@@ -626,10 +651,17 @@
     return '#' + f(0) + f(8) + f(4);
   }
   function pickedStyle(g) {
+    if (tryNow && tryCar) { const t = STYLES.find(s => s.id === tryCar.id); if (t) return t; }   // ("Try it!": a test drive in a car not won yet)
     const st = STYLES.find(s => s.id === g.save.data.style);
     return st && st.ok(g) ? st : STYLES[0];
   }
-  const ownsDecal = (g, id) => id === 'none' || (g.save.data.decals || []).includes(id);
+  const ownsDecal = (g, id) => {
+    if (id === 'none' || (g.save.data.decals || []).includes(id)) return true;
+    const dc = DECALS.find(d => d.id === id);
+    return !!(dc && dc.arena && (g.save.data.battleWon || {})[dc.arena]);
+  };
+  // "Win at Candy Dome" (for an arena sticker you haven't won yet)
+  const decalNeed = (dc) => { const a = ARENAS.find(x => x.id === dc.arena); return 'Win at ' + (a ? a.name : 'Heart Battle'); };
   function pickedDecal(g) { const d = g.save.data.decal || 'none'; return ownsDecal(g, d) ? d : 'none'; }
 
   // Boost pads (free speed) and a jump ramp (from track 2 on), on straight road,
@@ -800,6 +832,8 @@
   }
 
   function setup(g, level) {
+    tryNow = !!(tryCar && level && level.id === tryCar.level);   // ("Try it!" on the how-to-win screen: only that Free Drive)
+    if (!tryNow) tryCar = null;
     W = g.W;
     rememberCar(g);
     // Grand Prix (tiles 'cup' / 'cupnew') or free play (a track tile)?
@@ -831,11 +865,13 @@
       mode = level.id.startsWith('myd') ? 'drive' : 'free';
       wallet = { coins: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, MAX_LVL])) };
       def = builder().def(g, +level.id.slice(-1));
-    } else if (level && level.id.startsWith('hb-')) {
+    } else if (level && /^(hb|pp)-/.test(level.id)) {
       // Heart Battle: 4 cars in a round arena, last one with hearts left wins
+      // (Paint Party, 'pp-<arena>': the same arenas, but you paint the floor; see "Paint Party")
       mode = 'battle';
+      painting = level.id.startsWith('pp-');
       wallet = { coins: 0, up: {} };
-      def = ARENAS.find(a => a.id === level.id) || ARENAS[0];
+      def = ARENAS.find(a => a.id === 'hb-' + level.id.slice(3)) || ARENAS[0];
     } else if (level && /^(cr|fl)-/.test(level.id)) {
       // Coin Rush (grab coins before the clock runs out) / Follow the Leader (stay close to Pip):
       // just you in a maxed car, sunny, no gift boxes (see "Coin Rush + Follow the Leader" above update())
@@ -853,9 +889,10 @@
       wallet = { coins: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, MAX_LVL])) };
       def = TRACKS.find(t => t.id === (level && level.id)) || TRACKS[0];
     }
+    if (mode !== 'battle') painting = false;
     T = buildTrack(def);
     if (def.custom) T.def = def;     // (a home-made track's shape is cached, but its things / laps / weather may have changed)
-    bonusCoins = 0; coinStreak = 0; coinStreakT = 0; upgrades = 0;
+    bonusCoins = 0; coinStreak = 0; coinStreakT = 0; upgrades = 0; honks = 0;
     // weather: set per race in the Grand Prix, your pick in free play / time trial
     weather = mode === 'cup' ? CUP_WEATHER[TRACKS.indexOf(def)] || 'sun' : mode === 'daily' || mode === 'battle' || mode === 'rush' || mode === 'follow' ? 'sun' : (def.custom && def.weather) || (g.save.data.weather || 'sun');
     wind = weather === 'wind' ? { a: Math.random() * Math.PI * 2, t: Math.random() * 10 } : null;
@@ -874,7 +911,7 @@
     introPeek = !!introName && mode !== 'battle' && !Arcade.calm();
     slowmo = 0; slowmoDone = false; zoom = 1; party = null;
     popups = []; bubbles = []; skids = []; finishOrder = []; bumpers = []; shots = []; traps = [];
-    rush = null; lead = null;                    // (Coin Rush / Follow the Leader: set up below)
+    rush = null; lead = null; paint = null;      // (Coin Rush / Follow the Leader / Paint Party: set up below)
     fx = new Arcade.Particles();
     autopilot = false; sawShortcut = -1;
     g.beeped = 4;
@@ -903,7 +940,7 @@
         const myUp = pickedStyle(g).perk === 'phase' ? { ...wallet, up: { ...wallet.up, engine: MAX_LVL, tires: MAX_LVL } } : wallet;
         player = makeCar(playerStats(myUp), mine.color, 'You', true, T.L - back, (mode === 'daily' ? -BOO_LANE : solo && mode !== 'friends' ? 0 : lat) * T.hw);
         giveStyle(player, pickedStyle(g));            // your style + its special power
-        player.decal = pickedDecal(g);
+        player.decal = pickedDecal(g); player.wheels = pickedWheels(g).id;
         player.fx = mine.fx || null;                 // neon glow / gold sparkle / rainbow
         player.trail = [];
         cars.push(player);
@@ -1051,6 +1088,8 @@
       battle: mode === 'battle' ? { ring: Math.round(ring.r), over: battleOver, left: cars.map(c => c.name), out: outCars.map(c => c.name),
         hearts: Object.fromEntries(cars.concat(outCars).map(c => [c.name, c.hearts])), heart: !!heartPick, bumpers: bumpers.length, boxes: boxes.length,
         order: battleOrder().map(c => c.name), perk: player.perk } : null,
+      paint: paint ? { left: Math.round(paintLeft() * 10) / 10, total: paint.total, splats: paint.splats, over: battleOver,
+        share: Object.fromEntries(cars.map(c => [c.name, Math.round(paintShare(c) * 1000) / 10])), colors: cars.map(c => c.color), order: paintOrder().map(c => c.name) } : null,
       rush: rush ? { left: Math.round(rush.left * 10) / 10, got: rush.got, coins: rush.coins.length, clocks: rush.clocks, goal: rushGoal(g, T.def.id) } : null,
       drift: player.drift ? { on: player.drift.on, lv: player.drift.lv, t: Math.round(player.drift.t * 100) / 100, boosts: player.driftBoosts || 0 } : null,
       party: party ? { won: party.won, t: Math.round(party.t * 10) / 10, pops: party.pops } : null,
@@ -1069,6 +1108,8 @@
     window.__rcGive = (item) => { player.item = item; };   // test-only
     // test-only: open N gift boxes for you (or a rival) for real, count what comes out
     window.__rcItems = { rarity: (it) => RARITY[it], item: (it) => { if (it !== undefined) player.item = it; return player.item; }, toBox: () => { const b = boxes.find(o => o.t <= 0); if (!b) return false; player.x = b.x; player.y = b.y; player.h = 0; return true; }, upgrade: (item) => { player.item = item; const ok = upgradeItem(player); const got = player.item; player.item = null; return { ok, item: got, rarity: RARITY[got] }; }, upgrades: () => upgrades, roll: (n, rival) => { const c = rival ? cars.find(o => !o.isPlayer) : player, out = {}; for (let i = 0; i < n; i++) { c.item = null; giveItem(c); out[c.item] = (out[c.item] || 0) + 1; } c.item = null; return out; } };
+    window.__rcHorn = { honk: () => honk(gRef, player), honks: () => honks, tick: (dt) => hornTick(gRef, player, dt || 0), wait: () => player.hornT || 0,
+      ai: () => cars.filter(o => o.ai && !o.isPlayer).map(o => ({ name: o.name, s: o.s, x: o.x, y: o.y, lane: o.ai.lane, makeWay: o.ai.makeWay || 0, wayLane: o.ai.wayLane, flee: o.ai.flee || 0, heard: o.heardHorn || 0, boost: o.boost })) };   // test-only
     window.__rcEngine = engine;                              // test-only
     // test-only: screen steering on one pretend car: what a press turns into (state = the car's ss* memory)
     window.__rcSteer = (a, steer, st) => { const c = Object.assign({ a }, st || {}); const out = screenSteer({ save: { data: { screenSteer: true } } }, c, steer); return { out, ssDown: !!c.ssDown, ssWant: c.ssWant, ssStart: c.ssStart }; };
@@ -1077,10 +1118,14 @@
     window.__rcKid = (on, seed, idle) => { Object.assign(kid, { on: !!on, idle: !!idle, seed: Math.max(1, (seed | 0) % 2147483646), t: 0, hold: 0, lat: 0, back: 0, stuck: 0, stats: { off: 0, slow: 0, backups: 0, away: 0, mixups: 0 } }); kid.keys.clear(); kid.taps.clear(); };
     window.__rcKidReport = kidReport;
     window.__rcCars = () => cars;                                 // test-only: raw car objects
+    // test-only: a car of this perk hits the soft wall at speed vn; returns its speed after the bounce
+    window.__rcWall = (perk, vn) => { const d = T.hw + BOUND + 4; const c = { x: 0, y: d, vx: 0, vy: vn, perk, h: 0, bumpCool: 1, near: { x: 0, y: 0, dist: d }, nearShort: null };
+      walls(g, c); return Math.round(Math.hypot(c.vx, c.vy)); };
     window.__rcBattle = { hurt: (name, n = 1) => { for (let i = 0; i < n; i++) { const c = cars.find(o => o.name === name); if (c) { c.ghost = 0; c.shield = 0; c.star = 0; c.phaseT = 0; hurt(g, c, null); } } },
       bubbles: () => bubbles.length, setTime: (t) => { raceTime = t; }, use: () => useItem(g, player),
       useFor: (name, it) => { const c = cars.find(o => o.name === name); if (c) { c.item = it; useItem(g, c); } },
       heart: () => heartPick && { x: heartPick.x, y: heartPick.y }, boxes: () => boxes, mid: [ARENA_C, ARENA_C] };   // test-only
+    window.__rcDecals = () => DECALS.map(dc => ({ id: dc.id, own: ownsDecal(g, dc.id), arena: dc.arena || null, shop: SHOP_DECALS.includes(dc) }));   // (tests)
     window.__rcExtras = { shots: () => shots.map(sh => ({ kind: sh.kind, x: Math.round(sh.x), y: Math.round(sh.y), hit: sh.hit.map(c => c.name) })),
       bumpers: () => bumpers.map(b => ({ x: Math.round(b.x), y: Math.round(b.y), r: b.r, s: Math.round(b.s || 0), lat: Math.round(b.lat || 0) })), use: () => useItem(g, player),
       traps: () => traps.filter(t => t.life > 0).map(t => ({ kind: t.kind, x: Math.round(t.x), y: Math.round(t.y) })) };   // test-only
@@ -1226,7 +1271,7 @@
     if (c.spin > 0) {
       // Whee! Spin round... and for the last moment, swing back so you always
       // end up facing the right way down the road.
-      c.spin -= dt;
+      c.spin -= dt * (hasPerk(c, 'shell') ? 2 : 1);   // (the Turtle pops back out of its shell twice as fast)
       const P = c.onShort && c.nearShort ? T.short : T.main, i = c.onShort && c.nearShort ? c.nearShort.i : c.near.i;
       const roadA = Math.atan2(P.ty[i], P.tx[i]);
       if (c.spin > 0.3) c.a += 12 * dt;
@@ -1394,11 +1439,12 @@
     c.x -= nx * over; c.y -= ny * over;
     const vn = c.vx * nx + c.vy * ny;
     if (vn > 0) {
-      c.vx -= nx * vn * 1.35; c.vy -= ny * vn * 1.35;
-      c.vx *= 0.85; c.vy *= 0.85;
+      const bunny = hasPerk(c, 'bounce');   // Bouncy Bunny: springs off the edge and keeps all its speed
+      c.vx -= nx * vn * (bunny ? 1.6 : 1.35); c.vy -= ny * vn * (bunny ? 1.6 : 1.35);
+      if (!bunny) { c.vx *= 0.85; c.vy *= 0.85; } else c.boings = (c.boings || 0) + 1;
       if (vn > 110 && c.bumpCool <= 0) {
         c.bumpCool = 0.3;
-        if (c.isPlayer) { g.sfx('bonk'); c.wallBumps = (c.wallBumps || 0) + 1; }    // (counted for the playtest robot)
+        if (c.isPlayer) { g.sfx(bunny ? 'spring' : 'bonk'); c.wallBumps = (c.wallBumps || 0) + 1; }    // (counted for the playtest robot)
         fx.burst(c.x + nx * 18, c.y + ny * 18, { count: 6, colors: [theme.edge, '#ffffff', '#ffd166'], speed: 120, gravity: 0, size: 8, life: 0.4 });
         if (c.isPlayer) { squashCar(g, c, Math.min(0.35, vn / 900)); g.juice.dust(c.x + nx * 18, c.y + ny * 18, { to: fx, count: 4, colors: theme.dust }); if (vn > 300) g.juice.stop(0.03); }
       }
@@ -1557,6 +1603,55 @@
       off: Math.round(s.off * 10) / 10, slow: Math.round(s.slow * 10) / 10, lifts: player.lifts || 0, bumps: player.wallBumps || 0, backups: s.backups, mixups: s.mixups };
   }
 
+  // ---------- The horn (Dec 17) ----------
+  // Tap anywhere on the race picture (not a button) or press H: your car honks its own sound.
+  // It is NOT a boost (no speed at all): computer cars just ahead move over to the other side
+  // of the road to let you by, and in Heart Battle the cars close by swerve away for a moment.
+  // One honk every HORN.wait seconds.
+  const HORN = { wait: 1.6, reach: 360, side: 1.3, away: 1.4, battle: 320, scare: 0.9 };
+  // which sound each car honks with ([sound, how high, twice?])
+  const HORN_SOUND = { duck: ['quack', 1], icecream: ['jingle', 1], tractor: ['chug', 1.1], rocket: ['zip', 1], cupcake: ['twinkle', 1],
+    ufo: ['warp', 1], firetruck: ['warble', 1.1], dragon: ['dragon', 1.25], bunny: ['spring', 1.1], ghostcar: ['ghosty', 1.1],
+    bus: ['bong', 1], ladybug: ['ding', 1.2], turtle: ['bong', 0.8], monster: ['beep', 0.7, true], racer: ['beep', 1.3, true],
+    hotdog: ['beep', 1, true], buggy: ['beep', 1.15, true], classic: ['beep', 1, true] };
+  // the horn's picture (How to play): a squeezy bulb horn + sound waves
+  const HORN_PIC = `<path d="M30 30 L56 18 V62 L30 50 Z" fill="#ffd166" stroke="#2b2b2b" stroke-width="5" stroke-linejoin="round"/>` +
+    `<circle cx="20" cy="40" r="13" fill="#ef476f" stroke="#2b2b2b" stroke-width="5"/><path d="M64 28 Q72 40 64 52 M70 20 Q82 40 70 60" fill="none" stroke="#2b2b2b" stroke-width="5" stroke-linecap="round"/>`;
+  let honks = 0;     // (tests: how many honks this race)
+  function hornTick(g, c, dt) {
+    c.hornT = Math.max(0, (c.hornT || 0) - dt);
+    const inp = g.input, tap = inp.pointer && inp.pointer.justDown && !g.demo;
+    if ((tap || inp.hit('KeyH')) && !c.hornT && !c.finished) honk(g, c);
+  }
+  function honk(g, c) {
+    c.hornT = HORN.wait; honks++;
+    const [snd, rate, twice] = HORN_SOUND[c.style] || HORN_SOUND.classic;
+    g.sfx(snd, { rate, vol: 0.9 });
+    if (twice) setTimeout(() => g.sfx(snd, { rate: rate * 1.06, vol: 0.8 }), 150);
+    // a sound wave: two rings spreading out from the car's nose
+    const nx = c.x + Math.cos(c.a) * 26, ny = c.y + Math.sin(c.a) * 26;
+    if (fx) { fx.burst(nx, ny, { count: 1, shape: 'ring', colors: ['#ffffff'], speed: 0, size: 70, gravity: 0, life: 0.45 });
+      fx.burst(nx, ny, { count: 1, shape: 'ring', colors: ['#ffd166'], speed: 0, size: 110, gravity: 0, life: 0.6 }); }
+    let moved = 0;
+    if (mode === 'battle') {
+      for (const o of cars) if (o !== c && o.ai && Math.hypot(o.x - c.x, o.y - c.y) < HORN.battle) {
+        o.ai.flee = HORN.scare; o.ai.fleeX = c.x; o.ai.fleeY = c.y; o.heardHorn = 0.8; moved++;
+      }
+      return moved;
+    }
+    // races: which side of the road am I on? (+ = the side the computer cars' lane number points to)
+    const p = pointAt(T.main, c.s), myLat = (c.x - p.x) * -p.ty + (c.y - p.y) * p.tx;
+    for (const o of cars) {
+      if (o === c || !o.ai || o.finished || o.isPlayer) continue;
+      let ahead = o.s - c.s; if (ahead < -T.L / 2) ahead += T.L; if (ahead > T.L / 2) ahead -= T.L;
+      if (ahead <= 0 || ahead > HORN.reach) continue;
+      const q = pointAt(T.main, o.s), lat = (o.x - q.x) * -q.ty + (o.y - q.y) * q.tx;
+      if (Math.abs(lat - myLat) > T.hw * HORN.side) continue;       // already well out of the way
+      o.ai.makeWay = HORN.away; o.ai.wayLane = myLat > 0 ? -0.6 : 0.6; o.heardHorn = 0.8; moved++;
+    }
+    return moved;
+  }
+
   function aiControl(g, c, dt, pilot) {
     const ai = c.ai;
     const vF = c.vF || 0;
@@ -1565,6 +1660,7 @@
     ai.laneT -= dt;
     if (ai.laneT <= 0) { ai.laneT = 2 + Math.random() * 3; ai.laneTarget = (Math.random() - 0.5) * 0.7; }
     let want = ai.laneTarget;
+    if (ai.makeWay > 0) { ai.makeWay -= dt; want = ai.wayLane; }    // you honked: move over and let you by (the hazards below still win)
     for (const h of hazards.concat(bumpers)) {      // (bumpers too: same dodge)
       if (h.onShort) continue;
       let ahead = h.s - c.s; if (ahead < -T.L / 2) ahead += T.L;
@@ -1663,7 +1759,7 @@
   // what this phone looks like to the others (avatar + car)
   function meMsg(g) {
     const me = Arcade.profiles.active();
-    return { t: 'me', pet: me.pet, color: me.color, name: (me.name || '').slice(0, 12), car: { color: pickedCar(g).color, style: pickedStyle(g).id, decal: pickedDecal(g), fx: pickedCar(g).fx || null } };
+    return { t: 'me', pet: me.pet, color: me.color, name: (me.name || '').slice(0, 12), car: { color: pickedCar(g).color, style: pickedStyle(g).id, decal: pickedDecal(g), wheels: pickedWheels(g).id, fx: pickedCar(g).fx || null } };
   }
   // 10 times a second: tell the others where my car is; glide their cars toward
   // where they said they were; work out my place among everyone.
@@ -1697,7 +1793,7 @@
       // (same paint as mine? give it another color so you can tell the cars apart)
       let color = (p.car && p.car.color) || '#4cc9f0';
       if (color === player.color) color = ['#4cc9f0', '#06d6a0', '#ffd166', '#9b5de5'][msg.from % 4] === color ? '#ff8c42' : ['#4cc9f0', '#06d6a0', '#ffd166', '#9b5de5'][msg.from % 4];
-      f = friendCars[msg.from] = { seat: msg.from, name: p.name || '', color, style: p.car && p.car.style, decal: p.car && p.car.decal, fx: p.car && p.car.fx,
+      f = friendCars[msg.from] = { seat: msg.from, name: p.name || '', color, style: p.car && p.car.style, decal: p.car && p.car.decal, wheels: p.car && p.car.wheels, fx: p.car && p.car.fx,
         x: msg.x, y: msg.y, a: msg.a, tx: msg.x, ty: msg.y, ta: msg.a, h: 0, vF: 200, position: 2, progress: 0, lap: 0, finished: false, finishTime: 0, friend: true };
     }
     // how fast it's going (from where it was 0.1 s ago), for gentle bumps
@@ -2474,6 +2570,17 @@
   function drawBumper(ctx, b) {
     const sq = b.hit > 0 ? 1 + 0.12 * Math.sin(b.hit * 40) : 1;
     ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(b.x + 6, b.y + 9, b.r, b.r * 0.8, 0, 0, 7); ctx.fill();
+    if (b.ball) {                     // a beach ball: 6 colored slices that turn as it rolls, a white middle
+      const r = b.r * sq, cols = ['#ef476f', '#ffffff', '#ffd166', '#ffffff', '#118ab2', '#ffffff'];
+      for (let i = 0; i < 6; i++) {
+        const a = (b.roll || 0) + i * Math.PI / 3;
+        ctx.fillStyle = cols[i]; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.arc(b.x, b.y, r, a, a + Math.PI / 3); ctx.closePath(); ctx.fill();
+      }
+      D.circle(ctx, b.x, b.y, r, null, 5);
+      D.circle(ctx, b.x, b.y, r * 0.2, '#ffffff', 3);
+      D.circle(ctx, b.x - r * 0.35, b.y - r * 0.4, r * 0.14, 'rgba(255,255,255,0.8)', 0);
+      return;
+    }
     D.circle(ctx, b.x, b.y, b.r * sq, theme.curb, 5);
     D.circle(ctx, b.x, b.y, b.r * 0.66 * sq, '#ffffff', 4);
     D.star(ctx, b.x, b.y, b.r * 0.4 * sq, '#ffd166', 3);
@@ -2498,6 +2605,8 @@
     { id: 'hb-yard',  name: 'Garden Ring',   theme: 'yard',  song: 't1', fence: 'flower' },
     { id: 'hb-snow',  name: 'Snowball Bowl', theme: 'snow',  song: 't3', fence: 'snow' },
     { id: 'hb-candy', name: 'Candy Dome',    theme: 'candy', song: 't6', fence: 'gum' },
+    // (Dec 17) an island in the sea, fenced with shells; its 4 bumpers are beach balls that roll slowly round the middle
+    { id: 'hb-beach', name: 'Sandy Bay',     theme: 'beach', song: 't2', fence: 'shell', spin: 0.22, road: '#d9b77a' },
   ].map(a => Object.assign(a, { arena: true, hw: ARENA_HW, items: [], pts: circlePts(ARENA_R) }));
   // each world's moving obstacle (Nov 19: every world has one now: a beach ball, a pumpkin,
   // a tumbleweed, a moon rock, a frog, a cloud puff)
@@ -2542,8 +2651,9 @@
     patch: 6, tiny: 5 };   // (Dec 17, Keith "more abilities": Heart Patch + Shrink Ray, battle only)
   // car powers that make sense in an arena (others would make a car unbeatable,
   // e.g. the Ghost Car drives through everything): the rest is just the look
-  const BATTLE_PERKS = ['speed', 'tank', 'grass', 'magnet', 'heart', 'roar'];   // (Dec 17: no Rocket start / longer boosts: no boosts in battle)
+  const BATTLE_PERKS = ['speed', 'tank', 'grass', 'magnet', 'heart', 'roar', 'bounce', 'shell'];   // (Dec 17: no Rocket start / longer boosts: no boosts in battle)
   let ring = null, bumpers = [], heartPick = null, heartT = 0, outCars = [], battleOver = false;
+  let painting = false, paint = null;   // (Paint Party: see below)
 
   // Arena ready: the 4 cars round the middle, facing in; bumpers, gift boxes.
   function battleStart(g) {
@@ -2560,7 +2670,7 @@
       if (k === 0) {
         c = player = makeCar(myStats, mine.color, 'You', true, 0, 0);
         giveStyle(player, pickedStyle(g));
-        player.decal = pickedDecal(g); player.fx = mine.fx || null; player.trail = [];
+        player.decal = pickedDecal(g); player.wheels = pickedWheels(g).id; player.fx = mine.fx || null; player.trail = [];
       } else {
         const rv = rivals[k - 1];
         const st = { ...BASE, top: BASE.top * (g.little ? 0.82 : 0.96), accel: BASE.accel * (g.little ? 0.85 : 1), grip: BASE.grip * 1.3 };
@@ -2576,7 +2686,7 @@
     }
     ring = { r: ARENA_EDGE + BOUND - 30, r0: ARENA_EDGE + BOUND - 30, warned: false };
     // 4 big bouncy bumpers (they also block bubbles: hide behind one!)
-    bumpers = [0, 1, 2, 3].map(k => { const a = Math.PI / 4 + k * Math.PI / 2; return { x: ARENA_C + Math.cos(a) * 560, y: ARENA_C + Math.sin(a) * 560, r: 58, hit: 0 }; });
+    bumpers = [0, 1, 2, 3].map(k => { const a = Math.PI / 4 + k * Math.PI / 2; return { x: ARENA_C + Math.cos(a) * 560, y: ARENA_C + Math.sin(a) * 560, r: 58, hit: 0, a0: a, ball: T.def.fence === 'shell' }; });
     // gift boxes: a small ring in the middle + a big ring further out
     boxes = [];
     for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5; boxes.push({ x: ARENA_C + Math.cos(a) * 230, y: ARENA_C + Math.sin(a) * 230, t: 0, spin: Math.random() * 6 }); }
@@ -2584,6 +2694,7 @@
     heartPick = null; heartT = BATTLE.heartEvery;
     hazards = []; pads = []; movers = []; trackCoins = []; driveStars = []; starsGot = 0;
     ghost = null; ghostRec = []; boo = null; laps = 1;
+    if (painting) paintStart(g);   // (Paint Party: no hearts, a floor to paint)
   }
 
   // How far from the middle of the arena
@@ -2634,7 +2745,9 @@
     // pick something to go for (every half second)
     let prey = null, pd = Infinity;
     for (const o of cars) if (o !== c) { const d = Math.hypot(o.x - c.x, o.y - c.y); if (d < pd) { pd = d; prey = o; } }
-    if (ai.t <= 0) {
+    if (painting && Math.hypot(ai.tx - c.x, ai.ty - c.y) < 120) ai.t = 0;   // (Paint Party: there already: somewhere new)
+    if (ai.t <= 0 && painting) { ai.t = 1 + Math.random() * 0.6; [ai.tx, ai.ty] = paintPick(c); }
+    else if (ai.t <= 0) {
       ai.t = 0.5;
       let tx = ARENA_C, ty = ARENA_C;
       const near = (list) => { let b = null, bd = Infinity; for (const o of list) { const d = Math.hypot(o.x - c.x, o.y - c.y); if (d < bd) { bd = d; b = o; } } return b; };
@@ -2645,6 +2758,8 @@
       ai.tx = tx; ai.ty = ty;
     }
     let tx = ai.tx, ty = ai.ty;
+    // you honked close by: swerve away from the horn for a moment (the flowers + bumpers below still win)
+    if (ai.flee > 0) { ai.flee -= dt; const d = Math.hypot(c.x - ai.fleeX, c.y - ai.fleeY) || 1; tx = c.x + (c.x - ai.fleeX) / d * 300; ty = c.y + (c.y - ai.fleeY) / d * 300; }
     // stay inside the flowers: near the edge, head back toward the middle
     if (fromMid(c.x, c.y) > ring.r - 150) { tx = ARENA_C; ty = ARENA_C; }
     // a bumper right in front? steer round it
@@ -2787,10 +2902,12 @@
       c.x -= nx * (d - lim); c.y -= ny * (d - lim);
       const vn = c.vx * nx + c.vy * ny;
       if (vn > 0) {
-        c.vx -= nx * vn * 1.5; c.vy -= ny * vn * 1.5;
+        const bunny = hasPerk(c, 'bounce');   // (the Bouncy Bunny springs off the flowers even harder)
+        c.vx -= nx * vn * (bunny ? 1.8 : 1.5); c.vy -= ny * vn * (bunny ? 1.8 : 1.5);
+        if (bunny) c.boings = (c.boings || 0) + 1;
         if (vn > 110 && c.bumpCool <= 0) {
           c.bumpCool = 0.3;
-          if (c.isPlayer) g.sfx('bonk');
+          if (c.isPlayer) g.sfx(bunny ? 'spring' : 'bonk');
           fx.burst(c.x + nx * 22, c.y + ny * 22, { count: 6, colors: ['#ffffff', '#ffd166', '#f15bb5'], speed: 120, gravity: 0, size: 9, life: 0.4 });
         }
       }
@@ -2811,8 +2928,10 @@
   function battleTick(g, dt) {
     const inp = g.input;
     // the ring of flowers closes in slowly
-    const k = math.clamp((raceTime - BATTLE.ringStart) / (BATTLE.ringEnd - BATTLE.ringStart), 0, 1);
+    const k = painting ? 0 : math.clamp((raceTime - BATTLE.ringStart) / (BATTLE.ringEnd - BATTLE.ringStart), 0, 1);   // (Paint Party: the ring stays put)
     ring.r = ring.r0 + (BATTLE.ringMin - ring.r0) * k;
+    // Sandy Bay: the beach-ball bumpers roll slowly round the middle (worked out from the clock, so every phone agrees)
+    if (T.def.spin) for (const b of bumpers) { const a = b.a0 + raceTime * T.def.spin; b.x = ARENA_C + Math.cos(a) * 560; b.y = ARENA_C + Math.sin(a) * 560; b.roll = a * 3; }
     if (k > 0 && !ring.warned) { ring.warned = true; popup('Squeeze!', player.x, player.y - 80, '#f15bb5', 40); g.sfx('unlock'); }
     // honey dries up
     for (const h of hazards) { h.life -= dt; h.ownerT -= dt; }
@@ -2838,11 +2957,13 @@
         ctl = { gas, brake, steer: c.steerIn };
         driftTick(g, c, ctl, dt);
         if (inp.hit('Space', 'Enter', 'KeyX') || thumbItem(g, c, dt)) useItem(g, c);
+        hornTick(g, c, dt);
       } else { if (c.drift) c.drift.on = false; ctl = battleAI(g, c, dt); }
       // timers (no boosts in Heart Battle, ever: whatever set one, it's gone before the car drives)
       c.boost = 0; c.trioLeft = 0; c.shield = Math.max(0, c.shield - dt); c.bash = Math.max(0, (c.bash || 0) - dt);
       c.tiny = Math.max(0, (c.tiny || 0) - dt);
       c.bubbled = Math.max(0, c.bubbled - dt); c.ghost = Math.max(0, c.ghost - dt);
+      c.heardHorn = Math.max(0, (c.heardHorn || 0) - dt);
       c.star = Math.max(0, (c.star || 0) - dt); c.bumpCool = Math.max(0, c.bumpCool - dt);
       c.mega = Math.max(0, (c.mega || 0) - dt); c.frozen = Math.max(0, (c.frozen || 0) - dt);
       if (c.phaseT > 0) c.phaseT -= dt;
@@ -2852,6 +2973,8 @@
       carLife(g, c, ctl, dt);
       if (c.air > 0 && (c.air -= dt) <= 0) { c.air = 0; fx.burst(c.x, c.y, { count: 12, colors: theme.dust, speed: 160, gravity: 0, size: 12, life: 0.5 }); squashCar(g, c, 0.38); }
       arenaWalls(g, c);
+      // Paint Party: every car paints the floor where it drives (not in the air, not after the clock)
+      if (painting) { if (c.air > 0 || battleOver) c.lastPaint = null; else paintAt(c, c.x, c.y, PAINT.brush * (c.isPlayer && g.little ? PAINT.littleBrush : 1)); }
       // honey puddles: sticky!
       let inH = false;
       for (const h of hazards) {
@@ -2865,6 +2988,7 @@
         if (b.t > 0 || (c.item && !c.isPlayer) || Math.hypot(c.x - b.x, c.y - b.y) > reachOf(c, 34)) continue;
         b.t = 4;
         fx.burst(b.x, b.y, { count: 12, shape: 'star', speed: 180, gravity: 0, size: 12, life: 0.6 });
+        if (painting) { b.t = 6; paintSplat(g, c, b.x, b.y); continue; }   // (Paint Party: a paint bomb, never an item)
         if (c.item) { if (upgradeItem(c)) upgradeShow(g, c); continue; }   // (yours goes up a step; rare stays rare)
         giveItem(c);
         if (c.isPlayer) g.sfx('coin');
@@ -2887,8 +3011,9 @@
     updateTraps(g, dt);
     for (const b of boxes) { b.t = fromMid(b.x, b.y) > ring.r - 60 ? Math.max(b.t, 0.5) : Math.max(0, b.t - dt); b.spin += dt; }   // (boxes outside the flowers wait)
     for (const b of bumpers) b.hit -= dt;
-    // time's up: the car with the most hearts wins (a tie goes to you)
-    if (raceTime > BATTLE.timeUp && !battleOver && cars.length > 1) {
+    // time's up: the car with the most hearts wins (a tie goes to you) (Paint Party: the most paint)
+    if (painting) paintClock(g);
+    else if (raceTime > BATTLE.timeUp && !battleOver && cars.length > 1) {
       battleOver = true;
       const top = Math.max(...cars.map(c => c.hearts));
       if (player.hearts === top && cars.includes(player)) { g.sfx('win'); cheer(); say('You win!'); Arcade.confetti(90); }
@@ -2904,9 +3029,9 @@
       if (!engine.n) engine.start();
       const gas = g.input.down('ArrowUp', 'KeyW') || autopilot || g.little || g.oneThumb;
       engine.set(Math.hypot(player.vx, player.vy), gas, 0, player.boost > 0);
-      g.music.mood({ energy: player.boost > 0 || player.star > 0 || ring.r < 700 ? 2 : 1 });
+      g.music.mood({ energy: player.boost > 0 || player.star > 0 || ring.r < 700 || (painting && paintLeft() < 10) ? 2 : 1 });
     }
-    if (endTimer > 0 && (endTimer -= dt) <= 0) { engine.stop(); battleFinish(g); }
+    if (endTimer > 0 && (endTimer -= dt) <= 0) { engine.stop(); if (painting) paintFinish(g); else battleFinish(g); }
   }
 
   // The order at the end: cars still driving (most hearts first; a tie goes to you),
@@ -2920,6 +3045,7 @@
     const d = g.save.data;
     const hadCars = STYLES.filter(st => st.ok(g)).map(st => st.id);   // (Ladybug + Dragon are won in Heart Battle)
     const hadPaints = PAINTS.filter(p => paintOk(g, p)).map(p => p.id);
+    const hadDecals = DECALS.filter(dc => ownsDecal(g, dc.id)).map(dc => dc.id);
     d.battles = (d.battles || 0) + 1;
     if (place === 1) {
       d.battleWins = (d.battleWins || 0) + 1;
@@ -2931,6 +3057,7 @@
     checkSpecials(g);   // (a Heart Battle win unlocks the Firework Party)
     STYLES.filter(st => st.ok(g) && !hadCars.includes(st.id)).forEach(st => g.toast('New car: ' + st.name + '!'));
     PAINTS.filter(p => paintOk(g, p) && !hadPaints.includes(p.id)).forEach(p => g.toast('New paint: ' + p.name + '!'));
+    DECALS.filter(dc => ownsDecal(g, dc.id) && !hadDecals.includes(dc.id)).forEach(dc => g.toast('New sticker: ' + dc.name + '!'));
     // on each car's step: the hearts it had left (a sparkle = it poofed)
     const left = (c) => `<span class="rc-hb-badge">${c.hearts > 0 ? heartSVG(1) + c.hearts : '✨'}</span>`;
     g.finish({
@@ -2974,6 +3101,7 @@
     ctx.setLineDash([]);
     ctx.globalAlpha = 0.25; drawHeart(ctx, ARENA_C, ARENA_C + 10, 120, theme.curb, 0); ctx.globalAlpha = 1;
     ctx.restore();
+    if (paint) drawPaintFloor(ctx);   // (Paint Party)
     // outside the ring: a soft shade (you can't drive there any more)
     ctx.save();
     ctx.beginPath(); ctx.rect(ARENA_C - 3000, ARENA_C - 3000, 6000, 6000); ctx.arc(ARENA_C, ARENA_C, ring.r, 0, Math.PI * 2, true);
@@ -2985,6 +3113,14 @@
       const a = i / n * Math.PI * 2, x = ARENA_C + Math.cos(a) * (ring.r + 16), y = ARENA_C + Math.sin(a) * (ring.r + 16);
       if (!vis(x, y, 40)) continue;
       if (kind === 'snow') { D.circle(ctx, x, y, 19, '#ffffff', 4); D.circle(ctx, x - 5, y - 5, 5, '#dbeeff', 0); }
+      else if (kind === 'shell') {    // a scallop shell, its hinge toward the middle
+        const col = ['#ffc8dd', '#ffd6a5', '#ffffff', '#fdffb6'][i % 4];
+        ctx.save(); ctx.translate(x, y); ctx.rotate(a + Math.PI / 2);
+        ctx.beginPath(); ctx.moveTo(0, 12); ctx.lineTo(-18, -4); ctx.arc(0, -4, 18, Math.PI, 0); ctx.closePath();
+        ctx.fillStyle = col; ctx.fill(); ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = '#2b2b2b'; ctx.stroke();
+        ctx.lineWidth = 2.5; ctx.beginPath(); for (const rx of [-10, 0, 10]) { ctx.moveTo(0, 10); ctx.lineTo(rx, -18 + Math.abs(rx) * 0.3); } ctx.stroke();
+        ctx.restore();
+      }
       else if (kind === 'gum') { const col = ['#ef476f', '#06d6a0', '#ffd166', '#9b5de5'][i % 4]; ctx.beginPath(); ctx.arc(x, y + 6, 18, Math.PI, 0); ctx.lineTo(x + 18, y + 10); ctx.lineTo(x - 18, y + 10); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke(); D.circle(ctx, x - 6, y - 2, 3.5, '#ffffff', 0); }
       else {
         const col = ['#ffffff', '#ffd166', '#f15bb5', '#9b5de5'][i % 4];
@@ -3005,6 +3141,7 @@
   // The battle HUD: your hearts (top left), the item slot (top middle),
   // a little round map with every car (top right), and arrows to cars off the screen.
   function drawBattleHUD(g, ctx) {
+    if (painting && paint) { drawPaintHUD(g, ctx); return; }
     const me = cars.includes(player);
     for (let i = 0; i < player.maxHearts; i++) drawHeart(ctx, 122 + i * 40, 40, 16 * g.juice.size('hearts'), i < player.hearts ? '#ef476f' : 'rgba(255,255,255,0.6)', 4);
     drawItemSlot(g, ctx);
@@ -3031,6 +3168,184 @@
     }
     // the ring is moving in: little arrows pointing inward round the screen edge
     if (ring.r > BATTLE.ringMin && raceTime > BATTLE.ringStart && raceTime < BATTLE.ringStart + 3 && Math.floor(g.time * 4) % 2) D.text(ctx, '→ ←', W / 2, 110, { size: 40, color: '#f15bb5' });
+  }
+
+  // ---------------------------------------------------------------
+  // Paint Party (Dec 17, Keith: "figure out how to make the game better ... more colors")
+  // A new way to play in the Heart Battle arenas (levels 'pp-<arena>', mode 'battle' + painting):
+  // every car leaves a wide stripe of its own color on the floor. When the clock runs out,
+  // the car that painted the most floor wins. No hearts, no items, no boosts, nobody gets hurt:
+  // the gift boxes turn into paint bombs (a big splat), and driving over someone's color paints over it.
+  // The floor is a grid of cells (who painted each one: 0 = nobody) for counting, plus a picture
+  // (paint.cv, half size) for drawing.
+  // ---------------------------------------------------------------
+  const PAINT = { time: 60, brush: 64, cell: 40, splat: 170, scale: 0.5, littleBrush: 1.3 };
+  // colors the other cars use when theirs looks too much like yours (or each other's)
+  const PAINT_SPARE = ['#06d6a0', '#ffd166', '#118ab2', '#ef476f', '#9b5de5', '#ff8c42', '#4cc9f0', '#8ac926', '#3d405b'];
+  const rgbOf = (hex) => { const n = parseInt(String(hex).replace('#', '').slice(0, 6), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+  const colorsClose = (a, b) => { const p = rgbOf(a), q = rgbOf(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 110; };
+  function paintStart(g) {
+    // every car a color that's easy to tell apart from the others
+    const used = [player.color];
+    for (const c of cars) if (!c.isPlayer) {
+      if (used.some(u => colorsClose(u, c.color))) c.color = PAINT_SPARE.find(s => !used.some(u => colorsClose(u, s))) || c.color;
+      used.push(c.color);
+    }
+    const R = ring.r0, n = Math.ceil(2 * R / PAINT.cell);
+    const grid = new Uint8Array(n * n);
+    let total = 0;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const x = ARENA_C - R + (i + 0.5) * PAINT.cell, y = ARENA_C - R + (j + 0.5) * PAINT.cell;
+      if (fromMid(x, y) > ARENA_EDGE - 20) grid[j * n + i] = 255; else total++;   // (255 = off the floor: doesn't count)
+    }
+    const cv = document.createElement('canvas'); cv.width = cv.height = Math.ceil(2 * R * PAINT.scale);
+    paint = { R, n, grid, total, count: [0, 0, 0, 0, 0], cv, ctx: cv.getContext('2d'), splats: 0, last10: false, led: false };
+    cars.forEach((c, k) => { c.pid = k + 1; c.hearts = c.maxHearts = 0; c.lastPaint = null; });
+  }
+  // Paint a round blob (and the stripe from where this car last painted) in the car's color
+  function paintAt(c, x, y, r) {
+    const P = paint, L = c.lastPaint, sc = PAINT.scale;
+    const cx = (x - ARENA_C + P.R) * sc, cy = (y - ARENA_C + P.R) * sc;
+    const pc = P.ctx;
+    pc.fillStyle = pc.strokeStyle = c.color;
+    if (L && Math.hypot(L[0] - x, L[1] - y) < r * 2) {
+      pc.lineCap = 'round'; pc.lineWidth = r * 2 * sc;
+      pc.beginPath(); pc.moveTo((L[0] - ARENA_C + P.R) * sc, (L[1] - ARENA_C + P.R) * sc); pc.lineTo(cx, cy); pc.stroke();
+    } else { pc.beginPath(); pc.arc(cx, cy, r * sc, 0, Math.PI * 2); pc.fill(); }
+    c.lastPaint = [x, y];
+    // the cells under the blob become this car's
+    const cell = PAINT.cell, i0 = Math.max(0, Math.floor((x - r - ARENA_C + P.R) / cell)), i1 = Math.min(P.n - 1, Math.floor((x + r - ARENA_C + P.R) / cell));
+    const j0 = Math.max(0, Math.floor((y - r - ARENA_C + P.R) / cell)), j1 = Math.min(P.n - 1, Math.floor((y + r - ARENA_C + P.R) / cell));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const k = j * P.n + i, was = P.grid[k];
+      if (was === 255 || was === c.pid) continue;
+      const qx = ARENA_C - P.R + (i + 0.5) * cell, qy = ARENA_C - P.R + (j + 0.5) * cell;
+      if (Math.hypot(qx - x, qy - y) > r) continue;
+      if (was) P.count[was]--;
+      P.grid[k] = c.pid; P.count[c.pid]++;
+    }
+  }
+  // A paint bomb (a gift box): one big splat + drops all round
+  function paintSplat(g, c, x, y) {
+    c.lastPaint = null;
+    paintAt(c, x, y, PAINT.splat);
+    for (let k = 0; k < 7; k++) {
+      const a = k / 7 * Math.PI * 2 + Math.random() * 0.5, d = PAINT.splat + 30 + Math.random() * 60;
+      c.lastPaint = null; paintAt(c, x + Math.cos(a) * d, y + Math.sin(a) * d, 30 + Math.random() * 20);
+    }
+    c.lastPaint = null;
+    paint.splats++;
+    fx.burst(x, y, { count: 22, colors: [c.color, '#ffffff', c.color], speed: 320, gravity: 0, size: 16, life: 0.7 });
+    if (c.isPlayer) { g.sfx('splash'); popup('Splat!', x, y - 60, c.color, 40); g.juice.shake(8); squashCar(g, c, 0.3); }
+  }
+  // how much of the floor each car has painted (0..1)
+  const paintShare = (c) => paint && c.pid ? paint.count[c.pid] / paint.total : 0;
+  const paintLeft = () => Math.max(0, PAINT.time - raceTime);
+  // The clock: a "10 seconds!" warning, then time's up
+  function paintClock(g) {
+    if (battleOver) return;
+    if (!paint.last10 && paintLeft() <= 10) { paint.last10 = true; say('Ten seconds!'); popup('10!', player.x, player.y - 80, '#ffd166', 44); g.sfx('unlock'); }
+    // the first time you're in front: a cheer
+    const lead = paintOrder()[0];
+    if (lead === player && raceTime > 4 && !paint.led) { paint.led = true; popup('In front!', player.x, player.y - 70, player.color, 34); g.sfx('star'); }
+    if (paintLeft() > 0) return;
+    battleOver = true;
+    if (paintOrder()[0] === player) { g.sfx('win'); cheer(); say('You win!'); Arcade.confetti(90); popup('You win!', player.x, player.y - 80, '#ffd166', 50); }
+    else { g.sfx('star'); say('What a mess!'); }
+    engine.stop();
+    endTimer = 2.2;
+  }
+  // most paint first (a tie goes to you)
+  const paintOrder = () => cars.slice().sort((a, b) => (paintShare(b) - paintShare(a)) || (b.isPlayer - a.isPlayer));
+  // The computer drivers: drive to a spot that isn't their color yet (close is better), sometimes a paint bomb
+  function paintPick(c) {
+    const P = paint;
+    const notMine = (x, y) => {
+      let n = 0;
+      for (const [ox, oy] of [[0, 0], [90, 0], [-90, 0], [0, 90], [0, -90]]) {
+        const i = Math.floor((x + ox - ARENA_C + P.R) / PAINT.cell), j = Math.floor((y + oy - ARENA_C + P.R) / PAINT.cell);
+        if (i < 0 || j < 0 || i >= P.n || j >= P.n) continue;
+        const v = P.grid[j * P.n + i]; if (v !== 255 && v !== c.pid) n++;
+      }
+      return n;
+    };
+    let best = [ARENA_C, ARENA_C], bs = -Infinity;
+    for (let k = 0; k < 10; k++) {
+      const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * (ARENA_EDGE - 160);
+      const x = ARENA_C + Math.cos(a) * r, y = ARENA_C + Math.sin(a) * r;
+      const s = notMine(x, y) - Math.hypot(x - c.x, y - c.y) / 380;
+      if (s > bs) { bs = s; best = [x, y]; }
+    }
+    const box = boxes.filter(b => b.t <= 0).sort((p, q) => Math.hypot(p.x - c.x, p.y - c.y) - Math.hypot(q.x - c.x, q.y - c.y))[0];
+    if (box && Math.hypot(box.x - c.x, box.y - c.y) < 500 && Math.random() < 0.6) best = [box.x, box.y];
+    return best;
+  }
+  // The floor's paint, under the cars (only inside the arena)
+  function drawPaintFloor(ctx) {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(ARENA_C, ARENA_C, ARENA_EDGE, 0, Math.PI * 2); ctx.clip();
+    ctx.globalAlpha = 0.9;
+    ctx.drawImage(paint.cv, ARENA_C - paint.R, ARENA_C - paint.R, paint.R * 2, paint.R * 2);
+    ctx.restore();
+  }
+  // The Paint Party HUD: the clock (top left), a bar with everyone's share (top middle, yours with a star),
+  // and the round map with the paint on it (top right)
+  function drawPaintHUD(g, ctx) {
+    const left = Math.ceil(paintLeft()), hurry = left <= 10 && !battleOver;
+    const cx = 130, cy = 48, pulse = hurry ? 1 + Math.max(0, Math.sin(g.time * 8)) * 0.12 : 1;
+    D.circle(ctx, cx, cy, 34 * pulse, hurry ? '#ffd166' : '#ffffff', 4);
+    ctx.save(); ctx.strokeStyle = '#ef476f'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(cx, cy, 27 * pulse, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (paintLeft() / PAINT.time)); ctx.stroke(); ctx.restore();
+    D.text(ctx, String(left), cx, cy + 2, { size: 28 });
+    // the share bar
+    const bw = Math.min(460, W - 400), bx = W / 2 - bw / 2, by = 26, bh = 34;
+    D.box(ctx, bx - 4, by - 4, bw + 8, bh + 8, 16, 'rgba(255,255,255,0.85)', 0);
+    ctx.save(); D.rr(ctx, bx, by, bw, bh, 12); ctx.clip();
+    let x = bx;
+    const list = [player].concat(cars.filter(c => !c.isPlayer));
+    for (const c of list) {
+      const w = bw * paintShare(c);
+      if (w > 0.5) { ctx.fillStyle = c.color; ctx.fillRect(x, by, w, bh); }
+      if (c.isPlayer && w > 24) D.star(ctx, x + w / 2, by + bh / 2, 11, '#ffffff', 2);
+      x += w;
+    }
+    ctx.restore();
+    D.rr(ctx, bx - 4, by - 4, bw + 8, bh + 8, 16); ctx.lineWidth = 4; ctx.strokeStyle = '#2b2b2b'; ctx.stroke();
+    // the map
+    const mx = W - 92, my = 160, mr = 76, sc = mr / (ring.r0 + 40);
+    D.circle(ctx, mx, my, mr + 6, 'rgba(255,255,255,0.75)', 4);
+    D.circle(ctx, mx, my, ARENA_EDGE * sc, theme.road, 3);
+    ctx.save(); ctx.beginPath(); ctx.arc(mx, my, ARENA_EDGE * sc, 0, Math.PI * 2); ctx.clip();
+    ctx.drawImage(paint.cv, mx - paint.R * sc, my - paint.R * sc, paint.R * 2 * sc, paint.R * 2 * sc);
+    ctx.restore();
+    for (const b of boxes) if (b.t <= 0) D.circle(ctx, mx + (b.x - ARENA_C) * sc, my + (b.y - ARENA_C) * sc, 3, '#ffffff', 1.5);
+    for (const c of cars.slice().sort((a, b) => a.isPlayer - b.isPlayer)) D.circle(ctx, mx + (c.x - ARENA_C) * sc, my + (c.y - ARENA_C) * sc, c.isPlayer ? 8 : 6, c.color, c.isPlayer ? 3 : 2);
+  }
+  // Time's up: the results (everyone gets a star, painting is never "losing")
+  function paintFinish(g) {
+    const order = paintOrder(), place = order.indexOf(player) + 1, arena = T.def.id.slice(3);
+    order.forEach(c => { c.pct = Math.round(paintShare(c) * 100); });
+    const d = g.save.data;
+    const hadPaints = PAINTS.filter(p => paintOk(g, p)).map(p => p.id);
+    d.paintParties = (d.paintParties || 0) + 1;
+    d.paintBest = Object.assign({}, d.paintBest, { [arena]: Math.max((d.paintBest || {})[arena] || 0, player.pct) });
+    if (place === 1) {
+      d.paintWins = (d.paintWins || 0) + 1;
+      d.paintWon = Object.assign({}, d.paintWon, { [arena]: true });
+      // the first win in each arena: a house coin
+      if (!(d.paintCoin || {})[arena]) { d.paintCoin = Object.assign({}, d.paintCoin, { [arena]: true }); const st = Arcade.store.load(); st.houseBonus = (st.houseBonus || 0) + 1; }
+    }
+    g.store();
+    PAINTS.filter(p => paintOk(g, p) && !hadPaints.includes(p.id)).forEach(p => g.toast('New paint: ' + p.name + '!'));
+    const left = (c) => `<span class="rc-hb-badge"><b style="color:${c.color}">●</b>${c.pct}%</span>`;
+    g.finish({
+      win: place === 1, medal: ['gold', 'silver', 'bronze'][place - 1] || null, stars: [3, 2, 1][place - 1] || 1,
+      title: ['You won!', 'Super painting!', 'Well done!'][place - 1] || 'Nice colors!', ...(CANVAS ? { rowsTop: true, starsRow: false, rows: raceRows(g, order, 0, 0, 0, paintBadge) } : { lines: [raceHTML(g, order, 0, 0, 0, left)] }), delay: 300,
+      buttons: [
+        { icon: icons.again, label: 'Again', cls: 'big', onClick: () => g.play({ id: 'pp-' + arena, name: T.def.name }) },
+        { icon: icons.menu, label: 'Menu', cls: 'blue', onClick: () => paintMenu(g) },
+      ],
+    });
   }
 
   // ---------------------------------------------------------------
@@ -3350,7 +3665,7 @@
       if (n !== g.beeped && n >= 1 && n <= 3) { g.beeped = n; g.sfx('beep'); say(['one', 'two', 'three'][n - 1]); }
       if (countdown <= 0) {
         g.sfx('go'); say('Go!');
-        if (g.demo && !player.item) player.item = mode === 'battle' ? 'bubble' : 'boost';   // ("Show me": a gift to show off)
+        if (g.demo && !player.item) player.item = painting ? null : mode === 'battle' ? 'bubble' : 'boost';   // ("Show me": a gift to show off)
         g.music.mood({ energy: 1 });        // the whole band comes in at "Go!"
         for (const o of cars) if (!o.isPlayer && hasPerk(o, 'launch')) o.boost = 0.9;      // rival Zoomers rocket-start too
         if (hasPerk(player, 'launch')) { player.boost = 0.9; popup('Rocket start!', player.x, player.y - 60, '#ff8c42', 32); g.sfx('vroom'); }
@@ -3404,7 +3719,11 @@
           // Little kids + one thumb: the car steers itself along the middle of the road.
           // A press still steers, except near the edge when it would take the car off the road (children
           // often press the wrong way when the car drives down the screen): then the helper wins.
-          const auto = aimAt(2.4);
+          // (Dec 17: knocked onto the grass by a rival or an item? aim at a nearer spot on the road and turn
+          //  harder, so it hops straight back instead of driving along the grass to the far point)
+          const back = c.surface === 'grass' && n.dist > hwN;
+          const auto = back ? (() => { const p = pointAt(PP, n.s + 30 + sp * 0.15);
+            return math.clamp(math.angleDiff(c.a, Math.atan2(p.y - c.y, p.x - c.x)) * 3.2, -1, 1); })() : aimAt(2.4);
           if (!steer) steer = auto;
           else if (n.dist > hwN * 0.6 && Math.sign(steer) !== Math.sign(auto) && Math.abs(auto) > 0.15) steer = auto;
         } else if (!steer && c.surface === 'road') {
@@ -3422,6 +3741,7 @@
         ctl = { gas, brake, steer: c.steerIn };
         driftTick(g, c, ctl, dt);
         if (inp.hit('Space', 'Enter', 'KeyX') || thumbItem(g, c, dt)) useItem(g, c);
+        hornTick(g, c, dt);
       } else {
         if (c.drift) c.drift.on = false;
         if (c.isPlayer && !c.ai) c.ai = { lane: 0, laneTarget: 0, laneT: 0, mode: 'main', decided: -1, stuck: 0, reverse: 0, stuckCount: 0, offRoad: 0, wobble: 0, wobbleT: 0, holdT: 0, skill: { top: 1, corner: 0.88 + 0.02 * upLevel(wallet, 'tires'), oops: 0, shortcut: 0.6 } };  // (test autopilot: better tires = faster corners)
@@ -3436,6 +3756,7 @@
       c.boost = Math.max(0, c.boost - dt);
       c.shield = Math.max(0, c.shield - dt);
       c.bubbled = Math.max(0, c.bubbled - dt);
+      c.heardHorn = Math.max(0, (c.heardHorn || 0) - dt);
       c.ghost = Math.max(0, c.ghost - dt);
       if (c.phaseT > 0) c.phaseT -= dt;
       // Magnet: pulled toward the closest car ahead in the race
@@ -4105,7 +4426,7 @@
       g.sfx('unlock'); Arcade.confetti(90);
     }
     if (coin) g.toast('+1 house coin!', '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="#ffc93c" stroke="#2b2b2b" stroke-width="4"/></svg>');
-    const me = carImg(pickedStyle(g).id, pickedCar(g).color, pickedDecal(g));
+    const me = carImg(pickedStyle(g).id, pickedCar(g).color, pickedDecal(g), 120, pickedWheels(g).id);
     const row = (pic, t, first, i) => `<div class="rc-boo-row${first ? ' win' : ''}" style="--d:${0.2 + i * 0.25}s">` +
       `<span class="rc-boo-place">${first ? '1st' : '2nd'}</span>${pic}<b>${t.toFixed(1)} s</b>${first ? `<span class="rc-boo-star">${STAR_PIC}</span>` : ''}</div>`;
     const mine = row(`<img src="${me}" alt="">`, player.finishTime, won, won ? 0 : 1);
@@ -4129,7 +4450,7 @@
   // in the cup (done ones are checkered).
   // (badge(c) = optional extra bit on each car's step, e.g. Heart Battle's hearts left)
   function raceHTML(g, order, earned, raceNum, raceCount, badge) {
-    const carOf = (c) => c.isPlayer ? carImg(pickedStyle(g).id, pickedCar(g).color, pickedDecal(g)) : carImg(c.style || 'classic', c.color, c.decal || 'none');
+    const carOf = (c) => c.isPlayer ? carImg(pickedStyle(g).id, pickedCar(g).color, pickedDecal(g), 120, pickedWheels(g).id) : carImg(c.style || 'classic', c.color, c.decal || 'none');
     const STEP = [{ h: 92, col: '#ffd166' }, { h: 68, col: '#dfe7ef' }, { h: 52, col: '#f4a261' }];
     const col = (i) => {
       const c = order[i]; if (!c) return '';
@@ -4160,7 +4481,7 @@
   function podiumHTML(g, cup, rank) {
     const table = standings(cup);
     const carOf = (name) => name === 'You'
-      ? carImg(pickedStyle(g).id, pickedCar(g).color, pickedDecal(g))
+      ? carImg(pickedStyle(g).id, pickedCar(g).color, pickedDecal(g), 120, pickedWheels(g).id)
       : carImg('classic', (cup.colors || {})[name] || '#ccc', 'none');
     const STEP = [{ h: 104, col: '#ffd166' }, { h: 78, col: '#dfe7ef' }, { h: 60, col: '#f4a261' }];   // 1st, 2nd, 3rd
     const col = (i) => {
@@ -5250,11 +5571,17 @@
     // turn, opts.lean = [forward, sideways] px: the body sits on springs, so it moves a little over its wheels (up() below)
     const spin = opts.spin, lean = opts.lean;
     ctx.save();
+    // (Dec 17) opts.wheels = a WHEELS id: the tires' color (black when not given)
+    const WH = WHEELS.find(x => x.id === opts.wheels) || WHEELS[0];
+    let wheelNo = 0;
     const wheel = (wx, wy, w = 16, h = 10) => {
       ctx.save(); ctx.translate(wx, wy); if (opts.steer && wx > 6) ctx.rotate(opts.steer);
-      ctx.fillStyle = '#333'; D.rr(ctx, -w / 2, -h / 2, w, h, 4); ctx.fill();
+      const tire = WH.fx === 'rainbow' ? WHEEL_RAINBOW[wheelNo++ % WHEEL_RAINBOW.length] : WH.color;
+      if (WH.fx === 'glow') { ctx.shadowColor = WH.color; ctx.shadowBlur = 10; }
+      ctx.fillStyle = tire; D.rr(ctx, -w / 2, -h / 2, w, h, 4); ctx.fill(); ctx.shadowBlur = 0;
+      if (WH.fx === 'gold') { ctx.fillStyle = 'rgba(255,255,255,0.55)'; D.rr(ctx, -w / 2 + 2, -h / 2 + 1.5, w - 4, h * 0.3, 2); ctx.fill(); }
       if (spin != null) {                                              // the tread rolls by
-        ctx.fillStyle = '#6a6a72';
+        ctx.fillStyle = WH.id === 'black' ? '#6a6a72' : 'rgba(0,0,0,0.25)';
         for (let k = 0; k < 3; k++) { const q = (((k * w / 3 - spin) % w) + w) % w - w / 2; if (Math.abs(q) < w / 2 - 2.5) ctx.fillRect(q - 1, -h / 2 + 1, 2, h - 2); }
       }
       ctx.lineWidth = 2.5; ctx.strokeStyle = INK; D.rr(ctx, -w / 2, -h / 2, w, h, 4); ctx.stroke(); ctx.restore();
@@ -5442,6 +5769,35 @@
       ctx.beginPath(); ctx.ellipse(30, 0, 6, 7, 0, 0, 7); ctx.fillStyle = shade(color, 1.12); ctx.fill(); ctx.lineWidth = 2.5; ctx.stroke();   // snout
       D.circle(ctx, 32, -3, 1.4, INK, 0); D.circle(ctx, 32, 3, 1.4, INK, 0);              // nostrils
       eyes(20, 4.6, 3.6);
+    } else if (style === 'bunny') {    // Bouncy Bunny (Dec 17): a round bunny (your color) with long ears and a puffy tail
+      for (const [wx, wy] of [[-12, -14], [-12, 14], [12, -14], [12, 14]]) wheel(wx, wy, 11, 7); up();
+      D.circle(ctx, -27, 0, 8, '#ffffff', 3);                                              // puffy tail
+      ctx.beginPath(); ctx.ellipse(-6, 0, 21, 15, 0, 0, 7); ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = L; ctx.strokeStyle = INK; ctx.stroke();   // body
+      area = [-22, -8, -12, 8];
+      drawDecal(ctx, opts.decal, area, color);
+      const flop = Math.sin((opts.wag || 0) * 3) * 0.08;                                  // long ears lying back along its back
+      for (const sg of [-1, 1]) {
+        ctx.beginPath(); ctx.ellipse(2, sg * 7, 15, 5, -sg * (0.22 + flop), 0, 7); ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(1, sg * 7, 10, 2.4, -sg * (0.22 + flop), 0, 7); ctx.fillStyle = '#ffb3c7'; ctx.fill();
+      }
+      ctx.beginPath(); ctx.ellipse(18, 0, 12, 12, 0, 0, 7); ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = 3; ctx.stroke();   // head
+      D.circle(ctx, 29, 0, 2.6, '#ff8fab', 2);                                             // pink nose
+      ctx.fillStyle = 'rgba(255,120,150,0.75)'; ctx.beginPath(); ctx.arc(24, -8, 2.4, 0, 7); ctx.arc(24, 8, 2.4, 0, 7); ctx.fill();   // cheeks
+      eyes(20, 4.4, 3.4);
+    } else if (style === 'turtle') {   // Turtle (Dec 17): a domed shell (your color) with a green head, feet and a tail
+      for (const [wx, wy] of [[-13, -16], [-13, 16], [12, -16], [12, 16]]) wheel(wx, wy, 11, 7); up();
+      const SKIN = '#8fd16a';
+      for (const [fx2, fy2] of [[-13, -15], [-13, 15], [11, -15], [11, 15]]) D.circle(ctx, fx2, fy2, 5, SKIN, 2.5);   // little feet
+      ctx.beginPath(); ctx.moveTo(-24, -3); ctx.lineTo(-32, 0); ctx.lineTo(-24, 3); ctx.closePath(); ctx.fillStyle = SKIN; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke();   // tail
+      ctx.beginPath(); ctx.ellipse(23, 0, 10, 9, 0, 0, 7); ctx.fillStyle = SKIN; ctx.fill(); ctx.lineWidth = 3; ctx.stroke();   // head
+      ctx.beginPath(); ctx.ellipse(-3, 0, 23, 18, 0, 0, 7); ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = L; ctx.stroke();   // shell
+      area = [-14, -8, 2, 8];
+      drawDecal(ctx, opts.decal, area, color);
+      ctx.lineWidth = 2.5; ctx.strokeStyle = shade(color, 0.6);                             // the shell's plates
+      ctx.beginPath(); ctx.ellipse(-3, 0, 12, 9, 0, 0, 7); ctx.stroke();
+      for (const [ax, ay, bx, by] of [[-15, 0, -26, 0], [9, 0, 20, 0], [-3, -9, -3, -18], [-3, 9, -3, 18]]) { ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); }
+      ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.ellipse(2, -10, 7, 3, -0.3, 0, 7); ctx.fill();   // shine
+      eyes(25, 3.8, 3);
     } else if (style === 'ghostcar') { // Ghost Car (secret): a see-through ghost that floats, no wheels
       ctx.save(); ctx.globalAlpha *= 0.72;
       ctx.beginPath(); ctx.moveTo(-24, -15); ctx.lineTo(6, -15); ctx.arc(6, 0, 15, -Math.PI / 2, Math.PI / 2); ctx.lineTo(-24, 15);
@@ -5466,7 +5822,7 @@
       ctx.beginPath(); ctx.arc(17, -9, 2.6, 0, 7); ctx.arc(17, 9, 2.6, 0, 7); ctx.fill();
       if (!opts.decal || opts.decal === 'none') { ctx.fillStyle = 'rgba(255,255,255,0.55)'; D.rr(ctx, -19, -3, 15, 6, 3); ctx.fill(); }
     }
-    if (!['duck', 'ufo', 'rocket', 'cupcake', 'firetruck', 'ladybug', 'dragon'].includes(style)) antenna(style === 'bus' || style === 'icecream' ? -22 : style === 'racer' ? -14 : -16);
+    if (!['duck', 'ufo', 'rocket', 'cupcake', 'firetruck', 'ladybug', 'dragon', 'bunny', 'turtle'].includes(style)) antenna(style === 'bus' || style === 'icecream' ? -22 : style === 'racer' ? -14 : -16);
     ctx.restore();
   }
 
@@ -5516,6 +5872,27 @@
       const px = x0 + w * 0.68, py = y0 + h * 0.62, pr = Math.min(w, h) * 0.17;
       D.circle(ctx, px, py, pr, '#ffd166', 1);
       ctx.beginPath(); ctx.ellipse(px, py, pr * 1.8, pr * 0.55, -0.4, 0, 7); ctx.lineWidth = 1.2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    } else if (decal === 'flower') {     // a big daisy: 6 petals round a yellow middle
+      const r = Math.min(w, h) * 0.2;
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; ctx.beginPath(); ctx.ellipse(cx + Math.cos(a) * r, Math.sin(a) * r, r * 0.75, r * 0.5, a, 0, 7); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 1.1; ctx.strokeStyle = INK; ctx.stroke(); }
+      D.circle(ctx, cx, 0, r * 0.62, '#ffd166', 1.1);
+    } else if (decal === 'flake') {      // a snowflake: 3 crossing bars with little branches
+      const r = Math.min(w, h) * 0.42;
+      ctx.strokeStyle = INK; ctx.lineWidth = 3.4;
+      const arms = () => { for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI; ctx.beginPath(); ctx.moveTo(cx - Math.cos(a) * r, -Math.sin(a) * r); ctx.lineTo(cx + Math.cos(a) * r, Math.sin(a) * r); ctx.stroke(); } };
+      arms(); ctx.strokeStyle = '#bfe6ff'; ctx.lineWidth = 1.8; arms();
+      D.circle(ctx, cx, 0, r * 0.22, '#ffffff', 1.1);
+    } else if (decal === 'lolly') {      // a swirly lollipop
+      const r = Math.min(w, h) * 0.36;
+      ctx.lineWidth = 2.6; ctx.strokeStyle = INK; ctx.beginPath(); ctx.moveTo(cx - r * 0.6, 0); ctx.lineTo(x0, 0); ctx.stroke();
+      ctx.lineWidth = 1.4; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+      D.circle(ctx, cx + r * 0.2, 0, r, '#ff8fc8', 1.2);
+      ctx.beginPath(); for (let t = 0; t < 12; t += 0.25) { const rr = r * 0.85 * t / 12; ctx.lineTo(cx + r * 0.2 + Math.cos(t) * rr, Math.sin(t) * rr); }
+      ctx.lineWidth = 1.6; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    } else if (decal === 'beachball') {  // a little beach ball
+      const r = Math.min(w, h) * 0.4, cols = ['#ef476f', '#ffffff', '#ffd166', '#ffffff', '#118ab2', '#ffffff'];
+      cols.forEach((c, i) => { ctx.beginPath(); ctx.moveTo(cx, 0); ctx.arc(cx, 0, r, i / 6 * Math.PI * 2, (i + 1) / 6 * Math.PI * 2); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); });
+      D.circle(ctx, cx, 0, r, null, 1.3); D.circle(ctx, cx, 0, r * 0.22, '#ffffff', 1);
     } else if (decal === 'lightning') {
       ctx.beginPath(); ctx.moveTo(x1, -h * 0.15); ctx.lineTo(cx, h * 0.12); ctx.lineTo(cx + w * 0.05, -h * 0.05); ctx.lineTo(x0, h * 0.18); ctx.lineTo(cx - w * 0.05, -h * 0.12); ctx.lineTo(cx, h * 0.02); ctx.closePath();
       ctx.fillStyle = '#ffd166'; ctx.fill(); ctx.lineWidth = 1.3; ctx.strokeStyle = INK; ctx.stroke();
@@ -5527,15 +5904,15 @@
   // drawn with the SAME code as in the race, facing up.
   const carImgCache = {};
   // (size = how many pixels across; My House's garage asks for a bigger one)
-  function carImg(style, color, decal, size = 120) {
-    const key = style + color + decal + size;
+  function carImg(style, color, decal, size = 120, wheels = 'black') {
+    const key = style + color + decal + size + wheels;
     if (carImgCache[key]) return carImgCache[key];
     const c = document.createElement('canvas'); c.width = c.height = size;
     const x = c.getContext('2d');
     x.scale(size / 120, size / 120);
     const k = { rocket: 1.45, bus: 1.7, icecream: 1.7, hotdog: 1.7, duck: 1.7 }[style] || 1.8;   // long cars a bit smaller so they fit
     x.translate(60, style === 'rocket' ? 58 : 62); x.rotate(-Math.PI / 2); x.scale(k, k);
-    drawCarShape(x, color, { style, decal });
+    drawCarShape(x, color, { style, decal, wheels });
     return (carImgCache[key] = c.toDataURL());
   }
 
@@ -5600,7 +5977,7 @@
     const L = c.live;
     if (c.boost > 0 && !(c.bubbled > 0)) drawBoostFlame(ctx, time, c.mega > 0 ? 1.3 : 1, c.style);
     if (L) { const k = 1 + L.sus.heave * 0.05; ctx.scale(k, k); }
-    drawCarShape(ctx, paint, { spin: L ? L.roll : null, steer: L ? L.steer : 0, lean: L ? [-L.sus.pitch * 3.2, -L.sus.roll * 4.2] : null, wag: Math.sin(time * 9 + c.x * 0.01) * 3 * Math.min(1, Math.abs(c.vF || 0) / 200), style: c.style, decal: c.decal });
+    drawCarShape(ctx, paint, { spin: L ? L.roll : null, steer: L ? L.steer : 0, lean: L ? [-L.sus.pitch * 3.2, -L.sus.roll * 4.2] : null, wag: Math.sin(time * 9 + c.x * 0.01) * 3 * Math.min(1, Math.abs(c.vF || 0) / 200), style: c.style, decal: c.decal, wheels: c.wheels });
     // slipstream: white wind lines streaming past the car
     if (c.draft > 0.15) {
       ctx.save(); ctx.globalAlpha = Math.min(1, c.draft) * 0.8; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.lineCap = 'round';
@@ -5619,6 +5996,14 @@
     }
     ctx.restore();
     if (c.bubbled > 0) drawBubble(ctx, 0, 0, 34, time);
+    if (c.heardHorn > 0) {     // heard your horn: a little "!" pops up over the car (see honk)
+      const k = Math.min(1, (0.8 - c.heardHorn) * 8), y = -48 - (0.8 - c.heardHorn) * 14;
+      ctx.save(); ctx.translate(0, y); ctx.scale(k, k);
+      D.circle(ctx, 0, 0, 15, '#ffffff', 3);
+      ctx.fillStyle = '#ef476f'; ctx.font = '900 22px Arial Black, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('!', 0, 1);
+      ctx.restore();
+    }
     if (c.star > 0) {        // Super Star: a rainbow ring of little stars
       for (let i = 0; i < 6; i++) {
         const a = time * 5 + i * Math.PI / 3;
@@ -6567,10 +6952,11 @@
   // (see house/house.js). Done whenever the menu opens or a race starts.
   function rememberCar(g) {
     let pic = null;
-    try { pic = carImg(pickedStyle(g).id, pickedCar(g).color, pickedDecal(g), 240); } catch (e) { return; }
+    try { pic = carImg(pickedStyle(g).id, pickedCar(g).color, pickedDecal(g), 240, pickedWheels(g).id); } catch (e) { return; }
     if (g.save.data.garagePic !== pic) { g.save.data.garagePic = pic; g.store(); }
   }
   function mainMenu(g) {
+    tryNow = false; tryCar = null;      // (before rememberCar: the garage keeps YOUR car, not a test-drive one)
     migrate(g);
     rememberCar(g);
     if (CANVAS) { mainScreen(g); return; }
@@ -6582,7 +6968,7 @@
       () => cupMenu(g), { 'data-menu': 'cup' }));   // (Mini Cup + Grand Prix)
     grid.appendChild(bigTile(MENU_PICS.free, 'Free Play', 'race or drive', () => trackMenu(g, 'free'), { 'data-menu': 'free' }));
     grid.appendChild(bigTile(MENU_PICS.trial, 'Time Trial', 'race your ghost', () => trackMenu(g, 'trial'), { 'data-menu': 'trial' }));
-    grid.appendChild(bigTile(`<img src="${carImg(pickedStyle(g).id, pickedCar(g).color, pickedDecal(g))}" alt="" class="rc-fx-${pickedCar(g).fx || 'none'}">`,
+    grid.appendChild(bigTile(`<img src="${carImg(pickedStyle(g).id, pickedCar(g).color, pickedDecal(g), 120, pickedWheels(g).id)}" alt="" class="rc-fx-${pickedCar(g).fx || 'none'}">`,
       'My Car', 'colors + stickers', () => carMenu(g), { 'data-menu': 'car' }));
     // Daily Ghost Race: today's track (a tick once you've beaten Boo today)
     const beat = g.save.data.booDay === todayStr();
@@ -6590,6 +6976,7 @@
       'Ghost Race', beat ? 'beaten today!' : 'today: ' + dailyTrack(g).name, () => playBoo(g), { 'data-menu': 'ghost' }));
     grid.appendChild(bigTile(builder().PICS.build, 'Build', 'make your own track', () => builder().menu(g), { 'data-menu': 'build' }));
     grid.appendChild(bigTile(HEART_PIC, 'Heart Battle', 'last car wins!', () => battleMenu(g), { 'data-menu': 'battle' }));
+    grid.appendChild(bigTile(PAINT_PIC, 'Paint Party', 'paint the floor', () => paintMenu(g), { 'data-menu': 'paint' }));
     grid.appendChild(bigTile(RUSH_PIC, 'Coin Rush', 'beat the clock', () => playMenu(g, 'rush'), { 'data-menu': 'rush' }));
     grid.appendChild(bigTile(FOLLOW_PIC, 'Follow', 'stay close to Pip', () => playMenu(g, 'follow'), { 'data-menu': 'follow' }));
     grid.appendChild(bigTile(trophySVG('cup', 'gold'), 'Trophies', shelfCount(g).got + ' / ' + shelfCount(g).all, () => shelfMenu(g), { 'data-menu': 'shelf' }));
@@ -6613,9 +7000,9 @@
     `<circle cx="34" cy="32" r="3" fill="#fff"/></svg>`;
   function arenaPic(def) {
     const th = THEMES[def.theme];
-    const fence = Array.from({ length: 16 }, (_, i) => { const a = i / 16 * Math.PI * 2; return `<circle cx="${(60 + Math.cos(a) * 30).toFixed(1)}" cy="${(35 + Math.sin(a) * 30).toFixed(1)}" r="4" fill="${def.fence === 'snow' ? '#fff' : ['#fff', '#ffd166', '#f15bb5', '#9b5de5'][i % 4]}" stroke="#2b2b2b" stroke-width="1.5"/>`; }).join('');
+    const fence = Array.from({ length: 16 }, (_, i) => { const a = i / 16 * Math.PI * 2; return `<circle cx="${(60 + Math.cos(a) * 30).toFixed(1)}" cy="${(35 + Math.sin(a) * 30).toFixed(1)}" r="4" fill="${def.fence === 'snow' ? '#fff' : def.fence === 'shell' ? ['#ffc8dd', '#ffd6a5', '#fff', '#fdffb6'][i % 4] : ['#fff', '#ffd166', '#f15bb5', '#9b5de5'][i % 4]}" stroke="#2b2b2b" stroke-width="1.5"/>`; }).join('');
     return `<svg viewBox="22 -3 76 76"><rect x="22" y="-3" width="76" height="76" rx="12" fill="${th.outer}"/><circle cx="60" cy="35" r="30" fill="${th.band}" stroke="#2b2b2b" stroke-width="3"/>` +
-      `<circle cx="60" cy="35" r="25" fill="${th.road}"/>${fence}` +
+      `<circle cx="60" cy="35" r="25" fill="${def.road || th.road}"/>${fence}` +
       [0, 1, 2, 3].map(k => { const a = Math.PI / 4 + k * Math.PI / 2; return `<circle cx="${(60 + Math.cos(a) * 14).toFixed(1)}" cy="${(35 + Math.sin(a) * 14).toFixed(1)}" r="4" fill="${th.curb}" stroke="#2b2b2b" stroke-width="1.5"/>`; }).join('') +
       `<path d="M60 43 C53 38 52 35 52 32 C52 29 54 28 56 28 C58 28 59.5 29.5 60 31 C60.5 29.5 62 28 64 28 C66 28 68 29 68 32 C68 35 67 38 60 43 Z" fill="#ef476f" stroke="#2b2b2b" stroke-width="2"/></svg>`;
   }
@@ -6631,6 +7018,47 @@
     }
     p.appendChild(grid);
     g.panel(p);
+  }
+
+  // ---- Paint Party (Dec 17): pick an arena ----
+  // an arena with big splats of paint in three colors
+  const PAINT_PIC = `<svg viewBox="0 0 80 80"><circle cx="40" cy="42" r="34" fill="#9bd770" stroke="#2b2b2b" stroke-width="4"/><circle cx="40" cy="42" r="26" fill="#727a8c"/>` +
+    `<g fill="#f15bb5"><circle cx="30" cy="36" r="10"/><circle cx="23" cy="45" r="6"/><circle cx="36" cy="46" r="7"/><circle cx="22" cy="31" r="3"/></g>` +
+    `<g fill="#4cc9f0"><circle cx="52" cy="52" r="9"/><circle cx="45" cy="58" r="5"/><circle cx="58" cy="43" r="5"/><circle cx="60" cy="58" r="3"/></g>` +
+    `<g fill="#ffd166"><circle cx="50" cy="30" r="6"/><circle cx="56" cy="25" r="3"/><circle cx="44" cy="26" r="3"/></g>` +
+    `<circle cx="27" cy="33" r="2.5" fill="#fff"/><circle cx="49" cy="49" r="2.5" fill="#fff"/></svg>`;
+  // a gift box bursting into a splat (= a paint bomb)
+  const SPLAT_PIC = `<svg viewBox="0 0 60 60"><g fill="#f15bb5" stroke="#2b2b2b" stroke-width="3">` +
+    Array.from({ length: 8 }, (_, i) => { const a = i / 8 * Math.PI * 2; return `<circle cx="${(30 + Math.cos(a) * 20).toFixed(1)}" cy="${(30 + Math.sin(a) * 20).toFixed(1)}" r="${i % 2 ? 4 : 6}"/>`; }).join('') +
+    `<circle cx="30" cy="30" r="16"/></g><circle cx="25" cy="25" r="4" fill="#fff"/></svg>`;
+  // the results: a blob of the car's color + how much of the floor it painted
+  const paintBadge = (c, x, y) => `<circle cx="${x - 16}" cy="${y - 2}" r="11" fill="${c.color}" stroke="#2b2b2b" stroke-width="2.5"/>` + svgText(x + 16, y + 6, (c.pct || 0) + '%', 18);
+  function paintMenu(g) {
+    if (CANVAS) { paintScreen(g); return; }
+    const p = screen('Paint Party', () => mainMenu(g));
+    p.appendChild(Arcade.h('div', { class: 'rc-hb-how' }, `<span>${PAINT_PIC}</span><span>${SPLAT_PIC}</span>`));
+    const grid = Arcade.h('div', { class: 'ar-grid rc-modes rc-modes3' });
+    const won = g.save.data.paintWon || {};
+    for (const a of ARENAS) {
+      const id = 'pp-' + a.id.slice(3);
+      grid.appendChild(bigTile(arenaPic(a), a.name, won[a.id.slice(3)] ? '★ won!' : '', () => g.play({ id, name: a.name }), { 'data-party': id }));
+    }
+    p.appendChild(grid);
+    g.panel(p);
+  }
+  function paintScreen(g) {
+    const d = g.save.data, won = d.paintWon || {}, best = d.paintBest || {};
+    ArcadeMenus.open({ id: 'rc-paint', title: 'Paint Party',
+      rows: [
+        stripRow([PAINT_PIC, '+', SPLAT_PIC, '=', starOn, starOn, starOn], 64),
+        { t: 'tiles', w: 170, h: 180, items: ARENAS.map(a => {
+          const k = a.id.slice(3), id = 'pp-' + k;
+          const meta = (won[k] ? [{ svg: starOn }] : []).concat(best[k] ? [{ text: best[k] + '%' }] : []);
+          return { pic: arenaPic(a), name: a.name, attr: 'party-' + k, meta, say: a.name,
+            onTap: () => { Arcade.sfx('click'); g.play({ id, name: a.name }); } };
+        }) },
+      ],
+      footer: backFooter(() => mainMenu(g)), onKey: (c) => { if (c === 'Escape') mainMenu(g); } });
   }
 
   // ---- The Item Book (Nov 19) ----
@@ -6872,7 +7300,7 @@
       ['decal', 'Stickers', `<svg viewBox="0 0 48 48"><path d="M24 4 L29 18 L44 18 L32 27 L36 42 L24 33 L12 42 L16 27 L4 18 L19 18 Z" fill="#f15bb5" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round"/></svg>`],
     ];
     const draw = () => {
-      preview.innerHTML = `<img src="${carImg(pickedStyle(g).id, color(), pickedDecal(g))}" alt="" class="rc-fx-${pickedCar(g).fx || 'none'}" style="width:96px;height:96px;display:block">`;
+      preview.innerHTML = `<img src="${carImg(pickedStyle(g).id, color(), pickedDecal(g), 120, pickedWheels(g).id)}" alt="" class="rc-fx-${pickedCar(g).fx || 'none'}" style="width:96px;height:96px;display:block">`;
       tabs.innerHTML = '';
       for (const [id, name, icon] of TABS) {
         const b = Arcade.h('button', { type: 'button', 'data-tab': id, class: 'ar-btn ' + (carTab === id ? 'yellow' : 'white') }, `${icon}<span>${name}</span>`);
@@ -6891,21 +7319,21 @@
           const ok = st.ok(g), on = pickedStyle(g).id === st.id;
           if (st.secret && !ok) continue;      // a secret car: not even a locked tile until you've won it
           tile({ 'data-style': st.id, class: 'ar-tile' + (on ? ' picked' : '') + (ok ? '' : ' locked'), style: 'min-height:0;width:118px;padding:6px 4px' },
-            imgTile(carImg(st.id, color(), pickedDecal(g)), label(st.name, `<span style="color:#118ab2">${st.does}</span>` + (ok ? '' : '<br>🔒 ' + st.need))), ok, () => { Arcade.sfx('click'); g.save.data.style = st.id; });
+            imgTile(carImg(st.id, color(), pickedDecal(g), 120, pickedWheels(g).id), label(st.name, `<span style="color:#118ab2">${st.does}</span>` + (ok ? '' : '<br>🔒 ' + st.need))), ok, () => { Arcade.sfx('click'); g.save.data.style = st.id; });
         }
       } else if (carTab === 'paint') {
         // the 14 free colors, then the special ones you win
         for (const c of PAINTS) {
           const ok = paintOk(g, c), on = c.id === pickedCar(g).id;
           tile({ 'data-paint': c.id, class: 'ar-tile' + (on ? ' picked' : '') + (ok ? '' : ' locked'), style: c.fx ? 'min-height:0;width:118px;padding:6px 4px' : 'min-height:0;width:96px;padding:4px' },
-            imgTile(carImg(pickedStyle(g).id, c.color, pickedDecal(g)), c.fx ? label(c.name, ok ? '' : c.need) : '', 'rc-fx-' + (c.fx || 'none')),
+            imgTile(carImg(pickedStyle(g).id, c.color, pickedDecal(g), 120, pickedWheels(g).id), c.fx ? label(c.name, ok ? '' : c.need) : '', 'rc-fx-' + (c.fx || 'none')),
             ok, () => { Arcade.sfx(c.fx ? 'unlock' : 'click'); g.save.data.paint = c.id; });
         }
       } else {
         for (const d of DECALS) {
           const own = ownsDecal(g, d.id), on = pickedDecal(g) === d.id;
           tile({ 'data-decal': d.id, class: 'ar-tile' + (on ? ' picked' : '') + (own ? '' : ' locked'), style: 'min-height:0;width:104px;padding:4px' },
-            imgTile(carImg(pickedStyle(g).id, color(), d.id), label(d.name, own ? '' : `${coinSVG(14)} ${d.price} in the Grand Prix garage`)), own, () => { Arcade.sfx('click'); g.save.data.decal = d.id; });
+            imgTile(carImg(pickedStyle(g).id, color(), d.id, 120, pickedWheels(g).id), label(d.name, own ? '' : d.arena ? decalNeed(d) : `${coinSVG(14)} ${d.price} in the Grand Prix garage`)), own, () => { Arcade.sfx('click'); g.save.data.decal = d.id; });
         }
       }
     };
@@ -6921,10 +7349,10 @@
     const row = Arcade.h('div', { class: 'ar-btns' });
     const paint = () => {
       row.innerHTML = '';
-      for (const d of DECALS.slice(1)) {
+      for (const d of SHOP_DECALS) {
         const own = ownsDecal(g, d.id);
         const b = Arcade.h('button', { type: 'button', 'data-buy': d.id, class: 'ar-tile' + (pickedDecal(g) === d.id ? ' picked' : ''), style: 'min-height:0;width:104px;padding:4px;opacity:' + (own || coins(w) >= d.price ? 1 : 0.6) },
-          imgTile(carImg(pickedStyle(g).id, pickedCar(g).color, d.id), `<div style="font-size:13px">${d.name}</div><div style="font-size:14px">${own ? 'Yours!' : coinSVG(16) + ' ' + d.price}</div>`));
+          imgTile(carImg(pickedStyle(g).id, pickedCar(g).color, d.id, 120, pickedWheels(g).id), `<div style="font-size:13px">${d.name}</div><div style="font-size:14px">${own ? 'Yours!' : coinSVG(16) + ' ' + d.price}</div>`));
         b.addEventListener('click', () => {
           if (own) { Arcade.sfx('click'); g.save.data.decal = d.id; g.store(); paint(); return; }   // tap to wear it
           if (coins(w) < d.price) { Arcade.sfx('bonk'); b.animate([{ transform: 'rotate(-4deg)' }, { transform: 'rotate(4deg)' }, { transform: 'none' }], 300); return; }
@@ -6953,7 +7381,7 @@
   // ---------------------------------------------------------------
   const CANVAS = !!window.ArcadeMenus;
   const backFooter = (fn) => ({ t: 'buttons', items: [{ icon: icons.left, label: 'Back', color: 'white', attr: 'back', onTap: () => { Arcade.sfx('click'); fn(); } }] });
-  const myCarImg = (g, size) => carImg(pickedStyle(g).id, pickedCar(g).color, pickedDecal(g), size);
+  const myCarImg = (g, size) => carImg(pickedStyle(g).id, pickedCar(g).color, pickedDecal(g), size, pickedWheels(g).id);
   // put one SVG picture inside another one at x, y (w x h)
   const nest = (svg, x, y, w, h) => svg.replace(/<svg\b([^>]*)>/, (m, a) =>
     '<svg' + a.replace(/\s(x|y|width|height|style|class)="[^"]*"/g, '') + ` x="${x}" y="${y}" width="${w}" height="${h}">`);
@@ -6989,6 +7417,7 @@
   //   one huge Race! button = straight into the next track you haven't won yet,
   //   then 3 big tiles that each open a page: Races, Fun and My Car.
   //   (the corner home button goes back to the arcade, so there's no Arcade button)
+  let tryCar = null, tryNow = false;   // ("Try it!", Dec 17: { id, level } = drive this locked car once in Free Drive)
   let rcGroup = '';            // the group page that's open ('' = the main page); Back from a mode comes back to it
   function nextRace(g) {
     const list = levels(g).filter(l => !l._trial && !l._drive && !l.id.startsWith('cup') && !l.locked);
@@ -6999,7 +7428,28 @@
     for (const l of list) { const st = rec(l).stars || 0; if (st < low) { low = st; best = l; } }
     return best;
   }
+  // NEW stars (Dec 17): a car or a paint won since you last looked at it in My Car. The first time we look, everything
+  // you already have counts as seen (so old players don't get a NEW on every car).
+  function carNews(g) {
+    const d = g.save.data;
+    const cars = STYLES.filter(s => s.ok(g)).map(s => s.id), paints = PAINTS.filter(c => paintOk(g, c)).map(c => c.id);
+    if (!d.carsSeen) { d.carsSeen = cars; d.paintsSeen = paints; g.store(); }
+    const seenP = d.paintsSeen || [];
+    // (wheels: only the 3 you win can be new; the first look counts the ones you already have as seen)
+    const wheels = WHEELS.filter(w => w.fx && wheelOk(g, w)).map(w => w.id);
+    if (!d.wheelsSeen) { d.wheelsSeen = wheels; g.store(); }
+    return { cars: cars.filter(id => !d.carsSeen.includes(id)), paints: paints.filter(id => !seenP.includes(id)),
+      wheels: wheels.filter(id => !d.wheelsSeen.includes(id)),
+      any() { return this.cars.length + this.paints.length + this.wheels.length > 0; } };
+  }
+  // how many stars you have out of how many, over the tracks that show(l)
+  function starsOf(g, show) {
+    let got = 0, all = 0;
+    for (const l of levels(g).filter(show)) { all += 3; got += ((g.save.levels && g.save.levels[l.id]) || {}).stars || 0; }
+    return [{ svg: starOn }, { text: got + ' / ' + all }];
+  }
   function mainScreen(g) {
+    tryNow = false; tryCar = null;      // (a test drive ends when you're back in the menus)
     if (rcGroup) { groupScreen(g, rcGroup); return; }
     const go = (key) => () => { Arcade.sfx('click'); rcGroup = key; groupScreen(g, key); };
     // under each name: little pictures of what's inside the page
@@ -7008,7 +7458,7 @@
       { pic: MENU_PICS.cup, name: 'Races', attr: 'grp-races', onTap: go('races'), meta: inside(MENU_PICS.free, MENU_PICS.trial, BOO_PIC) },
       { pic: HEART_PIC, name: 'Fun', attr: 'grp-fun', onTap: go('fun'), meta: inside(RUSH_PIC, FOLLOW_PIC, builder().PICS.build) },
       // (a red NEW star on My Car when a new look is waiting)
-      { img: myCarImg(g, 160), name: 'My Car', attr: 'grp-car', onTap: go('car'), badge: g.looks.fresh() ? Arcade.looks.NEW : undefined,
+      { img: myCarImg(g, 160), name: 'Garage', attr: 'grp-car', onTap: go('car'), badge: g.looks.fresh() || carNews(g).any() ? Arcade.looks.NEW : undefined,
         meta: inside(Arcade.looks.ICON, giftIcon, trophySVG('cup', 'gold')) },
     ];
     const upright = innerHeight > innerWidth;     // (a phone held upright: the 3 tiles one under the other)
@@ -7018,7 +7468,8 @@
     ArcadeMenus.open({ id: 'rc-main', title: 'Mini RC Racers', look: 'title', logo: g.config.logo, bg: g.config.background, rows: [
       { t: 'round', items: [{ icon: icons.play, label: 'Race!', big: true, attr: 'race', say: 'Race!',
         onTap: () => { Arcade.sfx('click'); if (lv) g.play(lv); else trackMenu(g, 'free'); } }] },
-      { t: 'tiles', w: upright ? 134 : 140, h: upright ? 150 : 160, gap: 10, items: groups },   // (upright: the 3 in one row)
+      // (the 3 in one row, upright and sideways: Dec 17, they were 2 + 1 on a computer)
+      { t: 'tiles', w: upright ? 134 : 100, h: upright ? 150 : 138, gap: upright ? 10 : 8, items: groups },
     ] });
   }
   // the 3 group pages (the tiles keep their old names, menu-cup, menu-free..., so the tests still find them)
@@ -7030,24 +7481,26 @@
       const beat = g.save.data.booDay === todayStr();
       title = 'Races';
       tiles = [
-        t(MENU_PICS.cup, 'Cups', 'cup', () => cupMenu(g)),
-        t(MENU_PICS.free, 'Free Play', 'free', () => trackMenu(g, 'free')),
-        t(MENU_PICS.trial, 'Time Trial', 'trial', () => trackMenu(g, 'trial')),
+        // (Dec 17: under each one how far you've got: your cup medals, your stars)
+        t(MENU_PICS.cup, 'Cups', 'cup', () => cupMenu(g), ['mini', 'cup'].map(k => medalSvg(g.save.data[k === 'mini' ? 'miniBest' : 'cupBest'])).filter(Boolean).map(svg => ({ svg }))),
+        t(MENU_PICS.free, 'Free Play', 'free', () => trackMenu(g, 'free'), starsOf(g, l => !l._trial && !l._drive && !l.id.startsWith('cup'))),
+        t(MENU_PICS.trial, 'Time Trial', 'trial', () => trackMenu(g, 'trial'), starsOf(g, l => l._trial)),
         t(BOO_PIC, 'Ghost Race', 'ghost', () => playBoo(g), beat ? [{ svg: starOn }] : [{ text: dailyTrack(g).name }]),   // (a star once you've beaten Boo today)
       ];
     } else if (key === 'fun') {
       title = 'Fun';
       tiles = [
         t(HEART_PIC, 'Heart Battle', 'battle', () => battleMenu(g)),
+        t(PAINT_PIC, 'Paint Party', 'paint', () => paintMenu(g), (g.save.data.paintWins ? [{ svg: starOn }] : [])),   // (Dec 17)
         t(RUSH_PIC, 'Coin Rush', 'rush', () => playMenu(g, 'rush')),
         t(FOLLOW_PIC, 'Follow', 'follow', () => playMenu(g, 'follow')),
         t(builder().PICS.build, 'Build', 'build', () => builder().menu(g)),
       ];
     } else {
-      const sc = shelfCount(g);
-      title = 'My Car';
+      const sc = shelfCount(g), news = carNews(g);
+      title = 'Garage';
       tiles = [
-        t(null, 'My Car', 'car', () => carMenu(g), null, myCarImg(g, 160)),
+        Object.assign(t(null, 'My Car', 'car', () => carMenu(g), null, myCarImg(g, 160)), { badge: news.any() ? Arcade.looks.NEW : undefined }),
         // the Star Road (Nov 24, point 8): stars unlock car colors + trails; a red NEW star when one is new
         { pic: g.looks.fresh() ? Arcade.looks.NEW : Arcade.looks.ICON, name: 'Looks', attr: 'looks', meta: [], onTap: () => { Arcade.sfx('click'); g.looks.screen(() => mainMenu(g)); } },
         { pic: giftIcon, name: 'Items', attr: 'items', meta: [], onTap: () => { Arcade.sfx('click'); itemBook(g); } },
@@ -7066,7 +7519,8 @@
         { icon: icons.help, label: 'Help', color: 'blue', attr: 'help', onTap: () => { Arcade.sfx('click'); g.help(); } },
       ] };
     }
-    const rows = [{ t: 'tiles', w: 170, h: 180, items: tiles }];
+    // (Dec 17: the Fun page has 5 now, a little narrower so they fit in one row on a computer)
+    const rows = [{ t: 'tiles', w: tiles.length > 4 ? 124 : 170, h: tiles.length > 4 ? 150 : 180, gap: tiles.length > 4 ? 10 : null, items: tiles }];
     if (extra) rows.push(extra);
     ArcadeMenus.open({ id: key === 'car' ? 'rc-mine' : 'rc-' + key, title, rows,
       footer: { t: 'buttons', items: [{ icon: icons.left, label: 'Back', color: 'white', attr: 'back', onTap: back }] },
@@ -7105,6 +7559,12 @@
     // ...and the weather, in the same row of round buttons (it stays put while the tracks scroll)
     top.items.push(...Object.keys(WEATHER).map(k => ({ icon: WEATHER_ICONS[k], label: WEATHER[k].name, attr: 'weather-' + k,
       picked: (d.weather || 'sun') === k, onTap: () => { Arcade.sfx('click'); d.weather = k; redraw(); } })));
+    // (Dec 17: on a phone held upright the 7 buttons wrapped 4 + 3 and mixed up; now Race / Drive / Friends on one row,
+    //  the weather on the next)
+    if (kind === 'free' && innerHeight > innerWidth) {
+      const modes = top.items.slice(0, top.items.length - Object.keys(WEATHER).length);
+      top = [{ t: 'round', items: modes }, { t: 'round', items: top.items.slice(modes.length) }];
+    }
     const show = l => kind === 'trial' ? l._trial : drive ? l._drive : (!l._trial && !l._drive && !l.id.startsWith('cup'));
     const tiles = levels(g).filter(show).map(lv => ({ pic: lv.pic, name: lv.name, attr: 'track-' + lv.id,
       meta: ArcadeMenus.split(String(lv.meta || '').replace('⏱', MENU_PICS.trial).replace('★', STAR_PIC)),
@@ -7115,7 +7575,34 @@
   }
 
   // ---- My Car: 3 tabs (Style / Paint / Stickers); the yellow tile is your car as it is now ----
+  // (Dec 17) a big tire seen from the side, in a WHEELS color: the Wheels tab's tiles (the car's tires are small,
+  // so the tile shows the tire itself; the car on the gold stand shows it on your car)
+  const wheelImgCache = {};
+  function wheelImg(wh, size = 120) {
+    const key = wh.id + size;
+    if (wheelImgCache[key]) return wheelImgCache[key];
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    const x = c.getContext('2d'); x.scale(size / 120, size / 120);
+    const R = 44, cx = 60, cy = 60;
+    if (wh.fx === 'glow') { x.shadowColor = wh.color; x.shadowBlur = 18; }
+    x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.fillStyle = wh.color; x.fill(); x.shadowBlur = 0;
+    if (wh.fx === 'rainbow')                                     // a slice of each color
+      WHEEL_RAINBOW.forEach((col, i) => { const a0 = i / WHEEL_RAINBOW.length * Math.PI * 2 - Math.PI / 2;
+        x.beginPath(); x.moveTo(cx, cy); x.arc(cx, cy, R, a0, a0 + Math.PI * 2 / WHEEL_RAINBOW.length); x.closePath(); x.fillStyle = col; x.fill(); });
+    x.strokeStyle = wh.id === 'black' ? '#6a6a72' : 'rgba(0,0,0,0.25)'; x.lineWidth = 4;   // the tread bumps
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2;
+      x.beginPath(); x.moveTo(cx + Math.cos(a) * (R - 9), cy + Math.sin(a) * (R - 9)); x.lineTo(cx + Math.cos(a) * (R - 2), cy + Math.sin(a) * (R - 2)); x.stroke(); }
+    if (wh.fx === 'gold') { x.beginPath(); x.arc(cx, cy, R - 6, Math.PI * 1.1, Math.PI * 1.6); x.strokeStyle = 'rgba(255,255,255,0.7)'; x.lineWidth = 6; x.lineCap = 'round'; x.stroke(); }
+    x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.strokeStyle = INK; x.lineWidth = 5; x.stroke();
+    x.beginPath(); x.arc(cx, cy, 19, 0, Math.PI * 2); x.fillStyle = '#dfe3ea'; x.fill(); x.lineWidth = 4; x.stroke();   // the silver hub
+    for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 - Math.PI / 2; D.circle(x, cx + Math.cos(a) * 11, cy + Math.sin(a) * 11, 2.6, INK, 0); }
+    D.circle(x, cx, cy, 5, INK, 0);
+    return (wheelImgCache[key] = c.toDataURL());
+  }
+  // a tire with a colored middle, for the Wheels tab
+  const WHEEL_TAB_PIC = `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="#333" stroke="#2b2b2b" stroke-width="4"/><circle cx="24" cy="24" r="9" fill="#ffc93c" stroke="#2b2b2b" stroke-width="3"/><circle cx="24" cy="24" r="3" fill="#2b2b2b"/></svg>`;
   function carScreen(g) {
+    tryNow = false; tryCar = null;
     const d = g.save.data, color = pickedCar(g).color;
     const redraw = () => { g.store(); carScreen(g); };
     const pick = (ok, fn, sound) => () => { if (!ok) { Arcade.sfx('bonk'); return; } Arcade.sfx(sound || 'click'); fn(); redraw(); };
@@ -7123,8 +7610,12 @@
       ['style', 'Style', `<svg viewBox="0 0 48 48"><rect x="8" y="14" width="32" height="22" rx="8" fill="#ef476f" stroke="#2b2b2b" stroke-width="4"/><circle cx="16" cy="38" r="5" fill="#333" stroke="#2b2b2b" stroke-width="3"/><circle cx="32" cy="38" r="5" fill="#333" stroke="#2b2b2b" stroke-width="3"/></svg>`],
       ['paint', 'Paint', `<svg viewBox="0 0 48 48"><path d="M24 6 C10 6 4 16 4 24 C4 34 12 42 22 42 C26 42 26 38 24 36 C22 33 24 30 28 30 H34 C40 30 44 26 44 20 C44 12 36 6 24 6 Z" fill="#ffd166" stroke="#2b2b2b" stroke-width="4"/><circle cx="14" cy="22" r="4" fill="#ef476f"/><circle cx="22" cy="14" r="4" fill="#06d6a0"/><circle cx="33" cy="16" r="4" fill="#118ab2"/></svg>`],
       ['decal', 'Stickers', `<svg viewBox="0 0 48 48"><path d="M24 4 L29 18 L44 18 L32 27 L36 42 L24 33 L12 42 L16 27 L4 18 L19 18 Z" fill="#f15bb5" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round"/></svg>`],
+      ['wheels', 'Wheels', WHEEL_TAB_PIC],
     ];
+    // NEW stars on the new cars / paints (and on their tab); seen once that tab is open
+    const news = carNews(g);
     const top = { t: 'round', items: TABS.map(([id, label, icon]) => ({ icon, label, attr: 'tab-' + id, picked: carTab === id,
+      badge: carTab !== id && ((id === 'style' && news.cars.length) || (id === 'paint' && news.paints.length) || (id === 'wheels' && news.wheels.length)) ? Arcade.looks.NEW : undefined,
       onTap: () => { if (carTab === id) return; Arcade.sfx('click'); carTab = id; carScreen(g); } })) };
     const items = [];
     let w = 130, h = 160;
@@ -7132,26 +7623,42 @@
       for (const st of STYLES) {
         const ok = st.ok(g);
         if (st.secret && !ok) continue;      // a secret car: not even a locked tile until you've won it
-        items.push({ img: carImg(st.id, color, pickedDecal(g)), name: st.name, meta: [{ text: ok ? st.does : st.need }], locked: !ok,
-          picked: pickedStyle(g).id === st.id, attr: 'style-' + st.id, onTap: pick(ok, () => { d.style = st.id; }) });
+        items.push({ img: carImg(st.id, color, pickedDecal(g), 120, pickedWheels(g).id), name: st.name, meta: [{ text: ok ? st.does : st.need }], locked: !ok,
+          badge: news.cars.includes(st.id) ? Arcade.looks.NEW : undefined,
+          picked: pickedStyle(g).id === st.id, attr: 'style-' + st.id,
+          onTap: ok ? pick(ok, () => { d.style = st.id; }) : () => { Arcade.sfx('click'); carWinScreen(g, st); } });   // (a locked car: how to win it)
       }
       h = 190;
     } else if (carTab === 'paint') {
       // the 14 free colors, then the special ones you win
       for (const c of PAINTS) {
         const ok = paintOk(g, c);
-        items.push({ img: carImg(pickedStyle(g).id, c.color, pickedDecal(g)), name: c.fx ? c.name : '', meta: c.fx && !ok ? [{ text: c.need }] : [],
+        items.push({ img: carImg(pickedStyle(g).id, c.color, pickedDecal(g), 120, pickedWheels(g).id), name: c.fx ? c.name : '', meta: c.fx && !ok ? [{ text: c.need }] : [],
+          badge: news.paints.includes(c.id) ? Arcade.looks.NEW : undefined,
           locked: !ok, picked: c.id === pickedCar(g).id, attr: 'paint-' + c.id, onTap: pick(ok, () => { d.paint = c.id; g.looks.takeOff('color'); }, c.fx ? 'unlock' : 'click') });
       }
       w = 120; h = 150;
+    } else if (carTab === 'wheels') {
+      // (Dec 17) the 10 free tire colors, then the 3 you win
+      for (const wh of WHEELS) {
+        const ok = wheelOk(g, wh);
+        items.push({ img: wheelImg(wh), name: wh.fx ? wh.name : '', meta: wh.fx && !ok ? [{ text: wh.need }] : [],
+          badge: news.wheels.includes(wh.id) ? Arcade.looks.NEW : undefined, say: wh.name || wh.id + ' wheels',
+          locked: !ok, picked: wh.id === pickedWheels(g).id, attr: 'wheels-' + wh.id, onTap: pick(ok, () => { d.wheels = wh.id; }, wh.fx ? 'unlock' : 'click') });
+      }
+      w = 120; h = 150;
     } else {
-      for (const dc of DECALS) {
+      // (the ones you have come first, so a sticker you just won isn't at the bottom)
+      for (const dc of DECALS.filter(d => ownsDecal(g, d.id)).concat(DECALS.filter(d => !ownsDecal(g, d.id)))) {
         const own = ownsDecal(g, dc.id);
-        items.push({ img: carImg(pickedStyle(g).id, color, dc.id), name: dc.name, meta: own ? [] : [{ svg: coinSVG(14) }, { text: String(dc.price) }],
+        items.push({ img: carImg(pickedStyle(g).id, color, dc.id, 120, pickedWheels(g).id), name: dc.name, meta: own ? [] : dc.arena ? [{ text: decalNeed(dc) }] : [{ svg: coinSVG(14) }, { text: String(dc.price) }],
           locked: !own, picked: pickedDecal(g) === dc.id, attr: 'decal-' + dc.id, onTap: pick(own, () => { d.decal = dc.id; }) });
       }
       w = 120; h = 160;
     }
+    if (carTab === 'style' && news.cars.length) { d.carsSeen = d.carsSeen.concat(news.cars); g.store(); }
+    if (carTab === 'paint' && news.paints.length) { d.paintsSeen = (d.paintsSeen || []).concat(news.paints); g.store(); }
+    if (carTab === 'wheels' && news.wheels.length) { d.wheelsSeen = (d.wheelsSeen || []).concat(news.wheels); g.store(); }
     ArcadeMenus.open({ id: 'rc-car', tab: carTab, title: 'My Car', top,
       // (Nov 23: your car as it is now, on a gold stand in a spotlight, above the choices)
       // (on a phone held upright the car is above the choices)
@@ -7166,7 +7673,7 @@
     ArcadeMenus.open({ id: 'rc-battle', title: 'Heart Battle',
       rows: [
         stripRow([HEART_PIC, heartSVG(g.little ? BATTLE.littleHearts : BATTLE.hearts)], 70),
-        { t: 'tiles', w: 200, h: 190, items: ARENAS.map(a => ({ pic: arenaPic(a), name: a.name, attr: 'arena-' + a.id, meta: won[a.id] ? [{ svg: starOn }] : [],
+        { t: 'tiles', w: 170, h: 180, items: ARENAS.map(a => ({ pic: arenaPic(a), name: a.name, attr: 'arena-' + a.id, meta: won[a.id] ? [{ svg: starOn }] : [],
           onTap: () => { Arcade.sfx('click'); g.play({ id: a.id, name: a.name }); } })) },
       ],
       footer: backFooter(() => mainMenu(g)), onKey: (c) => { if (c === 'Escape') mainMenu(g); } });
@@ -7205,6 +7712,40 @@
     ArcadeMenus.open({ id: 'rc-items', title: 'Items',
       rows: [{ t: 'chips', items: [{ svg: giftIcon, text: found + ' / ' + BOOK_ITEMS.length }], found }, { t: 'tiles', w: 140, h: 180, items }],
       footer: backFooter(() => mainMenu(g)), onKey: (c) => { if (c === 'Escape') mainMenu(g); } });
+  }
+
+  // ---- How to win a car (Dec 17, Keith: "work on the menus ... unlocks"): tap a locked car in My Car and this shows
+  // the car, a picture of where to win it, how far you've got (when it's a count) and a big Go! that takes you there.
+  function winWay(g, st) {
+    const f = feat(g), d = g.save.data;
+    const races = { pic: MENU_PICS.free, group: 'races', go: () => trackMenu(g, 'free') };
+    const cups = { pic: MENU_PICS.cup, group: 'races', go: () => cupMenu(g) };
+    const battle = { pic: HEART_PIC, group: 'fun', go: () => battleMenu(g) };
+    return ({
+      racer: cups, monster: cups, bus: cups, hotdog: cups,
+      icecream: Object.assign({ prog: [f.wins || 0, 3] }, races),
+      tractor: Object.assign({ prog: [f.laps || 0, 30] }, races),
+      rocket: Object.assign({ prog: [f.pads || 0, 25] }, races),
+      ladybug: Object.assign({ prog: [d.battles || 0, 2] }, battle), dragon: battle,
+      bunny: { pic: RUSH_PIC, group: 'fun', go: () => playMenu(g, 'rush') },
+      turtle: { pic: FOLLOW_PIC, group: 'fun', go: () => playMenu(g, 'follow') },
+    })[st.id] || races;
+  }
+  const WHEEL_PIC = `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="18" fill="none" stroke="#2b2b2b" stroke-width="6"/><circle cx="24" cy="24" r="5" fill="#2b2b2b"/><path d="M24 24 L24 41 M24 24 L8 19 M24 24 L40 19" stroke="#2b2b2b" stroke-width="5" stroke-linecap="round"/></svg>`;
+  function carWinScreen(g, st) {
+    const way = winWay(g, st), color = pickedCar(g).color;
+    const arrow = `<svg viewBox="0 0 60 60"><path d="M8 30 H40 M30 16 L46 30 L30 44" fill="none" stroke="#ffd166" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    const rows = [
+      { t: 'pics', size: 150, items: [{ svg: way.pic, say: st.need }, { svg: arrow, say: '' }, { img: carImg(st.id, color, pickedDecal(g), 300, pickedWheels(g).id), say: st.name }] },
+      { t: 'text', text: st.need, size: 32, big: true, color: '#ffd166' },
+    ];
+    if (way.prog) rows.push({ t: 'chips', items: [{ svg: STAR_PIC, text: Math.min(way.prog[0], way.prog[1]) + ' / ' + way.prog[1] }] });
+    const footer = backFooter(() => carScreen(g));
+    footer.items.unshift({ icon: icons.play, label: 'Go!', color: 'big', attr: 'go', say: st.need, onTap: () => { Arcade.sfx('click'); rcGroup = way.group; way.go(); } });
+    // "Try it!": one Free Drive in this car (Sunny Speedway), so a child sees what they're working towards
+    footer.items.splice(1, 0, { icon: WHEEL_PIC, label: 'Try it!', color: 'blue', attr: 'try', say: 'Try the ' + st.name,
+      onTap: () => { Arcade.sfx('click'); tryCar = { id: st.id, level: 'fd-' + TRACKS[0].id }; g.play({ id: tryCar.level }); } });
+    ArcadeMenus.open({ id: 'rc-carwin', title: st.name, rows, footer, onKey: (c) => { if (c === 'Escape') carScreen(g); } });
   }
 
   // ---- the Trophy shelf: tap a trophy (or an empty spot), then Go! tries for it ----
@@ -7258,9 +7799,9 @@
       }) });
     } else if (garageTab === 'decal') {
       // stickers: paid with this cup's coins, yours forever; tap one you own to wear it
-      rows.push({ t: 'tiles', w: 130, h: 160, items: DECALS.slice(1).map(dc => {
+      rows.push({ t: 'tiles', w: 130, h: 160, items: SHOP_DECALS.map(dc => {
         const own = ownsDecal(g, dc.id);
-        return { img: carImg(pickedStyle(g).id, pickedCar(g).color, dc.id), name: dc.name, attr: 'buy-' + dc.id, picked: pickedDecal(g) === dc.id,
+        return { img: carImg(pickedStyle(g).id, pickedCar(g).color, dc.id, 120, pickedWheels(g).id), name: dc.name, attr: 'buy-' + dc.id, picked: pickedDecal(g) === dc.id,
           locked: !own && coins(cup) < dc.price, meta: own ? [] : [{ svg: coinSVG(14) }, { text: String(dc.price) }],
           onTap: () => {
             if (!own) {
@@ -7495,6 +8036,7 @@
       { pic: S(`<g transform="translate(6 10) scale(1.5)"><circle cx="20" cy="20" r="16" fill="#ffc93c" stroke="#2b2b2b" stroke-width="4"/><circle cx="20" cy="20" r="9" fill="none" stroke="#e09f3e" stroke-width="3"/></g>`), text: 'Win coins, upgrade in the garage' },
       { pic: S(`<g transform="translate(-14 0)">${carSmall('#118ab2')}</g><g transform="translate(20 0)">${carSmall('#ef476f')}</g><path d="M4 22 H20 M2 58 H18 M8 40 H16" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M4 22 H20 M2 58 H18" stroke="#2b2b2b" stroke-width="1"/>`), text: 'Stay right behind a car, then zoom past!' },
       { pic: S(`<rect x="22" y="10" width="6" height="60" fill="#2b2b2b"/>` + [0, 1, 2].map(r => [0, 1, 2, 3].map(k => `<rect x="${28 + k * 9}" y="${10 + r * 9}" width="9" height="9" fill="${(r + k) % 2 ? '#fff' : '#2b2b2b'}"/>`).join('')).join('') + `<rect x="28" y="10" width="36" height="27" fill="none" stroke="#2b2b2b" stroke-width="3"/>`), text: 'Race the laps. Be 1st!' },
+      { pic: S(HORN_PIC), text: 'Tap to honk!', keys: 'Tap / H' },
     ],
     buttons: {
       left: [{ id: 'ArrowLeft', icon: icons.left, label: 'Steer left' }, { id: 'ArrowRight', icon: icons.right, label: 'Steer right' }],
@@ -7509,6 +8051,7 @@
         { pic: S(`<path d="M10 40 H56" stroke="#2b2b2b" stroke-width="8" stroke-linecap="round"/><path d="M44 24 L62 40 L44 56" fill="none" stroke="#06d6a0" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`), text: 'It goes by itself!' },
         { pic: S(`<path d="M18 26 L6 40 L18 54 M62 26 L74 40 L62 54" fill="none" stroke="#2b2b2b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>` + carSmall('#ef476f')), text: 'Steer' },
         { pic: S(`<g transform="translate(16 16)">${giftIcon.replace(/<\/?svg[^>]*>/g, '')}</g>`), text: 'Gifts go off by themselves' },
+        { pic: S(HORN_PIC), text: 'Tap to honk!' },
       ],
     },
     // "Show me" (Nov 24, plan point 6 part 3): two thumbs, like on a tablet (demoThink above)

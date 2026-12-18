@@ -764,6 +764,13 @@
         tune: { A: '5/2 5 6 5 3/4 1 | 5/2 5 6 5 7/4 5 | 6/2 6 8 6 3/4 6 | 4/2 6 8/4 r/8',
                 B: '6/3 8 6/2 8/4 r | 7/3 9 7/2 9/4 r | 8/3 10 8/2 12/4 10 | 8/6 6/2 8/8',
                 C: '6/6 8/2 10/8 | 8/6 6/2 4/8 | 9/6 11/2 13/8 | 12/8 r/4 11/2 9' } },
+      // (Dec 17, Keith: "Add boss music") A boss fight's own song: a bouncy, cheeky "here comes the big one!" march, fun
+      // rather than scary for 3 to 5 year olds. Brass "bum bum ... BUM" with a kazoo answering, marimba sparkles on top.
+      // Games switch to it with g.music.boss(true) and back with g.music.boss(false).
+      boss:   { tempo: 138, root: 55, scale: 'dorian', prog: [[1, 6, 7, 1], [4, 5, 1, 1], [6, 7, 4, 5]], drums: 'march', bass: 'bounce', lead: 'brass', harmony: 'kazoo', pad: true, arp: true, arpSound: 'marimba', seed: 1903,
+        tune: { A: '1/2 1 r 1 3/2 r 5/4 | 6/2 6 r 6 8/2 r 6/4 | 7/2 5 4 3 2/4 5/4 | 8/2 r 8 r 8/8',
+                B: '8/3 8 8/2 11/4 8/4 | 7/3 7 7/2 9/4 7/4 | 5/3 5 5/2 8/4 10/4 | 8/6 r/2 5/2 6 7 8',
+                C: '6/8 8/8 | 7/8 9/8 | 6/4 8/4 8/4 10/4 | 12/8 r/8' } },
       jungle: { tempo: 132, root: 55, scale: 'mixolydian', prog: [[1, 7, 4, 1], [4, 5, 1, 7]], drums: 'latin', bass: 'bounce', lead: 'square', pad: false, arp: true, seed: 53 },
     },
     // instruments & scales
@@ -2583,6 +2590,16 @@
       //   g.music.mood({ energy: 0..2, tempo: 1.08, key: 2, muffle: 0..1 })
       //   g.music.stinger('treasure' | 'streak' | 'lead' | 'lastlap' | 'boss')
       music: {
+        // (Dec 17) a boss fight's own song: g.music.boss(true) when the boss shows up (the 'boss' stinger plays over the
+        // new song's quiet intro), g.music.boss(false) once it's beaten, back to the level's song. A game can pass its own
+        // boss song: g.music.boss(true, songRecipe). Pausing keeps the boss song; a new level starts with the level's song.
+        boss: (on, song) => {
+          const want = on ? (song || audio.songs.boss) : null;
+          if (want === bossSong) return;
+          bossSong = want;
+          if (!config.music || g.state !== 'play') return;
+          audio.play(levelSong(), on ? { fade: 0.5 } : { quick: true, fade: 0.8 });
+        },
         mood: (m) => audio.setMood(m),
         stinger: (k) => { if (g.state === 'play') audio.stinger(k); },
         get: () => Object.assign({}, audio.mood),
@@ -4125,10 +4142,13 @@
       if ((again && seenHowTo()) || (typeof config.controlsCard === 'function' && !config.controlsCard(g))) closeControls(); else showControls(lv);
       // the level's song: the menu song fades out, a short "get ready" jingle plays
       // (unless the game has its own countdown), then the song starts on the beat
+      bossSong = null;
       if (config.music) audio.play(songFor(config.music), { ready: config.readyJingle !== false });
       else audio.stop(0.6);
     }
     const songFor = (m) => typeof m === 'function' ? m(g) : m;
+    let bossSong = null;                                   // (see g.music.boss)
+    const levelSong = () => bossSong || songFor(config.music);
     function stopPlay() { audio.stop(0.6); }
     function menuMusic() {
       if (config.menuMusic) { audio.resetMood(); audio.keepPlaying(songFor(config.menuMusic)); }
@@ -4198,7 +4218,7 @@
       last = performance.now(); acc = 0;
       input.keys.clear();
       if (config.onResume) config.onResume(g);
-      if (config.music && !audio.resumeMusic(songFor(config.music))) audio.play(songFor(config.music));
+      if (config.music && !audio.resumeMusic(levelSong())) audio.play(levelSong());
     }
     pauseBtn.addEventListener('click', () => { audio.sfx('click'); g.state === 'play' ? pause() : resume(); });
     // ? = the how-to pictures again, over the frozen game; one tap and the game goes on

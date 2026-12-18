@@ -162,7 +162,9 @@ with sync_playwright() as pw:
             pg.wait_for_function("ArcadeMenus.isOpen && ArcadeMenus.list().length > 0", timeout=8000)
             it = pg.evaluate('ArcadeMenus.list()')
             check(pg.evaluate('ArcadeMenus.screen()') == 'title', f'{game}: one start screen, the title menu (Dec 17)')
-            check(it[0]['attr'] == 'start' and 2 <= len(it) - 1 <= 3, f'{game}: menu = a big Play + {len(it) - 1} picture buttons (Nov 29: 2-3, the rest in the Prizes box)')
+            # (Dec 17: a game may add ONE more with config.titleExtras, e.g. Turbo Bike's Garage: then up to 4)
+            extra = pg.evaluate("(() => { const c = window.__game && __game.config; return !!(c && c.titleExtras && (c.titleExtras(__game) || [])[0]); })()")
+            check(it[0]['attr'] == 'start' and 2 <= len(it) - 1 <= (4 if extra else 3), f'{game}: menu = a big Play + {len(it) - 1} picture buttons (Nov 29: 2-3, the rest in the Prizes box; +1 with titleExtras)')
             continue
         pg.wait_for_timeout(700)                                  # (Dec 17: straight to the title menu, no tap-to-start)
         big = pg.locator('.ar-nesitem.big .ic svg').count()

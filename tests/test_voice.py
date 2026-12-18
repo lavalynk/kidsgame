@@ -95,7 +95,10 @@ with sync_playwright() as pw:
         n = len(spoken(pg))
         if pg.evaluate("(() => { const b = document.querySelector('.ar-help'); return !!b && !b.hidden; })()"):
             r = pg.evaluate("(() => { const r = document.querySelector('.ar-help').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()")
-            pg.touchscreen.tap(r[0], r[1]); pg.wait_for_timeout(400)
+            pg.touchscreen.tap(r[0], r[1])
+            for _ in range(40):                     # (wait for the voice, not the clock: a slow computer draws Bowling's 3D slowly)
+                pg.wait_for_timeout(200)
+                if len(spoken(pg)) - n >= len(said): break
             check(spoken(pg)[n:] == said, f'{game}: the ? button reads it again')
             pg.touchscreen.tap(500, 300); pg.wait_for_timeout(400)
         else:

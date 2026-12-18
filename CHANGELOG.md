@@ -2,6 +2,146 @@
 
 Newest first. Written for humans.
 
+## 2026-12-18 (Friday) — Bowling Buddies: curved shots
+
+- **Bend your flick and the ball bends too.** Flick in an arc to the right and the ball swings out to the right, then hooks
+  back in to the pins, like a real bowler's curve. It leaves a white swoosh on the lane so you can see the curve.
+- **Straight flicks still go straight**: a wobbly finger or sliding the ball sideways first doesn't count as a bend. On the
+  Easy and Normal alleys a curve never swings so wide that the ball drops off the lane.
+- It's worth trying on Penguin Ice: a straight ball down the exact middle often leaves pins at the sides there, and a
+  curved one usually gets them all.
+- **The helping hand now and then shows a bent flick** (big kids only), until your child has done three. The How to play
+  pictures show it too. Little kids can bend a flick as well, but nobody has to.
+- **New trophy: Curvy ball**, for knocking pins down with a curved shot.
+- **Results on small phones held sideways**: the four buttons at the bottom could miss fitting on one line by a hair, so
+  Arcade dropped to a second line and the rest had to be scrolled. They now sit a little closer together, in every game.
+- Behind the scenes: two automatic tests (Hoop Heroes' mouse throw and the spoken how-to) now wait for the game instead of
+  the clock, so GitHub's slow computers don't report a problem that isn't there.
+
+## 2026-12-17 (Thursday, late night) — The home screen after turning back upright
+
+- **Turned sideways and back upright, the home screen fills the screen again.** Before, the big purple panel kept the
+  short height it had sideways: on a phone the game tiles were cut off at the bottom of a squat panel, with a big
+  empty band under it, until the page was reloaded. The panel now remembers its size only while the screen keeps the
+  same shape. The turning test checks the panel's height after every turn.
+
+## 2026-12-17 (Thursday, late night) — Mini RC Racers: Paint Party
+
+- **A new way to play in the arenas: Paint Party** (on the Fun page). Your car leaves a trail of paint in its color.
+  After one minute, whoever covered the most floor wins. Drive over someone's paint and it turns your color.
+- **No hearts, no items, no boosts.** The gift boxes are paint bombs: drive through one and it splats a big puddle of your
+  color all around it.
+- A bar at the top shows how much each car has painted, with a star on your color, and a little map shows the whole floor.
+  The clock shows the last ten seconds clearly.
+- Everyone gets at least one star. Little kids get a wider brush.
+- **Win one** and you get the new **Neon Orange** paint, plus a house coin the first time you win in each arena.
+- All four arenas: Garden Ring, Snowball Bowl, Candy Dome and Sandy Bay. The computer cars look for empty floor and
+  for paint bombs, so they're real opponents.
+## 2026-12-17 (Thursday, night) — The home screen after turning, and the basketball replay
+
+- **The home screen now lays itself out again after every turn**, upright or sideways, however many times the phone
+  or tablet is turned. Before, an iPad (and sometimes a phone) that told the page its new size a little late kept the
+  home screen laid out for the other way round: Bop's row, the game tiles and the buttons at the bottom were the wrong
+  size, or partly off the screen. The screen now also checks itself once a second while it's showing, so a size the
+  device reports very late is put right within a second instead of waiting for the next tap.
+- **Hoop Heroes: the slow-motion replay at the end only plays for a real buzzer beater**, a basket thrown in the last
+  second (or one that drops in after the buzzer). Before, it replayed the round's best basket even if it was thrown
+  long before the end. No last-second basket: straight to the results.
+
+## 2026-12-17 (Thursday, night) — Mini RC Racers: a horn
+
+- **Tap anywhere on the race picture (or press H) and your car honks.** Each car has its own horn: the duck quacks,
+  the ice cream truck jingles, the fire truck warbles like a siren, the dragon roars, the ghost car goes "wooo", the
+  classic cars go "beep beep".
+- **The car just ahead hears it**: a little "!" pops up over it and it moves over to the other side of the road to let
+  your child by. In Heart Battle the cars close by swerve away for a moment.
+- It is not a boost: nobody goes any faster. One honk every second and a half, so it can't be spammed.
+- **Coin Rush and Follow the Leader fit on a phone held upright again.** The row of pictures at the top was too wide
+  and pushed the menu off the sides of the screen. A picture wider than its menu now shrinks to fit, in every game.
+- The How to play pictures show it ("Tap to honk!").
+
+## 2026-12-17 (Thursday, evening) — Mini RC Racers: wheel colors
+
+- **A new Wheels tab on the My Car page**: pick the color of your car's tires. 10 colors are free from the start
+  (black, white, red, orange, yellow, green, blue, purple, pink, brown).
+- **3 special wheels to win**: Gold Wheels (win a race), Rainbow Wheels (play 3 Heart Battles, every tire a different
+  color) and Glow Wheels (drive 10 laps, tires that light up). Just looks, they don't change how the car drives.
+- Your car wears them in every race, in Heart Battle and when friends see your car.
+
+## 2026-12-17 (Thursday, later afternoon) — Mini RC Racers: see how to win a car
+
+- **Tap a locked car on the My Car page** and a little screen shows how to win it: a picture of where to go, the car itself,
+  the words (like "Win 3 races"), and how far your child has got when it can be counted (like 1 / 3).
+- **A big Go! button** takes them straight to the right place: the cups, the race tracks, Heart Battle, Coin Rush or
+  Follow the Leader. Back goes to My Car. Before, a locked car only made a "bonk" sound.
+- **A blue "Try it!" button** on that screen gives one free test drive in the locked car on the first track, so your
+  child can feel what it's like before winning it. Back at the menu they're in their own car again.
+- **Little kids' self-driving car** gets back onto the road sooner when a rival bumps it onto the grass.
+
+## 2026-12-17 (Thursday, afternoon) — Mini RC Racers: two more cars to win
+- **Bouncy Bunny** (win it by playing Coin Rush once): a pink-eared bunny car that bounces off the edge of the road
+  with a "boing" and keeps all its speed, so bumping the edge never slows a little driver down.
+- **Turtle** (win it by playing Follow the Leader once): a turtle car with a shell in your color. When something spins
+  it out, it pops back out of its shell twice as fast.
+- Both work in races and in Heart Battle, and neither is a boost. Only you can drive them (the computer racers never do).
+
+## 2026-12-17 (Thursday, afternoon) — Turbo Bike: bikes say their power
+- When the race starts, a Garage bike shows its power over the bike ("Big jumps!", "Coin magnet!", "Mud power!",
+  "Rocket turbo!", "Rainbow power!"), so a child knows what's special about the bike they picked.
+
+## 2026-12-17 (Thursday, afternoon) — Turbo Bike: more colors
+- **8 more paint colors** in the Bike Shop (yellow, mint, bright blue, hot pink, silver, aqua, plum, orange): 16 in all.
+- **Patterns for the bike's tank:** stripes, dots, checks, stars, hearts, zigzag and rainbow, 20 coins each.
+- **Colored wheels:** yellow, pink, blue, green, purple or orange wheel middles, 10 coins each.
+- New trophy: Snazzy (buy a pattern).
+
+## 2026-12-17 (Thursday, afternoon) — Potion Quest: boss music
+- **The 5 big bosses have their own song now.** When one shows up, a bouncy brass march with a silly kazoo answering
+  takes over, fun rather than scary. Beat the boss and the song ends with a big happy chord.
+- The smaller crowned "Big Boss" baddies keep the level's song, so the big bosses still feel special.
+
+## 2026-12-17 (Thursday, afternoon) — Mini RC Racers: Sandy Bay, a 4th Heart Battle arena
+
+- **Car stickers to win:** the first Heart Battle win in each arena gives a new sticker for your car: a flower (Garden Ring), a snowflake (Snowball Bowl), a lollipop (Candy Dome) and a beach ball (Sandy Bay). Stickers you have now show first in My Car.
+- Heart Battle has a new place to play: **Sandy Bay**, a sandy island with seashells all round the edge.
+- Its four bumpers are giant beach balls that roll slowly round the middle, so the safe spots keep moving.
+- The arena picker now shows all four arenas in one row, on a phone too.
+
+## 2026-12-17 (Thursday, afternoon) — Turbo Bike: the Garage
+- **A Bikes button on the title screen** opens the Garage: all 9 bikes, painted for real, with your bike on a golden stand.
+- **5 new bikes to buy with the coins you pick up on the tracks**, each with its own power:
+  Bunny Hopper (40 coins, big bouncy jumps off every ramp), Coin Magnet (60, pulls coins in from every lane),
+  Mud Monster (80, big knobby tires, never slows down in mud or water), Rocket (100, a stronger turbo with a flame)
+  and Rainbow Star (200, jumps, magnet and mud all in one, with a rainbow tank).
+- Two new trophies: New wheels (buy a bike) and Full garage (get all 9).
+
+## 2026-12-17 (Thursday, afternoon) — Mini RC Racers: tidier menus
+
+- The first screen's three big tiles (Races, Fun, Garage) now sit side by side on a computer too, instead of two on top and one alone underneath.
+- "My Car" was the name of a tile, a page and a button inside that page, so the page is now the **Garage**. The My Car button is inside it.
+- A red NEW star shows on the Garage, on My Car and on the car or paint itself when you win a new one, and goes away once you've looked.
+- The Races page shows how far you've got: your stars on Free Play and Time Trial, your cup medals on Cups.
+- Free Play on a phone held upright: Race / Drive / Friends are on one row and the weather on the row under it, instead of all mixed together.
+
+## 2026-12-17 (Thursday, afternoon) — Hoop Heroes
+
+- Hoop Heroes: four new balls to win (Globe for a lap Around the World, Star for a full rack, Sunshine for playing Today's Shootout on 3 days, Minty for 10 baskets in a row) and three new trophies to go with them.
+
+## 2026-12-17 (Thursday, late morning) — Treasure Trail comes alive
+Treasure Trail was the last game that hadn't had anything from the big looks plan yet. Its whole list is done now:
+- **Your explorer moves like a real kid.** One move melts into the next instead of snapping: he bends his knees when he lands,
+  turns round instead of flipping, and swings after the vine with his legs trailing. When he waits he looks around, waves,
+  stretches or hums a tune. His eyes go to the treasure or the animal that matters, and at camp he cheers.
+- **The snakes notice you.** They sleep until you come near, then lift their heads and watch you, and they duck when you jump over them.
+- **The hippos feel you.** They sink a little when you land on them. Just before one dives it fills its cheeks with air, so a
+  child can see it coming.
+- **The bat** flaps smoothly and watches you too.
+- **The vines are real ropes:** they bend as they swing and shake when you grab on or let go. The thin vines in the trees swing
+  when you jump through them.
+- **Lost Temple:** golden dust floats in the sunbeams and swirls up when you run through, and the light falls on you too.
+- Each adventure starts with film bars and its name, and they close in again when you reach camp.
+- The game itself plays exactly as before (same jumps, same hippos, same difficulty), and it's just as fast.
+
 ## 2026-12-17 (Thursday, afternoon) — Mini RC Racers: 3 new cars, 10 new colors, 2 new battle powers
 
 - **Fire Truck**: grabs gift boxes, hearts and coins from far away. Unlock it by winning a race.
@@ -32,6 +172,7 @@ Newest first. Written for humans.
 - Hoop Heroes: a pull-back always counts now, even when the game was busy on the frame your finger first touched (on slow phones and in tests the first throw was sometimes lost).
 ## 2026-12-17 (Thursday, afternoon) — Potion Quest saves your place
 
+- **Gentler Big Boss Blob (level 13):** a little smaller, fewer hits to poof, and it wobbles longer before it bumps. A pretend kid playing the Ranger lost to it in 6 of 8 tries before, 2 of 8 now. Levels 10 to 15 were all checked with all 3 heroes, and the rest were fine.
 - **Start fresh (for grown-ups):** a small button under the heroes. After the Parent corner's number check, Potion Quest starts over on this device (places, waves, heroes and treasures). Trophies stay.
 - **Rainbow drops:** a row of 5 drops at the top shows how many big bosses you've beaten. A new one lights up in its color with a pop.
 - **Saves:** Potion Quest keeps the wave you got to and the next place on this device, so closing the browser or an update doesn't lose them.

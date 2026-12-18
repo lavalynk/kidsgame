@@ -75,7 +75,7 @@
     bigflutter: { hp: 10, r: 34, speed: 150, pts: 150, like: 'flutter', hue: 280, acc: 'crown', sub: true, boss: 'Big Boss Flutter!', color: '#ff8fab', trophy: 'sub' },
     bigsnail:   { hp: 13, r: 42, speed: 55, pts: 150, like: 'shell', hue: 180, acc: 'crown', sub: true, boss: 'Big Boss Snail!', color: '#4cc9f0', trophy: 'sub' },
     cloudking:  { hp: 32, r: 56, speed: 0, pts: 800, like: 'snowking', hue: 200, acc: 'crown', calls: ['flutter', 'flutter', 'mini'], boss: 'The Cloud King!', color: '#bde0fe', trophy: 'cloud' },   // the 4th boss: rolls cloud balls, calls birds
-    bigbossblob:{ hp: 16, r: 62, speed: 60, pts: 150, like: 'bigblob', hue: 80, acc: 'crown', sub: true, boss: 'Big Boss Blob!', color: '#7bd389', trophy: 'sub' },
+    bigbossblob:{ hp: 13, r: 54, speed: 60, pts: 150, like: 'bigblob', hue: 80, acc: 'crown', sub: true, boss: 'Big Boss Blob!', color: '#7bd389', trophy: 'sub' },
     bigrocky:   { hp: 18, r: 50, speed: 45, pts: 150, like: 'rocky', hue: 240, acc: 'crown', sub: true, boss: 'Big Boss Rocky!', color: '#8d99ae', trophy: 'sub' },
     grumbo:     { hp: 40, r: 68, speed: 0, pts: 1000, like: 'king', hue: 0, acc: 'wizard', calls: ['shroom', 'hopper', 'blob'], boss: 'Grumbo the Gloom Wizard!', color: '#c77dff', trophy: 'grumbo' },   // the last boss
   };
@@ -321,7 +321,8 @@
     S = {
       // ("Show me" skips "Pick your hero")
       t: 0, shards: [], hits: 0, hitT: 0, flew: 0, jumps: 0, kicks: 0, boings: 0, st, phase: back || on || g.demo ? 'play' : spot ? 'back' : 'pick', spot, level,
-      drops5: DROPS.filter(s => (g.save.levels[s.id] || {}).done).length, dropPop: 0, dropHere: !!(g.save.levels[st.id] || {}).done,        // (Dec 17) the rainbow drops found so far: a row of 5 at the top pick: Math.max(0, HEROES.indexOf(pickedHero(g))),
+      drops5: DROPS.filter(s => (g.save.levels[s.id] || {}).done).length, dropPop: 0, dropHere: !!(g.save.levels[st.id] || {}).done,        // (Dec 17) the rainbow drops found so far: a row of 5 at the top
+      pick: Math.max(0, HEROES.indexOf(pickedHero(g))),
       cam: 0, wave: back ? back.wave : 0, locked: false, spawns: [], foes: [], bolts: [], puffs: [], rings: [], drops: [], poofs: [], texts: [], balls: [],
       jars: st.jars.map(([x, kind], i) => ({ x, y: Y0 + 18 + (i % 3) * 38, kind, wob: 0 })),
       shots: [], friend: null, boost: null, arrows: 0, charged: 0, friendHits: 0,
@@ -353,8 +354,8 @@
     });
     // test helpers: pick hero number i, let a bot play, play n times faster, jump to wave n, give potions
     window.__questPick = (i) => choose(i);
-    window.__questBack = (i) => goBack(i);
-    window.__questFreshButton = () => { const { x, y, w, h } = FRESH; return { x: x + w / 2, y: y + h / 2 }; };        // (tests: on "Welcome back!", 0 = keep going, 1 = start over)
+    window.__questBack = (i) => goBack(i);        // (tests: on "Welcome back!", 0 = keep going, 1 = start over)
+    window.__questFreshButton = () => { const { x, y, w, h } = FRESH; return { x: x + w / 2, y: y + h / 2 }; };      // (tests: where Start fresh is)
     window.__questBot = (on, fast) => { S.bot = on; S.fast = fast || 1; };      // on = true (the good bot) or 'kid' (a pretend child, kidControls)
     window.__questWave = (n) => { S.wave = n; S.locked = false; S.foes = []; S.spawns = []; S.balls = []; S.hero.x = S.st.waves[n].at - 420; S.cam = Math.max(0, S.hero.x - W * 0.4); };
     window.__questGive = (n) => { S.potions = Math.min(MAX_POTIONS, n); };
@@ -726,7 +727,7 @@
     if (isBoss(f) && !def.sub) {
       say('A rainbow drop!', f.x, f.y - f.r * 2 - 70, '#ff8fab', 34);      // (the story: each big boss has one)
       if (DROPS.includes(S.st) && !S.dropHere) { S.dropHere = true; S.drops5++; S.dropPop = 1; }      // (Dec 17: it flies into the counter at the top)
-    }      // (the story: each big boss has one)
+    }
     if (isBoss(f)) { G.sfx('win'); G.achieve(FOES[f.type].trophy || 'boss'); S.balls = []; for (let i = 0; i < 6; i++) drop('coin', f.x + (i - 2.5) * 46, f.y + (i % 2) * 30); }
     else if (f.act === 'bigblob') { for (const s of [-1, 1]) { const m = spawn('mini', false); m.x = f.x + s * 34; m.y = math.clamp(f.y + s * 14, Y0, Y1); m.state = 'stun'; m.t = 0.1; } }     // pop! two little ones
     else if (Math.random() < (S.potions < 2 ? 0.34 : 0.18)) drop('potion', f.x, f.y);
@@ -1040,7 +1041,7 @@
         if (tx > S.cam + W - 30 || tx < S.cam + 30) tx = h.x + f.face * (f.r + 34);     // (...on the other side if that's off the screen)
         const d = walkTo(tx, h.y, def.speed * sp);
         if (d < 26 && f.rest <= 0 && attackers() < maxAtk) { f.state = 'windup'; f.t = 0; }
-      } else if (f.state === 'windup') { if (f.t > (g.little ? 1.0 : g.pick(0.8, 0.6, 0.45)) * (f.act === 'bigblob' ? 1.3 : 1)) { f.state = 'lunge'; f.t = 0; f.dir = f.face; g.sfx('swish'); } }
+      } else if (f.state === 'windup') { if (f.t > (g.little ? 1.0 : g.pick(0.8, 0.6, 0.45)) * (f.act === 'bigblob' ? (def.sub ? 1.7 : 1.3) : 1)) { f.state = 'lunge'; f.t = 0; f.dir = f.face; g.sfx('swish'); } }
       else if (f.state === 'lunge') {
         f.x += f.dir * 380 * dt;
         if (touching(f, h)) hurtHero(f.x);
@@ -1318,7 +1319,8 @@
     if (wave && !S.locked && S.cam >= camMax - 2) {
       S.locked = true; S.cam = camMax; S.go = 0; S.wavePotions = S.potions;
       S.spawns = wave.foes.map(([type, at, side]) => ({ type, at: S.t + at, left: side === 'L' }));
-      if (wave.boss) { g.music.stinger('boss'); g.music.mood({ energy: 2, tempo: 1.06 }); say(FOES[wave.foes[0][0]].boss, S.cam + W / 2, 170, '#ffd166', 46); }
+      // (Dec 17, Keith: "Add boss music") the 5 big bosses get their own song (g.music.boss); sub-bosses keep the level's song
+      if (wave.boss) { g.music.stinger('boss'); if (wave.boss === true && g.music.boss) g.music.boss(true); g.music.mood({ energy: 2, tempo: 1.06 }); say(FOES[wave.foes[0][0]].boss, S.cam + W / 2, 170, '#ffd166', 46); }
     }
     for (const s of S.spawns.slice()) if (S.t >= s.at) { spawn(s.type, s.left); S.spawns.splice(S.spawns.indexOf(s), 1); }
     for (const f of S.foes) updateFoe(g, f, dt);
@@ -1329,7 +1331,7 @@
     S.foes = S.foes.filter(f => !(f.state === 'poof' && f.t > 0.4));
     if (S.locked && !S.spawns.length && !S.foes.length && !S.balls.some(b => b.wait > 0)) {          // wave cleared!
       S.locked = false; S.wave++; S.go = 3; keepSpot();
-      g.sfx('star'); if (wave.boss) g.music.mood({ energy: 1, tempo: 1 });
+      g.sfx('star'); if (wave.boss) { g.music.mood({ energy: 1, tempo: 1 }); if (g.music.boss && S.wave < st.waves.length) g.music.boss(false); }   // (back to the level's song if there's more to walk; a boss at the end ends on its own song)
     }
     if (S.go > 0) S.go -= dt;
 

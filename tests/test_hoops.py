@@ -53,11 +53,16 @@ with sync_playwright() as pw:
         # (Dec 17: and after GO!: the game ignores a throw during the 3-2-1, and on the slow test computers the
         # countdown could still be on, so all 3 pulls went nowhere)
         pg.wait_for_function("__game.state === 'play' && __hoopsState().ready && __hoopsState().countdown <= 0", timeout=8000 * cm.SLOW)
+        shots0 = pg.evaluate('__hoopsState().shots')
         pg.mouse.move(sx, sy); pg.mouse.down()
         for i in range(1, 11): pg.mouse.move(sx, sy + pull * k * i / 10); pg.wait_for_timeout(16)
         held = pg.evaluate(f"(() => {{ const e = document.elementFromPoint({sx}, {sy}); return {{ on: e && (e.tagName + '.' + e.className), pointer: __showMe().pointer, state: __game.state, ready: __hoopsState().ready }}; }})()")
         pg.mouse.up()
         print(f'  (try {tries}: {held})')
+        # (Dec 18: first wait until the game has thrown it. "No ball in the air" is also true BEFORE a slow computer's next
+        # picture, so the next pull began before the game had seen this one let go, and no ball was ever thrown)
+        try: pg.wait_for_function(f'__hoopsState().shots > {shots0}', timeout=4000 * cm.SLOW)
+        except Exception: print('   (no throw)')
         pg.wait_for_function('__hoopsState().balls.length === 0 || __hoopsState().balls.every(b => b.state !== "fly")', timeout=6000)
         if pg.evaluate('__hoopsState().made') > made0: break
     check(pg.evaluate('__hoopsState().made') > made0, f"a real mouse pull-back of the right length scores (try {tries}, {pg.evaluate('__hoopsState().shots')} balls thrown)")
@@ -122,22 +127,36 @@ with sync_playwright() as pw:
     check(kick > 0.1, f"a ball that thumps the backboard makes it shake (up to {kick:.2f})")
     check(pg.evaluate('__hoopsState().boardKick') == 0, 'the backboard stops shaking')
 
-    # Dec 17 (visual plan): after the buzzer, the round's best basket plays again in slow motion, then the results
-    if pg.evaluate("__game.state") == 'play' and not pg.evaluate('__hoopsState().over'):
-        pg.wait_for_function('__hoopsState().ready && __hoopsState().balls.length === 0', timeout=15000)
+    # Dec 17 (visual plan): after the buzzer, a basket shot in the very last second plays again in slow motion, then the
+    # results. (Dec 17, Keith: "at the end of basketball it shows a slow motion shot even if you didn't shoot in the last
+    # second, doesn't make sense": a basket from earlier in the round gets no replay; the round goes straight to the results.)
+    WATCH = '''new Promise(res => { let s = { on: false, inNet: false, maxAge: 0 }; const t0 = performance.now();
+        const look = () => { const r = __hoopsState().replay; if (r) { s.on = true; s.inNet = s.inNet || r.inNet; s.maxAge = Math.max(s.maxAge, r.age); }
+          if ((s.on && !r) || __game.state !== 'play' || performance.now() - t0 > 12000) return res(s); requestAnimationFrame(look); }; look(); })'''
+    # (10 s: a round this short has no 3-point bonus, so the hoop doesn't slide back while the last ball flies)
+    R0 = { 'id': 'r0', 'diff': 'easy', 'name': 'Ruby Rookie', 'time': 10, 'rival': { 'name': 'Ruby', 'color': '#ef476f', 'rate': 0.4, 'acc': 0.3 }, 'stars': [16, 24] }
+    for case in ('early', 'last'):
+        pg.evaluate(f'__game.play({json.dumps(R0)})')
+        pg.wait_for_function("__game.state === 'play' && __hoopsState().ready && __hoopsState().countdown <= 0 && !__hoopsState().over && __hoopsState().balls.length === 0", timeout=15000 * cm.SLOW)
+        pg.evaluate('__game.setLite && __game.setLite(0)')
+        if case == 'last': pg.evaluate('__hoopsClock(0.8)')        # (0.8 s left on the clock: a shot in the last second)
         made = pg.evaluate('__hoopsState().made'); pg.evaluate('__hoopsShoot(__hoopsPerfect(), 0)')
         pg.wait_for_function('__hoopsState().balls.every(b => b.state !== "fly")', timeout=6000)
         best = pg.evaluate('__hoopsState().best')
-        check(pg.evaluate('__hoopsState().made') == made + 1 and best and best['frames'] > 8, f'the basket was written down for the replay ({best})')
+        check(pg.evaluate('__hoopsState().made') == made + 1, f'{case}: the basket went in')
+        if case == 'early':
+            check(best is None, f'early: a basket with lots of time left is not kept for a replay ({best})')
+            pg.evaluate('__hoopsEnd()')
+        else:
+            check(best and best['frames'] > 8 and best['left'] is not None and best['left'] <= 1, f'last: the last-second basket is kept for the replay ({best})')
         lite = pg.evaluate('__game.lite()')
-        pg.evaluate('__hoopsEnd()')
-        seen = pg.evaluate('''new Promise(res => { let s = { on: false, inNet: false, maxAge: 0 }; const t0 = performance.now();
-            const look = () => { const r = __hoopsState().replay; if (r) { s.on = true; s.inNet = s.inNet || r.inNet; s.maxAge = Math.max(s.maxAge, r.age); }
-              if ((s.on && !r) || performance.now() - t0 > 12000) return res(s); requestAnimationFrame(look); }; look(); })''')
-        check(seen['on'] and seen['inNet'] and seen['maxAge'] > 1.5 or lite, f'the best basket plays again in slow motion and drops in ({seen}, lite {lite})')
+        seen = pg.evaluate(WATCH)
+        if case == 'early':
+            check(not seen['on'], f'early: no slow-motion replay after the buzzer ({seen})')
+        else:
+            check(seen['on'] and seen['inNet'] and seen['maxAge'] > 1.5 or lite, f'last: the buzzer basket plays again in slow motion and drops in ({seen}, lite {lite})')
         cm.wait_screen(pg, 'results', 12000)
-        check(cm.screen(pg) == 'results', 'then the results')
-    else: print('  (the round had already ended: no replay check)')
+        check(cm.screen(pg) == 'results', f'{case}: then the results')
 
     # Dec 17 (visual plan): a crowd of kids next to your machine cheers a basket and says "ohh" on a miss
     R1 = { 'id': 'r1', 'diff': 'easy', 'name': 'Ruby Rookie', 'time': 30, 'rival': { 'name': 'Ruby', 'color': '#ef476f', 'rate': 0.4, 'acc': 0.3 }, 'stars': [16, 24] }

@@ -4,7 +4,7 @@ Run:  python3 tests/test_bike_shop.py
 Coins you grab on the track go in your wallet (old saves start with every coin they ever got).
 The Shop (a picture button on the title menu) sells:
   upgrades: Engine (faster), Cooler (turbo longer), Tires (landings + mud), 3 levels each
-  looks:    paint colors, flames, helmet stickers
+  looks:    paint colors (16), flames, helmet stickers, tank patterns + wheel hubs (Dec 17)
 Checks buying, not-enough-coins, the upgrades really change the ride, looks show on the bike,
 coins from a race land in the wallet, and the page fits on phones. Screenshots: tests/out/bike-shop-*.png
 Nov 21: the shop is a canvas-menu screen (Phaser + Rex UI); taps go through tests/cmenu.py.
@@ -101,6 +101,19 @@ with sync_playwright() as pw:
     w = wallet(pg)
     tap(pg, 'flames'); tap(pg, 'sticker-star')
     check(wallet(pg) == w - 10, f'flames back on for free, a new star sticker costs 10 ({w} -> {wallet(pg)})')
+    # (Dec 17, Keith: "more colors") 16 paints, patterns on the tank, colored wheel hubs
+    w = wallet(pg)
+    tap(pg, 'paint-#06d6a0')
+    check(wallet(pg) == w - 12 and saved(pg)['data']['look']['paint'] == '#06d6a0', 'a new paint color (mint) costs 12')
+    w = wallet(pg); tap(pg, 'pattern-hearts')
+    d = saved(pg)['data']
+    check(wallet(pg) == w - 20 and d['look']['pattern'] == 'hearts' and 'pattern:hearts' in d['owned'], f"hearts pattern bought for 20 and on ({d['look']})")
+    check('patterns' in saved(pg)['achievements'], 'trophy: Snazzy')
+    tap(pg, 'pattern-hearts'); check(saved(pg)['data']['look']['pattern'] == '', 'tap the pattern again: off (still owned)')
+    tap(pg, 'pattern-stars'); tap(pg, 'pattern-hearts')
+    check(saved(pg)['data']['look']['pattern'] == 'hearts', 'switch between patterns you have')
+    w = wallet(pg); tap(pg, 'rim-ffd166')
+    check(wallet(pg) == w - 10 and saved(pg)['data']['look']['rim'] == '#ffd166', 'yellow wheel hubs for 10')
     tap(pg, 'paint-#ff8c42')
     pg.screenshot(path=str(OUT / 'bike-shop-bought.png'))
 
@@ -111,6 +124,7 @@ with sync_playwright() as pw:
     check(abs(r['top'] - 1.09) < 0.001 and abs(r['heat'] - 0.64) < 0.001 and abs(r['mud'] - 0.74) < 0.001,
           f"Red Rocket + max upgrades: top 1.09, heat 0.64, mud 0.74 ({r})")
     check(r['color'] == '#ff8c42' and r['flames'] and r['sticker'] == 'star', f'looks on the bike ({r})')
+    check(r['pattern'] == 'hearts' and r['rim'] == '#ffd166', f"pattern + wheel hubs on the bike ({r['pattern']}, {r['rim']})")
     # ride a bit: coins go in the wallet
     w0 = st['wallet']
     pg.keyboard.down('ArrowRight')
@@ -140,7 +154,7 @@ with sync_playwright() as pw:
         check(sw <= vp['width'] + 1, f"phone {vp['width']}x{vp['height']}: no sideways scrolling ({sw})")
         its = [i for i in cmenu.items(p2) if i['attr'].startswith(('up-', 'paint-', 'flames', 'sticker-'))]
         small = min(min(i['w'], i['h']) for i in its)
-        check(len(its) == 3 + 9 + 5 and small >= 58, f'phone {vp["width"]}: {len(its)} shop tiles, big enough for fingers ({small:.0f}px)')
+        check(len(its) == 3 + 17 + 5 and small >= 58, f'phone {vp["width"]}: {len(its)} shop tiles, big enough for fingers ({small:.0f}px)')
         back = cmenu.find(p2, 'back')
         check(back and back['y'] + back['h'] <= vp['height'] and back['y'] >= 0, f"phone {vp['width']}: Back is on the screen")
         cmenu.tap(p2, 'back', touch=True); cmenu.wait_screen(p2, 'title')

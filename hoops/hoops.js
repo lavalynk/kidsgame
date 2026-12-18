@@ -154,7 +154,7 @@
   // Game state
   // ---------------------------------------------------------------
   let goals = [];      // the star marks for High Score (see setup)
-  let bestShot = null, replay = null;   // (Dec 17) the round's best basket, and its slow-motion replay after the buzzer
+  let bestShot = null, replay = null;   // (Dec 17) a basket at the buzzer, and its slow-motion replay after the buzzer
   let L, balls, score, rival, timeLeft, started, over, endWait, streak, onFire, made, shots, swishes,
     bestStreak, bonusMade, hoop, rimR, assist, popups, fx, aim, charge, drag, wasDown = false, nextBall, ready, design,
     bigText, clock, net, buzzerBeater, crowd, neighbors;
@@ -237,7 +237,7 @@
       // the spring net + the backboard shake (visual plan): how far the knots are from home, how they move, the shake
       netCloth: (() => { const kn = netCloth(net); let far = 0, sp = 0; for (const q of kn) { far = Math.max(far, Math.hypot(q.x, q.y)); sp = Math.max(sp, Math.hypot(q.vx, q.vy)); } return { knots: kn.length, far: +far.toFixed(4), speed: +sp.toFixed(4) }; })(),
       boardKick: +(net.kick || 0).toFixed(3),
-      best: bestShot && { q: bestShot.q, swish: bestShot.swish, frames: bestShot.rec.length },
+      best: bestShot && { q: bestShot.q, swish: bestShot.swish, frames: bestShot.rec.length, left: bestShot.left },
       replay: replay && { t: +(replay.t - replay.hit).toFixed(3), age: +replay.age.toFixed(3), inNet: replay.done },
     });
     window.__hoopsShoot = (power, aimX) => shoot(g, power, aimX);   // test-only
@@ -260,6 +260,7 @@
     window.__hoopsBallOpen = (id) => { const bb = BALLS.find(x => x.id === id); return !!bb && ballUnlocked(g, bb); };   // test-only
     window.__hoopsSaid = () => heard.slice();                        // test-only: what the announcer called out
     window.__hoopsEnd = () => { started = true; timeLeft = Math.min(timeLeft, 0.05); };   // test-only: ring the buzzer
+    window.__hoopsClock = (sec) => { started = true; timeLeft = sec; };                  // test-only: set the time left
   }
 
   // test hook: Today's Shootout (shift = pretend it's that many days from now)
@@ -387,7 +388,7 @@
     // aim needed to reach the hoop: on a moving hoop, where the hoop WILL be when the ball gets there (Nov 23,
     // playtest: the help used to aim at where it was, so on Wiggle Wes's fast hoop almost every shot missed)
     const v = helped(power, aimX);                    // (the same numbers the aim dots use)
-    balls.push({ x: START.x, h: START.h, z: START.z, ...v, state: 'fly', rim: false, spin: 0, trail: [], fire: onFire, scored: false, bonus: inBonus(), gold: goldNow(), rec: [],
+    balls.push({ x: START.x, h: START.h, z: START.z, ...v, state: 'fly', rim: false, spin: 0, trail: [], fire: onFire, scored: false, bonus: inBonus(), gold: goldNow(), rec: [], left: timeLeft,
       rack: rack ? Math.floor(shots / RACK) : -1, slot: shots % RACK, star: starNow() });
     if (rack) { rackMarks(Math.floor(shots / RACK))[shots % RACK] = 1; rack.at = clock; }
     shots++; ready = false; nextBall = 0.45;
@@ -501,10 +502,12 @@
     if (over) { endWait -= dt; if (endWait <= 0 && !balls.some(b => b.state === 'fly')) { if (wantReplay(g)) startReplay(g); else finishRound(g); } }
   }
 
-  // ---- the replay of the best basket (Dec 17, visual plan) ----
+  // ---- the buzzer-beater replay (Dec 17, visual plan) ----
   // Every ball writes down where it is (and where the hoop is) each frame while it flies and drops through the net. After the
-  // buzzer, the round's best basket plays once more in slow motion, slowest as it drops in, with the film bars of the bowling
-  // replay. A tap skips it. Not in Calm motion, not on slow devices, not with friends, not for the demo or the playtest robot.
+  // buzzer, a basket shot in the very last second (or one that dropped in after the buzzer) plays once more in slow motion,
+  // slowest as it drops in, with the film bars of the bowling replay. No basket like that = no replay, straight to the
+  // results. A tap skips it. Not in Calm motion, not on slow devices, not with friends, not for the demo or the playtest robot.
+  const LAST_SEC = 1;
   const wantReplay = (g) => bestShot && !L._done && !L.friends && !g.demo && !kid.on && !Calm() && !(g.lite && g.lite());
   function recAt(rec, t) {
     let i = 0; while (i < rec.length - 2 && rec[i + 1][0] <= t) i++;
@@ -701,9 +704,12 @@
     }
     if (timeLeft <= 0) { buzzerBeater = true; g.achieve('buzzer'); bigText = { text: 'BUZZER BEATER!', t: 1.6, color: '#06d6a0' }; g.juice.pop('big', 0.5); g.juice.flash('#ffffff', 0.25); }
     if (swish) { swishes++; swishRow++; g.achieve('swish'); } else swishRow = 0;
-    // (Dec 17) the round's best basket, for the replay after the buzzer: golden > swish > 3 points; the later one wins a tie
+    // (Dec 17) a basket at the buzzer, for the slow-motion replay after it: a shot let go in the last second (LAST_SEC)
+    // that went in, or one that dropped in after the buzzer. (Dec 17, Keith: "at the end of basketball it shows a slow
+    // motion shot even if you didn't shoot in the last second, doesn't make sense": it used to replay the round's best
+    // basket, from any time in the round.) The latest one wins.
     const q = (b.gold || b.star ? 4 : 0) + (swish ? 2 : 0) + (pts === 3 ? 1 : 0);
-    if (b.rec && b.rec.length > 8 && (!bestShot || q >= bestShot.q)) bestShot = { rec: b.rec, at: b.rec.length - 1, q, swish, fire: b.fire, gold: b.gold };
+    if (b.rec && b.rec.length > 8 && (timeLeft <= 0 || (b.left != null && b.left <= LAST_SEC))) bestShot = { rec: b.rec, at: b.rec.length - 1, q, swish, fire: b.fire, gold: b.gold, left: b.left != null ? +b.left.toFixed(2) : null };
     net.swish = 1; crowd = 0.6; whipNet(net, swish ? 1.2 : 0.9);
     g.sfx(swish ? 'swish' : 'coin');
     const r = proj(hoop.x, RIM_H, hoop.z);

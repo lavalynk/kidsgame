@@ -147,9 +147,13 @@
       resume.got.forEach(([ri, ti]) => { rooms[ri].treasures[ti].got = true; got++; });
       time = resume.time;
     }
+    // the film look at the start (like Jungle Jump): dark bars, + the adventure's name only on a new one
+    film = { on: !g.demo && !resume, name: !g.demo && !resume && adv.id !== filmLast ? adv.name : '' };
+    if (film.on) filmLast = adv.id;
     resume = null;
     room = rooms[roomI]; roomT = time;
     p = newPlayer(entryX, GROUND - PH);
+    resetLife();
 
     // ---- hooks for automated tests ----
     window.__trailState = () => ({
@@ -159,6 +163,14 @@
     });
     // test-only: the playtest robot's pretend child (tools/playtest.py; see kidPlay() below)
     window.__trailBot = (on, seed, fast) => { Object.assign(kid, { on: !!on, rng: seed || 11, fast: fast || 1, little: !!g.little, late: 0, want: false, still: 0, next: 2 }); };
+    window.__trailLife = () => ({                          // (Dec 17: the animation, for tests/test_trail_alive.py)
+      hero: Object.assign({ turn: ex.turn, rot: ex.rot, ox: ex.ox, oy: ex.oy, sink: ex.sink, lookX: ex.lx, lookY: ex.ly }, ex.anim.info()),
+      snakes: room.snakes.map(q => { const l = snakeLife(q); return { now: l.A.now, shot: l.A.shotOn && l.A.shotOn.name, rise: l.A.v.rise, eye: l.A.v.eye, face: l.face }; }),
+      hippos: room.hippos.map(q => { const l = hippoLife(q); return { now: l.A.now, sink: l.sink, puff: l.A.v.puff }; }),
+      bats: room.bats.map(q => { const l = batLife(q); return { flap: l.flap, turn: l.turn, shot: l.A.shotOn && l.A.shotOn.name }; }),
+      vines: room.vines.map(q => ({ bend: q.bend || 0, rip: q.rip || 0, dip: q.dip || 0 })),
+      hangers: hangerState(), dust: dust.reduce((n, q) => n + Math.abs(q.ox) + Math.abs(q.oy), 0), film: { on: filmOn, name: film.name }, ended: endAt >= 0,
+    });
     window.__trailTest = {
       room: () => room, player: () => p, rooms: () => rooms,
       goRoom(i) { enterRoom(i, 60); },
@@ -257,7 +269,7 @@
 
   let gref = null;                                       // (the game, for the drawing code: g.juice)
   // (the playtest robot can play in fast-forward: several steps per frame)
-  function update(g, dt) { for (let i = 0; i < (kid.on ? kid.fast : 1); i++) step(g, dt); }
+  function update(g, dt) { for (let i = 0; i < (kid.on ? kid.fast : 1); i++) { step(g, dt); animate(dt); } }
   function step(g, dt) {
     gref = g;
     const inp = g.input;
@@ -322,7 +334,7 @@
         p.letGo = false;
         p.mode = 'walk'; p.onGround = false;
         [p.vx, p.vy] = letGoSpeed(tip, dir);
-        p.vine.cool = 0.5; p.vine = null;
+        vineKick(p.vine, 1.5); p.vine.cool = 0.5; p.vine = null;
         g.sfx('whoosh'); g.juice.squash('hero').hit(-0.25);
       }
       checkTreasure(g);
@@ -404,7 +416,7 @@
       if (v.cool > 0) { v.cool -= dt; continue; }
       if (p.onGround) continue;
       const tip = vineTip(v, time);
-      if (Math.hypot(cx - tip.x, p.y + 14 - tip.y) < diff.grab * (g.oneThumb ? 1.5 : 1)) { g.achieve('vine'); p.mode = 'vine'; p.vine = v; g.sfx('swish'); g.juice.squash('hero').hit(-0.18); popup('Grab!', tip.x, tip.y - 30, '#06d6a0'); return; }   // (one thumb: easier to grab)
+      if (Math.hypot(cx - tip.x, p.y + 14 - tip.y) < diff.grab * (g.oneThumb ? 1.5 : 1)) { g.achieve('vine'); p.mode = 'vine'; p.vine = v; vineKick(v, 1); g.sfx('swish'); g.juice.squash('hero').hit(-0.18); popup('Grab!', tip.x, tip.y - 30, '#06d6a0'); return; }   // (one thumb: easier to grab)
     }
 
     // fell into the water or the quicksand?
@@ -417,8 +429,8 @@
     // bumps: logs, snakes and bats knock you back and cost a heart
     if (p.invuln <= 0) {
       for (const l of room.logs) if (Math.abs(cx - l.x) < 34 && p.y + PH > GROUND - 40 && !inTunnel) bump(g, 'Oof!', -1);
-      for (const s of room.snakes) if (Math.abs(cx - s.x) < 30 && p.y + PH > GROUND - 34 && !inTunnel) bump(g, 'Hiss!', cx < s.x ? -1 : 1);
-      for (const b of room.bats) if (inTunnel && Math.hypot(cx - b.x, p.y + 20 - b.y) < 40) bump(g, 'Squeak!', cx < b.x ? -1 : 1, g.oneThumb);   // (one thumb: he walks the tunnel by himself, so a bat costs no heart)
+      for (const s of room.snakes) if (Math.abs(cx - s.x) < 30 && p.y + PH > GROUND - 34 && !inTunnel) { snakeLife(s).A.shot('hiss'); bump(g, 'Hiss!', cx < s.x ? -1 : 1); }
+      for (const b of room.bats) if (inTunnel && Math.hypot(cx - b.x, p.y + 20 - b.y) < 40) { batLife(b).A.shot('eek'); bump(g, 'Squeak!', cx < b.x ? -1 : 1, g.oneThumb); }   // (one thumb: he walks the tunnel by himself, so a bat costs no heart)
     }
 
     // edges of the screen: next / previous room
@@ -584,7 +596,7 @@
   function landed(g) {
     const big = p.vy > 900;
     g.sfx(big ? 'thud' : 'land');
-    g.juice.squash('hero').hit(big ? 0.32 : 0.22);
+    g.juice.squash('hero').hit(big ? 0.32 : 0.22); ex.anim.shot('land');
     puff(g, 0, big ? 9 : 6);
   }
 
@@ -639,12 +651,13 @@
       g.juice.sparkle(t.x, t.y, { to: fx, count: 10, size: 13 });           // (game feel: sparkles + a ring, a tiny pause,
       g.juice.stop(0.05); g.juice.flash('#fff3b0', 0.18); g.juice.pop('treasure', 0.45);   //  a golden flash, the counter boings)
       popup('Treasure!', t.x, t.y - 40, '#ffd166');
+      if (p.mode === 'walk') ex.anim.shot('yay');
       g.music.stinger('treasure');          // a twinkly jingle on top of the song
     }
   }
 
   function win(g) {
-    finished = true;
+    finished = true; endAt = now();
     const frac = total ? got / total : 1;
     // trophies and unlocks
     g.achieve('camp');
@@ -671,6 +684,7 @@
   function render(g, ctx) {
     if (!room) { ctx.fillStyle = '#9ee6ff'; ctx.fillRect(0, 0, W, H); return; }
     const t = time;
+    if (finished) animateEnd();                           // (the round is over: the kit stops the steps, he still cheers)
     floatN = g.lite && g.lite() ? 5 : 10;
     drawBackground(ctx, t);
     drawGround(ctx, t);
@@ -686,11 +700,223 @@
     }
     if (p.dead <= 0 && !(p.invuln > 0 && Math.floor(p.invuln * 10) % 2 === 0 && p.stun <= 0)) drawExplorer(ctx, p, t);
     if (p.dead > 0 && p.splash) drawSinking(ctx, t);
+    drawBeams(ctx, calmNow() ? 0 : t, 0.45);               // (the temple's light falls on everyone who walks through it)
     fx.draw(ctx);
     drawForeground(ctx, t);
     for (const q of popups) D.popup(ctx, q, { life: 1.1, size: 26 });
+    // the film bars (under the hearts and the score): at the start of an adventure, and closing in at camp
+    filmOn = film.on && time < FILM_T + 0.5 && D.filmIntro(ctx, W, H, time, Math.max(0, time - FILM_T), { name: film.name, until: FILM_T - 0.4 });
+    if (endAt >= 0 && !g.demo) D.filmIntro(ctx, W, H, now() - endAt, 0);
     drawHUD(ctx);
     if (g.state === 'play' && time - roomT > 0.6) buildAhead();   // (paint the next room, one layer a picture)
+  }
+
+  // ---------------------------------------------------------------
+  // CHARACTERS THAT MOVE (Dec 17, 2026, visual modernization: arcade/motion.js).
+  // Everyone in the jungle has an Animator: it blends from one pose to the next, so nothing snaps, and it blinks and looks
+  // about by itself. ONLY looks: where you are, what you bump into and when a hippo dives is still decided in step().
+  //   a pose = numbers:  f1 f2 / b1 b2 = front / back leg (thigh, shin), a1 a2 / c1 c2 = front / back arm (0 = straight down,
+  //   positive = forward and up), bob, lean = the whole body, hx hy tilt = the head
+  // ---------------------------------------------------------------
+  const pose = (o) => Object.assign({ f1: 0.1, f2: 0.04, b1: -0.1, b2: -0.04, a1: 0.18, a2: 0.4, c1: -0.15, c2: 0.1, bob: 0, lean: 0, hx: 0, hy: 0, tilt: 0 }, o);
+  const EX_CLIPS = {
+    idle: (t, s) => pose({ a1: 0.18 + Math.sin(s.t * 3) * 0.04, c1: -0.15 - Math.sin(s.t * 3) * 0.04 }),
+    run: (t, s) => {
+      const q = Math.sin(s.ph), c = Math.abs(Math.cos(s.ph));
+      const leg = (u) => { const a = Math.sin(u) * 0.7; return [a, a - 0.15 - Math.max(0, Math.sin(u + 1.4)) * 0.9]; };
+      const [f1, f2] = leg(s.ph), [b1, b2] = leg(s.ph + Math.PI);
+      return pose({ f1, f2, b1, b2, a1: -q * 0.8, a2: -q * 0.8 + 0.9, c1: q * 0.8, c2: q * 0.8 + 0.9, bob: -c * 2.5, lean: 0.08, hy: c * 1.2, tilt: -0.03 });
+    },
+    up: (t, s) => pose({ f1: 0.9, f2: -0.2, b1: -0.25, b2: 0.1, a1: 1.9, a2: 2.3, c1: -0.9, c2: -1.6, lean: s.lean || 0, tilt: -0.08 }),       // one knee tucked, reaching
+    down: (t, s) => pose({ f1: 0.35, f2: 0.05, b1: -0.35, b2: -0.1, a1: 1.9 + Math.sin(s.t * 17) * 0.2, a2: 2.2 + Math.sin(s.t * 17) * 0.2,
+      c1: -1.9 - Math.sin(s.t * 17 + 1) * 0.2, c2: -2.2 - Math.sin(s.t * 17 + 1) * 0.2, lean: s.lean || 0, tilt: 0.06 }),                   // arms paddling, legs reach for the ground
+    vine: (t, s) => pose({ f1: -0.5 - s.sw * 0.3, f2: -0.1 - s.sw * 0.5, b1: -0.2 - s.sw * 0.3, b2: 0.3 - s.sw * 0.45,
+      a1: Math.PI - 0.12, a2: Math.PI - 0.05, c1: -Math.PI + 0.12, c2: -Math.PI + 0.05, tilt: -0.06 - s.sw * 0.06 }),                     // both hands on the handle, legs trailing
+    ladder: (t, s) => { const q = Math.sin(s.climb || 0) * 0.4; return pose({ f1: 0.5 + q, f2: -0.3, b1: 0.5 - q, b2: -0.3,
+      a1: Math.PI - 0.5 + q, a2: Math.PI - 0.1 + q * 0.75, c1: Math.PI - 0.5 - q, c2: Math.PI - 0.1 - q * 0.75, hx: q * 1.5 }); },
+    hurt: (t, s) => pose({ f1: 0.4, f2: 0.1, b1: -0.3, b2: -0.5, a1: 2.1 + Math.sin(s.t * 30) * 0.3, a2: 2.5, c1: -2.1 - Math.sin(s.t * 30) * 0.3, c2: -2.5, lean: -0.12, tilt: -0.1 }),
+    // standing on a hippo or the raft: knees soft, arms out, finding his balance
+    ride: (t, s) => { const q = Math.sin(s.t * 2.3); return pose({ f1: 0.35, f2: -0.12, b1: -0.3, b2: -0.4, a1: 1.25 + q * 0.25, a2: 1.5 + q * 0.3, c1: -1.25 + q * 0.25, c2: -1.5 + q * 0.3, bob: 1, lean: q * 0.04, tilt: -q * 0.07 }); },
+    cheer: (t, s) => { const q = Math.sin(t * 16) * 0.22, hop = Math.abs(Math.sin(t * 7)); return pose({ f1: 0.2 + hop * 0.3, f2: -0.1 * hop, b1: -0.2 - hop * 0.2, b2: -0.2 - hop * 0.4, a1: 2.05 + q, a2: 2.35 + q, c1: -2.05 + q, c2: -2.35 + q, bob: -hop * 7, tilt: Math.sin(t * 7) * 0.06 }); },
+  };
+  const hill = (k) => Math.sin(Math.PI * Math.max(0, Math.min(1, k)));
+  const EX_SHOTS = {
+    land: { secs: 0.3, in: 0.04, out: 0.2, pose: () => ({ f1: 0.6, f2: -0.45, b1: -0.15, b2: -0.8, a1: 1.1, a2: 1.35, c1: -1.1, c2: -1.35, bob: 3, hy: 2 }) },            // knees soak it up
+    look: { secs: 2, in: 0.25, out: 0.3, pose: (q) => ({ hx: Math.sin(q * Math.PI * 2) * 2.5, tilt: Math.sin(q * Math.PI * 2) * 0.12, bob: -0.5 }) },
+    wave: { secs: 1.6, in: 0.2, out: 0.25, pose: (q, t) => ({ a1: 1.8, a2: 2.4 + Math.sin(t * 14) * 0.45, tilt: -0.1, hy: -0.5 }) },                                    // hello!
+    stretch: { secs: 1.7, in: 0.35, out: 0.35, pose: (q) => ({ a1: 2.1 + 0.15 * hill(q), a2: 2.6, c1: -2.1 - 0.15 * hill(q), c2: -2.6, hy: -2 * hill(q), tilt: -0.1 * hill(q) }) },
+    hum: { secs: 2.2, in: 0.2, out: 0.25, pose: (q, t) => ({ tilt: Math.sin(t * 6) * 0.13, a1: 0.35 + Math.sin(t * 6) * 0.3, c1: -0.35 + Math.sin(t * 6) * 0.3, f2: 0.04 + Math.max(0, Math.sin(t * 12)) * 0.22 }) },   // humming a tune, tapping a foot
+    yay: { secs: 0.8, in: 0.07, out: 0.2, pose: (q, t) => ({ a1: 2.05 + Math.sin(t * 18) * 0.2, a2: 2.35, c1: -2.05 + Math.sin(t * 18) * 0.2, c2: -2.35, hy: -1 }) },      // got the treasure!
+  };
+  const newAnim = (clips, shots, idle, seed, blend) => new Arcade.motion.Animator({ clips, shots, idle, seed, blend });
+  // ex = the explorer's own extras next to his Animator: turn = -1..1 (turning round), lx ly = where his eyes look, hat = it lifts as he falls,
+  // pack + scarf = they lag behind, hang = his body's angle on the vine, ox oy rot = what's left of the jump from one
+  // place to another (onto the handle, off the vine), which melts away, sink = how far the hippo under him gives way
+  const ex = { anim: newAnim(EX_CLIPS, EX_SHOTS, ['look', 'wave', 'stretch', 'hum'], 23, 0.1), v: null };
+  let film = { on: false, name: '' }, filmLast = '', filmOn = false, endAt = -1, endWas = 0;
+  const FILM_T = 1.8, now = () => performance.now() / 1000;
+  const glide = (a, b, k) => a + (b - a) * Math.min(1, k);
+  const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
+  function resetLife() {
+    ex.anim.reset('idle'); ex.v = null; endAt = -1; endWas = 0;
+    Object.assign(ex, { turn: 1, lx: 0, ly: 0, hat: 0, pack: 0, scarf: 0, hang: 0, ox: 0, oy: 0, rot: 0, sink: 0, climb: 0, was: 'walk', fx: null, fy: null });
+    for (const q of dust) q.ox = q.oy = q.vx = q.vy = 0;
+  }
+  const onHippo = () => p.onGround && p.mode === 'walk' && p.y + PH <= GROUND + 2 && room.hippos.find(h => Math.abs(p.x + PW / 2 - h.cx) < 44 && hippoUp(h, time) > 0.6) || null;
+  function exState(pl) {
+    if ((pl.stun || 0) > 0) return 'hurt';
+    if (pl.mode === 'vine' || pl.mode === 'ladder') return pl.mode;
+    if (!pl.onGround) return pl.vy < 0 ? 'up' : 'down';
+    if (pl === p && finished && endAt >= 0) return 'cheer';
+    if (Math.abs(pl.vx) > 20) return 'run';
+    if (pl === p && (onHippo() || raftUnder(p.x + PW / 2, time))) return 'ride';
+    return 'idle';
+  }
+  // what he looks at: the nearest treasure, animal, log or raft (so a child sees what matters too); else life's own little glances
+  function watching() {
+    const cx = p.x + PW / 2, cy = p.y + 8, under = p.y + PH > GROUND + 20;
+    let best = null, bd = 1e9;
+    const see = (x, y, far) => { const d = Math.hypot(x - cx, y - cy); if (d < far && d < bd) { bd = d; best = [x, y]; } };
+    for (const q of room.treasures) if (!q.got && under === q.y > GROUND) see(q.x, q.y, 330);
+    if (under) for (const q of room.bats) see(q.x, q.y, 220);
+    else {
+      for (const q of room.snakes) see(q.x, GROUND - 40, 200);
+      for (const q of room.logs) see(q.x, GROUND - 20, 260);
+      for (const q of room.hippos) see(q.cx, GROUND, 200);
+      for (const q of room.vines) { const tip = vineTip(q, time); if (p.vine !== q) see(tip.x, tip.y, 320); }
+      for (const q of room.rafts) see(raftAt(q, time).x, GROUND, 400);
+    }
+    return best && [clampN((best[0] - cx) / 60, -1, 1), clampN((best[1] - cy) / 60, -1, 1)];
+  }
+
+  // ---- the animals: each gets its own little life the first time it's needed ----
+  const HIPPO_CLIPS = {
+    idle: () => ({ yawn: 0, puff: 0, lid: 0, ear: 0, perk: 0 }),
+    carry: () => ({ yawn: 0, puff: 0, lid: 0, ear: 0, perk: 0.22 }),         // somebody's standing on me!
+    breath: () => ({ yawn: 0, puff: 1, lid: 0, ear: 0, perk: -0.15 }),       // a deep breath: about to dive (you can see it coming)
+    dip: () => ({ yawn: 0, puff: 1, lid: 1, ear: 0, perk: -0.3 }),
+  };
+  const HIPPO_SHOTS = { yawn: { secs: 1.5, in: 0.2, out: 0.3, pose: (q) => ({ yawn: hill(q) }) }, wiggle: { secs: 0.8, pose: () => ({ ear: 0.3 }) } };
+  function hippoLife(h) {
+    if (!h.life) { h.life = { A: newAnim(HIPPO_CLIPS, HIPPO_SHOTS, ['yawn', 'wiggle'], Math.round(h.cx) + 3), sink: 0, lx: 0, ly: 0, on: false }; h.life.A.step(0); h.life.A.nextIdle = 1.5 + h.ph; }
+    return h.life;
+  }
+  const SNAKE_CLIPS = {
+    idle: () => ({ rise: 0, eye: 0, mouth: 0, jit: 0 }),                     // fast asleep
+    watch: () => ({ rise: 1, eye: 1, mouth: 0, jit: 0 }),                    // you're near: it looks at you
+    duck: () => ({ rise: -0.2, eye: 1, mouth: 0, jit: 0 }),                  // you're flying over it!
+  };
+  const SNAKE_SHOTS = {
+    peek: { secs: 2.4, in: 0.35, out: 0.4, pose: (q) => ({ rise: 0.8, eye: q > 0.12 && q < 0.88 ? 1 : 0.2 }) },
+    hiss: { secs: 0.9, in: 0.05, out: 0.3, pose: () => ({ rise: 1.25, eye: 1.2, mouth: 1, jit: 1 }) },
+  };
+  function snakeLife(s) {
+    if (!s.life) { s.life = { A: newAnim(SNAKE_CLIPS, SNAKE_SHOTS, ['peek'], Math.round(s.x) + 5, 0.22), face: -1, lx: 0, ly: 0 }; s.life.A.step(0); }
+    return s.life;
+  }
+  const BAT_CLIPS = { fly: () => ({ eek: 0 }) }, BAT_SHOTS = { eek: { secs: 0.8, in: 0.05, out: 0.25, pose: () => ({ eek: 1 }) } };
+  function batLife(b) {
+    if (!b.life) { b.life = { A: newAnim(BAT_CLIPS, BAT_SHOTS, [], Math.round(b.ph * 7) + 9), flap: null, turn: 1, tilt: 0, lx: 0, ly: 0 }; b.life.A.step(0); }
+    return b.life;
+  }
+  // an animal's eyes follow your explorer when he's near (else they just look about)
+  function eyesOn(l, x, y, far, dt) {
+    const dx = p.x + PW / 2 - x, dy = p.y + 10 - y, near = p.dead <= 0 && Math.hypot(dx, dy) < far, L = l.A.life;
+    l.lx = glide(l.lx, near ? clampN(dx / 60, -1, 1) : L.lookX, dt * 10); l.ly = glide(l.ly, near ? clampN(dy / 60, -1, 1) : L.lookY, dt * 10);
+    return near;
+  }
+  // a vine feels it when you grab on or let go: a wave runs down it, and the small vines in the leaves shake too
+  function vineKick(v, k) {
+    const calm = calmNow();
+    v.rip = calm ? 0 : k; v.wp = 0;
+    if (!calm && cvMid && cvMid.hangers) for (const q of cvMid.hangers) q.v += (q.x % 2 < 1 ? 1 : -1) * 0.7 * k;
+  }
+  function vineTick(v, dt) {
+    const on = p.vine === v, da = v.A * v.w * Math.cos(time * v.w + v.ph), calm = calmNow();
+    const D1 = calm ? 18 : 6;
+    v.bv = (v.bv || 0) + ((da * (on ? 5 : 15) - (v.bend || 0)) * 70 - (v.bv || 0) * D1) * dt; v.bend = (v.bend || 0) + v.bv * dt;
+    v.dv = (v.dv || 0) + (((on ? 5 : 0) - (v.dip || 0)) * 160 - (v.dv || 0) * (calm ? 25 : 8)) * dt; v.dip = (v.dip || 0) + v.dv * dt;
+    v.rip = (v.rip || 0) * Math.exp(-dt * 2.2); v.wp = (v.wp || 0) + dt * 18;
+  }
+  // the thin vines in the leaves: jump through one and it swings
+  let hangerHits = 0;
+  const hangerState = () => ({ n: cvMid && cvMid.hangers ? cvMid.hangers.length : 0, swing: cvMid && cvMid.hangers ? Math.max(0, ...cvMid.hangers.map(q => Math.abs(q.a))) : 0, hits: hangerHits,
+    at: cvMid && cvMid.hangers ? cvMid.hangers.map(q => [Math.round(q.x / (1 + PAR_MID * 2 / W)), Math.round(q.len + 46)]) : [] });
+  function hangerTick(dt) {
+    if (!cvMid || !cvMid.hangers) return;
+    const cx = p.x + PW / 2, off = PAR_MID * 2 * clampN(cx / W, 0, 1), drag = calmNow() ? 7 : 1.6;
+    for (const q of cvMid.hangers) {
+      const ex2 = q.x - off + Math.sin(q.a) * q.len;
+      if (p.dead <= 0 && p.y - 12 < 46 + q.len && Math.abs(cx - ex2) < 24 && Math.abs(p.vx) > 30) {
+        if (!q.hit) { q.hit = true; hangerHits++; q.v += clampN(p.vx / 280, -1.4, 1.4) * 2; }
+      } else q.hit = false;
+      q.v += (-q.a * 14 - q.v * drag) * dt; q.a = clampN(q.a + q.v * dt, -0.9, 0.9);
+    }
+  }
+
+  // ---- one step of everybody's animation (after the rules have moved them) ----
+  function animate(dt) {
+    if (!p || !room) return;
+    const A = ex.anim, st = exState(p), cx = p.x + PW / 2;
+    // from one way of moving to another: keep him where he was and let the difference melt away
+    const tip = p.vine && vineTip(p.vine, time);
+    if (p.mode !== ex.was) {
+      if (p.mode === 'vine') { ex.ox = ex.fx == null ? 0 : ex.fx - tip.x; ex.oy = ex.fy == null ? 0 : ex.fy - (tip.y + 50); ex.hang = 0; ex.hv = 0; }
+      else if (ex.was === 'vine' && p.dead <= 0) { ex.ox = ex.fx - cx; ex.oy = ex.fy - (p.y + PH); ex.rot = -ex.hang; }
+      ex.was = p.mode;
+    }
+    const melt = Math.exp(-dt * 15); ex.ox *= melt; ex.oy *= melt; ex.rot *= Math.exp(-dt * 8);
+    if (Math.abs(ex.rot) < 0.004) ex.rot = 0;
+    if (tip) {                                             // the body hangs from the handle on a spring
+      ex.hv = (ex.hv || 0) + ((tip.a * 0.8 - ex.hang) * 90 - ex.hv * (calmNow() ? 19 : 6)) * dt; ex.hang += ex.hv * dt;
+      ex.fx = tip.x + Math.sin(ex.hang) * 50; ex.fy = tip.y + Math.cos(ex.hang) * 50;
+    } else { ex.fx = cx + ex.ox; ex.fy = p.y + PH + ex.oy; }
+    if (p.mode === 'ladder') ex.climb += Math.abs(p.vy) * dt * 0.05;         // (hands and feet only move while he climbs)
+    A.play(st);
+    if (A.shotOn && st !== 'idle' && !['land', 'yay'].includes(A.shotOn.name)) A.stopShot();   // (off you go: stop waving)
+    if (A.shotOn && (st === 'vine' || st === 'ladder' || st === 'hurt')) A.shotOn = null;      // (hands are busy)
+    if (A.shotOn && A.shotOn.name === 'land' && st === 'up') A.stopShot();
+    const sw = tip ? clampN(tip.vx / 500, -1, 1) * p.face : 0;
+    const v = ex.v = A.step(dt, { ph: p.run, t: time, climb: ex.climb, sw: A.follow('legs', sw, 45, 5), lean: clampN(p.vx / 2200, -0.12, 0.12) * p.face });
+    const fast = Math.abs(p.vx) / PHYS.run, vy = p.onGround || tip ? 0 : clampN(p.vy / 400, -1, 1.5);
+    v.lean += (fast - A.follow('lean', fast, 150, 11)) * 0.14;               // a quick stop tips him forward and back again
+    ex.hat = Math.max(0, A.follow('hat', Math.max(0, vy) * 4, 260, 12));
+    ex.pack = clampN(A.follow('pack', -vy * 2.5, 220, 9) + (st === 'run' ? Math.sin(p.run * 2) * 1.2 : 0), -4, 4);
+    ex.scarf = A.follow('scarf', clampN(fast * 0.5 + vy * 0.5, -0.5, 0.9), 90, 6) + (st === 'run' || vy ? Math.sin(time * 18) * 0.14 : 0);
+    ex.turn = glide(ex.turn, p.face, dt * 18);
+    const w = watching(), L = A.life;
+    ex.lx = glide(ex.lx, w ? w[0] * p.face : L.lookX * 0.7, dt * 9); ex.ly = glide(ex.ly, w ? w[1] : L.lookY * 0.7, dt * 9);
+
+    const under = onHippo(); ex.sink = 0;
+    for (const h of room.hippos) {
+      const l = hippoLife(h), on = under === h, up = hippoUp(h, time);
+      l.A.play(up < 0.95 ? 'dip' : hippoSoon(h, time) ? 'breath' : on ? 'carry' : 'idle');
+      if (l.A.shotOn && l.A.now !== 'idle') l.A.stopShot();
+      l.sink = clampN(l.A.follow('sink', on ? 5 : 0, 150, 9), -4, 11);
+      if (on !== l.on) { l.on = on; if (l.A.springs.sink) l.A.springs.sink.v += on ? 70 : -40; }       // plop! / back up it comes
+      l.A.step(dt); eyesOn(l, h.cx, GROUND, 280, dt);
+      if (on) ex.sink = Math.max(0, l.sink * 0.6);
+    }
+    for (const s of room.snakes) {
+      const l = snakeLife(s), dx = cx - s.x, near = p.dead <= 0 && Math.abs(dx) < 190;
+      l.A.play(near ? (!p.onGround && Math.abs(dx) < 75 ? 'duck' : 'watch') : 'idle');
+      if (l.A.shotOn && l.A.shotOn.name === 'peek' && near) l.A.shotOn = null;
+      l.A.step(dt); eyesOn(l, s.x, GROUND - 45, 230, dt);
+      l.face = glide(l.face, near && Math.abs(dx) > 14 ? Math.sign(dx) : near ? l.face : -1, dt * 9);
+    }
+    for (const b of room.bats) {
+      const l = batLife(b), vx = Math.cos(time * 0.9 + b.ph), vy2 = Math.cos(time * 3 + b.ph);
+      l.flap = (l.flap || 0) + dt * (16 - vy2 * 6);                         // (beats faster on the way up)
+      l.turn = glide(l.turn, vx >= 0 ? 1 : -1, dt * 12); l.tilt = glide(l.tilt, vx * 0.14, dt * 8);
+      l.A.step(dt); eyesOn(l, b.x, b.y, 260, dt);
+    }
+    for (const q of room.vines) vineTick(q, dt);
+    hangerTick(dt); stirDust(dt);
+  }
+  // the round is over: the kit stops the game's steps, so this runs on the real clock while the results are on their way
+  function animateEnd() {
+    const t = now(), dt = endWas ? Math.min(0.05, t - endWas) : 0; endWas = t;
+    for (let left = dt; left > 0; left -= 1 / 60) animate(Math.min(left, 1 / 60));
   }
 
   // ---------------------------------------------------------------
@@ -876,13 +1102,9 @@
       x.fillStyle = light(base, 0.3); for (const [dx, dy, rr] of parts.slice(3)) { x.beginPath(); x.arc(cx + dx - rr * 0.3, cy + dy - rr * 0.35, rr * 0.35, 0, 7); x.fill(); }
     };
     if (!theme.shrooms) for (const tx of trunks) { cluster(tx - 30, 50, 34, theme.leaf2); cluster(tx + 26, 70, 30, theme.leaf); }
-    // hanging vines (just decoration)
-    for (let k = 0; k < 7; k++) {
-      const vx = rnd() * MW, len = 60 + rnd() * 110;
-      x.strokeStyle = INK; x.lineWidth = 5; x.beginPath(); x.moveTo(vx, 0); x.quadraticCurveTo(vx + 14, len / 2, vx - 4, len); x.stroke();
-      x.strokeStyle = theme.leaf2; x.lineWidth = 2.5; x.stroke();
-      for (let f = 0.3; f < 1; f += 0.25) { x.fillStyle = light(theme.leaf2, 0.15); x.beginPath(); x.ellipse(vx + 5 + (f % 0.5 > 0.2 ? 6 : -6), len * f, 6, 3.5, f * 3, 0, 7); x.fill(); }
-    }
+    // hanging vines: only WHERE they hang is worked out here; they're drawn live (drawHangers), so they can sway
+    cvMid.hangers = [];
+    for (let k = 0; k < 7; k++) cvMid.hangers.push({ x: rnd() * MW, len: 80 + rnd() * 100, a: 0, v: 0, ph: k * 1.7 });
     // the canopy along the top
     for (let k = -1; k < 15; k++) cluster(k * 74 + rnd() * 20, 4 + rnd() * 12, 40 + rnd() * 16, k % 2 ? theme.leaf : theme.leaf2);
 
@@ -1072,12 +1294,14 @@
         ctx.fillStyle = mg; ctx.fillRect(x - 220, y - 220, 440, 440); ctx.restore();
       }
     } else if (th === 'temple') {                            // golden dust twinkling in the sunbeams
-      for (let i = 0; i < n + 4; i++) {
-        const bx = 200 + (i % 3) * 260 + (i * 37) % 90;
-        const y = ((i * 97 - t * (10 + i % 3 * 5)) % GROUND + GROUND) % GROUND;
-        const x = bx + (GROUND - y) * -0.35 + Math.sin(t + i) * 8;
-        ctx.globalAlpha = 0.4 + 0.5 * Math.abs(Math.sin(t * 2 + i));
-        ctx.fillStyle = '#fff3b0'; ctx.beginPath(); ctx.arc(x, y, 1.8 + (i % 3) * 0.8, 0, 7); ctx.fill();
+      // (Dec 17: each bit belongs to a beam: it lights up in the middle of it and goes dark at the edge,
+      //  and your explorer stirs them up when he runs through: stirDust)
+      for (let i = 0; i < Math.min(DUST_N, n + 12); i++) {
+        const q = dust[i], [x, y, u] = dustAt(i, t);
+        const a = (1 - u * u) * (0.45 + 0.55 * Math.abs(Math.sin(t * 1.7 + i)));
+        if (a < 0.04) continue;
+        ctx.globalAlpha = a;
+        ctx.fillStyle = i % 3 ? '#ffc94d' : '#ffffff'; ctx.beginPath(); ctx.arc(x + q.ox, y + q.oy, 2 + (i % 3) * 0.7, 0, 7); ctx.fill();
       }
       ctx.globalAlpha = 1;
     } else if (th === 'dusk') {
@@ -1117,15 +1341,41 @@
       }
     }
   }
-  // the temple's sunbeams: slanting light that gently breathes (stands still in Calm motion)
-  function drawBeams(ctx, t) {
+  // the temple's sunbeams: slanting light that gently breathes (stands still in Calm motion).
+  // k = how strong: 1 behind everyone, then a softer pass in front, so you walk THROUGH the light.
+  function drawBeams(ctx, t, k) {
     if (adv.theme !== 'temple') return;
     for (let i = 0; i < 3; i++) {
-      const x0 = 230 + i * 260, a = 0.22 + 0.08 * Math.sin(t * 0.6 + i * 2);
+      const x0 = 230 + i * 260, a = (0.22 + 0.08 * Math.sin(t * 0.6 + i * 2)) * k;
       const gr = ctx.createLinearGradient(0, 0, 0, GROUND);
-      gr.addColorStop(0, 'rgba(255,240,190,' + a + ')'); gr.addColorStop(1, 'rgba(255,240,190,0)');
+      gr.addColorStop(0, 'rgba(255,240,190,' + a + ')'); gr.addColorStop(1, 'rgba(255,240,190,' + a * 0.25 + ')');
       ctx.fillStyle = gr; ctx.beginPath();
       ctx.moveTo(x0, 0); ctx.lineTo(x0 + 70, 0); ctx.lineTo(x0 - 60, GROUND); ctx.lineTo(x0 - 170, GROUND); ctx.closePath(); ctx.fill();
+    }
+  }
+  // where a beam lands: a soft pool of light on the path
+  function drawPools(ctx, t) {
+    if (adv.theme !== 'temple') return;
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = 'rgba(255,246,200,' + (0.4 + 0.12 * Math.sin(t * 0.6 + i * 2)) + ')';
+      ctx.beginPath(); ctx.ellipse(115 + i * 260, GROUND + 6, 62, 6, 0, 0, 7); ctx.fill();
+    }
+  }
+  // the dust in the beams: bit i floats up its own beam; returns [x, y, how far from the beam's middle -1..1]
+  const DUST_N = 24, dust = Array.from({ length: DUST_N }, () => ({ ox: 0, oy: 0, vx: 0, vy: 0 }));
+  function dustAt(i, t) {
+    const y = ((i * 97 - t * (9 + i % 3 * 5)) % GROUND + GROUND) % GROUND, f = y / GROUND;
+    const u = Math.sin(i * 2.4 + t * (0.22 + (i % 4) * 0.05));
+    return [230 + (i % 3) * 260 + 35 - 150 * f + u * (35 + 20 * f), y, u];
+  }
+  function stirDust(dt) {
+    if (adv.theme !== 'temple') return;
+    const cx = p.x + PW / 2, cy = p.y + PH / 2, sp = Math.hypot(p.vx, p.vy);
+    for (let i = 0; i < DUST_N; i++) {
+      const q = dust[i], [x, y] = dustAt(i, time), dx = x + q.ox - cx, dy = y + q.oy - cy, d = Math.hypot(dx, dy) || 1;
+      if (sp > 40 && d < 80) { const k = (1 - d / 80) * 900 * dt; q.vx += (dx / d * 0.6 + p.vx / sp * 0.8) * k; q.vy += (dy / d * 0.6 - 0.5) * k; }
+      q.vx -= (q.ox * 1.6 + q.vx * 1.8) * dt; q.vy -= (q.oy * 1.6 + q.vy * 1.8) * dt;
+      q.ox += q.vx * dt; q.oy += q.vy * dt;
     }
   }
 
@@ -1146,22 +1396,26 @@
     }
     ctx.globalAlpha = 1;
     D.layer(ctx, cvMid, -PAR_MID * 2 * k, 0, W + PAR_MID * 2, GROUND + 4);   // (only the painted rows: Nov 24, point 9 part 2)
-    drawBeams(ctx, t);
+    drawHangers(ctx, t, PAR_MID * 2 * k);
+    drawBeams(ctx, t, 1);
     if (!calm) drawFloaters(ctx, t, floatN);
     // a strong branch for each vine (with bark shading)
     for (const v of room.vines) {
+      ctx.save(); ctx.translate(0, v.dip || 0);             // (it dips when you grab on)
       const bg = ctx.createLinearGradient(0, v.py - 14, 0, v.py + 8);
       bg.addColorStop(0, light(theme.trunk, 0.25)); bg.addColorStop(1, dark(theme.trunk, 0.3));
       D.box(ctx, v.px - 160, v.py - 14, 320, 22, 10, bg, 4);
       ctx.strokeStyle = dark(theme.trunk, 0.35); ctx.lineWidth = 2;
       for (const bx of [-110, -40, 50, 120]) { ctx.beginPath(); ctx.moveTo(v.px + bx, v.py - 6); ctx.quadraticCurveTo(v.px + bx + 14, v.py - 2, v.px + bx + 26, v.py - 6); ctx.stroke(); }
       for (const bx of [-140, 130]) { ctx.save(); ctx.translate(v.px + bx, v.py - 14); ctx.fillStyle = theme.leaf2; ctx.beginPath(); ctx.ellipse(0, -6, 14, 7, -0.4, 0, 7); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke(); ctx.restore(); }
+      ctx.restore();
     }
   }
 
   function drawGround(ctx, t) {
     buildArt();
     D.layer(ctx, cvGround, 0, 0, W, H);
+    drawPools(ctx, calmNow() ? 0 : t);
     if (room.ladder) {                                    // two little torches light up the tunnel
       for (const tx of [150, 690]) {                      // (kept away from the treasure spot)
         const ty = GROUND + 92;
@@ -1299,20 +1553,19 @@
   // They blink, wiggle their ears, puff from their nostrils, yawn now and then, and squish when you stand on them.
   function drawHippo(ctx, h, t) {
     const up = hippoUp(h, t);
-    const y = GROUND + 6 + (1 - up) * 60;
+    const y = GROUND + 6 + (1 - up) * 60 + hippoLife(h).sink * 0.5;
     const body = '#a598d0', snout = '#c4b8e6', cx = h.cx;
-    const standing = p && p.onGround && p.mode === 'walk' && Math.abs(p.x + PW / 2 - cx) < 44 && p.y + PH >= GROUND - 1 && room.gaps.some(([a, b]) => cx > a && cx < b);
-    const k = (t + h.ph * 3) % 7, yawn = k > 5.2 && k < 6.4 ? Math.sin((k - 5.2) / 1.2 * Math.PI) : 0;
-    const blink = ((t + h.ph) % 3.1) < 0.14 || yawn > 0.3;
+    const l = hippoLife(h), v = l.A.v, yawn = v.yawn, puffed = v.puff;   // (how it feels right now: see "Characters that move")
+    const standing = l.sink > 1, lid = Math.max(l.A.life.blink, v.lid, yawn > 0.3 ? 1 : 0), blink = lid > 0.6;
     ctx.save();
     ctx.beginPath(); ctx.rect(cx - 80, 0, 160, GROUND + 30); ctx.clip();      // the part under water is hidden
     ctx.translate(cx, GROUND + 30);
-    if (standing) ctx.scale(1.07, 0.88);                  // squish!
+    ctx.scale(1 + l.sink * 0.012, 1 - l.sink * 0.02);     // squish! (a spring: it bobs back up when you jump off)
     ctx.translate(-cx, -(GROUND + 30));
     ctx.lineJoin = 'round';
     // ears (wiggle)
     for (const s of [-1, 1]) {
-      const wig = Math.sin(t * 9 + h.ph + s) * (Math.sin(t * 0.7 + h.ph) > 0.6 ? 0.35 : 0.05);
+      const wig = Math.sin(t * 9 + h.ph + s) * 0.05 + v.ear * Math.sin(t * 22 + s) + v.perk * s;
       ctx.save(); ctx.translate(cx + s * 30, y - 16); ctx.rotate(s * 0.35 + wig);
       ctx.beginPath(); ctx.ellipse(0, -3, 7.5, 9, 0, 0, 7); ctx.fillStyle = body; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
       ctx.beginPath(); ctx.ellipse(0, -2, 3.6, 5.5, 0, 0, 7); ctx.fillStyle = '#ffb3c6'; ctx.fill();
@@ -1332,18 +1585,21 @@
       if (blink) { ctx.beginPath(); ctx.arc(ex, ey, 5, 0.2, Math.PI - 0.2); ctx.lineWidth = 2.8; ctx.stroke(); }
       else {
         D.circle(ctx, ex, ey, 6.5, '#ffffff', 2.6);
-        D.circle(ctx, ex + s * 0.5, ey + 0.5, 4, INK, 0); D.circle(ctx, ex + s * 0.5 + 1.4, ey - 1.2, 1.5, '#fff', 0);
+        const px = ex + l.lx * 2.2, py = ey + 0.5 + l.ly * 2;                     // (looking at you)
+        D.circle(ctx, px, py, 4, INK, 0); D.circle(ctx, px + 1.4, py - 1.7, 1.5, '#fff', 0);
       }
     }
     // the big soft snout, with a yawn: a big pink mouth with two round teeth
     const sy = y + 12 - yawn * 4;
     const sg = ctx.createLinearGradient(0, sy - 14, 0, sy + 16); sg.addColorStop(0, light(snout, 0.3)); sg.addColorStop(1, snout);
-    ctx.beginPath(); ctx.ellipse(cx, sy, 31, 16, 0, 0, 7); ctx.fillStyle = sg; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(cx, sy, 31 + puffed * 7, 16 + puffed * 2, 0, 0, 7); ctx.fillStyle = sg; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
     if (yawn > 0.05) {
       ctx.beginPath(); ctx.ellipse(cx, sy + 8, 16 * yawn + 4, 12 * yawn + 2, 0, 0, 7);
       ctx.fillStyle = '#d9426b'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
       ctx.fillStyle = '#ff8fab'; ctx.beginPath(); ctx.ellipse(cx, sy + 12 * yawn + 4, 9 * yawn, 5 * yawn, 0, Math.PI, 0); ctx.fill();   // tongue
       for (const s of [-1, 1]) D.box(ctx, cx + s * 9 * yawn - 3, sy + 8 - 12 * yawn, 6, 7, 2, '#ffffff', 2);
+    } else if (puffed > 0.4) {                            // holding its breath: cheeks full, a tiny round mouth ("mmmf!" = about to dive)
+      ctx.beginPath(); ctx.ellipse(cx, sy + 8, 4, 2.6, 0, 0, 7); ctx.fillStyle = '#d9426b'; ctx.fill(); ctx.lineWidth = 2.6; ctx.strokeStyle = INK; ctx.stroke();
     } else {                                              // a gentle smile
       ctx.beginPath(); ctx.moveTo(cx - 14, sy + 6); ctx.quadraticCurveTo(cx, sy + 13, cx + 14, sy + 6); ctx.lineWidth = 2.8; ctx.strokeStyle = INK; ctx.stroke();
     }
@@ -1387,23 +1643,58 @@
     }
   }
 
+  // (Dec 17) the vine is a real rope now: it bows out while it swings, a wave runs down it when you grab on or let go,
+  // and a loose end dangles under the handle. Only looks: the handle is exactly where vineTip() says.
+  function vinePoint(v, tip, f) {
+    const off = (v.bend || 0) * Math.sin(Math.PI * f) + (v.rip || 0) * Math.sin(f * 9 - (v.wp || 0)) * f * (1 - f) * 34;
+    const py = v.py + (v.dip || 0);
+    return [v.px + (tip.x - v.px) * f + Math.cos(tip.a) * off, py + (tip.y - py) * f - Math.sin(tip.a) * off];
+  }
   function drawVine(ctx, v, t) {
     const tip = vineTip(v, t);
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = INK; ctx.lineWidth = 10;
-    ctx.beginPath(); ctx.moveTo(v.px, v.py); ctx.lineTo(tip.x, tip.y); ctx.stroke();
+    const pts = []; for (let k = 0; k <= 10; k++) pts.push(vinePoint(v, tip, k / 10));
+    // the loose end: hangs down, lags behind
+    const ly = 24, lx = -tip.vx * 0.035 + (v.rip || 0) * Math.sin(v.wp || 0) * 8;
+    ctx.lineCap = ctx.lineJoin = 'round';
+    const path = () => {
+      ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let k = 1; k < 10; k++) ctx.quadraticCurveTo(pts[k][0], pts[k][1], (pts[k][0] + pts[k + 1][0]) / 2, (pts[k][1] + pts[k + 1][1]) / 2);
+      ctx.lineTo(tip.x, tip.y);
+      if (p && p.vine === v) return;                       // (your explorer is hanging there)
+      ctx.quadraticCurveTo(tip.x + lx * 0.2, tip.y + ly * 0.6, tip.x + lx, tip.y + ly);
+    };
+    path(); ctx.strokeStyle = INK; ctx.lineWidth = 10; ctx.stroke();
     ctx.strokeStyle = '#3f9e4a'; ctx.lineWidth = 6; ctx.stroke();
     ctx.strokeStyle = '#7bd389'; ctx.lineWidth = 2; ctx.setLineDash([8, 7]); ctx.stroke(); ctx.setLineDash([]);   // twisty look
-    // leaves along it, on both sides
+    // leaves along it, on both sides: they flap back as it swings
     for (let k = 1; k < 7; k++) {
-      const f = k / 7, lx = v.px + (tip.x - v.px) * f, ly = v.py + (tip.y - v.py) * f, s = k % 2 ? 1 : -1;
-      ctx.save(); ctx.translate(lx, ly); ctx.rotate(tip.a * -1 + s * 0.7);
+      const [x, y] = vinePoint(v, tip, k / 7), s = k % 2 ? 1 : -1;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(-tip.a + s * 0.7 + (v.bend || 0) * 0.018 * s + (v.rip || 0) * Math.sin((v.wp || 0) * 1.3 + k) * 0.4);
       ctx.beginPath(); ctx.ellipse(s * 9, 0, 10, 5, 0, 0, 7); ctx.fillStyle = s > 0 ? '#6cc04a' : '#5cae44'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke();
       ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(s * 2, 0); ctx.lineTo(s * 15, 0); ctx.stroke();
       ctx.restore();
     }
     D.circle(ctx, tip.x, tip.y, 9, '#6cc04a', 3);         // the handle at the end
     D.circle(ctx, tip.x - 3, tip.y - 3, 3, '#b9fbc0', 0);
+  }
+  // The thin vines that hang out of the leaves (just decoration: no handle, so nobody tries to grab them). Each is a
+  // little spring (cvMid.hangers, see hangerTick): it sways in the breeze and swings when you jump through it.
+  function drawHangers(ctx, t, off) {
+    const dk = duskK(), tone = (c) => dk ? mix(c, NIGHT[0], dk * 0.24) : c, col = tone(theme.leaf2), leafCol = tone(light(theme.leaf2, 0.15));
+    ctx.lineCap = 'round';
+    for (const q of cvMid.hangers || []) {
+      const x = q.x - off; if (x < -60 || x > W + 60) continue;
+      const a = q.a + (t ? Math.sin(t * 0.9 + q.ph) * 0.05 : 0), y0 = 46, L = q.len;
+      const ex2 = x + Math.sin(a) * L, ey = y0 + Math.cos(a) * L, mx = x + Math.sin(a * 0.35) * L * 0.5 + 8, my = y0 + L * 0.5;   // (the top bends less than the end)
+      ctx.beginPath(); ctx.moveTo(x, y0); ctx.quadraticCurveTo(mx, my, ex2, ey);
+      ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.fillStyle = leafCol;
+      for (let k = 1; k <= 4; k++) {
+        const f = 0.12 + k * 0.21, i = 1 - f, s = k % 2 ? 1 : -1;
+        const px = i * i * x + 2 * i * f * mx + f * f * ex2, py = i * i * y0 + 2 * i * f * my + f * f * ey;
+        ctx.beginPath(); ctx.ellipse(px + s * 5, py, 6, 3.5, s * 0.5 - a * 1.5, 0, 7); ctx.fill();
+      }
+    }
   }
 
   // A log rolling along the path: a side view with bark that rolls past and
@@ -1449,8 +1740,8 @@
     shadow(ctx, x, y + 1, 38);
     const body = '#7bd389', belly = '#fff1a8', stripe = '#4fae6a';
     const breathe = 1 + Math.sin(t * 2 + x) * 0.03;
-    const look = Math.max(0, Math.sin(t * 0.8 + x * 0.01) * 1.6 - 0.6);     // 0 = asleep, up to 1 = looking around
-    const sway = Math.sin(t * 2.4 + x) * 3;
+    const l = snakeLife(s), v = l.A.v, look = v.rise, f = l.face;            // (asleep, watching you, ducking... see "Characters that move"; f = -1..1: where it looks)
+    const sway = Math.sin(t * 2.4 + x) * 3 + v.jit * Math.sin(t * 40) * 2;
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     const coil = (cx, cy, rx, ry) => {
       const g = ctx.createLinearGradient(0, cy - ry, 0, cy + ry); g.addColorStop(0, light(body, 0.35)); g.addColorStop(0.55, body); g.addColorStop(1, dark(body, 0.22));
@@ -1470,35 +1761,44 @@
     coil(x - 2, y - 20, 23, 8);
     coil(x - 4, y - 29, 15, 6.5);
     // neck and head (rises when it wakes up)
-    const hx = x - 18 + sway, hy = y - 40 - look * 13;
-    ctx.beginPath(); ctx.moveTo(x - 8, y - 31); ctx.quadraticCurveTo(x - 18, y - 38, hx + 2, hy + 6);
+    const hx = x - 6 + f * 12 + sway, hy = y - 40 - look * 13;
+    ctx.beginPath(); ctx.moveTo(x - 5 - f * 3, y - 31); ctx.quadraticCurveTo(x - 6 + f * 12, y - 38, hx - f * 2, hy + 6);
     ctx.strokeStyle = INK; ctx.lineWidth = 15; ctx.stroke(); ctx.strokeStyle = body; ctx.lineWidth = 10; ctx.stroke();
     const hg = ctx.createRadialGradient(hx - 4, hy - 5, 2, hx, hy, 17); hg.addColorStop(0, light(body, 0.4)); hg.addColorStop(1, body);
-    ctx.beginPath(); ctx.ellipse(hx - 2, hy, 16, 12.5, -0.08, 0, 7); ctx.fillStyle = hg; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(hx + f * 2, hy, 16, 12.5, f * 0.08, 0, 7); ctx.fillStyle = hg; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.ellipse(hx - 5, hy - 8, 6, 2.4, -0.2, 0, 7); ctx.fill();
     // eyes: sleepy arcs, or open and blinking when awake
-    const awake = look > 0.4 && ((t + x) % 2.3) > 0.15;
-    for (const ex of [hx - 10, hx + 3]) {
-      if (awake) { D.circle(ctx, ex, hy - 2, 4.6, '#ffffff', 2.2); D.circle(ctx, ex - 1, hy - 1.5, 2.8, INK, 0); D.circle(ctx, ex - 0.2, hy - 2.8, 1.1, '#fff', 0); }
-      else { ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(ex, hy - 2, 3.6, 0.2, Math.PI - 0.2); ctx.stroke(); }
+    const open = v.eye * (1 - l.A.life.blink), fx1 = hx + f * 3.5;          // (the face slides to the side it looks at)
+    for (const s2 of [-1, 1]) {
+      const ex1 = fx1 + s2 * 6.5;
+      if (open > 0.35) {
+        const k = Math.min(1.2, open);
+        ctx.beginPath(); ctx.ellipse(ex1, hy - 2, 4.6 * Math.max(1, k), 4.6 * k, 0, 0, 7); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 2.2; ctx.strokeStyle = INK; ctx.stroke();
+        const px = ex1 + l.lx * 1.7, py = hy - 1.8 + l.ly * 1.6;
+        D.circle(ctx, px, py, 2.8 * Math.min(1, k), INK, 0); D.circle(ctx, px + 0.8, py - 1.2, 1.1, '#fff', 0);
+      } else { ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(ex1, hy - 2, 3.6, 0.2, Math.PI - 0.2); ctx.stroke(); }
     }
-    ctx.fillStyle = 'rgba(255,120,150,0.6)'; ctx.beginPath(); ctx.ellipse(hx - 14, hy + 5, 3.2, 2.3, 0, 0, 7); ctx.ellipse(hx + 8, hy + 5, 3.2, 2.3, 0, 0, 7); ctx.fill();
-    ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(hx - 3, hy + 3, 4, 0.3, Math.PI - 0.3); ctx.stroke();      // a little smile
+    ctx.fillStyle = 'rgba(255,120,150,0.6)'; ctx.beginPath(); ctx.ellipse(fx1 - 11, hy + 5, 3.2, 2.3, 0, 0, 7); ctx.ellipse(fx1 + 11, hy + 5, 3.2, 2.3, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.beginPath();
+    if (v.mouth > 0.4) { ctx.ellipse(fx1, hy + 6, 3.6, 3.4 * v.mouth, 0, 0, 7); ctx.fillStyle = '#c8344f'; ctx.fill(); }      // "oh!"
+    else ctx.arc(fx1, hy + 3, 4, 0.3, Math.PI - 0.3);      // a little smile
+    ctx.stroke();
     ctx.restore();
     // tongue flick (only while awake)
-    if (look > 0.4 && (t * 3 + x) % 1.4 < 0.35) {
+    if (v.eye > 0.6 && v.mouth < 0.4 && (t * 3 + x) % 4.2 < 0.5) {
       ctx.strokeStyle = '#ef476f'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(hx - 3, hy + 8); ctx.lineTo(hx - 4, hy + 16); ctx.lineTo(hx - 8, hy + 19); ctx.moveTo(hx - 4, hy + 16); ctx.lineTo(hx, hy + 20); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(fx1, hy + 8); ctx.lineTo(fx1 + f, hy + 16); ctx.lineTo(fx1 + f - 4, hy + 19); ctx.moveTo(fx1 + f, hy + 16); ctx.lineTo(fx1 + f + 4, hy + 20); ctx.stroke();
     }
-    if (look < 0.3) D.text(ctx, 'z', x + 14, y - 56 - ((t * 20) % 20), { size: 18, color: '#ffffff' });   // still asleep: "z"
+    if (v.eye < 0.3) D.text(ctx, 'z', x + 14, y - 56 - ((t * 20) % 20), { size: 18, color: '#ffffff' });   // still asleep: "z"
   }
 
-  // A friendly bat in the tunnel: three wing frames (up, middle, down), little feet.
+  // A friendly bat in the tunnel: wings that beat smoothly (faster as it climbs), little feet.
   function drawBat(ctx, b, t) {
-    const frame = Math.floor(t * 12 + b.ph * 5) % 4;               // 0 up, 1 mid, 2 down, 3 mid
-    const wingY = [-16, -2, 12, -2][frame], tipX = [34, 40, 34, 40][frame];
-    const dir = Math.cos(t * 0.9 + b.ph) >= 0 ? 1 : -1;            // facing the way it flies
-    ctx.save(); ctx.translate(b.x, b.y + (frame === 2 ? 2 : 0)); ctx.scale(dir, 1);
+    const l = batLife(b), w = Math.sin(l.flap != null ? l.flap : (t * 12 + b.ph * 5) * Math.PI / 2);      // the wing beat: -1 down .. 1 up
+    const wingY = -2 - 14 * w, tipX = 40 - 6 * Math.abs(w);
+    const tn = l.turn, eek = l.A.v.eek;
+    ctx.save(); ctx.translate(b.x, b.y - w * 2); ctx.rotate(l.tilt + eek * Math.sin(t * 34) * 0.18);
+    ctx.scale((tn < 0 ? -1 : 1) * Math.max(0.35, Math.abs(tn)), 1);       // (a quick squeeze round when it turns)
     for (const s of [-1, 1]) {
       ctx.save(); ctx.scale(s, 1);
       ctx.beginPath(); ctx.moveTo(8, -4);
@@ -1523,10 +1823,10 @@
     ctx.fillStyle = '#d9d0fa'; ctx.beginPath(); ctx.ellipse(0, 5, 7, 6, 0, 0, 7); ctx.fill();
     ctx.fillStyle = '#c9bff2'; for (const a of [-0.5, 0, 0.5]) { ctx.beginPath(); ctx.ellipse(Math.sin(a) * 4, -13, 2.2, 3.5, a, 0, 7); ctx.fill(); }   // a fluffy tuft
     ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.ellipse(-5, -8, 3.5, 1.8, -0.4, 0, 7); ctx.fill();          // shine
-    const bl = ((t + b.ph) % 2.7) < 0.12;
+    const bl = l.A.life.blink > 0.5 && !eek;
     for (const s of [-1, 1]) {
       if (bl) { ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(s * 5 - 3, -3); ctx.lineTo(s * 5 + 3, -3); ctx.stroke(); }
-      else { D.circle(ctx, s * 5, -3, 3.8, '#ffffff', 1.5); D.circle(ctx, s * 5 + 0.8, -3, 2, INK, 0); D.circle(ctx, s * 5 + 1.4, -3.8, 0.8, '#fff', 0); }
+      else { const px = s * 5 + l.lx * (tn < 0 ? -1.6 : 1.6), py = -3 + l.ly * 1.4; D.circle(ctx, s * 5, -3, 3.8 + eek * 1.2, '#ffffff', 1.5); D.circle(ctx, px, py, 2, INK, 0); D.circle(ctx, px + 0.6, py - 0.8, 0.8, '#fff', 0); }
     }
     ctx.beginPath(); ctx.moveTo(-3.5, 2.5); ctx.quadraticCurveTo(0, 8, 3.5, 2.5); ctx.closePath(); ctx.fillStyle = '#7a2a4a'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
     ctx.fillStyle = '#ff8fab'; ctx.beginPath(); ctx.ellipse(0, 4.8, 1.6, 0.9, 0, 0, 7); ctx.fill();
@@ -1747,64 +2047,34 @@
     const mode = pl.mode || 'walk';
     const air = !pl.onGround && mode === 'walk', run = pl.onGround && Math.abs(pl.vx) > 20;
     const hurt = (pl.stun || 0) > 0;
-    const ph = pl.run || 0;
+    const live = !menu && pl === p;                       // (a still picture, e.g. in a menu, just takes one pose)
+    const v = live && ex.v ? ex.v : EX_CLIPS[exState(pl)](t, { ph: pl.run || 0, t, climb: (pl.climbT || 0) * 9, sw: 0 });
     ctx.save();
     if (mode === 'vine' && pl.vine) {
-      // hanging from the vine: hands on the handle, body swings with it
+      // hanging from the vine: hands on the handle; the body swings after it on a spring
       const tip = vineTip(pl.vine, t);
-      ctx.translate(tip.x, tip.y); ctx.rotate(-tip.a * 0.8); ctx.translate(0, 50);
+      ctx.translate(tip.x + (live ? ex.ox : 0), tip.y + (live ? ex.oy : 0)); ctx.rotate(-(live ? ex.hang : tip.a * 0.8)); ctx.translate(0, 50);
     } else {
-      ctx.translate(x, y);
+      ctx.translate(x + (live ? ex.ox : 0), y + (live ? ex.oy + ex.sink : 0));
+      if (live && ex.rot) { ctx.translate(0, -30); ctx.rotate(ex.rot); ctx.translate(0, 30); }      // (just let go of the vine: straightening up)
       // squash & stretch (the kit's springy g.juice.squash('hero'): landings, jumps, swings), a gentle breath when standing still
       const s = !menu && gref ? gref.juice.squash('hero') : { sx: 1, sy: 1, a: 0 };
       const breathe = !run && pl.onGround && !s.a ? Math.sin(t * 3) * 0.015 : 0;
       ctx.scale(s.sx, s.sy + breathe);
     }
-    ctx.scale(pl.face || 1, 1);
+    const tn = live ? ex.turn : pl.face || 1;
+    ctx.scale((tn < 0 ? -1 : 1) * Math.max(0.3, Math.abs(tn)), 1);      // (turning round = a quick squeeze, not a flip)
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
 
-    // ---- work out the pose ----
-    let bob = 0, legs, arms, lean = 0;
-    if (mode === 'vine') {
-      const sw = pl.vine ? math.clamp(vineTip(pl.vine, t).vx / 500, -1, 1) * (pl.face || 1) : 0;
-      legs = [[-0.5 - sw * 0.3, -0.1 - sw * 0.3], [-0.2 - sw * 0.3, 0.3 - sw * 0.2]];   // trailing behind, knees bent
-      arms = [[Math.PI - 0.12, Math.PI - 0.05], [Math.PI + 0.12, Math.PI + 0.05]];      // both up on the handle
-    } else if (mode === 'ladder') {
-      const c = (pl.climbT || 0) * 9, s = Math.sin(c);
-      legs = [[0.5 + s * 0.4, -0.3], [0.5 - s * 0.4, -0.3]];
-      arms = [[Math.PI - 0.5 + s * 0.4, Math.PI - 0.1 + s * 0.3], [Math.PI - 0.5 - s * 0.4, Math.PI - 0.1 - s * 0.3]];
-    } else if (hurt) {
-      legs = [[0.4, 0.1], [-0.3, -0.5]];
-      arms = [[2.4 + Math.sin(t * 30) * 0.3, 2.9], [-2.4 - Math.sin(t * 30) * 0.3, -2.9]];   // arms flailing
-      lean = -0.12;
-    } else if (air) {
-      if (pl.vy < 0) {                                    // going up: one knee tucked, arms reaching
-        legs = [[0.9, -0.2], [-0.25, 0.1]];
-        arms = [[2.6, 2.9], [-0.9, -1.6]];
-      } else {                                            // coming down: legs reach for the ground, arms out
-        legs = [[0.35, 0.05], [-0.35, -0.1]];
-        arms = [[2.1, 2.6], [-2.1, -2.6]];
-      }
-      lean = math.clamp(pl.vx / 2200, -0.12, 0.12) * (pl.face || 1);
-    } else if (run) {
-      const s = Math.sin(ph), c = Math.cos(ph);
-      bob = -Math.abs(c) * 2.5;
-      const leg = (q) => { const a = Math.sin(q) * 0.7; return [a, a - 0.15 - Math.max(0, Math.sin(q + 1.4)) * 0.9]; };
-      legs = [leg(ph), leg(ph + Math.PI)];
-      arms = [[-s * 0.8, -s * 0.8 + 0.9], [s * 0.8, s * 0.8 + 0.9]];   // arms swing opposite to the legs
-      lean = 0.08;
-    } else {
-      legs = [[0.1, 0.04], [-0.1, -0.04]];
-      arms = [[0.18, 0.4], [-0.15, 0.1]];
-    }
-    ctx.rotate(lean);
+    const legs = [[v.f1, v.f2], [v.b1, v.b2]], arms = [[v.a1, v.a2], [v.c1, v.c2]], bob = v.bob;
+    ctx.rotate(v.lean);
     const hipY = -17 + bob, shY = -33 + bob;
 
     // back leg, back arm (darker, behind the body)
     const fb = limb(ctx, -3, hipY, legs[1][0], 9, legs[1][1], 8, SHORTS_DK, 6.5); boot(ctx, fb, true);
     const hb = limb(ctx, -2, shY + 2, arms[1][0], 8, arms[1][1], 8, SKIN_DK, 5.5); hand(ctx, hb, true);
     // backpack with a rolled-up blanket on top (bounces a little when running)
-    const bp = run ? Math.sin(ph * 2) * 1.5 : 0;
+    const bp = live ? ex.pack : 0;
     const pg = ctx.createLinearGradient(-24, 0, -8, 0); pg.addColorStop(0, '#0b6b8a'); pg.addColorStop(1, '#1aa9d6');
     D.box(ctx, -23, shY - 2 + bp, 15, 21, 6, pg, 3.2);
     D.box(ctx, -22, shY + 9 + bp, 10, 7, 3, '#0b5c77', 2.2);                       // pocket
@@ -1825,7 +2095,7 @@
     // front leg
     const ff = limb(ctx, 4, hipY, legs[0][0], 9, legs[0][1], 8, SHORTS, 6.5); boot(ctx, ff, false);
     // the red neckerchief (a knot + a little flap that flutters when you move)
-    const flap = (run || air) ? Math.sin(t * 18) * 0.25 : 0;
+    const flap = live ? ex.scarf : 0;
     ctx.save(); ctx.translate(-4, shY - 1); ctx.rotate(0.5 + flap);
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-10, 5); ctx.lineTo(-3, 9); ctx.closePath(); ctx.fillStyle = SCARF_DK; ctx.fill(); ctx.lineWidth = 2.2; ctx.strokeStyle = INK; ctx.stroke();
     ctx.restore();
@@ -1834,7 +2104,9 @@
     ctx.fillStyle = '#ffffff'; for (const dx of [-4, 4]) { ctx.beginPath(); ctx.arc(dx, shY + 1, 1.1, 0, 7); ctx.fill(); }   // white dots
 
     // ---- the head: big and round ----
+    // (Dec 17: it tips and bobs on the neck; everything up to the parrot belongs to the head)
     const hx = 3, hy = shY - 19, R = 17;
+    ctx.save(); ctx.translate(v.hx, shY - 3 + v.hy); ctx.rotate(v.tilt); ctx.translate(0, -(shY - 3));
     // hair at the back (a short bob) + the ear
     ctx.beginPath(); ctx.ellipse(hx - 9, hy + 2, 13, 15, 0.2, Math.PI * 0.45, Math.PI * 1.55); ctx.closePath();
     ctx.fillStyle = HAIR; ctx.fill(); ctx.lineWidth = 3.2; ctx.strokeStyle = INK; ctx.stroke();
@@ -1853,24 +2125,23 @@
     ctx.restore();
     ctx.beginPath(); ctx.arc(hx, hy, R, 0, 7); ctx.lineWidth = 3.2; ctx.strokeStyle = INK; ctx.stroke();   // a clean outline over the hair edge
     // eyes: two big shiny ones (the far one a bit narrower), they blink now and then
-    const blink = !menu && ((t + (pl.x || 0) * 0.001) % 3.6) < 0.12;
+    const lid = live ? ex.anim.life.blink : 0, blink = lid > 0.65, lkx = live ? ex.lx * 1.3 : 0, lky = live ? ex.ly * 1.2 : 0;
     const eyes = [[hx + 2, 3.1], [hx + 11, 2.7]];
-    for (const [ex, ew] of eyes) {
+    for (const [exx, ew] of eyes) {
       if (hurt) {                                         // dizzy swirls
         ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.beginPath();
-        for (let a = 0; a < 9; a += 0.4) { const r2 = a * 0.42; ctx.lineTo(ex + Math.cos(a + t * 12) * r2, hy + 1 + Math.sin(a + t * 12) * r2); }
+        for (let a = 0; a < 9; a += 0.4) { const r2 = a * 0.42; ctx.lineTo(exx + Math.cos(a + t * 12) * r2, hy + 1 + Math.sin(a + t * 12) * r2); }
         ctx.stroke();
       } else if (blink) {
-        ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(ex, hy, ew, 0.2, Math.PI - 0.2); ctx.stroke();
+        ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(exx, hy, ew, 0.2, Math.PI - 0.2); ctx.stroke();
       } else {
-        ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(ex, hy + 1, ew, 4.3, 0, 0, 7); ctx.fill();
-        D.circle(ctx, ex + 1, hy - 0.8, 1.4, '#fff', 0);
-        D.circle(ctx, ex - 0.8, hy + 3, 0.7, '#fff', 0);
+        ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(exx + lkx, hy + 1 + lky, ew, 4.3 * (1 - lid * 0.8), 0, 0, 7); ctx.fill();
+        if (lid < 0.3) { D.circle(ctx, exx + 1 + lkx * 1.3, hy - 0.8 + lky, 1.4, '#fff', 0); D.circle(ctx, exx - 0.8 + lkx, hy + 3 + lky, 0.7, '#fff', 0); }
       }
     }
     // eyebrows (happy arches, worried when hurt)
     ctx.strokeStyle = HAIR_DK; ctx.lineWidth = 1.8;
-    for (const [ex] of eyes) { ctx.beginPath(); if (hurt) { ctx.moveTo(ex - 3, hy - 5); ctx.lineTo(ex + 3, hy - 7); } else ctx.arc(ex, hy - 3, 3.5, Math.PI * 1.2, Math.PI * 1.8); ctx.stroke(); }
+    for (const [exx] of eyes) { ctx.beginPath(); if (hurt) { ctx.moveTo(exx - 3, hy - 5); ctx.lineTo(exx + 3, hy - 7); } else ctx.arc(exx, hy - 3, 3.5, Math.PI * 1.2, Math.PI * 1.8); ctx.stroke(); }
     // rosy cheeks, freckles, a button nose and the mouth
     ctx.fillStyle = 'rgba(255,107,129,0.5)'; ctx.beginPath(); ctx.ellipse(hx - 4, hy + 7, 3.4, 2.4, 0, 0, 7); ctx.ellipse(hx + 13.5, hy + 6.5, 2.2, 2, 0, 0, 7); ctx.fill();
     ctx.fillStyle = 'rgba(160,90,50,0.55)'; for (const [fx2, fy2] of [[-5, 4], [-2, 5.5], [-6, 7.5]]) { ctx.beginPath(); ctx.arc(hx + fx2, hy + fy2, 0.8, 0, 7); ctx.fill(); }
@@ -1884,12 +2155,13 @@
     }
     // the hat brim's shadow on the forehead, then the hat
     if (hatId !== 'flower') { ctx.save(); ctx.beginPath(); ctx.arc(hx, hy, R - 1.6, 0, 7); ctx.clip(); ctx.fillStyle = 'rgba(120,70,30,0.22)'; ctx.fillRect(hx - 18, hy - 14, 36, 4); ctx.restore(); }
-    hatOn(ctx, hx, hy);
-    // front arm, in front of everything
-    const hf = limb(ctx, 6, shY + 2, arms[0][0], 8, arms[0][1], 8, SKIN, 5.5); hand(ctx, hf, false);
+    hatOn(ctx, hx, hy - (live ? ex.hat : 0));              // (it lifts a little when you fall, and plops back down)
     // the parrot friend rides on top of the hat
     // (on a vine it flies along beside you instead)
-    if (pet && !menu || pet && menu === 'pet') { if (mode === 'vine') drawParrot(ctx, hx - 36, hy + 8 + Math.sin(t * 5) * 5, t, true); else drawParrot(ctx, hx - 4, hy - 43, t, air || hurt); }
+    if (pet && !menu || pet && menu === 'pet') { if (mode === 'vine') drawParrot(ctx, hx - 36, hy + 8 + Math.sin(t * 5) * 5, t, true); else drawParrot(ctx, hx - 4, hy - 43 - (live ? ex.hat : 0), t, air || hurt); }
+    ctx.restore();                                        // (end of the head)
+    // front arm, in front of everything
+    const hf = limb(ctx, 6, shY + 2, arms[0][0], 8, arms[0][1], 8, SKIN, 5.5); hand(ctx, hf, false);
     ctx.restore();
   }
 
@@ -2132,7 +2404,7 @@
     draw: render,
   });
   // for tools/preview_trail.py: every character drawing, outside a game
-  window.__trailArt = { HATS, drawExplorer, drawHippo, drawSnake, drawBat, drawLog, drawParrot, setHat(id, withPet) { hatId = id; pet = !!withPet; } };
+  window.__trailArt = { HATS, drawExplorer, drawHippo, drawSnake, drawBat, drawLog, drawParrot, hippoLife, snakeLife, batLife, EX_CLIPS, EX_SHOTS, setHat(id, withPet) { hatId = id; pet = !!withPet; } };
   window.__trailDebug = { ADVENTURES, PHYS, GROUND, TUNNEL, PW, PH };
   // Living backgrounds for tests + tools/preview_trail_scenery.py: draw(ctx, advId, roomIndex, t, n, bgOnly) = that
   // room's background + ground + foreground with no game running (nobody in it; bgOnly = no ground, so no water or

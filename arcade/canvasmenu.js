@@ -188,23 +188,42 @@
     fitT = setTimeout(() => {
       if (fingerDown()) return;                           // (the finger's lift below tries again)
       downIds.clear();
-      const size = innerWidth + 'x' + innerHeight;
-      // (also when the canvas's pixels don't match the screen: a phone can report the new size late, Dec 17)
-      const px = Math.round(innerWidth * Math.min(2, window.devicePixelRatio || 1));
-      if (size === laidOut && Math.abs(game.canvas.width - px) <= 2) return;
+      if (fitsNow()) return;
       fit();
-      if (current) build(current);
+      redo();
     }, 120);
     // (one more look a little later: some phones answer the old size for a moment after a turn)
     clearTimeout(againT); againT = setTimeout(() => { if (ready) refitNow(); }, 900);
   }
   function refitNow() {
     if (fingerDown()) return;
-    const px = Math.round(innerWidth * Math.min(2, window.devicePixelRatio || 1));
-    if (innerWidth + 'x' + innerHeight === laidOut && Math.abs(game.canvas.width - px) <= 2) return;
+    if (fitsNow()) return;
     fit();
-    if (current) build(current);
+    redo();
   }
+  // the canvas is laid out for the screen as it is now (its size, and its pixels both ways: a phone can report the
+  // new size late, Dec 17; an iPad turned back and forth kept the pixels of the other way round, Dec 17)
+  function fitsNow() {
+    if (!game || !game.canvas) return true;
+    const d = Math.min(2, window.devicePixelRatio || 1);
+    return innerWidth + 'x' + innerHeight === laidOut && Math.abs(game.canvas.width - Math.round(innerWidth * d)) <= 2 &&
+      Math.abs(game.canvas.height - Math.round(innerHeight * d)) <= 2;
+  }
+  // draw the open screen again for the new size. A screen whose layout depends on the screen's shape (the arcade's
+  // home screen: Bop's row, the bar's size, the tiles) gives `remake`, which makes its description again from scratch;
+  // redrawing the old description kept the home screen laid out for the other way round (Keith, Dec 17: "the home
+  // screen still is not working right when you change to landscape mode and back and forth")
+  function redo() {
+    if (!current) return;
+    if (typeof current.remake === 'function') { try { current.remake(); return; } catch (e) { /* (draw the old one) */ } }
+    build(current);
+  }
+  // (and a quiet look every second while a menu is showing: a turn whose last resize never came, or came while a
+  //  finger was down, is put right within a second instead of staying wrong until the next tap. Dec 17)
+  setInterval(() => {
+    if (!ready || !M.isOpen || document.hidden || fingerDown()) return;
+    if (!fitsNow()) refitNow();
+  }, 1000);
   function watchPageFingers(el) {
     el.addEventListener('pointerdown', (e) => { downIds.add(e.pointerId); lastDown = performance.now(); }, { capture: true, passive: true });
     const lift = (e) => {
@@ -216,7 +235,7 @@
   }
   function watchFingers() {
     scene.input.on('pointerdown', () => { fingers++; });
-    const up = () => { fingers = Math.max(0, fingers - 1); if (!fingers && innerWidth + 'x' + innerHeight !== laidOut) refit(); };
+    const up = () => { fingers = Math.max(0, fingers - 1); if (!fingers && !fitsNow()) refit(); };
     scene.input.on('pointerup', up); scene.input.on('pointerupoutside', up);
     // (a finger that slides off the page is never "up": count again from what Phaser knows)
     scene.input.on('gameout', () => { fingers = scene.input.manager.pointers.filter(p => p.isDown).length; });
@@ -1638,6 +1657,12 @@
     return s;
   }
   // a row of things that wraps onto more lines when it doesn't fit
+  // (Dec 17) a picture wider than its row (a long how-to strip on a phone held upright) shrinks to fit,
+  //  instead of stretching the whole panel off the screen
+  function fitIn(im, width) {
+    if (im && im.displayWidth > U(width)) im.setScale(im.scaleX * U(width) / im.displayWidth);
+    return im;
+  }
   function wrapRow(width, children, gap) {
     const r = scene.rexUI.add.fixWidthSizer({ width: U(width), space: { item: U(gap), line: U(gap) }, align: 'center' });
     for (const c of children) r.add(c);
@@ -1848,8 +1873,8 @@
       const sp = typeof it === 'string' && logoSpec(it);
       if (sp) return scene.add.image(0, 0, logoStill(sp, U(row.size || 70)));   // (the hub's logo, in the new style)
       if (it && it.stage) return stage(it, row.size || 70);          // (Nov 23: "this is yours", on a gold stand)
-      if (typeof it === 'string') return pic(it, row.size || 70);
-      const p = pic(it.svg, row.size || 70, it.img);
+      if (typeof it === 'string') return fitIn(pic(it, row.size || 70), width);
+      const p = fitIn(pic(it.svg, row.size || 70, it.img), width - (it.frame ? 24 : 0));
       return it.frame ? framed(p) : p;                               // (Nov 23, part 2b: a chart in a gold-rimmed frame)
     }), 10);
     if (row.t === 'stars') {
@@ -1889,7 +1914,14 @@
       bareTiles = false;
       return r;
     }
-    if (row.t === 'buttons') return wrapRow(width, row.items.map(it => button(it, it.color === 'big')), 12);
+    if (row.t === 'buttons') {
+      // (Dec 18) a row that misses one line by a few pixels (the results' 4 buttons on a 667 x 375 phone) sits a bit closer
+      // together instead of dropping its last button to a 2nd line, which made the results scroll
+      const bs = row.items.map(it => button(it, it.color === 'big')), n = bs.length - 1;
+      const wide1 = bs.reduce((w, b) => w + Math.max(b.minWidth || 0, b.getChildrenWidth() || 0), 0) / U(1);
+      const gap = n > 0 && wide1 + n * 12 > width - 1 && wide1 + n * 5 <= width - 1 ? Math.floor((width - 1 - wide1) / n) : 12;
+      return wrapRow(width, bs, gap);
+    }
     if (row.t === 'round') {
       const bs = row.items.map(it => roundBtn(it, row.size));
       if (row.cascade) cascadeBar.push(...bs);                    // (Dec 17: the hub's bottom bar pops up button by button)
@@ -2163,13 +2195,17 @@
     // (Dec 16) a short screen ("Who's playing?" on a phone: two tiles and a row of buttons) no longer sits in a
     // tall panel with a big empty middle: the panel shrinks to fit (it stays at least about a third of the board).
     // The same screen drawn again keeps its size, so switching tabs or flipping a setting doesn't make it jump.
+    // (Dec 17, Keith's phone: turned sideways and back upright, the home screen kept the short panel it had sideways,
+    //  with its tiles cut off and an empty band below. A kept size only counts on a canvas of the same size.)
     let fitH = ph;
-    if (same && panelFit.id === screen.id) fitH = Math.min(ph, panelFit.h);
+    const at = W + 'x' + H;
+    if (same && panelFit.id === screen.id && panelFit.at === at) fitH = Math.min(ph, panelFit.h);
     else if (!scroller.isOverflow && !screen.fullPanel) {
       const spare = scroller.childVisibleHeight - scroller.childHeight;
       if (spare > U(30)) fitH = Math.max(ph - spare + U(14), Math.min(ph, U(wide ? 260 : 320)));
     }
-    panelFit = { id: screen.id, h: fitH };
+    panelFit = { id: screen.id, h: fitH, at };
+    M.panelSize = { h: Math.round(fitH), full: Math.round(ph), over: !!scroller.isOverflow, at };   // (tests)
     if (fitH < ph - 1) {
       panel.getSizerConfig(topShine).padding.bottom = fitH - U(84);   // (the shine keeps its height at the top)
       panel.setMinSize(pw, fitH); panel.layout();

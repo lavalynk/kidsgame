@@ -4,7 +4,8 @@ Run:  python3 tools/preview_trail.py            (makes tests/out/preview_trail.p
       python3 tools/preview_trail.py 2          (2 = bigger, to see the details)
 Row 1: the explorer standing, running (3 moments), jumping up, falling, hurt, climbing, swinging.
 Row 2: the explorer in every hat, + with the parrot. Row 3: the parrot, bats (wing frames).
-Row 4: hippos (up, blinking, yawning, half under), snakes (asleep, awake), a rolling log.
+Row 4: hippos (resting, stood on, yawning, about to dive with its cheeks full), snakes (asleep, watching, surprised), a log.
+Row 5: what the explorer does by himself / on top (Dec 17): balancing, cheering, then the one-time moves.
 Drawn at the real game size on a jungle-green background.
 """
 import sys, pathlib, base64
@@ -15,10 +16,10 @@ K = float(sys.argv[1]) if len(sys.argv) > 1 else 2
 JS = r'''(K) => {
   const A = window.__trailArt, { GROUND, PW, PH } = window.__trailDebug;
   const c = document.createElement('canvas'), CW = 100, RH = 120;
-  c.width = 10 * CW * K; c.height = 5 * RH * K;
+  c.width = 10 * CW * K; c.height = 6 * RH * K;
   const ctx = c.getContext('2d'); ctx.scale(K, K);
-  const sky = ctx.createLinearGradient(0, 0, 0, 5 * RH); sky.addColorStop(0, '#9ee6ff'); sky.addColorStop(1, '#7cc47a');
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, 10 * CW, 5 * RH);
+  const sky = ctx.createLinearGradient(0, 0, 0, 6 * RH); sky.addColorStop(0, '#9ee6ff'); sky.addColorStop(1, '#7cc47a');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, 10 * CW, 6 * RH);
   const pl = (o) => Object.assign({ x: -PW / 2, y: -PH, w: PW, h: PH, vx: 0, vy: 0, onGround: true, face: 1, mode: 'walk', run: 0, stun: 0 }, o);
   const at = (x, y, f) => { ctx.save(); ctx.translate(x, y); f(); ctx.restore(); };
   const ground = (y) => { ctx.fillStyle = 'rgba(80,50,20,0.25)'; ctx.fillRect(0, y, 10 * CW, 3); };
@@ -38,9 +39,17 @@ JS = r'''(K) => {
   // row 4: hippos (drawn at the pond surface: shift so GROUND sits on this row)
   const pondY = 4 * RH - 30;
   ctx.fillStyle = '#3aa7e0'; ctx.fillRect(0, pondY, 6 * CW, RH - 10 + 30);
-  [[0, 0], [3.05, 0], [5.6, 0], [0.5, 1]].forEach(([t, k], i) => at(0, pondY - GROUND - 30, () => A.drawHippo(ctx, { cx: 70 + i * 140, ph: 0, up: 1 }, t)));
+  ['idle', 'carry', 'yawn', 'breath'].forEach((m, i) => at(0, pondY - GROUND - 30, () => {
+    const h = { cx: 70 + i * 140, ph: 0, up: 1 }, l = A.hippoLife(h); if (m === 'yawn') l.A.shot(m); else l.A.play(m);
+    for (let q = 0; q < 45; q++) l.A.step(1 / 60); if (m === 'carry') l.sink = 5; A.drawHippo(ctx, h, 0); }));
   ground(4 * RH - 10 + 70);
-  at(0, 4 * RH + 60 - GROUND, () => { A.drawSnake(ctx, { x: 640 }, 4.9); A.drawSnake(ctx, { x: 760 }, 0.35); A.drawLog(ctx, { x: 900, a: 0.7 }); });
+  at(0, 4 * RH + 60 - GROUND, () => { ['idle', 'watch', 'hiss'].forEach((m, i) => { const s = { x: 600 + i * 100 }, l = A.snakeLife(s); if (m === 'hiss') l.A.shot(m); else l.A.play(m);
+    for (let q = 0; q < 25; q++) l.A.step(1 / 60); if (i) l.face = i === 1 ? 1 : -1; A.drawSnake(ctx, s, 0.35); }); A.drawLog(ctx, { x: 920, a: 0.7 }); });
+  ground(6 * RH - 10);
+  const moves = [['ride'], ['cheer'], ...Object.keys(A.EX_SHOTS).map(k => ['idle', k])];
+  moves.forEach(([clip, shot], i) => at(55 + i * CW, 6 * RH - 10, () => { const was = A.EX_CLIPS.idle;
+    A.EX_CLIPS.idle = () => Object.assign(was(0, { t: 0 }), A.EX_CLIPS[clip === 'idle' ? 'x' : clip] ? A.EX_CLIPS[clip](0.25, { t: 0.5 }) : {}, shot ? A.EX_SHOTS[shot].pose(0.3, 0.35) : {});
+    A.drawExplorer(ctx, pl({}), 0.5, true); A.EX_CLIPS.idle = was; }));
   return c.toDataURL();
 }'''
 

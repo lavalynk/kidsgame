@@ -3,11 +3,16 @@
 Run:  python3 tests/test_rc_cars.py
 Checks:
   * My Car shows the 3 new cars (Fire Truck, Ladybug, Dragon) locked at first, with what wins them
+  * tapping a locked car shows how to win it (+ how far you are) and Go! goes there
   * they unlock: a race win = Fire Truck, 2 Heart Battles = Ladybug, a Heart Battle win = Dragon (+ Neon Yellow paint)
   * Ladybug: one more heart in Heart Battle (little kids too)
   * Fire Truck: picks up a gift box from further away
   * Dragon: ROAR pushes a close car away (no heart lost, no boost for the dragon); rivals are never Ladybugs / Dragons
+  * Bouncy Bunny (Coin Rush) keeps its speed off the edge; Turtle (Follow the Leader) spins out half as long
   * Paint: 14 free colors + 7 to win; a new color is saved
+  * Wheels: 10 free tire colors + 3 to win (Gold = a race win, Rainbow = 3 Heart Battles, Glow = 10 laps); the race car wears them
+  * The horn: a tap on the race (or H) honks; a computer car just ahead moves over (no speed for anyone),
+    one honk every 1.6 s; in Heart Battle a close car swerves away
   * no JavaScript errors
 Screenshots land in tests/out/ (rc-cars-*.png).
 """
@@ -56,10 +61,40 @@ with sync_playwright() as pw:
     tiles = {i['attr']: i for i in cm.items(pg) if i['attr'].startswith('style-')}
     check(all(('style-' + k) in tiles and tiles['style-' + k]['locked'] for k in ['firetruck', 'ladybug', 'dragon']), 'My Car: Fire Truck, Ladybug and Dragon are there, locked')
     pg.screenshot(path=str(OUT / 'rc-cars-locked.png'))
+    # ---- a locked car: "how to win it" screen, then Go! takes you there
+    cm.tap_shown(pg, 'style-icecream'); cm.wait_screen(pg, 'rc-carwin')
+    words = ' '.join(t.get('text', '') for t in pg.evaluate('ArcadeMenus.texts()'))
+    check('Win 3 races' in words and '0 / 3' in words, f'locked Ice Cream Van: shows "Win 3 races" + 0 / 3 ({words[:120]})')
+    check(pg.evaluate("__game.save.data.style || ''") != 'icecream', 'tapping a locked car does not pick it')
+    pg.screenshot(path=str(OUT / 'rc-cars-howto.png'))
+    cm.tap(pg, 'go'); cm.wait_screen(pg, 'rc-tracks-free')
+    check(True, 'Go! opens the race tracks')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(600)
+    car_tab(pg, 'style')
+    # "Try it!": one Free Drive in the locked car, then it is not yours
+    cm.tap_shown(pg, 'style-icecream'); cm.wait_screen(pg, 'rc-carwin')
+    cm.tap(pg, 'try')
+    pg.wait_for_function("typeof __rcState === 'function' && __rcState().mode === 'drive'", timeout=8000 * cm.SLOW)
+    pg.evaluate('__rcStep(3.4)')
+    sty = pg.evaluate("__rcCars().find(c => c.isPlayer).style")
+    check(sty == 'icecream', f'Try it!: a Free Drive in the Ice Cream Van ({sty})')
+    pg.screenshot(path=str(OUT / 'rc-cars-try.png'))
+    pg.evaluate("__game.config.mainMenu(__game)")                     # (back to the menus, no reload)
+    car_tab(pg, 'style')
+    check(cm.find(pg, 'style-classic')['picked'] and cm.find(pg, 'style-icecream')['locked'], 'after the test drive the Zoomer is still yours, the Ice Cream Van still locked')
+    open_rc(pg); car_tab(pg, 'style')                                   # (a fresh page: the test drive is still running under the menu)
+    cm.tap_shown(pg, 'style-bunny'); cm.wait_screen(pg, 'rc-carwin')
+    cm.tap(pg, 'back'); cm.wait_screen(pg, 'rc-car')
+    check(True, 'Back on the how-to screen goes back to My Car')
+    cm.tap_shown(pg, 'style-bunny'); cm.wait_screen(pg, 'rc-carwin')
+    cm.tap(pg, 'go'); cm.wait_screen(pg, 'rc-play-rush')
+    check(True, 'the Bunny\'s Go! opens Coin Rush')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(600)
+    car_tab(pg, 'style')
     cm.tap(pg, 'tab-paint'); pg.wait_for_timeout(500)
     paints = [i for i in cm.items(pg) if i['attr'].startswith('paint-') and i['attr'] != 'paint-own']
     free = [i for i in paints if not i['locked']]
-    check(len(paints) == 21 and len(free) == 14, f'Paint: 21 colors, 14 free ({len(paints)}, {len(free)})')
+    check(len(paints) == 22 and len(free) == 14, f'Paint: 22 colors (Dec 17: + Neon Orange from Paint Party), 14 free ({len(paints)}, {len(free)})')
     cm.tap_shown(pg, 'paint-teal'); pg.wait_for_timeout(500)
     check(pg.evaluate('__game.save.data.paint') == 'teal' and cm.find(pg, 'paint-teal')['picked'], 'Paint: teal saved and picked')
     pg.screenshot(path=str(OUT / 'rc-cars-paint.png'))
@@ -118,6 +153,25 @@ with sync_playwright() as pw:
     pg.evaluate('__rcStep(1)')
     check(pg.evaluate("__rcCars().find(c => c.isPlayer).roars") == 1, 'Dragon: waits before the next ROAR')
 
+    # ---- Bouncy Bunny + Turtle (won in Coin Rush / Follow the Leader)
+    open_rc(pg)
+    car_tab(pg, 'style')
+    tiles = {i['attr']: i for i in cm.items(pg) if i['attr'].startswith('style-')}
+    check(all(('style-' + k) in tiles and tiles['style-' + k]['locked'] for k in ['bunny', 'turtle']), 'My Car: Bouncy Bunny and Turtle are there, locked')
+    open_rc(pg, data={'rushBest': {'t1': 5}, 'followBest': {'t1': 0.4}, 'style': 'bunny'})
+    car_tab(pg, 'style')
+    tiles = {i['attr']: i for i in cm.items(pg) if i['attr'].startswith('style-')}
+    check(not tiles['style-bunny']['locked'] and not tiles['style-turtle']['locked'], 'a Coin Rush + a Follow the Leader unlock the Bunny and the Turtle')
+    pg.screenshot(path=str(OUT / 'rc-cars-bunny.png'))
+    pg.evaluate("__game.play({ id: 't1' })")
+    pg.wait_for_function("typeof __rcStep === 'function' && __rcState().track === 't1'", timeout=8000 * cm.SLOW)
+    plain, bun = pg.evaluate("[__rcWall('launch', 400), __rcWall('bounce', 400)]")
+    check(bun > plain * 1.3, f'Bouncy Bunny: keeps its speed off the edge ({plain} vs {bun})')
+    pg.evaluate('__rcStep(3.4)')   # (past the countdown: cars only turn once the race is on)
+    sp = pg.evaluate("""() => { const out = {}; for (const perk of ['launch', 'shell']) { const me = __rcCars().find(c => c.isPlayer);
+      me.perk = perk; me.spin = 1.0; __rcStep(0.55); out[perk] = me.spin; } return out; }""")
+    check(sp['shell'] <= 0 < sp['launch'], f'Turtle: back out of a spin-out twice as fast ({sp})')
+
     # ---- Heart Patch + Shrink Ray (battle-only abilities, no boosts)
     open_rc(pg, data={})
     battle(pg)
@@ -149,13 +203,73 @@ with sync_playwright() as pw:
     check(pg.evaluate("__rcCars().find(c => c.isPlayer).tiny || 0") == 0, 'Shrink Ray: little kids never get shrunk')
 
     # ---- the new cars in a race
-    for st in ['firetruck', 'ladybug', 'dragon']:
-        open_rc(pg, data={'feats': {'wins': 1}, 'battles': 2, 'battleWins': 1, 'style': st})
+    for st in ['firetruck', 'ladybug', 'dragon', 'bunny', 'turtle']:
+        open_rc(pg, data={'feats': {'wins': 1}, 'battles': 2, 'battleWins': 1, 'rushBest': {'t1': 5}, 'followBest': {'t1': 0.4}, 'style': st})
         pg.evaluate("__game.play({ id: 't1' })")
         pg.wait_for_function("typeof __rcStep === 'function' && __rcState().track === 't1'", timeout=8000 * cm.SLOW)
         pg.evaluate('__rcStep(6)'); pg.wait_for_timeout(300)
         check(pg.evaluate('__rcState().style') == st, f'{st}: races')
     pg.screenshot(path=str(OUT / 'rc-cars-race.png'))
+
+    # ---- wheels (Dec 17): a 4th tab
+    open_rc(pg)
+    car_tab(pg, 'wheels')
+    wh = [i for i in cm.items(pg) if i['attr'].startswith('wheels-')]
+    free = [i for i in wh if not i['locked']]
+    check(len(wh) == 13 and len(free) == 10, f'Wheels: 13 colors, 10 free ({len(wh)}, {len(free)})')
+    check(cm.find(pg, 'wheels-black')['picked'], 'Wheels: black to start')
+    cm.tap_shown(pg, 'wheels-gold'); pg.wait_for_timeout(300)
+    check(pg.evaluate('__game.save.data.wheels') in (None, 'black'), 'Wheels: a locked one can not be picked')
+    cm.tap_shown(pg, 'wheels-yellow'); pg.wait_for_timeout(500)
+    check(pg.evaluate('__game.save.data.wheels') == 'yellow' and cm.find(pg, 'wheels-yellow')['picked'], 'Wheels: yellow saved and picked')
+    pg.screenshot(path=str(OUT / 'rc-cars-wheels.png'))
+    open_rc(pg, data={'feats': {'wins': 1, 'laps': 10}, 'battles': 3, 'wheels': 'rainbow'})
+    car_tab(pg, 'wheels')
+    check(not any(cm.find(pg, 'wheels-' + k)['locked'] for k in ['gold', 'rainbow', 'glow']), 'Wheels: a race win, 3 Heart Battles and 10 laps unlock Gold, Rainbow and Glow')
+    check(cm.find(pg, 'wheels-rainbow')['picked'], 'Wheels: Rainbow is worn')
+    pg.screenshot(path=str(OUT / 'rc-cars-wheels-won.png'))
+    pg.evaluate("__game.play({ id: 't1' })")
+    pg.wait_for_function("typeof __rcStep === 'function' && __rcState().track === 't1'", timeout=8000 * cm.SLOW)
+    pg.evaluate('__rcStep(4)'); pg.wait_for_timeout(300)
+    check(pg.evaluate('__rcCars().find(c => c.isPlayer).wheels') == 'rainbow', 'Wheels: your race car wears Rainbow Wheels')
+    check(pg.evaluate("__rcCars().filter(c => !c.isPlayer).every(c => !c.wheels || c.wheels === 'black')"), 'Wheels: the other racers keep black tires')
+    pg.screenshot(path=str(OUT / 'rc-cars-wheels-race.png'))
+
+    # ---- the horn (Dec 17): tap the race to honk, the car ahead moves over
+    AHEAD = """() => { const cs = __rcCars(), me = cs.find(c => c.isPlayer), o = cs.find(c => !c.isPlayer);
+      o.x = me.x + Math.cos(me.a) * 160; o.y = me.y + Math.sin(me.a) * 160; o.vx = me.vx; o.vy = me.vy; o.a = me.a;
+      cs.forEach(c => { if (!c.isPlayer && c !== o) { c.x = me.x - Math.cos(me.a) * 900; c.y = me.y - Math.sin(me.a) * 900; } }); return o.name; }"""
+    open_rc(pg)
+    pg.evaluate("__game.play({ id: 't1' })")
+    pg.wait_for_function("typeof __rcStep === 'function' && __rcState().track === 't1'", timeout=8000 * cm.SLOW)
+    pg.evaluate('__rcStep(5)')
+    name = pg.evaluate(AHEAD); pg.evaluate('__rcStep(0.02)')
+    moved = pg.evaluate('__rcHorn.honk()')
+    o = [a for a in pg.evaluate('__rcHorn.ai()') if a['name'] == name][0]
+    check(moved >= 1 and o['makeWay'] > 0 and o['heard'] > 0, f'Horn: the car just ahead hears it and moves over ({moved})')
+    check(pg.evaluate('__rcCars().find(c => c.isPlayer).boost || 0') == 0, 'Horn: no speed boost for you')
+    lane0 = o['lane']
+    pg.evaluate('__rcStep(1)')
+    o2 = [a for a in pg.evaluate('__rcHorn.ai()') if a['name'] == name][0]
+    check(abs(o2['lane'] - o['wayLane']) < abs(lane0 - o['wayLane']), f"Horn: it steers to the other side ({lane0:.2f} -> {o2['lane']:.2f}, wants {o['wayLane']})")
+    pg.screenshot(path=str(OUT / 'rc-cars-horn.png'))
+    # a real tap on the race picture honks; a 2nd tap right away does not (one honk every 1.6 s)
+    pg.evaluate('__rcStep(2)'); n0 = pg.evaluate('__rcHorn.honks()')
+    box = pg.evaluate("(() => { const r = document.querySelector('.ar-stage canvas').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.4]; })()")
+    pg.mouse.click(box[0], box[1]); pg.wait_for_timeout(250)
+    pg.mouse.click(box[0], box[1]); pg.wait_for_timeout(250)
+    n1 = pg.evaluate('__rcHorn.honks()')
+    check(n1 == n0 + 1, f'Horn: a tap honks, a 2nd tap right after waits ({n0} -> {n1})')
+    # Heart Battle: a close car swerves away (and nobody gets a boost)
+    open_rc(pg)
+    battle(pg)
+    pg.evaluate(CLEAR)
+    pg.evaluate("() => { const cs = __rcCars(), me = cs.find(c => c.isPlayer), o = cs.find(c => !c.isPlayer); o.x = me.x + 150; o.y = me.y; }")
+    pg.evaluate('__rcHorn.honk()')
+    hb = pg.evaluate('__rcHorn.ai()')
+    check(sum(1 for a in hb if a['flee'] > 0) == 1, 'Horn: in Heart Battle the close car swerves away, the far ones do not')
+    pg.evaluate('__rcStep(0.5)')
+    check(pg.evaluate('__rcCars().every(c => !c.boost)'), 'Horn: still no boosts in Heart Battle')
 
     check(not errors, 'no JavaScript errors' + (': ' + errors[0] if errors else ''))
     b.close()
