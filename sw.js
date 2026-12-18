@@ -160,15 +160,19 @@ const stamp = (res, buf, print) => {
 // download one file and check its fingerprint; once more after a moment if it doesn't match (GitHub Pages still
 // updating); after that, take what the site gives (better than nothing), and say so in the console
 async function download(f, want) {
-  for (let i = 0; i < 2; i++) {
-    const res = await fetch(new Request(withV(f), { cache: i ? 'no-store' : 'reload' }));
-    if (!res.ok) throw new Error(f + ' ' + res.status);
+  // (Dec 18) First ask the browser's own cache: the page on screen has just downloaded most of these files
+  // (same address), so they cost nothing the second time. Then the internet, then once more 3 s later
+  // (a half-updated web server). The fingerprint check means an old copy from any cache is never kept.
+  const tries = ['default', 'reload', 'no-store'];
+  for (let i = 0; i < tries.length; i++) {
+    if (i === 2) await wait(3000);
+    const res = await fetch(new Request(withV(f), { cache: tries[i] }));
+    if (!res.ok) { if (i === 0) continue; throw new Error(f + ' ' + res.status); }
     const buf = await res.arrayBuffer(), print = await printOf(buf);
-    if (print === want || i === 1) {
+    if (print === want || i === tries.length - 1) {
       if (print !== want) console.warn('[offline] ' + f + ' does not match its fingerprint (sw.js not bumped?)');
       return stamp(res, buf, print);
     }
-    await wait(3000);
   }
 }
 
