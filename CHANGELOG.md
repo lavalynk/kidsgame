@@ -2,6 +2,10 @@
 
 Newest first. Written for humans.
 
+## 2026-12-18 (Friday, evening) — Jungle Jump: the end screen shows pictures, not sentences
+
+- After a level, Jungle Jump used to write "Berries: 7 / 24" and "A treasure is hidden somewhere…". Now it shows little pictures a pre-reader understands: the world's goodie (berry, gem, snowflake…) with how many you got, and the treasure chest (grey until you find it, golden once you have).
+
 ## 2026-12-18 (Friday, evening) — Mini RC Racers + Space Defender: two small fixes
 
 - Mini RC Racers: on tablets, your place in the race ("1st", "3rd"...) used to hide partly behind the round ? help button. It now moves left so it's always fully in sight. Computers and phones look the same as before.
