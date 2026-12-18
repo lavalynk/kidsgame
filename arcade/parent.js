@@ -12,6 +12,10 @@
 //  2b. BEDTIME (Nov 22): a grown-up can also pick a bedtime for each player
 //     (e.g. 7:30 pm). From then until 6 in the morning a "Time for bed!" screen
 //     covers the games. Its grown-ups button gives 15 more minutes (tonight only).
+//  2c. BREAK TIME (Dec 18, launch build): a grown-up can pick 15/30/45/60 minutes for each player (off at first).
+//     After that much play in a row, a calm "Time for a break!" screen covers the game. Going away from the arcade
+//     for 5 minutes counts as the break; otherwise a grown-up passes the check to keep playing. It only ever comes
+//     up from the 5-second clock (never in the middle of a save: saves are done in one go, between clock ticks).
 //  3. THE PARENT LOCK (Dec 17; before that a 3-second hold, which 3-5 year olds
 //     managed): Arcade.parent.gate() asks "Tap these numbers: seven, two, nine",
 //     the numbers written as words, on a 1-9 keypad. Used by the Parent corner's
@@ -31,6 +35,9 @@
 //     motion: 'auto' | 'calm',                   Calm motion (Nov 22): no bouncing menus, confetti or screen shake
 //                                                (see Arcade.calm in shared.js; 'auto' = calm only if the device asks)
 //     buzz: 'on' | 'off',                        the phone buzzes a moment on big hits (Dec 16)
+//     brk:   { p1: 30 },                        Break time (Dec 18): a break after this many minutes of play in a row (missing = off)
+//     run:   { p1: { sec: 600, last: 1766100000000 } },   play in a row: seconds, and when it last ticked
+//                                                (5 minutes away from the arcade start a new run: that was a break)
 //     hear: 'on' | 'off' }                       Hold to hear (Nov 27): holding a menu button says its name out loud
 //                                                (see "Hold to hear" in arcade/canvasmenu.js)
 // =====================================================================
@@ -43,6 +50,8 @@
   const MORE_MIN = 15;       // "a bit longer": minutes a grown-up can add
   const HOLD_MS = 3000;
   const WAKE = 6 * 60;       // bedtime lasts until 6:00 in the morning
+  const BREAK_AWAY = 5 * 60 * 1000;   // break time: 5 minutes away from the arcade is a break (a new run starts)
+  const BREAKS = [0, 15, 30, 45, 60]; // the choices in the Parent corner (0 = off)
 
   // Which page is this? Pages in a folder load '../arcade/parent.js'; the hub loads 'arcade/parent.js'.
   const src = (document.currentScript && document.currentScript.getAttribute('src')) || '';
@@ -52,11 +61,12 @@
   const ROOT = inFolder ? '../' : '';
   const COUNTED = WHERE !== 'parent';          // time in the Parent corner isn't play time
 
+  const P = {};              // (tests: P._now; filled into Arcade.parent below)
   // ---- reading + writing ----
   function load() {
     let d = null;
     try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) { d = null; }
-    d = Object.assign({ limit: {}, extra: {}, bed: {}, late: {}, time: {}, gfx: 'auto', slow: false, motion: 'auto', hear: 'on', sounds: 'new', buzz: 'on' }, d || {});
+    d = Object.assign({ limit: {}, extra: {}, bed: {}, late: {}, time: {}, brk: {}, run: {}, gfx: 'auto', slow: false, motion: 'auto', hear: 'on', sounds: 'new', buzz: 'on' }, d || {});
     return d;
   }
   function save(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* private mode etc. */ } }
@@ -139,6 +149,37 @@
     if (bed && now > bed + d.late[player].min - min) d.late[player].min = now - bed + min;
     save(d);
   }
+  // ---- break time (Dec 18) ----
+  // (tests pretend the clock with Arcade.parent._now)
+  const now = () => (P._now ? P._now() : Date.now());
+  function breakMin(player = me(), d = load()) { return +d.brk[player] || 0; }
+  function setBreak(player, min) {
+    const d = load();
+    if (BREAKS.includes(+min) && +min) d.brk[player] = +min; else delete d.brk[player];
+    delete d.run[player];
+    save(d);
+  }
+  // play in a row: seconds (0 when this player has been away for 5 minutes or more)
+  function runSec(player = me(), d = load()) {
+    const r = d.run[player];
+    return r && now() - r.last < BREAK_AWAY ? r.sec : 0;
+  }
+  function runAdd(seconds, player = me()) {
+    const d = load();
+    d.run[player] = { sec: runSec(player, d) + seconds, last: now() };
+    save(d);
+  }
+  // the break screen is up and nobody's away: keep the run going (so it isn't over just because the screen stayed up)
+  function runTouch(player = me()) {
+    const d = load(), r = d.run[player];
+    if (r) { r.last = now(); save(d); }
+  }
+  function isBreak(player = me()) {
+    const d = load(), m = breakMin(player, d);
+    return m > 0 && runSec(player, d) >= m * 60;
+  }
+  function endBreak(player = me()) { const d = load(); d.run[player] = { sec: 0, last: now() }; save(d); }
+
   // a time as words: 1170 -> '7:30 pm'
   function clock(min) {
     const h = Math.floor(min / 60) % 24, m = min % 60;
@@ -286,6 +327,15 @@
     `<path d="M24 112 Q100 92 176 112 L176 146 Q100 156 24 146 Z" fill="#8ecae6" stroke="#2b2b2b" stroke-width="7" stroke-linejoin="round"/>` +
     `<path d="M24 118 Q100 100 176 118" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>` +
     `<text x="150" y="40" font-family="Arial Black, sans-serif" font-size="24" fill="#fff" stroke="#2b2b2b" stroke-width="1.5">z</text><text x="168" y="22" font-family="Arial Black, sans-serif" font-size="17" fill="#fff" stroke="#2b2b2b" stroke-width="1.2">z</text></svg>`;
+  // break time's picture: a smiling cloud taking a slow breath, a little sun peeking out, a cup of water
+  const BREATHE = `<svg viewBox="0 0 200 160"><g class="pa-sun"><circle cx="150" cy="44" r="24" fill="#ffd166" stroke="#2b2b2b" stroke-width="6"/>` +
+    `<path d="M150 6 V14 M182 20 L176 26 M190 44 H182 M118 20 L124 26" stroke="#2b2b2b" stroke-width="5" stroke-linecap="round"/></g>` +
+    `<path d="M40 112 Q16 112 18 92 Q20 72 44 74 Q48 44 80 46 Q100 26 124 44 Q154 42 156 72 Q182 74 180 96 Q178 114 154 112 Z" fill="#fff" stroke="#2b2b2b" stroke-width="7" stroke-linejoin="round"/>` +
+    `<path d="M74 84 Q82 91 90 84 M110 84 Q118 91 126 84" fill="none" stroke="#2b2b2b" stroke-width="5" stroke-linecap="round"/>` +
+    `<ellipse cx="68" cy="96" rx="8" ry="5" fill="#ff8fab"/><ellipse cx="132" cy="96" rx="8" ry="5" fill="#ff8fab"/>` +
+    `<path d="M90 100 Q100 108 110 100" fill="none" stroke="#2b2b2b" stroke-width="5" stroke-linecap="round"/>` +
+    `<path d="M88 124 H112 L108 154 H92 Z" fill="#8ecae6" stroke="#2b2b2b" stroke-width="5" stroke-linejoin="round"/><path d="M91 134 H109" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>`;
+  const calmNow = () => { try { return !!(Arcade.calm && Arcade.calm()); } catch (e) { return false; } };
   let wall = null, wallKind = '';
   // while the wall is up, keys don't reach the game underneath
   const eatKeys = (e) => { if (wall && !wall.contains(e.target) && !gateEl) { e.stopPropagation(); e.preventDefault(); } };
@@ -293,19 +343,23 @@
     if (wall && wallKind === kind) return;
     if (wall) hideWall();
     wallKind = kind;
-    const bed = kind === 'bed';
+    const bed = kind === 'bed', brk = kind === 'break';
     if (window.__game && window.__game.pause) { try { window.__game.pause(); } catch (e) { /* skip */ } }   // kit games: pause
     try { if (Arcade.audio.master) Arcade.audio.master.gain.value = 0; } catch (e) { /* skip */ }           // and hush
     wall = Arcade.h('div', bed ? { class: 'pa-wall pa-night', 'data-bedtime': '1', role: 'dialog', 'aria-label': 'Time for bed' }
+      : brk ? { class: 'pa-wall pa-break' + (calmNow() ? ' pa-still' : ''), 'data-break': '1', role: 'dialog', 'aria-label': 'Time for a break' }
       : { class: 'pa-wall', 'data-timeup': '1', role: 'dialog', 'aria-label': 'All done for today' });
     const box = Arcade.h('div', { class: 'pa-wallbox' }, bed
       ? `<div class="pa-moon">${SLEEPY}</div><h1>Time for bed!</h1><p>Good night! See you in the morning.</p>`
+      : brk ? `<div class="pa-moon pa-breathe">${BREATHE}</div><h1>Time for a break!</h1><p>Stretch up high, have a drink of water, and rest your eyes.</p>`
       : `<div class="pa-moon">${MOON}</div><h1>All done for today!</h1><p>See you tomorrow!</p>`);
     if (WHERE !== 'hub') {
       const home = Arcade.h('a', { class: 'pa-home', href: ROOT + 'index.html', 'aria-label': 'Arcade' }, Arcade.icons.home);
       box.appendChild(home);
     }
-    box.appendChild(grownButton(MORE_MIN + ' more minutes', () => { if (bed) stayUp(); else giveMore(); hideWall(); checkLimit(); }));
+    box.appendChild(brk ? grownButton('Keep playing', () => { endBreak(); hideWall(); checkLimit(); })
+      : grownButton(MORE_MIN + ' more minutes', () => { if (bed) stayUp(); else giveMore(); hideWall(); checkLimit(); }));
+    if (brk) try { if (window.ArcadeVoice) ArcadeVoice.say(['Time for a break!', 'Stretch up high, and have a drink of water.']); } catch (e) { /* no voice */ }
     wall.appendChild(box);
     document.body.appendChild(wall);
     addEventListener('keydown', eatKeys, true);
@@ -317,13 +371,18 @@
     try { Arcade.audio.applyVolumes(); } catch (e) { /* skip */ }
   }
   // bedtime first (it's the one that lasts till morning), then the daily minutes
-  function checkLimit() { if (!COUNTED) return; if (isBedtime()) showWall('bed'); else if (isOver()) showWall('time'); else hideWall(); }
+  function checkLimit() { if (!COUNTED) return; if (isBedtime()) showWall('bed'); else if (isOver()) showWall('time'); else if (isBreak()) showWall('break'); else hideWall(); }
 
   // ---- the clock: every 5 seconds the page is showing ----
   function tick() {
     if (!COUNTED || document.hidden) return;
-    if (wall) { if (wallKind === 'time' && isBedtime()) showWall('bed'); return; }   // (time's up turning into bedtime)
+    if (wall) {
+      if (wallKind !== 'bed' && isBedtime()) showWall('bed');          // (time's up / a break turning into bedtime)
+      else if (wallKind === 'break') { runTouch(); if (isOver()) showWall('time'); }
+      return;
+    }
     add(TICK);
+    runAdd(TICK);
     checkLimit();
   }
   setInterval(tick, TICK * 1000);
@@ -377,6 +436,16 @@
       text-shadow: 3px 3px 0 #2b2b2b, -2px -2px 0 #2b2b2b, 2px -2px 0 #2b2b2b, -2px 2px 0 #2b2b2b;
       box-shadow: inset 0 -8px 0 rgba(0,0,0,0.1), inset 0 8px 0 rgba(255,255,255,0.35), 0 5px 0 rgba(0,0,0,0.3); }
     .pa-night .pa-wallbox h1 { background: #7b5cff; }
+    /* break time (Dec 18): a soft green sky, slow rays, the cloud breathing in and out (4 seconds each way) */
+    .pa-break { background: radial-gradient(circle at 50% 30%, #2a9d8f 0, #144f4a 72%); }
+    .pa-break .pa-wallbox { background: linear-gradient(rgba(255,255,255,0.1), rgba(255,255,255,0) 80px), linear-gradient(#21867a, #0f3f3b); }
+    .pa-break .pa-wallbox h1 { background: #06c48f; }
+    .pa-break::before { animation-duration: 120s; }
+    .pa-breathe { animation: paBreathe 4s ease-in-out infinite alternate; transform-origin: 50% 70%; }
+    .pa-breathe .pa-sun { animation: paPeek 6s ease-in-out infinite alternate; }
+    @keyframes paBreathe { from { transform: scale(0.94); } to { transform: scale(1.06); } }
+    @keyframes paPeek { from { transform: translateY(8px); } to { transform: translateY(-4px); } }
+    .pa-still .pa-breathe, .pa-still .pa-sun, .pa-still::before, .pa-still::after { animation: none; }
     .pa-wallbox p { margin: 2px 0 6px; font-family: 'Fredoka', 'Trebuchet MS', sans-serif; font-size: clamp(18px, 3.4vw, 26px); font-weight: 600;
       text-shadow: 2px 2px 0 #2b2b2b; }
     .pa-home { position: relative; width: 76px; height: 76px; border-radius: 50%; border: 5px solid #2b2b2b; background: #fff; display: grid; place-items: center;
@@ -428,14 +497,15 @@
     @keyframes paFloat { to { transform: translateY(-10px) rotate(3deg); } }
     @keyframes paSpin { to { transform: rotate(360deg); } }
     @keyframes paTwinkle { from { opacity: 0.45; } to { opacity: 1; } }
-    @media (prefers-reduced-motion: reduce) { .pa-moon, .pa-wall::before, .pa-wall::after { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .pa-moon, .pa-wall::before, .pa-wall::after, .pa-breathe .pa-sun { animation: none; } }
     @media (max-height: 430px) { .pa-wallbox { flex-direction: row; flex-wrap: wrap; justify-content: center; padding: 10px 18px 16px; } .pa-wallbox h1 { width: auto; } .pa-wallbox p { width: 100%; } .pa-moon { width: 100px; order: -1; } }
   `));
 
-  Arcade.parent = {
+  Arcade.parent = Object.assign(P, {
     where: WHERE, load, save, today, add, total, allowed, isOver, giveMore, holdButton, open, checkLimit, gate, passed, grownButton,
     gateAnswer: () => gateNums.slice(),        // (tests only: the three numbers the open check asks for)
     bedtime, isBedtime, stayUp, clock, nowMin, night, WAKE,
+    breakMin, setBreak, runSec, isBreak, endBreak, BREAKS,
     // drawing quality for the kit: true = draw fewer pixels (old tablets)
     lite() { const d = load(); return d.gfx === 'fast' || (d.gfx !== 'sharp' && !!d.slow); },
     // the kit calls this when it measures slow frames
@@ -455,5 +525,5 @@
     setSounds(v) { const d = load(); d.sounds = v === 'classic' ? 'classic' : 'new'; save(d); },
     deviceCalm() { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } },
     _tick: tick, MORE_MIN, KEEP_DAYS,
-  };
+  });
 })();
