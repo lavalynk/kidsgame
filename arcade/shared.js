@@ -2630,7 +2630,7 @@
     const canvas = h('canvas');
     stage.appendChild(canvas);
     document.body.appendChild(stage);
-    const ctx = canvas.getContext('2d', { alpha: false });   // (opaque: every game paints its whole picture, so the browser needn't blend it with the page: Nov 24)
+    const ctx = canvas.getContext('2d', { alpha: !!config.layer3D });   // (opaque: every game paints its whole picture, so the browser needn't blend it with the page: Nov 24. Dec 18: Bowling's 3D picture sits UNDER the game canvas, so its canvas is see-through: config.layer3D)
     if (CM) CM.boot();                       // (after the game's canvas, so the game's canvas stays the page's first one)
 
     const back = h('a', { class: 'round-btn ar-corner ar-back', href: config.home || '../index.html', 'aria-label': 'Back to arcade' }, icons.home);

@@ -2,11 +2,16 @@
 
 Newest first. Written for humans.
 
+## Dec 18, 2026: Bowling Buddies gets ready to run smoothly
+
+- A small change in the shared game code: the game picture is now see-through only in Bowling Buddies (so its 3D alley can show underneath it without being copied every frame). Every other game keeps its solid picture, exactly as before.
+
 ## Maze: a treat that can't hop any more stops wiggling
 - When the cheeky treat has nowhere left to hop, it now stops wiggling and simply waits to be caught, so it no longer looks like it's about to run off again.
 
 ## Menu buttons big enough on the smallest sideways phones
 - On the smallest phones held sideways (like an iPhone SE), menu buttons such as Back, Shop, Again, Menu and Arcade came out 42 px high, a bit small for little fingers. They are now at least 50 px. So are small round buttons like Mini RC Racers' Steer and Help. Bigger screens look the same as before.
+
 
 ## 2026-12-18 (Friday) — Launch build: no little one gets stuck in the sports games
 
