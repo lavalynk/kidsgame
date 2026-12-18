@@ -2,6 +2,9 @@
 
 Newest first. Written for humans.
 
+## Menus: the corner Home button no longer sits on the menu panel
+- On phones held upright, the menus (My House, the coloring book, game screens) now start just under the corner Home button instead of under its edge.
+
 ## 2026-12-18 (Friday) — Launch build: sports games tidy-up
 
 - **Help cards read cleanly**: Putt-Putt Park, Hoop Heroes and Bullseye Adventure showed bits of web code like "&amp;" and

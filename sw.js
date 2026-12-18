@@ -59,7 +59,7 @@ const FILES = [
   ['arcade/badges.js', '47c57817ae569cd3'],
   ['arcade/band.js', 'cde69d7b751eef16'],
   ['arcade/buddy.js', '4ec9fd19ab64c6dc'],
-  ['arcade/canvasmenu.js', '750ca7108fc3ecd5'],
+  ['arcade/canvasmenu.js', 'b55a832a386344a8'],
   ['arcade/daily.js', '15ac74b398d566c7'],
   ['arcade/devtools.js', '5ed14584049d100d'],
   ['arcade/gsap.min.js', '28033e449a31ebcc'],

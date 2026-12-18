@@ -334,7 +334,7 @@
     S = { t: 0, card: [], course: !!level.course, done: false, list: c.holes, crs: c, beach: !!c.beach, snow: !!c.snow, look: c.look };
     loadHole(level.course ? 0 : c.holes.findIndex(h => h.id === level.id));
     window.__golfState = () => ({
-      hole: S.hole.id, idx: S.idx, strokes: S.strokes, par: S.hole.par, state: S.state, moving: S.moving, done: S.done, course: S.course, card: S.card.slice(),
+      hole: S.hole.id, idx: S.idx, still: S.still || 0, strokes: S.strokes, par: S.hole.par, state: S.state, moving: S.moving, done: S.done, course: S.course, card: S.card.slice(),
       ball: { x: Math.round(S.ball.x), y: Math.round(S.ball.y) }, cup: S.hole.cup, cupR: cupOptions().cupR, magnetR: cupOptions().magnetR, holes: S.list.length, beach: S.beach, snow: S.snow, bumps: S.bumps || 0, crabs: S.crabs || 0,
       aceSlows: S.aceSlows || 0, film: G.film && G.film.info(),
       replay: S.rp ? { t: S.rp.t, hit: S.rp.hit, age: S.rp.age, drop: S.rp.drop } : null, replays: S.replays || 0, recN: S.rec ? S.rec.length : 0, putDist: Math.round(S.putDist || 0), walls: S.walls || 0,
@@ -350,7 +350,7 @@
   function say(text, color) { S.msg = { text, color: color || '#fff', t: 0 }; }
   function shoot(angle, power) {
     const sp = MIN_SPEED + (MAX_SPEED - MIN_SPEED) * math.clamp(power, 0, 1);
-    S.last = { x: S.ball.x, y: S.ball.y };
+    S.last = { x: S.ball.x, y: S.ball.y }; S.still = 0;
     S.ball.vx = Math.cos(angle) * sp; S.ball.vy = Math.sin(angle) * sp;
     S.strokes++; S.moving = true; S.state = 'roll'; S.walls = 0; S.bumps = 0; S.fromSand = false;
     S.still = { x: S.ball.x, y: S.ball.y, n: 0 };
@@ -622,6 +622,7 @@
     if (turn) { S.keyAim += turn * dt * 1.7; S.keys = true; }
     if (g.input.down('Space', 'Enter')) { S.keys = true; S.charging = true; S.keyT = (S.keyT || 0) + dt; S.keyPower = 1 - Math.abs(((S.keyT * 0.9) % 2) - 1); }
     else if (S.charging) { S.charging = false; S.keyT = 0; if (S.keyPower > 0.03) shoot(S.keyAim, S.keyPower); }
+    S.still = p.down || S.charging || turn || g.demo ? 0 : (S.still || 0) + dt;   // (Dec 18) sitting still: the pulling hand comes back after 6 s
   }
 
   // "Show me" (see showMe in the Arcade.start config below)
@@ -1484,7 +1485,7 @@
       // a hint while nothing is happening: a soft ring pulsing round the ball
       const k = (S.t * 1.2) % 1;
       ctx.strokeStyle = `rgba(255,255,255,${0.8 * (1 - k)})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(b.x, b.y, BR + 4 + k * 22, 0, 7); ctx.stroke();
-      if (S.strokes === 0 && S.intro <= 0) drawHand(ctx, b, S.hole);
+      if ((S.strokes === 0 || (S.still || 0) > 6) && S.intro <= 0) drawHand(ctx, b, S.hole);   // (Dec 18: and after 6 s sitting still)
       return;
     }
     const col = power < 0.45 ? '#06d6a0' : power < 0.8 ? '#ffd166' : '#ef476f';

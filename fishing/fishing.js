@@ -193,6 +193,7 @@
   // ---------------------------------------------------------------
   const party = () => Arcade.net && Arcade.net.party;
   let friendsGame = false, countdown = 0, goT = 0;
+  let still = 0;   // (Dec 18) seconds ready to cast with no finger down: the cast tip comes back after a while
   let friendBest = {};          // seat -> { sp: species id or null, cm, n: fish caught, done }
   let fWired = false;
   const peerOf = (seat) => Object.assign({ pet: 'cat', color: '#4cc9f0', name: '' }, (party() && party().peers[seat]) || {});
@@ -285,7 +286,7 @@
 
     // ---- test hooks (used by the automated tests) ----
     window.__fishingState = () => ({
-      phase, mode, loc: locId, frozen, holes: frozen ? ICE_HOLES.slice() : null, rod: rod.id, difficulty: g.difficulty, friends: friendsGame, countdown, ended,
+      phase, still, mode, loc: locId, frozen, holes: frozen ? ICE_HOLES.slice() : null, rod: rod.id, difficulty: g.difficulty, friends: friendsGame, countdown, ended,
       friendBest: JSON.parse(JSON.stringify(friendBest)), best: stats.best && { species: stats.best.sp.id, cm: stats.best.cm },
       bobber: bobber && { x: bobber.x, y: bobber.y, lureY: bobber.lureY, lureTarget: bobber.lureTarget, dip: bobber.dip },
       fish: fish.map(f => ({ id: f.id, species: f.sp.id, rarity: f.sp.rarity, x: f.x, y: f.y, state: f.state, beat: f.beat || 1 })),
@@ -445,6 +446,7 @@
     if (bobber) g.looks.trail(bobber.x, bobber.lureY, { scale: 0.8 });
     if (phase !== musicPhase) { musicPhase = phase; g.music.mood({ energy: PHASE_ENERGY[phase] != null ? PHASE_ENERGY[phase] : 1 }); }
     const inp = g.input, ptr = inp.pointer;
+    still = phase === 'idle' && !card && !ptr.down && !inp.down('Space') && !g.demo ? still + dt : 0;
     // --- read input once: a "press" and "release" from pointer or Space ---
     if (kid.on) kidThink(g, dt);            // the playtest robot (a pretend child) decides what to press
     const spaceDown = kid.on ? kid.space : inp.down('Space');
@@ -452,7 +454,8 @@
     const spacePressed = spaceHit || (spaceDown && !prevSpace);
     const spaceReleased = (!spaceDown && prevSpace) || (spaceHit && !spaceDown);
     prevSpace = spaceDown;
-    const onDone = !kid.on && mode === 'relax' && ptr.justDown && inBox(ptr, DONE_BTN);
+    // (Dec 18: the finger target reaches a bit past the drawn button, so it's at least 48 px tall on a small sideways phone)
+    const onDone = !kid.on && mode === 'relax' && ptr.justDown && inBox(ptr, { x: DONE_BTN.x - 8, y: DONE_BTN.y - 8, w: DONE_BTN.w + 16, h: DONE_BTN.h + 26 });
     const ptrPressed = !kid.on && ptr.justDown && !onDone;
     let pressed = ptrPressed || spacePressed;
     let holding = (!kid.on && ptr.down) || spaceDown;
@@ -2513,7 +2516,7 @@
     drawReelBar(g, ctx);
     for (const p of popups) D.popup(ctx, p, { life: 1.5 });
     // first-time hint
-    if (phase === 'idle' && caughtCount === 0 && !card && countdown <= 0) drawCastHint(g, ctx);
+    if (phase === 'idle' && (caughtCount === 0 || still > 7) && !card && countdown <= 0) drawCastHint(g, ctx);   // (Dec 18: and after 7 s sitting still)
     if (g.state === 'play') g.film.hud(ctx);           // (the score stays put while the camera leans in)
     drawHUD(g, ctx);
     if (g.state === 'play') g.film.world(ctx);

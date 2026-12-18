@@ -1959,7 +1959,7 @@
   function cornerBottom(x0, x1) {
     let b = 0;
     for (const el of document.querySelectorAll('.ar-corner')) {
-      if (!el.offsetParent || getComputedStyle(el).visibility === 'hidden') continue;
+      if (!el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') continue;   // (Dec 18: not offsetParent: it's always null for these position:fixed buttons, so none was ever counted)
       const r = el.getBoundingClientRect();
       if (!r.width || r.right * dpr < x0 || r.left * dpr > x1) continue;
       b = Math.max(b, r.bottom * dpr);
