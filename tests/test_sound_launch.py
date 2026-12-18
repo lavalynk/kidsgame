@@ -56,15 +56,15 @@ with sync_playwright() as pw:
     r = pg.evaluate("""async () => {
       const A = Arcade.audio, real = A.ensure(); const out = {};
       await real.suspend(); out.before = real.state;
-      document.body.dispatchEvent(new Event('touchend', { bubbles: true }));
+      window.dispatchEvent(new Event('touchend'));   // (on the window: a game's own touch code expects a real finger)
       await new Promise(r => setTimeout(r, 300)); out.afterTouch = real.state;
       // an iPhone's 'interrupted' (headless Chrome never makes one: pretend, on the real context, for a moment)
       let woke = 0, st = 'interrupted'; const realResume = real.resume.bind(real);
       Object.defineProperty(real, 'state', { configurable: true, get: () => st });
       real.resume = () => { woke++; return Promise.resolve(); };
-      document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      window.dispatchEvent(new MouseEvent('click'));
       out.interrupted = woke;
-      st = 'running'; document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      st = 'running'; window.dispatchEvent(new MouseEvent('click'));
       out.runningLeftAlone = woke === 1;
       delete real.state; real.resume = realResume; return out; }""")
     check(r['before'] == 'suspended' and r['afterTouch'] == 'running', f"a touch anywhere wakes paused sound ({r['before']} -> {r['afterTouch']})")
