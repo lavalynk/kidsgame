@@ -2,6 +2,11 @@
 
 Newest first. Written for humans.
 
+## Turbo Bike: a helping hand for new riders, and a push when stuck
+- **First ride:** on Sunny Start, if a new rider hasn't pressed Gas a second after GO, a pointing hand bobs on the green button and the voice says "Hold the green button to go!". The first time they fly off a ramp it says "Tap the picture to do a flip!". Once they've ridden, it never shows on that track again.
+- **Sitting still:** anyone who lets go of everything for 8 seconds sees the hand again. Sitting still never moves the bike by itself.
+- **Stuck:** a rider who keeps trying (or keeps tumbling) for 20 seconds without getting further gets "Here's a push!" onto flat ground just ahead. Not in races with friends. (Test: tests/test_bike_help.py, which also checks every button is at least 48 px on a small sideways phone.)
+
 ## Dec 18, 2026: The little news notes never cover the level pictures
 
 - On a small phone turned sideways, the "Surprise!" note (today's Daily Surprise is in this game) slid in over the first level picture in Fishing and other games.
