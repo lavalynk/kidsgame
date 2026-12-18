@@ -136,6 +136,8 @@ window.QuestArt = (function () {
     if (going && gait > 0) ctx.translate(0, -gait * R * 0.22);
     if (f.state === 'lunge' || f.state === 'swoop' || f.state === 'slide') ctx.transform(1, 0, -f.face * 0.22, 1, 0, 0);      // leaning into it
     ctx.scale(f.face * (2 - sq) * pop, sq * pop);
+    // (Dec 18, launch build) colors are turned by hand everywhere now: the canvas filter took a slow phone in the Sky Castle
+    // fight from 55 pictures a second down to about 1 (it repaints through a filter for every baddie, every frame).
     if (f.hue && (FILTER_OK && !api.noFilter)) ctx.filter = 'hue-rotate(' + f.hue + 'deg)';           // (Dec 17: one of the 100 kinds = a new color)
     else if (f.hue) { hookColors(ctx); tintDeg = f.hue; }                // (older Safari: turn the colors ourselves)
     const type = look(f);
@@ -532,6 +534,6 @@ window.QuestArt = (function () {
     else if (id === 'frosthat') { ctx.beginPath(); ctx.moveTo(-40, 26); ctx.quadraticCurveTo(0, 36, 40, 26); ctx.lineTo(4, -44); ctx.closePath(); ctx.fillStyle = '#4cc9f0'; ctx.fill(); line(ctx, 4); for (const [px, py] of [[-6, 0], [12, 14], [0, -22]]) draw.star(ctx, px, py, 7, '#fff', 2); }
     ctx.restore();
   }
-  const api = { FILTER_OK, noFilter: false, hueTurn, animator, COMBO, shard, shot, friend, gear, hitStar, hero, swoosh, foe, snowball, snowLane, jar, potion, heart, pickup, chest, background, front, spell, THEMES, POTION_SVG, BONK_SVG };
+  const api = { FILTER_OK, noFilter: true, hueTurn, animator, COMBO, shard, shot, friend, gear, hitStar, hero, swoosh, foe, snowball, snowLane, jar, potion, heart, pickup, chest, background, front, spell, THEMES, POTION_SVG, BONK_SVG };
   return api;
 })();
