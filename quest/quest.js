@@ -347,6 +347,7 @@
       cam: 0, wave: back ? back.wave : 0, locked: false, spawns: [], foes: [], bolts: [], puffs: [], rings: [], drops: [], poofs: [], texts: [], balls: [],
       jars: st.jars.map(([x, kind], i) => ({ x, y: Y0 + 18 + (i % 3) * 38, kind, wob: 0 })),
       shots: [], friend: null, boost: null, arrows: 0, charged: 0, friendHits: 0,
+      tut: st.id === 's1' && !back && !g.demo && !(g.save.data || {}).qtaught ? { step: 0, t: 0, x0: null, said: -1 } : null,      // (Dec 18) the very first play: walk, bonk, jump
       go: 0, intro: null, score: 0, poofed: 0, bumps: 0, waveBumps: {}, waveT: {}, spell: null, won: false, lost: false, chest: false, endT: 0, bot: false, fast: 1, maxSpell: 0,
       story: !back && !g.demo && st.story ? st.story : '', storyT: 0,      // (Dec 17: the story line for this place, shown for a few seconds at the start)
     };
@@ -360,7 +361,7 @@
     if (has('bag')) S.potions = Math.max(S.potions, 2);   // the Potion Bag (Dec 17)
     if (g.demo) S.potions = 2;                         // ("Show me": enough potions for a little magic)
     window.__questState = () => ({
-      stage: S.st.id, story: S.storyT < STORY_T ? S.story : '', jars: S.jars.length, endLines: S.endLines || [], happy: !!S.happy, intro: S.intro ? S.intro.name : '', ending: S.phase === 'ending' ? +S.eT.toFixed(1) : -1, drops5: S.drops5, phase: S.phase, hero: S.hero.def.id, hearts: S.hero.hearts, maxHearts: S.hero.max, potions: S.potions, wave: S.wave, waves: S.st.waves.length, locked: S.locked,
+      stage: S.st.id, story: S.storyT < STORY_T ? S.story : '', jars: S.jars.length, endLines: S.endLines || [], happy: !!S.happy, intro: S.intro ? S.intro.name : '', teach: S.tut && S.tut.t > 0 ? (TEACH[S.tut.step] || {}).key || '' : '', ending: S.phase === 'ending' ? +S.eT.toFixed(1) : -1, drops5: S.drops5, phase: S.phase, hero: S.hero.def.id, hearts: S.hero.hearts, maxHearts: S.hero.max, potions: S.potions, wave: S.wave, waves: S.st.waves.length, locked: S.locked,
       foes: S.foes.filter(f => f.state !== 'poof').length, poofed: S.poofed, x: Math.round(S.hero.x), y: Math.round(S.hero.y), score: S.score, won: S.won, lost: S.lost, spell: S.maxSpell, bumps: S.bumps,
       boss: (S.foes.find(isBoss) || {}).hp || 0, bossType: (S.foes.find(isBoss) || {}).type || '',
       bossBalls: (S.foes.find(f => f.act === 'snowking') || {}).balls || 0, ballHits: S.ballHits || 0,
@@ -1359,6 +1360,7 @@
       g.sfx('star'); if (wave.boss) { g.music.mood({ energy: 1, tempo: 1 }); if (g.music.boss && S.wave < st.waves.length) g.music.boss(false); }   // (back to the level's song if there's more to walk; a boss at the end ends on its own song)
     }
     if (S.go > 0) S.go -= dt;
+    if (S.tut) teach(g, h, dt);
     // (Dec 18) standing still while the way is open: GO! blinks again every few seconds (a little one may not know to walk on to the chest)
     if (!S.locked && !S.won && !S.lost && S.go <= 0 && !(S.story && S.storyT < STORY_T)) {
       if (S.idleX == null || Math.abs(h.x - S.idleX) > 6) { S.idleX = h.x; S.idleT = 0; }
@@ -1658,8 +1660,55 @@
   }
   // the story line (Dec 17): a little Grumbo in his droopy hat and one short sentence, for a few seconds
   const STORY_T = 5;
+  // (Dec 18) the very first time in Sunny Meadow: a bubble over the hero shows the button to press, and says it.
+  // 1 walk (after the story line), 2 bonk (when the first baddies come), 3 jump. Each one goes when it's done, or after 10 s.
+  const TEACH = [
+    { key: 'walk', say: 'Walk this way!' },
+    { key: 'bonk', say: 'Tap the star to bonk!' },
+    { key: 'jump', say: 'Tap the green arrow to jump!' },
+  ];
+  function teach(g, h, dt) {
+    const T = S.tut, step = TEACH[T.step];
+    if (!step) { S.tut = null; g.save.data.qtaught = true; g.store(); return; }
+    const ready = T.step === 0 ? !(S.story && S.storyT < STORY_T) : T.step === 1 ? S.locked && S.foes.length > 0 : true;
+    if (!ready) return;
+    if (T.x0 == null) T.x0 = h.x;
+    T.t += dt;
+    if (T.said !== T.step && T.t > 0.3 && tell(step.say)) T.said = T.step;
+    const done = T.step === 0 ? h.x - T.x0 > 140 : T.step === 1 ? S.hits > 0 || S.poofed > 0 : S.jumps > 0;
+    if (done || T.t > 10) { if (done) { g.sfx('star'); sparkle(h.x, h.y - 200, { count: 14, shape: 'star', speed: 220, size: 9, life: 0.6 }); } T.step++; T.t = 0; T.x0 = null; }
+  }
+  function teachBubble(ctx, t) {
+    const T = S.tut, step = TEACH[T.step], h = S.hero;
+    if (!step || T.t <= 0) return;
+    const a = Math.min(1, T.t * 4), bob = Math.sin(t * 5) * 6, x = math.clamp(sx(h.x), 90, W - 90), y = Math.max(150, h.y - h.z - 222) + bob;
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.fillStyle = '#fff'; draw.rr(ctx, x - 62, y - 52, 124, 104, 26); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x - 16, y + 50); ctx.lineTo(x + 16, y + 50); ctx.lineTo(x, y + 72); ctx.closePath(); ctx.fill();
+    ctx.lineWidth = 5; ctx.strokeStyle = draw.INK; draw.rr(ctx, x - 62, y - 52, 124, 104, 26); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.fillRect(x - 14, y + 46, 28, 8);
+    ctx.beginPath(); ctx.moveTo(x - 16, y + 52); ctx.lineTo(x, y + 72); ctx.lineTo(x + 16, y + 52); ctx.stroke();
+    const press = Math.floor(t * 2.5) % 2 === 0 ? 1 : 0.88, r = 34 * press;      // the button "pressed" again and again
+    const col = { walk: '#4cc9f0', bonk: '#ff9f1c', jump: '#06d6a0' }[step.key];
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = 5; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.lineJoin = 'round';
+    if (step.key === 'bonk') draw.star(ctx, x, y, r * 0.62, '#fff', 3);
+    else {
+      ctx.save(); ctx.translate(x, y); if (step.key === 'jump') ctx.rotate(-Math.PI / 2);
+      ctx.beginPath(); ctx.moveTo(r * 0.5, 0); ctx.lineTo(-r * 0.15, -r * 0.45); ctx.lineTo(-r * 0.15, -r * 0.18); ctx.lineTo(-r * 0.5, -r * 0.18); ctx.lineTo(-r * 0.5, r * 0.18); ctx.lineTo(-r * 0.15, r * 0.18); ctx.lineTo(-r * 0.15, r * 0.45); ctx.closePath();
+      ctx.fill(); ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
+    }
+    if (step.key === 'walk') {        // big arrows pointing the way, next to the hero
+      for (let i = 0; i < 3; i++) {
+        const ax = x + 110 + i * 44 + ((t * 60) % 44), ay = h.y - h.z - 70;
+        ctx.globalAlpha = a * (0.35 + 0.65 * (1 - i / 3));
+        ctx.beginPath(); ctx.moveTo(ax + 22, ay); ctx.lineTo(ax - 8, ay - 24); ctx.lineTo(ax - 8, ay + 24); ctx.closePath(); ctx.fillStyle = '#06d6a0'; ctx.fill(); ctx.lineWidth = 4; ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
   // (Dec 18) a boss arrives: its name card drops in from the top with its face, a thump and a little shake (the big ones say their name)
-  const INTRO_T = 2.6;
+  const INTRO_T = 2.4;
   function bossIntro(g, type, big) {
     const def = FOES[type];
     S.intro = { type, name: def.boss, color: def.color || '#ffd166', big, t: 0 };
@@ -1782,6 +1831,7 @@
     st.waves.forEach((w, i) => { const x = W / 2 - (st.waves.length - 1) * 15 + i * 30; if (w.boss) draw.star(ctx, x, 30, w.boss === true ? 11 : 8, i < S.wave ? '#06d6a0' : '#ffc93c', 3); else draw.circle(ctx, x, 30, 8, i < S.wave ? '#06d6a0' : i === S.wave && S.locked ? '#ffd166' : '#fff', 3); });
     if (S.story && S.storyT < STORY_T) storyBanner(ctx);
     if (S.intro) introCard(ctx, t);
+    if (S.tut && !S.won) teachBubble(ctx, t);
     if (S.go > 0 && !S.locked && !S.won && Math.floor(t * 3) % 2 === 0) {
       draw.text(ctx, 'GO!', W - 150, 200, { size: 44, color: '#06d6a0' });
       ctx.beginPath(); ctx.moveTo(W - 60, 200); ctx.lineTo(W - 96, 174); ctx.lineTo(W - 96, 226); ctx.closePath(); ctx.fillStyle = '#06d6a0'; ctx.fill(); ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.strokeStyle = draw.INK; ctx.stroke();

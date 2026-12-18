@@ -375,6 +375,18 @@ with sync_playwright() as pw:
           f"Start fresh: after the check every place, hero and treasure is gone, trophies stay ({len(before['levels'])} places -> {len(after['levels'])})")
     check(pg.locator('[data-gate]').count() == 0, 'Start fresh: back to the places, with Potion Quest from the start')
 
+    # ---- (Dec 18, launch build) the very first play of the Meadow shows (and says) walk, bonk, jump ----
+    pg.evaluate("() => { const s = JSON.parse(localStorage.getItem('kidsArcade.v1')); delete s.games.quest.data.qtaught; localStorage.setItem('kidsArcade.v1', JSON.stringify(s)); }")
+    pg.reload(); pg.wait_for_timeout(1500)
+    play(pg, 's1'); pg.evaluate('__questPick(1)')
+    try: pg.wait_for_function("__questState().teach == 'walk'", timeout=9000)
+    except Exception: pass
+    check(ST(pg)['teach'] == 'walk', f"first time in the Meadow: after the story, a bubble shows how to walk ({ST(pg)['teach']!r})")
+    pg.screenshot(path=str(OUT / 'quest-teach-walk.png'))
+    pg.keyboard.down('ArrowRight'); pg.wait_for_timeout(900); pg.keyboard.up('ArrowRight'); pg.wait_for_timeout(200)
+    check(ST(pg)['teach'] != 'walk', 'walking a little: the walk bubble goes (the next one waits for the baddies)')
+    check(pg.evaluate("(window.ArcadeVoice && ArcadeVoice.said || []).includes('Walk this way!')"), 'the walk tip is said out loud too')
+
     # ---- (Dec 18, launch build) a scrambled save from an older version is tidied up and never breaks the game ----
     pg.evaluate('''() => { const s = JSON.parse(localStorage.getItem('kidsArcade.v1')); s.games.quest.data = { hero: 'dragon', gear: { knight: ['nope', 'goldsword', 'goldsword'], cat: ['x'] },
       seen: [1, 1, 'x', 500], spot: { level: 's99', wave: 2, hero: 'knight' }, carry: { next: 's2', hero: 'ghost', potions: 3 }, won: 5 }; localStorage.setItem('kidsArcade.v1', JSON.stringify(s)); }''')
