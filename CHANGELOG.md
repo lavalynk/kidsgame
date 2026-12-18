@@ -2,6 +2,14 @@
 
 Newest first. Written for humans.
 
+## 2026-12-18 (Friday, evening) — Sound ready for launch
+
+- **Sound starts on phones.** Any tap, click or key anywhere wakes the sound again, also after an iPhone pauses it
+  for a call, Siri or a trip to the home screen. Older iPhones that only count the end of a touch work too.
+- **Mute means quiet now.** Turning all sound off while a sentence is being read stops the voice straight away.
+- **One warm voice.** Bubble School's questions and Mini RC Racers' "You win!" use the same voice as the spoken how-to,
+  and Bubble School says nothing while the sound is muted. (Test: tests/test_sound_launch.py)
+
 ## 2026-12-18 (Friday, evening) — Potion Quest: a real ending, safer saves, fairer levels
 
 - **A happy ending.** After the last boss, the five rainbow drops fly together into the Rainbow Potion, a rainbow grows over the meadow, Grumbo cheers with the heroes and it says "The End!". Tap the arrow (or wait) to see the results.

@@ -451,13 +451,17 @@
       }
     },
     applyVolumes() {
-      if (!this.ctx) return;
       const s = store.settings();
+      // (Dec 18) mute means quiet NOW: a sentence that's being read out stops too
+      // (cancel first clears anything waiting behind the how-to, stop() ends the how-to, the last cancel ends the rest)
+      if (s.muted && window.speechSynthesis) try { speechSynthesis.cancel(); if (window.ArcadeVoice) ArcadeVoice.stop(); speechSynthesis.cancel(); } catch (e) { /* fine */ }
+      if (!this.ctx) return;
       this.master.gain.value = s.muted ? 0 : 1;
       this.sfxGain.gain.value = s.sfx * 0.7;
       this.musicGain.gain.value = s.musicOn === false ? 0 : s.music * 0.7;   // each player can switch music off
     },
-    resume() { const c = this.ensure(); if (c && c.state === 'suspended') c.resume(); },
+    // (Dec 18) iPhones also pause the sound as 'interrupted' (a call, Siri, an alarm): wake it from either
+    resume() { const c = this.ensure(); if (c && (c.state === 'suspended' || c.state === 'interrupted')) { try { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* fine */ } } },
     // The "room" for the reverb (Nov 29, Keith: "nicer music": made more like a real room).
     // A real room: a tiny wait before the first echo (pre-delay), a few clear early bounces off the walls,
     // then a soft tail that gets darker as it fades (walls soak up the high sounds first). Left and right
@@ -1702,6 +1706,16 @@
       }
     },
   };
+  // (Dec 18, launch build) Phones only let sound start from a touch, and an iPhone pauses it again after a call, Siri or
+  // a trip to the home screen. Every touch, click or key anywhere on the page wakes the sound back up (only once it
+  // exists: nothing here makes sound by itself). touchend and click as well as pointerdown, because older iPhones
+  // only count the END of a touch as "the child wants sound".
+  {
+    const wake = () => { const c = audio.ctx; if (c && c.state !== 'running' && c.state !== 'closed') audio.resume(); };
+    for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(ev, wake, { capture: true, passive: true });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+    addEventListener('pageshow', wake);
+  }
 
   // ------------------------------------------------------------------
   // Particles (confetti, sparkles, dust, splashes)
