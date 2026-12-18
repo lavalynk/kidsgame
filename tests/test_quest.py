@@ -276,7 +276,9 @@ with sync_playwright() as pw:
     check(ST(pg)['wave'] >= 1, 'the bot clears the first snowy wave (dodging the lanes)')
     pg.evaluate('__questWave(5); __questBot(true, 1)')
     pg.wait_for_function("__questState().bossType == 'snowking'", timeout=30000)
+    check(ST(pg)['intro'] == 'The Frosty King!', f"a boss arrives with its name card ({ST(pg)['intro']!r})")
     pg.wait_for_timeout(2500); pg.evaluate('__questBot(false)')
+    check(ST(pg)['intro'] == '', 'the name card goes away by itself')
     k = [ST(pg)['bossBalls']]
     pg.evaluate('__questTest.hurtBoss(__questState().boss - 15)'); pg.wait_for_timeout(300); k.append(ST(pg)['bossBalls'])
     pg.evaluate('__questTest.hurtBoss(__questState().boss - 6)'); pg.wait_for_timeout(300); k.append(ST(pg)['bossBalls'])
@@ -384,6 +386,18 @@ with sync_playwright() as pw:
     check(s['phase'] == 'play' and s['hero'] == 'knight' and s['gear'] == ['goldsword'], f"scrambled save: Space picks a hero and plays, the real treasure stays ({s['phase']}, {s['hero']}, {s['gear']})")
     check(d.get('gear') == {'knight': ['goldsword']} and d.get('seen') == [1] and not d.get('spot') and not d.get('carry') and d.get('won') == {},
           f"scrambled save: only what this version knows is kept ({d})")
+
+    # ---- (Dec 18, launch build) the very first play of the Meadow shows (and says) walk, bonk, jump ----
+    pg.evaluate("() => { const s = JSON.parse(localStorage.getItem('kidsArcade.v1')); delete s.games.quest.data.qtaught; localStorage.setItem('kidsArcade.v1', JSON.stringify(s)); }")
+    pg.reload(); pg.wait_for_timeout(1500)
+    play(pg, 's1'); pg.evaluate('__questPick(1)')
+    try: pg.wait_for_function("__questState().teach == 'walk'", timeout=9000)
+    except Exception: pass
+    check(ST(pg)['teach'] == 'walk', f"first time in the Meadow: after the story, a bubble shows how to walk ({ST(pg)['teach']!r})")
+    pg.screenshot(path=str(OUT / 'quest-teach-walk.png'))
+    pg.keyboard.down('ArrowRight'); pg.wait_for_timeout(900); pg.keyboard.up('ArrowRight'); pg.wait_for_timeout(200)
+    check(ST(pg)['teach'] != 'walk', 'walking a little: the walk bubble goes (the next one waits for the baddies)')
+    check(pg.evaluate("(window.ArcadeVoice && ArcadeVoice.said || []).includes('Walk this way!')"), 'the walk tip is said out loud too')
 
     # ---- out of hearts: "Nice try!", and Again starts at the same wave ----
     play(pg, 's2'); pg.evaluate('__questPick(0); __questWave(2)')

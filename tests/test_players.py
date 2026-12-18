@@ -107,6 +107,14 @@ with sync_playwright() as pw:
         page.click('[data-del]')
         check(page.evaluate('__hubState()')['players'] == 2, f'{name}: one tap on the bin does not delete')
         page.click('[data-del]', force=True)   # force: the red bin wiggles, so don't wait for it to hold still
+        # (Dec 18) the second tap asks a grown-up first (the Parent corner's number check); X keeps the player
+        check(page.locator('[data-gate]').count() == 1 and page.evaluate('__hubState()')['players'] == 2,
+              f'{name}: the second tap asks a grown-up before deleting')
+        page.click('[data-gate] [data-gate-cancel]'); page.wait_for_timeout(300)
+        check(page.locator('[data-gate]').count() == 0 and page.evaluate('__hubState()')['players'] == 2, f'{name}: closing the check keeps player 2')
+        page.click('[data-del]'); page.click('[data-del]', force=True)
+        for n in page.evaluate('Arcade.parent.gateAnswer()'): page.click(f'[data-gate] [data-gate-key="{n}"]'); page.wait_for_timeout(80)
+        page.wait_for_timeout(300)
         st = page.evaluate('__hubState()')
         left = page.evaluate("() => Object.keys(localStorage).filter(k => k.endsWith('.p2'))")
         check(st['players'] == 1 and left == [], f'{name}: delete removes player 2 and their saves')

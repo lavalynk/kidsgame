@@ -816,6 +816,10 @@ them alone unless Keith asks to bring traced art back.
   **More looks** (Dec 17): 16 `PAINTS`; `PATTERNS` on the tank (`look.pattern`, owned `'pattern:<id>'`, 20 coins, trophy
   `patterns`) and colored wheel hubs `RIMS` (`look.rim`, owned `'rim:<color>'`, 10 coins; `drawBike` opt `rim`). Shop tiles
   `pattern-<id>`, `rim-<color without #>`; tap yours again to take it off. `__bikeState().ride.pattern/.rim`.
+  **Launch polish** (Dec 18): a Garage tap says `sayBike()` = name + `POWER_WORDS[powerOf(b)]`, or the coins / `b.need`
+  still missing (`ArcadeVoice.say`, so only with the voice on). Results chips are pictures (`CLOCK_ICON` time, `GOAL_ICON`
+  medal time when there's no medal, `LAND_ICON` perfect landings) so the row fits a sideways phone. `trackPic()` adds
+  `THEME_MARK` (cactus, pines, volcano...) when a track has no `special`. The cup's last results use `starsRow: false`.
   **Builder** (Nov 21, night, plan #8): screen `build`: top buttons `add` / `remove` / `dice` (`diceTrack()`), a `cols` row =
   the track's boxes `piece-<i>` (picked = the box a piece goes in) + every piece `put-<name>` (`BUILD_PIECES`), places `theme-*`,
   `race`. 4-12 boxes (`MIN_BOXES` / `MAX_BOXES`), saved in `data.custom` on every change. Piece `boost` / `boost2` = boost pads
@@ -955,7 +959,7 @@ them alone unless Keith asks to bring traced art back.
   tap = `jump()`; Easy / little / one thumb: `danger()` nudges you away; one thumb: `autoPilot()` (next flake / gate). `hits()`:
   flakes, ramps (big jump, tap in the air = spin `SPIN_T`; Challenge: landing mid-spin = tumble), moguls (a little bounce),
   the rest = `tumble()` unless high enough (`tall` needs z > 70), flags just wobble; gates counted when you pass their y.
-  Fluff (`chase()`): wakes at `chaseAt` (55% / Easy 62%), runs at `SPEED x FLUFF_K[md]` straight at you, hurries back when off
+  Fluff (`chase()`; Dec 18: x `gateEase()` = 0.65% slower per gate, at most 10%, `__skiState().fluff.ease`): wakes at `chaseAt` (55% / Easy 62%), runs at `SPEED x FLUFF_K[md]` straight at you, hurries back when off
   the top, hops over things; < 34 px = `hugged()` -> `endRun()` (win: true, "Tag! Nice try!"); `crossFinish()` at len - 260.
   Results (Dec 17): a small pics row (60) + `chipsBeside: true` (a kit result option: the game's last `pics` row and the chips
   share one `cols` line, stacked on an upright phone) so a sideways phone / tablet shows it all.

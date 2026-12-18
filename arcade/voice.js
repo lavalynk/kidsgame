@@ -57,10 +57,16 @@
         const id = 't' + (++n), text = String(u.text || '');
         live.set(id, u); SS.speaking = true;
         if (!text.trim()) { setTimeout(() => window.__arcadeTTSDone(id), 0); return; }   // (the silent "unlock" line)
-        try {
-          N.speak(id, text, +u.rate || 1, +u.pitch || 1, u.volume == null ? 1 : +u.volume, String(u.lang || navigator.language || 'en-US'));
-          fire(u, 'start');
-        } catch (e) { live.delete(id); SS.speaking = live.size > 0; fire(u, 'error'); }
+        // (the phone's voice takes a moment to wake up when the app opens: the first how-to waits up to 2 s for it)
+        const go = (tries) => {
+          if (!live.has(id)) return;                                   // (cancelled while it waited)
+          if (tries > 0 && typeof N.ready === 'function' && !N.ready()) { setTimeout(() => go(tries - 1), 150); return; }
+          try {
+            N.speak(id, text, +u.rate || 1, +u.pitch || 1, u.volume == null ? 1 : +u.volume, String(u.lang || navigator.language || 'en-US'));
+            fire(u, 'start');
+          } catch (e) { live.delete(id); SS.speaking = live.size > 0; fire(u, 'error'); }
+        };
+        go(13);
       },
       cancel() {
         const all = [...live.values()]; live.clear(); SS.speaking = false;

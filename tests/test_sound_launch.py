@@ -33,8 +33,9 @@ SPY = """(() => {
 NATIVE = """(() => {
   delete Window.prototype.speechSynthesis; try { delete window.speechSynthesis; } catch (e) {}
   window.__native = []; window.__nstops = 0;
-  window.ArcadeNativeTTS = { ready: () => true,
+  window.ArcadeNativeTTS = { ready: () => !window.__notReady,
     speak: (id, text, rate, pitch, vol, lang) => { __native.push({ id, text, rate, pitch, vol, lang });
+      if (window.__notReady) window.__early = (window.__early || 0) + 1;
       setTimeout(() => window.__arcadeTTSDone && __arcadeTTSDone(id), 40); },
     stop: () => { __nstops++; } };
 })()"""
@@ -118,6 +119,70 @@ with sync_playwright() as pw:
     words = [x['text'] for x in nat if x['text'].strip()]
     check(len(words) >= 2 and words[-1].startswith('Tap to play'), f"the Android app reads the how-to with the phone's own voice: {words[:4]}")
     check(all(abs(x['pitch'] - 1.08) < 0.001 and abs(x['rate'] - 0.9) < 0.001 for x in nat if x['text'].strip()), 'in the same warm tone (pitch 1.08, a little slow)')
+    # the phone's voice wakes up a moment after the app opens: a line waits for it instead of being lost
+    w = pg.evaluate("""() => new Promise(res => { window.__notReady = true; const before = __native.length;
+      const u = new SpeechSynthesisUtterance('Hello!'); u.onend = () => res({ waited: wait, handed: __native.length - before, early: window.__early || 0 });
+      let wait = null; speechSynthesis.speak(u);
+      setTimeout(() => { wait = __native.length - before; window.__notReady = false; }, 700);
+      setTimeout(() => res({ timeout: true }), 4000); })""")
+    check(w.get('waited') == 0 and w.get('handed') == 1 and not w.get('early'), f'a line waits for the phone\'s voice to be ready, then is said ({w})')
+    r = pg.evaluate("""async () => {
+      const A = Arcade.audio, real = A.ensure(); const out = {};
+      await real.suspend(); out.before = real.state;
+      window.dispatchEvent(new TouchEvent('touchend', { touches: [], targetTouches: [], changedTouches: [] }));   // (the end of a touch, alone)
+      await new Promise(r => setTimeout(r, 300)); out.afterTouch = real.state;
+      // an iPhone's 'interrupted' (headless Chrome never makes one: pretend, on the real context, for a moment)
+      let woke = 0, st = 'interrupted'; const realResume = real.resume.bind(real);
+      Object.defineProperty(real, 'state', { configurable: true, get: () => st });
+      real.resume = () => { woke++; return Promise.resolve(); };
+      window.dispatchEvent(new MouseEvent('click'));
+      out.interrupted = woke;
+      st = 'running'; window.dispatchEvent(new MouseEvent('click'));
+      out.runningLeftAlone = woke === 1;
+      delete real.state; real.resume = realResume; return out; }""")
+    check(r['before'] == 'suspended' and r['afterTouch'] == 'running', f"a touch anywhere wakes paused sound ({r['before']} -> {r['afterTouch']})")
+    check(r['interrupted'] == 1, "a tap wakes an iPhone's 'interrupted' sound")
+    check(r['runningLeftAlone'], "sound that's already playing is left alone")
+    ctx.close()
+
+    # 2. mute stops a sentence in the middle
+    ctx, pg = page(b, 'claw', tag='mute')
+    n = pg.evaluate("""() => { ArcadeVoice.say(['Tap the claw to grab a toy.', 'Tap to play!'], { force: true });
+      const before = window.__cancels; Arcade.store.settings().muted = true; Arcade.audio.applyVolumes();
+      return { more: window.__cancels - before, speaking: ArcadeVoice.speaking }; }""")
+    check(n['more'] >= 1 and not n['speaking'], f"muting stops the voice mid-sentence (cancels {n['more']}, still talking {n['speaking']})")
+    pg.evaluate("() => { Arcade.store.settings().muted = false; Arcade.audio.applyVolumes(); }")
+    ctx.close()
+
+    # 3. Bubble School: the how-to's warm voice, and silent when muted
+    ctx, pg = page(b, 'abc')
+    pg.evaluate("__game.save.data.voice = true")
+    play(pg); pg.wait_for_timeout(2500)
+    said = pg.evaluate('__said.slice()')
+    check(len(said) > 0, f"Bubble School reads out loud ({len(said)} lines)")
+    off = [s for s in said if s['p'] is None or abs(s['p'] - 1.08) > 0.001]
+    check(not off, f"every line is in the one warm voice (pitch 1.08): {off[:3]}")
+    ctx.close()
+
+    ctx, pg = page(b, 'abc')
+    pg.evaluate("() => { __game.save.data.voice = true; Arcade.store.settings().muted = true; }")
+    play(pg); pg.wait_for_timeout(2500)
+    said = pg.evaluate('__said.slice()')
+    check(not said, f"Bubble School says nothing while all sound is muted: {said[:3]}")
+    ctx.close()
+    # 4. the Android app
+    ctx, pg = page(b, 'claw', tag='android', native=True)
+    pg.evaluate("localStorage.clear(); localStorage.setItem('kidsArcade.testControls', '1')"); pg.reload(); pg.wait_for_timeout(1000)
+    print('   (no speechSynthesis of its own:', pg.evaluate("!Object.getOwnPropertyDescriptor(Window.prototype, 'speechSynthesis')"), ')')
+    play(pg); pg.wait_for_timeout(2500)
+    nat = pg.evaluate('__native.slice()')
+    words = [x['text'] for x in nat if x['text'].strip()]
+    check(len(words) >= 2 and words[-1].startswith('Tap to play'), f"the Android app reads the how-to with the phone's own voice: {words[:4]}")
+    check(all(abs(x['pitch'] - 1.08) < 0.001 and abs(x['rate'] - 0.9) < 0.001 for x in nat if x['text'].strip()), 'in the same warm tone (pitch 1.08, a little slow)')
+    w = pg.evaluate("""() => new Promise(res => { const before = __native.length; const u = new SpeechSynthesisUtterance('Hello!');
+      const t = Date.now(); u.onend = () => res({ ms: Date.now() - t, early: window.__early || 0, more: __native.length - before });
+      window.__t0wait = 1; speechSynthesis.speak(u); setTimeout(() => res({ ms: -1 }), 4000); })""")
+    check(w.get('more') == 1 and not w.get('early'), f'a line is only handed to the phone once its voice is ready ({w})')
     r = pg.evaluate("""() => { const before = __nstops; ArcadeVoice.say(['One more line.'], { force: true });
       Arcade.store.settings().muted = true; Arcade.audio.applyVolumes(); Arcade.store.settings().muted = false;
       return __nstops - before; }""")

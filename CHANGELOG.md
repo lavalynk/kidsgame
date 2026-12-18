@@ -2,6 +2,26 @@
 
 Newest first. Written for humans.
 
+## 2026-12-18 (Friday) — Launch build: sports games tidy-up
+
+- **Help cards read cleanly**: Putt-Putt Park, Hoop Heroes and Bullseye Adventure showed bits of web code like "&amp;" and
+  "&middot;" on the How to play card. Now they show a plain "&" and "·".
+- **Bowling Buddies and Bullseye Adventure:** the score bar no longer peeks out behind the title menus (Prizes, Help, level picker).
+
+## 2026-12-18 (Friday, evening) — Deleting a player asks a grown-up
+
+- **A child can't delete a player by accident any more.** Deleting a player also deletes all their stars, stickers and
+  pictures, so after the two taps on the bin the grown-up number check (the same one as the Parent corner) asks first.
+  Closing it keeps the player.
+
+## Dec 18, 2026: Snowy Slopes: a clean Flag Run now beats Fluff
+
+- A pretend child skied Flag Run on Normal through almost every gate without one tumble, and Fluff still caught them every time. Weaving between the flags is slower than skiing straight down, so that wasn't fair.
+- Fluff now runs a little slower on hills with gates (10% slower on Flag Run). The same pretend child now beats him most runs; a sloppy run still gets a big snowy hug.
+
+## Turbo Bike: the cup trophy screen fits sideways phones
+- When a cup ends, the trophy and the podium now show without the extra row of stars (the trophy already says how you did), so the whole screen and its buttons fit a sideways phone without scrolling.
+
 ## Home screen in winter: nothing hides under the snow
 - The snow along the top of the home screen hung down over the top of the Kids Arcade logo and the first row of games. Everything now starts just below the icicles.
 
@@ -11,6 +31,7 @@ Newest first. Written for humans.
 - **Fishing Frenzy:** the pond's timed round asks for a few less points, so a little kid's first timed round can win 3 stars
   (the pond's fish are small; before, little kids always stopped at 2).
 - **Hoop Heroes:** the "Pull back and let go!" card is bigger on small phones.
+
 
 ## Turbo Bike: the Garage says each bike out loud
 - Tap a bike in the Garage and the voice says its name and what it's good at ("Bunny Hopper. Big jumps!"). A bike that still needs coins says how many, and a locked one says what opens it ("Blue Breeze. Finish Dusty Hills."). Only when the voice is on in the Parent corner. (Test: tests/test_bike_garage.py)
@@ -56,12 +77,15 @@ Newest first. Written for humans.
   and Bubble School says nothing while the sound is muted. (Test: tests/test_sound_launch.py)
 - **A voice in the Android app.** Android's web view can't talk by itself, so the voice code now talks through the
   phone's own voice when the app offers it (`window.ArcadeNativeTTS`, see arcade/voice.js). Browsers are unchanged.
+  The first how-to after the app opens waits (up to 2 seconds) for the phone's voice to wake up, so it isn't lost.
 
 ## 2026-12-18 (Friday, evening) — Potion Quest: a real ending, safer saves, fairer levels
 
 - **A happy ending.** After the last boss, the five rainbow drops fly together into the Rainbow Potion, a rainbow grows over the meadow, Grumbo cheers with the heroes and it says "The End!". Tap the arrow (or wait) to see the results.
 - **Treasure feels like treasure.** The prize you pick after a boss now shows big and shining with its name for a moment before the results.
 - **The story is read out loud** at the start of each level (when spoken help is on), and the ending says "You saved the rainbow!".
+- **Bosses make an entrance.** When a boss arrives, a big name card with its face drops in with a thump, and the five big bosses say their name.
+- **First time in Sunny Meadow, a friendly how-to.** A bubble over the hero shows which button to press, and says it: walk, then bonk the star when the first baddies come, then jump. Each tip goes away once it's done, and it only happens the very first time.
 - **A little nudge to walk on.** If a child stands still after a group of baddies is gone, the green GO! arrow blinks again every few seconds so they know to keep walking to the next group or the treasure chest.
 - **Saves can't break.** If a saved game gets mixed up (an old version, a half-written save), Potion Quest tidies it up instead of getting stuck: unknown heroes, prizes or levels are dropped and the rest is kept.
 - **Fairer for big kids.** A test bot played all 15 levels with every hero. The ranger's close-up bonks now reach a little farther, and Castle Bridge's second wave comes in more slowly, the two places it was losing most.
