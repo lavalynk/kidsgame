@@ -221,7 +221,7 @@ them alone unless Keith asks to bring traced art back.
   menus has an inline `<script>` right after the css/style.css link that writes 2 `<link rel="preload" as="font" crossorigin>`
   tags, only when `location.protocol` is http(s) (from the disk a font preload is a CORS error); a new page copies it. Also (Nov 24): kit results with `rowsTop` (RC's podium) put NEW BEST! + the chips on one line (`cols`). Kit results (Dec 17): with a `medal` (no `rowsTop`) the medal and the stars (+ NEW BEST! or the score plaque) are ONE `cols` row: medal left, stars right, so a sideways phone / tablet shows the place + coins without scrolling (Turbo Bike); upright they stack as before. A results button row wider than ~760 board units (`btnW()`: Space's Checkpoint row, Piano's 5 buttons) keeps the word only on the `big` button; the others are pictures (`say` = the old label, same `attr`).
   Part 2 (Nov 24, night): a steady frame rate on older tablets. The game canvas is opaque (`alpha: false`: draw the whole
-  picture); `Arcade.perf.cost()` / `.reset()` / `.flush` time a game's drawing, `tools/frametime.py` prints a table per game;
+  picture; Dec 18: `alpha: !!config.layer3D`, only Bowling sets it, its 3D canvas sits under the game canvas); `Arcade.perf.cost()` / `.reset()` / `.flush` time a game's drawing, `tools/frametime.py` prints a table per game;
   lite drawing after 2.5 s of slow play in a row (`watchSpeed()`), and lite ignores `shadowBlur` on the game canvas (`g.glows()`);
   `Arcade.draw.layer()` / `.band()` copy only a still layer's painted rows (archery far/land, trail mid/ground, quest strips).
   Hoops: each machine's cage painted once (`cageFor()`, hook `__hoopsScene.cages()`), neon tubes in the hall, `glowDot()`

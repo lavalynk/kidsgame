@@ -543,7 +543,8 @@ function maybeHop() {
     const near = Math.min(...far.map(k => dist[k]));
     spots = far.filter(k => dist[k] <= near + 1);
   }
-  if (!spots.length) { hopsLeft = 0; return; }
+  // (Dec 18, QA) nowhere left to hop: it gives up, so it stops wiggling too and just waits for you
+  if (!spots.length) { hopsLeft = 0; goalEl.classList.remove('cheeky'); return; }
   const ends = shuffle(spots.filter(k => open[k].length === 1));
   const to = ends.length ? ends[0] : shuffle(spots)[0];
   hopsLeft--;
