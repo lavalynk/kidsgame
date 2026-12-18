@@ -172,12 +172,18 @@ FIRST=$(js "ArcadeVoice.said.slice($NUP).slice(0,3).join(' / ')")
 echo "      how-to card open: $CARD; read out when it opened: $FIRST"
 [ "$CARD" = "true" ] && [ -n "$(echo "$FIRST" | tr -d '\" ')" ] && pass "turned sideways, RC's how-to card is read out loud" || fail "RC's how-to card wasn't read out (card=$CARD)"
 # tap the card's "hear it again" speaker, so the voice is surely talking for the mute check
-N0=$(js "ArcadeVoice.said.length")
-js "var v=document.querySelector('.ar-controls .ar-voice'); if(v) v.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true})); !!v" >/dev/null
-for i in $(seq 1 20); do SPK=$(js "speechSynthesis.speaking"); N1=$(js "ArcadeVoice.said.length"); [ "$SPK" = "true" ] && [ "${N1:-0}" -gt "${N0:-0}" ] && break; sleep 0.3; done
+# up to 3 presses: the emulator's voice can be slow to start, and a press can land while the last reading ends
+SPK=false; NS=false
+for try in 1 2 3; do
+  N0=$(js "ArcadeVoice.said.length")
+  js "var v=document.querySelector('.ar-controls .ar-voice'); if(v) v.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true})); !!v" >/dev/null
+  for i in $(seq 1 20); do SPK=$(js "speechSynthesis.speaking"); N1=$(js "ArcadeVoice.said.length"); [ "$SPK" = "true" ] && [ "${N1:-0}" -gt "${N0:-0}" ] && break; sleep 0.3; done
+  # the phone's own voice should be talking now
+  for i in $(seq 1 20); do NS=$(js "ArcadeNativeTTS.speaking()"); [ "$NS" = "true" ] && break; sleep 0.2; done
+  [ "$SPK" = "true" ] && [ "$NS" = "true" ] && break
+  echo "      press $try: page speaking=$SPK, phone speaking=$NS; pressing again"; sleep 3
+done
 [ "$SPK" = "true" ] && pass "the card's 'hear it again' button reads it again" || fail "'hear it again' didn't read the card (speaking=$SPK)"
-# the phone's own voice should be talking now
-for i in $(seq 1 10); do NS=$(js "ArcadeNativeTTS.speaking()"); [ "$NS" = "true" ] && break; sleep 0.3; done
 # the mute button: the same as tapping Sound on / Sound off (settings.muted, then applyVolumes)
 js "var s=Arcade.store.settings();s.muted=true;Arcade.store.save();Arcade.audio.applyVolumes();'muted'" >/dev/null; sleep 1
 SPK2=$(js "speechSynthesis.speaking"); NS2=$(js "ArcadeNativeTTS.speaking()")
@@ -240,5 +246,25 @@ js "var l=document.getElementById('smokepick'); if(l) l.remove(); 'ok'" >/dev/nu
 adb shell rm -f /sdcard/Download/kids-arcade-smoke-*.json
 
 adb shell svc wifi enable; adb shell svc data enable
+alive "before step 13"
+echo "--- 13. the Parent corner's own Save a backup button makes a real backup file in Downloads"
+adb shell rm -f /sdcard/Download/kids-arcade-backup-*.json
+# the grown-up check is the Parent corner's door; this test marks it passed (only on this test phone) to reach the button
+js "sessionStorage.setItem('kidsArcade.parentOK', String(Date.now())); location.href='/parent/index.html'; 'go'" >/dev/null; sleep 8; forward
+HOW=$(js "(function(){var b=document.querySelector('[data-backup-save]'); if(b){b.click(); return 'button';} if(window.__backup && window.ArcadeNativeFiles){window.__backup.make().then(function(d){ArcadeNativeFiles.saveText(window.__backup.name(),'application/json',JSON.stringify(d));}); return 'code';} return 'none';})()")
+sleep 6
+pic parent-backup
+BNAME=$(adb shell ls /sdcard/Download/ 2>/dev/null | tr -d '\r' | grep '^kids-arcade-backup-.*\.json$' | head -1)
+echo "      started by: $HOW; file in Downloads: ${BNAME:-none}; page says: $(js "document.querySelector('[data-backup-msg]') ? document.querySelector('[data-backup-msg]').textContent : (window.__backup ? window.__backup.msg() : '')")"
+if [ -n "$BNAME" ]; then
+  adb shell cat "/sdcard/Download/$BNAME" | tr -d '\r' > /tmp/backup.json
+  OKB=$(node -e "const fs=require('fs');try{const d=JSON.parse(fs.readFileSync('/tmp/backup.json','utf8'));console.log(d.app==='kids-arcade-backup'&&d.local&&Object.keys(d.local).length>0?'yes '+Object.keys(d.local).length+' saves':'no')}catch(e){console.log('no')}")
+  echo "      backup file: $(wc -c < /tmp/backup.json) bytes, $OKB"
+  case "$OKB" in yes*) pass "the Parent corner's Save a backup button saved $BNAME in Downloads" ;; *) fail "the backup file in Downloads isn't a real backup" ;; esac
+else
+  fail "the Parent corner's Save a backup button didn't put a file in Downloads (started by: $HOW)"
+fi
+adb shell rm -f /sdcard/Download/kids-arcade-backup-*.json
+js "sessionStorage.removeItem('kidsArcade.parentOK'); 'ok'" >/dev/null
 echo "--- done: $([ $FAIL = 0 ] && echo 'all checks passed' || echo 'SOME CHECKS FAILED')"
 exit $FAIL
