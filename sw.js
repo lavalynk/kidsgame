@@ -27,33 +27,33 @@
 // Test: tests/test_offline.py (and tests/test_offline_update.py for new versions).
 // =====================================================================
 // ---- generated: start ----
-const VERSION = '202612182155';
+const VERSION = '202612182158';
 const FILES = [
-  ['./', '5c055fbb379af3d1'],
-  ['index.html', '5c055fbb379af3d1'],
+  ['./', 'c526bdd34a485933'],
+  ['index.html', 'c526bdd34a485933'],
   ['manifest.webmanifest', 'ce0940483384a159'],
-  ['abc/index.html', '039ed88ce2f39d97'],
-  ['archery/index.html', '50f7b961231e472f'],
-  ['bike/index.html', '7fbabcaeb77ac87a'],
-  ['bowl/index.html', '144a6d99729603fb'],
-  ['claw/index.html', '6e895275b8a63ed5'],
-  ['coloring/index.html', 'cf63b7eaac5e4078'],
-  ['feed/index.html', '63dd2d7f3c096d26'],
-  ['fishing/index.html', '9c1db14c9d62f5d5'],
-  ['golf/index.html', 'c5891624263c573e'],
-  ['hoops/index.html', 'a402e1a0b3b55161'],
-  ['house/index.html', 'e251f069a7e540c5'],
-  ['jukebox/index.html', '2cfc1ebd30100595'],
-  ['jungle/index.html', '612afc08060245c3'],
-  ['maze/index.html', '6c7d8311054a7dd3'],
-  ['parent/index.html', '8d4117972f67cf1e'],
-  ['piano/index.html', 'd515e9f203b66aed'],
-  ['quest/index.html', '435746543c8f5332'],
-  ['rc/index.html', '891f5ed2f936cf1e'],
-  ['ski/index.html', '44d8991d7076a776'],
-  ['space/index.html', '92ae053f71a1874c'],
-  ['stickers/index.html', 'a7e05cc6732be110'],
-  ['trail/index.html', '9a985c5d1ddef91c'],
+  ['abc/index.html', 'dc1c2c633a3032e3'],
+  ['archery/index.html', '13cc3afa1cd4b738'],
+  ['bike/index.html', '937e5ca26122cb2e'],
+  ['bowl/index.html', '7533cd6e8ea290f4'],
+  ['claw/index.html', '4ca46b9e44b15407'],
+  ['coloring/index.html', '3dfd9b00f8101c9f'],
+  ['feed/index.html', 'ed9bbe56b5d1e34e'],
+  ['fishing/index.html', 'af2ab092ebdfad77'],
+  ['golf/index.html', 'ddae9877532faaf7'],
+  ['hoops/index.html', 'cc53be9918075cea'],
+  ['house/index.html', '07591a2cad009ace'],
+  ['jukebox/index.html', 'a5f1df9aaebbe335'],
+  ['jungle/index.html', 'b2868dc0cb243f96'],
+  ['maze/index.html', 'a2a77b67ed93684d'],
+  ['parent/index.html', 'c9b0c3ee5738d7f2'],
+  ['piano/index.html', '9887aac009a242c1'],
+  ['quest/index.html', '62d8c2cca71838d9'],
+  ['rc/index.html', '0b2957d8b16e7995'],
+  ['ski/index.html', 'a10f3f168c622308'],
+  ['space/index.html', '27b77e6f26de615a'],
+  ['stickers/index.html', '1b36c23c3eaf173c'],
+  ['trail/index.html', 'd991a6721b9d10ab'],
   ['abc/abc.js', 'd962bb4bfd327f71'],
   ['abc/trace.js', 'c773971a06c1092a'],
   ['arcade/badges.js', '47c57817ae569cd3'],
@@ -132,13 +132,13 @@ const FILES = [
   ['arcade/fonts/Fredoka-OFL.txt', '9bbd4f5f107895d5'],
   ['arcade/fonts/LilitaOne-OFL.txt', '18aabf190848725e'],
   ['arcade/fonts/LilitaOne.woff2', 'd2575d4fa3632580'],
-  ['icons/apple-touch-icon.png', '1121bf5ebef9efb8'],
-  ['icons/icon-192.png', 'b10b3ac24d955cdf'],
+  ['icons/apple-touch-icon.png', 'bcdf6bbc9b165794'],
+  ['icons/icon-192.png', '4166868ecc3fa528'],
   ['icons/icon-48.png', '55d5aac8e4da4696'],
-  ['icons/icon-512.png', 'aeb26eb575066b62'],
+  ['icons/icon-512.png', 'c7284d6beef01f80'],
   ['icons/icon-96.png', '1896e64aa4331411'],
   ['icons/icon-maskable-192.png', 'd89b8d964d255b81'],
-  ['icons/icon-maskable-512.png', 'b6ec7554b2dcb75b']
+  ['icons/icon-maskable-512.png', '7234f96ad40624ff']
 ];
 // ---- generated: end ----
 const CACHE = 'kids-arcade-' + VERSION;
@@ -250,6 +250,11 @@ self.addEventListener('fetch', (e) => {
       if (await printOf(buf) === want) await c.put(req.mode === 'navigate' ? req : withV(p.slice(new URL(self.registration.scope).pathname.length)), stamp(res, buf, want));
     };
     if (req.mode === 'navigate') {
+      // (Dec 18) the device knows it has no internet: open the saved page straight away, no waiting
+      if (self.navigator.onLine === false) {
+        const s = await saved();
+        if (s) return s;
+      }
       try {
         const res = await Promise.race([
           fetch(req, { cache: 'no-cache' }),
