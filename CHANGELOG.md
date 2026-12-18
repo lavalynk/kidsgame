@@ -2,8 +2,14 @@
 
 Newest first. Written for humans.
 
+## Dec 18, 2026: The little news notes never cover the level pictures
+
+- On a small phone turned sideways, the "Surprise!" note (today's Daily Surprise is in this game) slid in over the first level picture in Fishing and other games.
+- Now a note that pops up on a menu slides away as soon as you move on to the next screen, and a note that arrives while the level pictures are open waits until you leave them. News you win while playing still stays while the results open.
+
 ## Maze: a bigger maze on sideways phones
 - On a phone held sideways, the maze's buttons now sit in a small block in the top left corner, so the maze fills the whole height of the screen (it was about half as big before).
+
 
 ## Menus: the corner Home button no longer sits on the menu panel
 - On phones held upright, the menus (My House, the coloring book, game screens) now start just under the corner Home button instead of under its edge.
