@@ -15,6 +15,8 @@ Newest first. Written for humans.
 - **New trophy: Curvy ball**, for knocking pins down with a curved shot.
 - **Results on small phones held sideways**: the four buttons at the bottom could miss fitting on one line by a hair, so
   Arcade dropped to a second line and the rest had to be scrolled. They now sit a little closer together, in every game.
+- Behind the scenes: two automatic tests (Hoop Heroes' mouse throw and the spoken how-to) now wait for the game instead of
+  the clock, so GitHub's slow computers don't report a problem that isn't there.
 
 ## 2026-12-17 (Thursday, late night) — The home screen after turning back upright
 

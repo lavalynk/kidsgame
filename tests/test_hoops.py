@@ -53,11 +53,16 @@ with sync_playwright() as pw:
         # (Dec 17: and after GO!: the game ignores a throw during the 3-2-1, and on the slow test computers the
         # countdown could still be on, so all 3 pulls went nowhere)
         pg.wait_for_function("__game.state === 'play' && __hoopsState().ready && __hoopsState().countdown <= 0", timeout=8000 * cm.SLOW)
+        shots0 = pg.evaluate('__hoopsState().shots')
         pg.mouse.move(sx, sy); pg.mouse.down()
         for i in range(1, 11): pg.mouse.move(sx, sy + pull * k * i / 10); pg.wait_for_timeout(16)
         held = pg.evaluate(f"(() => {{ const e = document.elementFromPoint({sx}, {sy}); return {{ on: e && (e.tagName + '.' + e.className), pointer: __showMe().pointer, state: __game.state, ready: __hoopsState().ready }}; }})()")
         pg.mouse.up()
         print(f'  (try {tries}: {held})')
+        # (Dec 18: first wait until the game has thrown it. "No ball in the air" is also true BEFORE a slow computer's next
+        # picture, so the next pull began before the game had seen this one let go, and no ball was ever thrown)
+        try: pg.wait_for_function(f'__hoopsState().shots > {shots0}', timeout=4000 * cm.SLOW)
+        except Exception: print('   (no throw)')
         pg.wait_for_function('__hoopsState().balls.length === 0 || __hoopsState().balls.every(b => b.state !== "fly")', timeout=6000)
         if pg.evaluate('__hoopsState().made') > made0: break
     check(pg.evaluate('__hoopsState().made') > made0, f"a real mouse pull-back of the right length scores (try {tries}, {pg.evaluate('__hoopsState().shots')} balls thrown)")
