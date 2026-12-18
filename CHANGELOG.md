@@ -2,6 +2,14 @@
 
 Newest first. Written for humans.
 
+## 2026-12-18 (Friday, evening) — Backups in the Parent corner
+
+- **Save a backup, bring it back later.** Parent corner > Device has two new buttons. "Save a backup" saves one file
+  (kids-arcade-backup-date.json) in the device's downloads with every player, their stars, stickers, trophies, levels
+  and pictures, and the settings. "Bring back a backup" reads one back on the same or a new device, after the grown-up
+  number check. A wrong file or one from a newer arcade gives a friendly message and changes nothing, and if anything
+  goes wrong halfway, what was on the device before is put back. Nothing is sent anywhere; the privacy page says so.
+
 ## Maze: a bigger maze on sideways phones
 - On a phone held sideways, the maze's buttons now sit in a small block in the top left corner, so the maze fills the whole height of the screen (it was about half as big before).
 
