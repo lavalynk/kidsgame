@@ -2,6 +2,17 @@
 
 Newest first. Written for humans.
 
+## 2026-12-18 (Friday, evening) — Ready for the store: app info, icons, store kit
+
+- **Installs cleanly as an app.** The app info now lists all 18 games, adds a round-launcher icon at every size,
+  small page icons in the browser tab, and long-press shortcuts to Mini RC Racers, Turbo Bike, Potion Quest and Coloring.
+- **Families get new versions even if the arcade stays open.** When the arcade comes back to the screen (at most once
+  every 30 minutes, and only online) it checks for a new version.
+- **Store listing kit** in docs/store: name, short and long description, data safety answers (nothing collected),
+  screenshots to take, a store icon and the banner for the top of the listing.
+- **Accessibility check** (tests/test_a11y.py): every page has a language, a title, the app info, and a name on every
+  button and link.
+
 ## 2026-12-18 (Friday) — Bowling Buddies: curved shots
 
 - **Bend your flick and the ball bends too.** Flick in an arc to the right and the ball swings out to the right, then hooks
