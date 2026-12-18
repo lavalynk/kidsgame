@@ -2545,11 +2545,31 @@
     let t = document.querySelector('.ar-toast');
     if (!t) { t = h('div', { class: 'ar-toast' }); document.body.appendChild(t); }
     t.innerHTML = icon + '<span>' + html + '</span>';
+    t.style.top = '';
+    if (!document.body.classList.contains('ar-kitgame')) clearOfButtons(t);
     requestAnimationFrame(() => t.classList.add('show'));
     toastOn = menuNow(); toastLive = true;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { t.classList.remove('show'); toastLive = false; }, 2600);
     watchToast();
+  }
+  // (Dec 18, launch build: in Coloring on an upright phone "A stamp from Bop!" sat over the All pictures and Music
+  //  buttons. On pages that aren't kit games, the note moves down below any page button it would cover.)
+  function clearOfButtons(t) {
+    const cs = getComputedStyle(t), L = parseFloat(cs.left) || 0, R = L + t.offsetWidth, H = t.offsetHeight;
+    let top = parseFloat(cs.top) || 0;
+    for (let k = 0; k < 4; k++) {
+      let low = 0;
+      for (const b of document.querySelectorAll('button, .round-btn, .ar-corner')) {
+        if (t.contains(b)) continue;
+        const r = b.getBoundingClientRect();
+        if (!r.width || !r.height || getComputedStyle(b).visibility === 'hidden') continue;
+        if (r.left < R && r.right > L && r.top < top + H && r.bottom > top) low = Math.max(low, r.bottom);
+      }
+      if (!low || low + 8 + H > innerHeight) break;
+      top = low + 8;
+    }
+    if (top !== (parseFloat(cs.top) || 0)) t.style.top = top + 'px';
   }
   function watchToast() {
     if (toastWatch) return;
