@@ -1590,7 +1590,9 @@
 
   // a big button: a colored pill with a picture and a word
   function button(it, big) {
-    const h = big ? 88 : 76;
+    // (Dec 18, launch build: on the smallest sideways phones (568 x 320) the board shrinks so much that these came out
+    //  42 px high, under the 48 px a finger needs: on a short sideways screen they are at least 50 CSS px high)
+    const h = Math.max(big ? 88 : 76, wide && innerHeight <= 440 ? Math.ceil(50 * dpr / k) : 0);
     const s = scene.rexUI.add.sizer({ height: U(h), orientation: 'x', space: { left: U(18), right: U(22), item: U(8) } });
     const layers = gloss(s, it.minW || (big ? 200 : 130), h, COLORS[it.color] || COLORS.white, { r: 'pill', depth: 6 });
     const bg = layers[1];
@@ -1609,7 +1611,10 @@
   // a round picture button (the title menu): a white circle with a picture, a word under it
   // (row.size = the circle's size in board units, for a row that must fit on one line: the hub's tabs + bar, Nov 22)
   function roundBtn(it, size) {
+    // (Dec 18, launch build: on the smallest sideways phones a plain one came out 43 px wide; at least 50 CSS px there.
+    //  A row that gives its own size is made to fit one line, so that size stays as it is)
     const plain = it.big ? (wide ? 112 : 130) : (wide ? 78 : 92);  // (upright: bigger, for fingers)
+    if (!size && wide && innerHeight <= 440 && plain * k / dpr < 50) size = Math.ceil(50 * dpr / k);
     const d = size || plain;
     const s = scene.rexUI.add.sizer({ orientation: 'y', space: { item: U(4) } });
     // (a picked one, like the open tab of a list, is yellow with a thicker ring)
