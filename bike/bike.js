@@ -3133,15 +3133,23 @@
     return picCache[key] || (picCache[key] = bikePic(look, w, h, s));
   }
   // buy (if you have the coins) and ride a bike; true when it's yours now
+  // (Dec 18, launch polish: little ones can't read the tiles, so a tap says the bike's name and what it's good at,
+  //  or what it still needs. Only when the grown-up has the voice on; ArcadeVoice.say checks that.)
+  const POWER_WORDS = Object.assign({ all: 'Good at everything!', cool: 'Stays cool!', fast: 'Extra fast!', land: 'Soft landings!' }, POWER_SAY);
+  function sayBike(b, what) {
+    try { if (window.ArcadeVoice) ArcadeVoice.say(b.name + '. ' + what); } catch (e) { /* fine: no voice */ }
+  }
   function getBike(g, b) {
     const d = shopData(g);
     if (!bikeUnlocked(g, b)) {
-      if (!b.cost || d.wallet < b.cost) { Arcade.sfx('bonk'); return false; }
+      if (!b.cost) { Arcade.sfx('bonk'); sayBike(b, b.need + '.'); return false; }
+      if (d.wallet < b.cost) { Arcade.sfx('bonk'); sayBike(b, 'You need ' + b.cost + ' coins.'); return false; }
       d.wallet -= b.cost; d.owned.push('bike:' + b.id);
       Arcade.sfx('coin'); setTimeout(() => Arcade.sfx('unlock'), 150);
       g.achieve('newbike');
       if (BIKES.every(x => bikeUnlocked(g, x))) g.achieve('allbikes');
     } else Arcade.sfx('click');
+    sayBike(b, POWER_WORDS[powerOf(b)] || '');
     d.bike = b.id; g.store();
     return true;
   }

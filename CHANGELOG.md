@@ -2,6 +2,9 @@
 
 Newest first. Written for humans.
 
+## Turbo Bike: the Garage says each bike out loud
+- Tap a bike in the Garage and the voice says its name and what it's good at ("Bunny Hopper. Big jumps!"). A bike that still needs coins says how many, and a locked one says what opens it ("Blue Breeze. Finish Dusty Hills."). Only when the voice is on in the Parent corner. (Test: tests/test_bike_garage.py)
+
 ## Bubble School: "All sound off" now quiets the talking too
 - When a grown-up turns all sound off (in the Parent corner or the pause menu), Bubble School no longer reads the questions out loud. With the sound back on, it talks again.
 
