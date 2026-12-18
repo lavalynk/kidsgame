@@ -276,7 +276,9 @@ with sync_playwright() as pw:
     check(ST(pg)['wave'] >= 1, 'the bot clears the first snowy wave (dodging the lanes)')
     pg.evaluate('__questWave(5); __questBot(true, 1)')
     pg.wait_for_function("__questState().bossType == 'snowking'", timeout=30000)
+    check(ST(pg)['intro'] == 'The Frosty King!', f"a boss arrives with its name card ({ST(pg)['intro']!r})")
     pg.wait_for_timeout(2500); pg.evaluate('__questBot(false)')
+    check(ST(pg)['intro'] == '', 'the name card goes away by itself')
     k = [ST(pg)['bossBalls']]
     pg.evaluate('__questTest.hurtBoss(__questState().boss - 15)'); pg.wait_for_timeout(300); k.append(ST(pg)['bossBalls'])
     pg.evaluate('__questTest.hurtBoss(__questState().boss - 6)'); pg.wait_for_timeout(300); k.append(ST(pg)['bossBalls'])
