@@ -214,7 +214,11 @@ self.addEventListener('install', (e) => {
         }
       }
     };
-    await Promise.all([worker(), worker(), worker(), worker()]);
+    // (Dec 18) on a slow or data-saving connection, one file at a time, so the game the child just tapped
+    // gets most of the line; the offline copy still finishes, just more slowly
+    const line = self.navigator.connection;
+    const slow = !!line && (line.saveData || ['slow-2g', '2g', '3g'].includes(line.effectiveType));
+    await Promise.all(Array.from({ length: slow ? 1 : 4 }, () => worker()));
     await self.skipWaiting();
   })());
 });
