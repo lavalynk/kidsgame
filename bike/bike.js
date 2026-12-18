@@ -585,6 +585,7 @@
     finished = false; finSlow = false; hype = { at: -99, len: 0, x: 0 };
     popups = [];
     stats = { perfect: 0, crashes: 0, bigAir: 0 };
+    Object.assign(help, { idle: 0, gasT: 0, said: '', stuckX: 300, stuckT: 0, crashesAt: 0, nudges: 0, handShown: 0 });
     camX = 0; g.cam.reset(0, 0);
     ghostRun = [];
     const saved = (g.save.data.ghosts || {})[def.id];
@@ -603,7 +604,7 @@
         perfect: stats.perfect, tricks: stats.tricks || 0, coins: coinsGot, diff: g.difficulty, where: stats.where || [] };
     };
     // peek hook for automated tests
-    window.__bikeState = () => ({ hints: tapHints, wheelies, rushes, rushing: g.juice.info().rushing, wh: bike.wh || 0, rider: bike.anim ? Object.assign(bike.anim.info(), { shotsSeen: Object.assign({}, riderShots) }) : null, dirt: bike.dirt || 0, mud: { splats: stats.splats || 0, washes: stats.washes || 0, patches: T.feats.filter(f => f.kind === 'mud').map(f => [f.lane, f.x, f.end]), water: T.feats.filter(f => f.kind === 'splash').map(f => [f.x, f.end]) }, trick: bike.trick ? { kind: bike.trick.kind, p: bike.trick.p, done: bike.trick.done } : null, drifts: stats.drifts || 0, level: def.id, pieces: def.pieces, theme: def.theme, ride: { kind: bikeDef.kind, power: bikeDef.power || '', top: bikeDef.top, heat: bikeDef.heat, land: bikeDef.land, mud: bikeDef.mud, color: bikeDef.color, flames: !!bikeDef.flames, sticker: bikeDef.sticker, pattern: bikeDef.pattern || '', rim: bikeDef.rim || '' }, wallet: shopData(g).wallet, cup: def.cup ? { key: def.cup, track: def.track, race: def.raceNo, state: (g.save.data.cups || {})[def.cup], best: (g.save.data.cupBest || {})[def.cup] || null } : null, diff: g.difficulty, par: def.par || null, dark: !!theme.dark && countdown <= 0 && bike.x > 1200,
+    window.__bikeState = () => ({ help: { hand: help.handShown, said: help.said, nudges: help.nudges, idle: help.idle }, hints: tapHints, wheelies, rushes, rushing: g.juice.info().rushing, wh: bike.wh || 0, rider: bike.anim ? Object.assign(bike.anim.info(), { shotsSeen: Object.assign({}, riderShots) }) : null, dirt: bike.dirt || 0, mud: { splats: stats.splats || 0, washes: stats.washes || 0, patches: T.feats.filter(f => f.kind === 'mud').map(f => [f.lane, f.x, f.end]), water: T.feats.filter(f => f.kind === 'splash').map(f => [f.x, f.end]) }, trick: bike.trick ? { kind: bike.trick.kind, p: bike.trick.p, done: bike.trick.done } : null, drifts: stats.drifts || 0, level: def.id, pieces: def.pieces, theme: def.theme, ride: { kind: bikeDef.kind, power: bikeDef.power || '', top: bikeDef.top, heat: bikeDef.heat, land: bikeDef.land, mud: bikeDef.mud, color: bikeDef.color, flames: !!bikeDef.flames, sticker: bikeDef.sticker, pattern: bikeDef.pattern || '', rim: bikeDef.rim || '' }, wallet: shopData(g).wallet, cup: def.cup ? { key: def.cup, track: def.track, race: def.raceNo, state: (g.save.data.cups || {})[def.cup], best: (g.save.data.cupBest || {})[def.cup] || null } : null, diff: g.difficulty, par: def.par || null, dark: !!theme.dark && countdown <= 0 && bike.x > 1200,
       lift: !bike.air && T.feats.some(f => f.move && bike.x > f.pts[1][0] && bike.x < f.pts[2][0]), bike, camX, raceTime, finished, stats, crowd: { up: fansUp, on: nowS() < hype.at + hype.len, x: Math.round(hype.x) }, slowmo: !!finSlow, film: g.film.info(), lastCount, intro: { on: introOn, name: introName, peek: introPeek }, finishX: T.finish, countdown, coins: coinsGot, coinCount: T.coins.length, ais: ais.map(a => ({ x: Math.round(a.x), lane: a.lane, done: a.done })), wisp: wisp ? { t: wisp.t, target: wisp.target, x: Math.round(wispAt(raceTime).x) } : null, friends: Object.keys(riders).map(k => ({ x: Math.round(riders[k].x), fin: riders[k].fin })) });
   }
 
@@ -678,6 +679,90 @@
   function popup(text, x, y, color = '#ffd166') { popups.push({ text, x, y, t: 0, color }); }
 
   // ---------------------------------------------------------------
+  // Helping hands (Dec 18, launch polish)
+  //  * First ride: on Sunny Start, a new rider who hasn't touched Gas a second after GO gets a pointing hand
+  //    on the green button and hears "Hold the green button to go!". Once they've ridden, never again
+  //    (data.rodeOnce). In the air, the "tap!" finger is then explained out loud once too (data.toldFlip).
+  //  * Sitting still: anyone (any track) who lets go of everything for 8 s after the start gets the hand again.
+  //  * Stuck: if the bike hasn't got 250 px further in 20 s although they're trying (or keep tumbling),
+  //    a friendly "Here's a push!" pops it ahead onto flat ground. Not in Friends races (everyone must be fair).
+  // ---------------------------------------------------------------
+  const help = { idle: 0, gasT: 0, said: '', hand: null, want: 0, stuckX: 0, stuckT: 0, crashesAt: 0, nudges: 0, handShown: 0 };
+  const HAND_SVG = '<svg viewBox="0 0 60 80" width="60" height="80"><g stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" fill="#fff">' +
+    '<rect x="22" y="4" width="15" height="40" rx="7.5"/><rect x="10" y="34" width="40" height="34" rx="13"/></g><rect x="25" y="32" width="9" height="6" fill="#fff"/></svg>';
+  function helpSay(g, text) {
+    if (help.said === text || g.demo || kid.on) return;
+    help.said = text;
+    try { if (window.ArcadeVoice) ArcadeVoice.say(text); } catch (e) { /* fine: no voice */ }
+  }
+  function gasButton() {
+    const el = document.querySelector('.ar-pad button[data-key="ArrowRight"]');
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return r.width > 4 && r.height > 4 && getComputedStyle(el).visibility !== 'hidden' ? r : null;
+  }
+  // the pointing hand over the Gas button (a page element: the buttons are outside the game picture)
+  function showHand(on) {
+    if (on) help.want = performance.now();
+    if (!help.hand) {
+      if (!on) return;
+      help.hand = Arcade.h('div', { class: 'bike-help-hand', 'aria-hidden': 'true',
+        style: 'position:fixed;z-index:60;pointer-events:none;width:60px;height:80px;display:none;filter:drop-shadow(0 3px 0 rgba(0,0,0,.25))' }, HAND_SVG);
+      document.body.appendChild(help.hand);
+      // (hides itself when the race stops calling for it: paused, finished, back at the menu)
+      const tick = () => {
+        if (!help.hand) return;
+        const r = performance.now() - help.want < 200 && gasButton();
+        if (!r) help.hand.style.display = 'none';
+        else {
+          const bob = Arcade.calm && Arcade.calm() ? 0 : Math.max(0, Math.sin(performance.now() / 1000 * 2.2 * Math.PI * 2)) * 10;
+          Object.assign(help.hand.style, { display: 'block', left: (r.left + r.width / 2 - 30) + 'px', top: (r.top + r.height * 0.55 + bob) + 'px' });
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+  }
+  // a safe flat spot at least `ahead` px further on (no ramp, loop, water or log under it)
+  function flatSpot(x0, lane) {
+    for (let x = x0; x < T.finish - 120; x += 20) {
+      const busy = T.feats.some(f => ['ramp', 'loop', 'splash', 'jelly', 'log'].includes(f.kind) && x > f.x - 90 && x < f.end + 160);
+      if (!busy && groundH(T, x, lane) === 0) return x;
+    }
+    return null;
+  }
+  function helpTick(g, dt, gas, anyKey) {
+    const b = bike, d = g.save.data;
+    if (finished || g.demo || (g.level && g.level.friends)) { showHand(false); return; }
+    const canGas = !(g.little || g.oneThumb);         // (little kids + one thumb: the bike pedals by itself)
+    if (gas) help.gasT += dt;
+    help.idle = anyKey || b.v > 60 ? 0 : help.idle + dt;
+    // the first ride on Sunny Start
+    const first = canGas && !d.rodeOnce && g.level && g.level.id === 't1';
+    const wantHand = canGas && !gas && ((first && raceTime > 1.0) || help.idle > 8);
+    if (wantHand && gasButton()) { showHand(true); help.handShown++; }
+    if (wantHand && (first ? raceTime > 1.0 : help.idle > 8)) helpSay(g, gasButton() ? 'Hold the green button to go!' : 'Hold the right arrow to go!');
+    if (help.gasT > 1 && !d.rodeOnce) { d.rodeOnce = 1; g.store(); }
+    if (b.air && b.h - groundH(T, b.x, b.lane) > 34 && !d.toldFlip && (d.bigTricks || 0) < 3 && !b.trick && b.crash <= 0) {
+      d.toldFlip = 1; g.store(); helpSay(g, 'You\'re flying! Tap the picture to do a flip!');
+    }
+    // stuck: trying (or tumbling) but not getting anywhere
+    if (b.x > help.stuckX + 250) { help.stuckX = b.x; help.stuckT = raceTime; help.crashesAt = stats.crashes; }
+    const tumbles = stats.crashes - help.crashesAt;
+    if (raceTime - help.stuckT > 20 && (help.idle < 8 || tumbles >= 3) && !b.air && !b.loop) {
+      const x = flatSpot(help.stuckX + 350, b.lane);
+      help.stuckT = raceTime;
+      if (x != null) {
+        Object.assign(b, { x, h: 0, vy: 0, v: Math.max(b.v, 260), angle: 0, crash: 0, air: false, trick: null });
+        help.stuckX = x; help.crashesAt = stats.crashes; help.nudges++; stats.nudges = help.nudges;
+        g.sfx('whoosh'); popup('Here\'s a push!', b.x - camX, laneY(b.laneF) - 120, '#06d6a0');
+        g.particles.burst(b.x - camX, laneY(b.laneF) - 30, { count: 16, shape: 'star', speed: 200, size: 10 });
+        help.said = ''; helpSay(g, 'Here\'s a push! Keep going!');
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------
   // Update (dt = 1/120 s)
   // ---------------------------------------------------------------
   function update(g, dt) {
@@ -742,6 +827,7 @@
     //  cool, and stops before it gets hot.)
     if (g.oneThumb) b.autoTurbo = b.over <= 0 && (b.autoTurbo ? b.heat < 0.8 : b.heat < 0.35);
     const turbo = !finished && (inp.down('Space', 'KeyX', 'KeyK') || (g.oneThumb && b.autoTurbo && !b.air));
+    helpTick(g, dt, gas, gas || brake || turbo || inp.down('ArrowUp', 'ArrowDown', 'KeyW', 'KeyS') || tapTrick);
     // a "whoosh" when the turbo kicks in
     if (turbo && !wasTurbo && b.over <= 0 && b.crash <= 0) g.sfx('whoosh');
     wasTurbo = turbo;
