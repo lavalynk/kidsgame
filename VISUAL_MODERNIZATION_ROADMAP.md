@@ -296,5 +296,6 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 | Dec 17 | Hoops: balls globe/comet/sun/mint (15 = 3 rows of 5), trophies lap/fullrack/daily3 (ball ok: g.hasTrophy) | `hoops/hoops.js`, `tests/test_hoops_arcade.py` | `test_hoops_arcade` |
 | Dec 18 | Bowling Buddies: curved shots. Over 40 rolls from all over the lane each: the ball reaches the front pin within 0.1 of a straight roll; full curves on Penguin Ice 38-40 strikes (straight 2). Also: a menu's button row that just misses one line closes up instead of wrapping (results scrolled at 667x375 on some machines) | `bowl/bowl.js`, `arcade/canvasmenu.js`, `arcade/voice.js` | `test_bowl` (new curve checks, mouse + finger) |
+| Dec 18 | Launch build: hoops tip card grows on small phones; fishing pond timed goal x0.8 | hoops/hoops.js, fishing/fishing.js | test_hoops, test_fishing |
 
 Pictures: `docs/visual/2026-12-17-trail.jpg` (Treasure Trail before / after), `docs/visual/potion-quest.jpg`, `docs/visual/baseline-2026-12-16.jpg` (every game before), `docs/visual/2026-12-16.jpg` (before / after), `docs/visual/hero-poses.jpg`.

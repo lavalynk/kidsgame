@@ -2,6 +2,13 @@
 
 Newest first. Written for humans.
 
+## 2026-12-18 (Friday) — Launch build: sports games checked on every screen
+
+- **All five sports games played on phones and tablets, both ways round**: no errors, and the menus and results fit every screen.
+- **Fishing Frenzy:** the pond's timed round asks for a few less points, so a little kid's first timed round can win 3 stars
+  (the pond's fish are small; before, little kids always stopped at 2).
+- **Hoop Heroes:** the "Pull back and let go!" card is bigger on small phones.
+
 ## Turbo Bike: the Garage says each bike out loud
 - Tap a bike in the Garage and the voice says its name and what it's good at ("Bunny Hopper. Big jumps!"). A bike that still needs coins says how many, and a locked one says what opens it ("Blue Breeze. Finish Dusty Hills."). Only when the voice is on in the Parent corner. (Test: tests/test_bike_garage.py)
 

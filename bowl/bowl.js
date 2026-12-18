@@ -1066,7 +1066,7 @@
       roll(G, speed, angle, curve);
       for (let i = 0; i < 120 * 8 && S.state !== 'show'; i++) update(G, 1 / 120);
       const r = S.banner && { kind: S.banner.kind, n: S.banner.n };
-      for (let i = 0; i < 120 * 4 && S.state !== 'aim' && S.state !== 'done'; i++) update(G, 1 / 120);
+      for (let i = 0; i < 120 * 12 && S.state !== 'aim' && S.state !== 'done'; i++) update(G, 1 / 120);   // (a strike's party can take a while)
       return r;
     },
     // the pixel in the middle of the 3D picture (is three.js really drawing?)
