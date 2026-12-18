@@ -1106,9 +1106,10 @@
           ais.length ? { icon: placeIcon(place), text: ['1st', '2nd', '3rd', '4th'][place - 1] } : '',
           coinsGot ? { icon: COIN_ICON, text: String(coinsGot) } : '',
           stats.tricks ? { icon: TRICK_ICON, text: String(stats.tricks) } : '',
-          'Time: ' + time.toFixed(2) + ' s',
-          medal ? '' : 'Medal at ' + (par * 1.45 * slack).toFixed(1) + ' s — try turbo + cool arrows!',
-          stats.perfect ? 'Perfect landings: ' + stats.perfect : '',
+          // (Dec 18, launch polish: picture chips, not long words, so the row fits on a sideways phone)
+          { icon: CLOCK_ICON, text: time.toFixed(1) + ' s' },
+          medal ? '' : { icon: GOAL_ICON, text: (par * 1.45 * slack).toFixed(1) + ' s' },
+          stats.perfect ? { icon: LAND_ICON, text: String(stats.perfect) } : '',
         ].filter(Boolean),
         next: true, delay: 1300,
       });
@@ -1128,6 +1129,9 @@
   }
 
   const COIN_ICON = '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="#ffc93c" stroke="#2b2b2b" stroke-width="3.5"/><circle cx="20" cy="20" r="8" fill="none" stroke="#e09f3e" stroke-width="2.5"/></svg>';
+  const CLOCK_ICON = '<svg viewBox="0 0 40 40"><circle cx="20" cy="21" r="15" fill="#fff" stroke="#2b2b2b" stroke-width="3.5"/><path d="M20 12v9l6 4" fill="none" stroke="#2b2b2b" stroke-width="3.5" stroke-linecap="round"/><rect x="16" y="2" width="8" height="5" rx="2" fill="#2b2b2b"/></svg>';
+  const GOAL_ICON = '<svg viewBox="0 0 40 40"><path d="M13 3h14l-4 12h-6z" fill="#f15bb5" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="25" r="11" fill="#e09f5a" stroke="#2b2b2b" stroke-width="3.5"/><path d="M20 19l2 4 4 .5-3 3 .8 4-3.8-2-3.8 2 .8-4-3-3 4-.5z" fill="#fff"/></svg>';
+  const LAND_ICON = '<svg viewBox="0 0 40 40"><path d="M4 32h32" stroke="#2b2b2b" stroke-width="4" stroke-linecap="round"/><circle cx="11" cy="25" r="6" fill="#fff" stroke="#2b2b2b" stroke-width="3.5"/><circle cx="29" cy="25" r="6" fill="#fff" stroke="#2b2b2b" stroke-width="3.5"/><path d="M11 25l7-9h7l4 9" fill="none" stroke="#06d6a0" stroke-width="3.5" stroke-linejoin="round"/><path d="M20 4l2 4 4 .5-3 3 .8 4-3.8-2-3.8 2 .8-4-3-3 4-.5z" fill="#ffd166" stroke="#2b2b2b" stroke-width="1.5"/></svg>';
   const TRICK_ICON = '<svg viewBox="0 0 40 40"><path d="M20 4 l4.7 9.6 10.6 1.5 -7.7 7.5 1.8 10.5 -9.4 -5 -9.4 5 1.8 -10.5 -7.7 -7.5 10.6 -1.5z" fill="#f15bb5" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round"/></svg>';
   const placeIcon = (n) => `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="${['#ffc93c', '#c9d6df', '#e09f5a', '#ffffff'][n - 1]}" stroke="#2b2b2b" stroke-width="3.5"/><text x="20" y="27" font-size="20" font-weight="900" text-anchor="middle" fill="#2b2b2b" font-family="sans-serif">${n}</text></svg>`;
   function startTrick(g, kind) {
