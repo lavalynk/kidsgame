@@ -1590,7 +1590,9 @@
 
   // a big button: a colored pill with a picture and a word
   function button(it, big) {
-    const h = big ? 88 : 76;
+    // (Dec 18, launch build: on the smallest sideways phones (568 x 320) the board shrinks so much that these came out
+    //  42 px high, under the 48 px a finger needs: on a short sideways screen they are at least 50 CSS px high)
+    const h = Math.max(big ? 88 : 76, wide && innerHeight <= 440 ? Math.ceil(50 * dpr / k) : 0);
     const s = scene.rexUI.add.sizer({ height: U(h), orientation: 'x', space: { left: U(18), right: U(22), item: U(8) } });
     const layers = gloss(s, it.minW || (big ? 200 : 130), h, COLORS[it.color] || COLORS.white, { r: 'pill', depth: 6 });
     const bg = layers[1];
