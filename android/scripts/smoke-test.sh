@@ -161,17 +161,21 @@ W=$(js "document.body.classList.contains('ar-turnshow') && window.__spoke.filter
 adb shell settings put system user_rotation 1; adb shell wm user-rotation lock 1 >/dev/null 2>&1; sleep 3
 # turned: the race starts (the first time, the game shows itself how to play). Tap the ? help button
 # as soon as it answers: that opens the real how-to card, and the voice reads it
+NUP=$(js "(window.ArcadeVoice && ArcadeVoice.said.length) || 0")
 CARD=false
 for i in $(seq 1 60); do
-  N0=$(js "(window.ArcadeVoice && ArcadeVoice.said.length) || 0")
   CARD=$(js "var b=document.querySelector('.ar-help'); if(b && !document.querySelector('.ar-controls')) b.click(); !!document.querySelector('.ar-controls')")
   [ "$CARD" = "true" ] && break; sleep 1
 done
-# (arcade/voice.js keeps every line it reads in ArcadeVoice.said; speechSynthesis.speaking is the phone's voice talking)
+sleep 2
+FIRST=$(js "ArcadeVoice.said.slice($NUP).slice(0,3).join(' / ')")
+echo "      how-to card open: $CARD; read out when it opened: $FIRST"
+[ "$CARD" = "true" ] && [ -n "$(echo "$FIRST" | tr -d '\" ')" ] && pass "turned sideways, RC's how-to card is read out loud" || fail "RC's how-to card wasn't read out (card=$CARD)"
+# tap the card's "hear it again" speaker, so the voice is surely talking for the mute check
+N0=$(js "ArcadeVoice.said.length")
+js "var v=document.querySelector('.ar-controls .ar-voice'); if(v) v.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true})); !!v" >/dev/null
 for i in $(seq 1 20); do SPK=$(js "speechSynthesis.speaking"); N1=$(js "ArcadeVoice.said.length"); [ "$SPK" = "true" ] && [ "${N1:-0}" -gt "${N0:-0}" ] && break; sleep 0.3; done
-SAID=$(js "ArcadeVoice.said.slice($N0).slice(0,3).join(' / ')")
-echo "      how-to card open: $CARD; read out: $SAID"
-[ "$CARD" = "true" ] && [ "$SPK" = "true" ] && [ -n "$(echo "$SAID" | tr -d '\" ')" ] && pass "turned sideways, RC's how-to card (the ? button) is read out loud" || fail "RC's how-to card wasn't read out (card=$CARD, speaking=$SPK)"
+[ "$SPK" = "true" ] && pass "the card's 'hear it again' button reads it again" || fail "'hear it again' didn't read the card (speaking=$SPK)"
 # the phone's own voice should be talking now
 for i in $(seq 1 10); do NS=$(js "ArcadeNativeTTS.speaking()"); [ "$NS" = "true" ] && break; sleep 0.3; done
 # the mute button: the same as tapping Sound on / Sound off (settings.muted, then applyVolumes)
