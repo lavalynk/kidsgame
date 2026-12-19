@@ -162,9 +162,20 @@
   const BACKUP_APP = 'kids-arcade-backup', BACKUP_VERSION = 1, BACKUP_MAX = 200 * 1024 * 1024;
   const BACKUP_SKIP = /^kidsArcade\.(test|server$|parentOK$|restored$)/;
   const BACKUP_JSON = /^(kidsArcade\.v1|kidsColoring\.v1|kidsMaze\.v1)(\.p\d+)?$|^kidsArcade\.(profiles|parent|sound)$/;
-  const RESTORED_KEY = 'kidsArcade.restored';       // (sessionStorage: "the backup came back", shown after the page starts again)
+  // "The backup came back": after a restore the page starts again with '#restored' on its address AND the time in
+  // sessionStorage (Dec 18, QA: once in a while the page started without the note). Either one shows the message on the
+  // Device tab; the sessionStorage note stays for a minute, so a page that happens to start twice still shows it.
+  const RESTORED_KEY = 'kidsArcade.restored', RESTORED_MS = 60 * 1000;
   let backupMsg = '';
-  try { if (sessionStorage.getItem(RESTORED_KEY)) { sessionStorage.removeItem(RESTORED_KEY); backupMsg = 'The backup is back. Everything from it is on this device now.'; } } catch (e) { /* no storage */ }
+  (function () {
+    let t = 0;
+    try { t = +sessionStorage.getItem(RESTORED_KEY) || 0; } catch (e) { t = 0; }
+    const fresh = t > 0 && Date.now() - t < RESTORED_MS;
+    if (!fresh && t) try { sessionStorage.removeItem(RESTORED_KEY); } catch (e) { /* fine */ }
+    if (fresh || location.hash === '#restored') backupMsg = 'The backup is back. Everything from it is on this device now.';
+    if (location.hash === '#restored') try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* fine */ }
+  })();
+  let restoring = false;
   const backupOK = (k) => typeof k === 'string' && k.startsWith('kids') && !BACKUP_SKIP.test(k);
   function backupKeys() {
     const out = [];
@@ -293,11 +304,14 @@
         const c = checkBackup(String(rd.result || ''));
         if (!c.ok) { backupMsg = c.msg; render(); return; }
         PA.gate({ title: 'Bring back this backup?', onPass: () => {
+          if (restoring) return;                         // (one at a time)
+          restoring = true;
           backupMsg = 'Bringing the backup back...'; render();
           restoreBackup(c.data).then(() => {
-            try { sessionStorage.setItem(RESTORED_KEY, '1'); } catch (e) { /* fine */ }
+            try { sessionStorage.setItem(RESTORED_KEY, String(Date.now())); } catch (e) { /* fine */ }
+            try { history.replaceState(null, '', location.pathname + location.search + '#restored'); } catch (e) { /* fine */ }
             location.reload();
-          }).catch(() => { backupMsg = 'Couldn\'t bring the backup back on this device. Everything that was here is kept.'; render(); });
+          }).catch(() => { restoring = false; backupMsg = 'Couldn\'t bring the backup back on this device. Everything that was here is kept.'; render(); });
         } });
       };
       rd.readAsText(f);

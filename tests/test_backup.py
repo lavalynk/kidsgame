@@ -55,8 +55,14 @@ def open_device(pg):
     cm.tap(pg, 'device'); pg.wait_for_timeout(900)
 
 def choose(pg, path):
-    with pg.expect_file_chooser(timeout=6000 * cm.SLOW) as fc:
-        cm.tap_shown(pg, 'backup-load')
+    for attempt in range(2):                              # (a tap that lands while the menu is still settling is ignored: tap again)
+        try:
+            with pg.expect_file_chooser(timeout=6000 * cm.SLOW) as fc:
+                cm.tap_shown(pg, 'backup-load')
+            break
+        except Exception:
+            if attempt: raise
+            print('      (no file picker after the first tap: tapping again)'); pg.wait_for_timeout(800)
     fc.value.set_files(str(path))
     pg.wait_for_timeout(600)
 

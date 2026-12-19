@@ -14,6 +14,7 @@ Newest first. Written for humans.
   from the arcade counts as the break; to keep playing sooner, a grown-up passes the number check. It only comes up
   between saves, so no progress is lost. Calm motion keeps the picture still.
 - In the Android app, "Save a backup" now goes straight into Downloads.
+- After bringing back a backup, the "The backup is back" note now always shows (once in a while it didn't, though the backup itself always came back).
 
 ## Dec 18, 2026: No pause button peeking out behind the pause menu
 
