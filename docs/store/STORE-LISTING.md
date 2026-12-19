@@ -68,6 +68,9 @@ MORE TO ENJOY
 - Content rating questionnaire: no violence beyond cartoon bonks and "space" shooting at shapes,
   no blood, no scary content, no user chat, no sharing, no purchases, no gambling.
 
+## Contact details (Google Play store listing)
+- Contact email: kalmbrock@gmail.com (Google Play shows it publicly on the store page).
+
 ## Data safety form (Google Play)
 Keep this in step with the privacy page (privacy.html at the site root, owned by the Parent corner helper).
 - Data collected: none stored. Data shared: none.
