@@ -498,8 +498,8 @@
       if (row.icon) want(row.icon, 44);
       if (row.t === 'mascot') {                                  // (Bop's pieces + his bubble + the logo next to him)
         const f = (row.size || 110) / 220;
-        want(row.parts.body, row.size || 110); want(row.parts.lids, row.size || 110);
-        if (row.parts.face && row.parts.eyes) { want(row.parts.face, row.size || 110); want(row.parts.eyes, row.size || 110); }   // (Dec 16: eyes that move)
+        for (const k of ['torso', 'smile', 'ooh', 'eyes', 'shut']) want(row.parts[k], row.size || 110);
+        want(row.parts.foot, 64 * f); want(row.parts.antenna, 60 * f);
         want(row.parts.armL, 80 * f); want(row.parts.armR, 80 * f);
         if (row.dress) want(row.dress, row.size || 110);          // (what he wears this season, Nov 25)
         if (row.bubble) want(row.bubble, 120 * f);
@@ -1406,116 +1406,165 @@
   M.previewTiles = () => pvTiles.filter(o => o.p.active).map(o => ({ id: o.id, shown: previewShown(o), playing: o.p.texture && o.p.texture.key !== o.key }));
 
   // ---- The mascot (Nov 25, plan point 10, part 1) ----
-  // { t: 'mascot', logo, size, parts: { body, lids, armL, armR }, bubble, hello, attr, label, onTap }
+  // { t: 'mascot', logo, size, parts (= Arcade.mascot), bubble, hello, attr, label, onTap }
   // The hub's top row: the small logo with Bop next to it (arcade/mascot.js draws his pieces). Bop is built
-  // from separate pictures pinned in one box so they can move: the body bobs, the eyes blink now and then,
-  // the left arm WAVES (when the hub first opens, `hello`, and again every few seconds) and the right arm
-  // POINTS at a speech bubble with a picture in it (the hub: today's surprise present). Tapping Bop or the
-  // bubble = onTap (the hub opens the surprise screen) and he waves again. Calm motion: he just stands there,
-  // pointing. Nothing here makes the menu "busy": tweens run at the menu's resting 30 pictures a second.
+  // from separate pictures pinned in one box so they can move. He POINTS at a speech bubble with a picture in it (the
+  // hub: today's surprise present); when the hub first opens (`hello`) he hops and waves before that. Tapping Bop or
+  // the bubble = onTap (the hub opens the surprise screen) and he laughs and waves. Calm motion: he just stands there,
+  // pointing. Nothing here makes the menu "busy": he moves at the menu's resting 30 pictures a second.
   // Everything is worked out in the drawing's own units (the body is 200 x 220): f = board units per unit.
-  // (Dec 16, visual plan "Bop looks at the tile you touch") With `parts.face` + `parts.eyes` his eyes are a picture of
-  // their own: a finger or the mouse anywhere on the hub (or the keyboard ring moving to a tile) and his eyes slide a
-  // few units toward it, then drift back to the middle when nothing has happened for a moment. Calm motion: still.
-  M.mascotInfo = { waves: 0, blinks: 0, pointing: false, bubble: false, dress: false, looks: 0, eyes: [0, 0], drawn: false };
+  // (Dec 16, visual plan "Bop looks at the tile you touch") A finger or the mouse anywhere on the hub (or the keyboard
+  // ring moving to a tile) and his eyes slide a few units toward it, then drift back to the middle when nothing has
+  // happened for a moment. Calm motion: still.
+  // (Dec 19, visual plan "Bop on the Animator") His moves are lists of numbers on arcade/motion.js's Animator, like the
+  // heroes in the games: poses blend into each other, he breathes, squashes when he lands, his antenna whips behind him,
+  // he blinks and looks about, and every few seconds he does something by himself (BOP_IDLE). The numbers:
+  //   hop = how far off the ground, sq = squash (+ = flatter and wider, - = taller), tilt = leaning (degrees, round his
+  //   feet), l / r = the arms (degrees; bigger l = higher, smaller r = higher), fl / fr = a foot lifted, ant = the antenna
+  //   pushed over, ooh = the surprised mouth (over 0.5), shut = laughing eyes (over 0.5), lx / ly = where he looks by himself
+  const BOP_CLIPS = {
+    stand: (t) => ({ hop: 0, sq: Math.sin(t * 2.4) * 0.014, tilt: 0, l: -35, r: 35 }),
+    // (called 'idle' because that's the one the Animator adds little moves of its own to: standing there, pointing)
+    idle: (t) => ({ hop: 0, sq: Math.sin(t * 2.4) * 0.016, tilt: Math.sin(t * 1.2) * 1.3, l: -35 + Math.sin(t * 2.4) * 3, r: -14 + Math.sin(t * 3.5) * 3 }),
+  };
+  const hill = (p) => Math.sin(Math.PI * Math.max(0, Math.min(1, p)));
+  // one hop of `h` units: crouch, up and stretched, down, squashed, up straight again (p = 0..1)
+  const hopPose = (p, h) => p < 0.22 ? { hop: 0, sq: 0.1 * hill(p / 0.44) } :
+    p < 0.7 ? { hop: h * hill((p - 0.22) / 0.48), sq: 0.1 - 0.16 * hill((p - 0.22) / 0.48) } : { hop: 0, sq: 0.1 * (1 - (p - 0.7) / 0.3) * Math.cos((p - 0.7) * 14) };
+  const waveArm = (t, speed) => 65 + 14 * Math.sin(t * speed);
+  const BOP_SHOTS = {
+    hop: { secs: 0.6, in: 0.05, pose: (p) => Object.assign(hopPose(p, 16), { l: -35 + 60 * hill(p), r: 35 - 50 * hill(p) }) },
+    hi: { secs: 1.5, in: 0.2, out: 0.25, pose: (p, t) => ({ l: waveArm(t, 17), tilt: 5 + 1.5 * Math.sin(t * 8.5) }) },
+    tap: { secs: 1.3, in: 0.16, out: 0.25, pose: (p, t) => Object.assign(hopPose(Math.min(1, t / 0.5), 14), { l: waveArm(t, 19), shut: 1, tilt: 3 * Math.sin(t * 12) }) },
+    wave: { secs: 1.3, in: 0.22, out: 0.28, pose: (p, t) => ({ l: waveArm(t, 16), tilt: 4 }) },
+    // a little dance from foot to foot
+    dance: { secs: 2.4, in: 0.2, out: 0.3, pose: (p, t) => { const s = Math.sin(t * 7.85); return { tilt: 7 * s, l: -5 + 35 * s, r: 5 + 35 * s, fl: 9 * Math.max(0, s), fr: 9 * Math.max(0, -s), hop: 2.5 * Math.abs(s), shut: p > 0.35 && p < 0.65 ? 1 : 0 }; } },
+    // "ooh, a present!": he turns to the bubble, which jiggles
+    ooh: { secs: 1.7, in: 0.15, out: 0.25, pose: (p, t) => Object.assign(hopPose(Math.min(1, t / 0.55), 9), { tilt: 6, r: -18 + 9 * Math.sin(t * 15), l: -10, ooh: p < 0.75 ? 1 : 0, lx: 5, ly: -2, jig: Math.sin(t * 15) * hill(p) }) },
+    // he looks up at his own antenna and gives it a wiggle
+    antenna: { secs: 1.9, in: 0.15, out: 0.25, pose: (p, t) => ({ ant: 26 * Math.sin(t * 9) * hill(p), ly: -3.5, lx: 1.5 * Math.sin(t * 9), ooh: p > 0.15 && p < 0.6 ? 1 : 0, tilt: -2 }) },
+  };
+  const BOP_IDLE = ['wave', 'dance', 'ooh', 'antenna'];
+  M.mascotInfo = { waves: 0, blinks: 0, pointing: false, bubble: false, dress: false, looks: 0, eyes: [0, 0], drawn: false, anim: false, shot: null, shotsSeen: [], pose: {}, antenna: 0 };
   M.lookAt = null;                                               // (set while Bop is on the screen: (x, y) in screen pixels)
+  // (tests + tools/preview_bop.py: M.bopShot('dance') = do that now; M.bopHold = true stops his clock, M.bopStep(0.1) moves it by hand)
+  M.bopShot = M.bopStep = null; M.bopHold = false;
   function mascot(row, width) {
-    const P = row.parts, size = row.size || 110, f = size / 220;
+    const P = row.parts, size = row.size || 110, f = size / 220, info = M.mascotInfo;
     const BW = 330, BH = 236;                                     // (the box: Bop on the left, the bubble on the right)
     const box = scene.rexUI.add.overlapSizer({ width: U(BW * f), height: U(BH * f) });
     box.addBackground(scene.add.rectangle(0, 0, 10, 10, 0xffffff, 0));   // (invisible: holds the size)
-    // where things sit in the box (box middle = 0, 0), in drawing units
+    // where things sit in the box (box middle = 0, 0), in drawing units; (x, y) below are spots on his 200 x 220 drawing
     const BX = -60, BY = 8;                                       // (the body's middle)
-    const SH_L = [BX - 70, BY + 18], SH_R = [BX + 70, BY + 18];   // (the shoulders)
     const BUB = [105, -38];
     const im = (svg, px, ox, oy) => { const p = pic(svg, px); if (p.setOrigin) p.setOrigin(ox, oy); return p; };
-    // (made back to front: arms behind the body, the lids on top, the bubble last)
+    // (made back to front: shadow, feet, arms, antenna, the round body, his face, his clothes, the bubble last)
+    const shadow = scene.add.ellipse(0, 0, U(112 * f), U(15 * f), 0x000000, 0.28);
+    const footL = im(P.foot, 64 * f, 0.5, 0.5), footR = im(P.foot, 64 * f, 0.5, 0.5);
     const armL = im(P.armL, 80 * f, 0.9, 0.5), armR = im(P.armR, 80 * f, 0.1, 0.5);
-    const moving = !!(P.face && P.eyes);
-    const bodyP = im(moving ? P.face : P.body, size, 0.5, 0.5);
-    const eyesP = moving ? im(P.eyes, size, 0.5, 0.5) : null;
-    const lidsP = im(P.lids, size, 0.5, 0.5);
+    const antP = im(P.antenna, 60 * f, 0.5, 50 / 60);
+    const bodyP = im(P.torso, size, 0.5, 0.5), smileP = im(P.smile, size, 0.5, 0.5), oohP = im(P.ooh, size, 0.5, 0.5);
+    const eyesP = im(P.eyes, size, 0.5, 0.5), shutP = im(P.shut, size, 0.5, 0.5);
     const dressP = row.dress ? im(row.dress, size, 0.5, 0.5) : null;   // (Nov 25: his seasonal clothes, over the body)
     const bub = row.bubble ? im(row.bubble, 120 * f, 0.5, 0.5) : null;
-    const parts = [armL, armR, bodyP].concat(eyesP ? [eyesP] : [], [lidsP], dressP ? [dressP] : [], bub ? [bub] : []);
-    for (const p of parts) box.pin(p);
-    lidsP.setVisible(false);
-    M.mascotInfo.dress = !!dressP;
-    M.mascotInfo.drawn = bodyP.type === 'Image' && (!eyesP || eyesP.type === 'Image');   // (his pictures were ready, not blank stand-ins)
-    // the pose: everything is placed from these numbers every time one changes
-    const pose = { bob: 0, hop: 0, l: -35, r: 35, pop: bub ? 1 : 0, bb: 0, blink: false, ex: 0, ey: 0 };
+    const parts = [shadow, footL, footR, armL, armR, antP, bodyP, smileP, oohP, eyesP, shutP, dressP, bub].filter(Boolean);
+    for (const p of parts) { box.pin(p); p.baseS = p.scaleX; }
+    info.dress = !!dressP; info.shot = null; info.pointing = false; info.bubble = false;
+    info.drawn = bodyP.type === 'Image' && eyesP.type === 'Image';   // (his pictures were ready, not blank stand-ins)
     const ok = () => box.active && bodyP.active;
-    function place() {
+    const A = Arcade.motion && Arcade.motion.Animator;
+    const anim = A && !calm() ? new A({ clips: BOP_CLIPS, shots: BOP_SHOTS, idle: BOP_IDLE, start: row.hello ? 'stand' : 'idle', seed: 11, blend: 0.3 }) : null;
+    info.anim = !!anim;
+    const rad = (d) => d * Math.PI / 180;
+    // put every piece where the pose `v` says. ex / ey = the eyes' slide, ant / antK = the antenna's bend and length, pop / jig = the bubble
+    function place(v, o) {
       if (!ok() || !box.setChildLocalPosition) return;
-      const dy = pose.bob - pose.hop;
-      box.setChildLocalPosition(bodyP, U(BX * f), U((BY + dy) * f));
-      box.setChildLocalPosition(lidsP, U(BX * f), U((BY + dy) * f));
-      if (eyesP) box.setChildLocalPosition(eyesP, U((BX + pose.ex) * f), U((BY + dy + pose.ey) * f));
-      if (dressP) box.setChildLocalPosition(dressP, U(BX * f), U((BY + dy) * f));
-      box.setChildLocalPosition(armL, U(SH_L[0] * f), U((SH_L[1] + dy) * f));
-      box.setChildLocalPosition(armR, U(SH_R[0] * f), U((SH_R[1] + dy) * f));
-      box.setChildRotation(armL, Phaser.Math.DegToRad(pose.l));
-      box.setChildRotation(armR, Phaser.Math.DegToRad(pose.r));
+      const hop = v.hop || 0, sq = v.sq || 0, sy = 1 - sq, sx = 1 + sq * 0.8, tilt = rad(v.tilt || 0), c = Math.cos(tilt), s = Math.sin(tilt);
+      // his body bends and leans round the spot between his feet (100, 194), so his feet stay on the floor
+      const at = (x, y) => { const X = (x - 100) * sx, Y = (y - 194) * sy; return [BX + X * c - Y * s, BY + 84 + X * s + Y * c - hop]; };
+      const put = (p, x, y) => box.setChildLocalPosition(p, U(x * f), U(y * f));
+      const onBody = (p, dx, dy) => { const [x, y] = at(100 + (dx || 0), 110 + (dy || 0)); put(p, x, y); box.setChildRotation(p, tilt); box.setChildLocalScale(p, p.baseS * sx, p.baseS * sy); };
+      for (const p of [bodyP, smileP, oohP, shutP, dressP]) if (p) onBody(p);
+      onBody(eyesP, o.ex, o.ey);
+      const joint = (p, x, y, turn, k) => { const [X, Y] = at(x, y); put(p, X, Y); box.setChildRotation(p, tilt + rad(turn)); if (k) box.setChildLocalScale(p, p.baseS, p.baseS * k); };
+      joint(armL, 30, 128, v.l); joint(armR, 170, 128, v.r); joint(antP, 100, 46, o.ant, o.antK);
+      put(footL, BX - 28 - (v.fl || 0) * 0.8, BY + 88 - hop - (v.fl || 0)); put(footR, BX + 28 + (v.fr || 0) * 0.8, BY + 88 - hop - (v.fr || 0));
+      put(shadow, BX, BY + 102); box.setChildLocalScale(shadow, 1 - hop * 0.018);
       if (bub) {
-        box.setChildLocalPosition(bub, U(BUB[0] * f), U((BUB[1] + pose.bb) * f));
-        box.setChildLocalScale(bub, bub.baseS * Math.max(0.01, pose.pop));
-        box.setChildVisible(bub, pose.pop > 0.02);
+        put(bub, BUB[0], BUB[1] + o.bob);
+        box.setChildRotation(bub, rad((v.jig || 0) * 6));
+        box.setChildLocalScale(bub, bub.baseS * Math.max(0.01, o.pop));
+        box.setChildVisible(bub, o.pop > 0.02);
       }
-      box.setChildVisible(lidsP, pose.blink);
+      const ooh = (v.ooh || 0) > 0.5;
+      box.setChildVisible(smileP, !ooh); box.setChildVisible(oohP, ooh);
+      box.setChildVisible(eyesP, !o.shut); box.setChildVisible(shutP, o.shut);
     }
-    if (bub) bub.baseS = bub.scale;
-    const tw = (o) => scene.tweens.add(Object.assign({ targets: pose, onUpdate: place }, o));
-    // wave: the left arm goes up and swings to and fro `n` times, then back down
-    let waving = false;
-    function wave(n, then) {
-      if (calm() || waving || !ok()) { if (then) then(); return; }
-      waving = true; M.mascotInfo.waves++;
-      tw({ l: 52, duration: 220, ease: 'Back.easeOut', onComplete: () => {
-        tw({ l: 78, duration: 170, yoyo: true, repeat: n * 2 - 1, ease: 'Sine.easeInOut', onComplete: () => {
-          tw({ l: -35, duration: 260, ease: 'Sine.easeInOut', onComplete: () => { waving = false; if (then) then(); } });
-        } });
-      } });
-    }
-    // point: the right arm comes up toward the bubble, which pops in
-    function point() {
-      M.mascotInfo.pointing = true; M.mascotInfo.bubble = !!bub;
-      if (calm()) { pose.r = -14; pose.pop = bub ? 1 : 0; place(); return; }
-      tw({ r: -14, duration: 300, ease: 'Back.easeOut' });
-      if (bub) tw({ pop: 1, duration: 420, delay: 120, ease: 'Back.easeOut' });
-    }
-    place();
-    if (calm()) point();
+    const point = () => { info.pointing = true; info.bubble = !!bub; };
+    // what he still has to do, one after the other (hello: a hop, a wave, then he points at the surprise)
+    const todo = [];
+    let look = [0, 0], lookUntil = 0, ex = 0, ey = 0;              // (look = where the finger is; ex / ey = where his eyes are)
+    if (!anim) { place({ l: -35, r: -14 }, { ex: 0, ey: 0, ant: 0, antK: 1, pop: 1, bob: 0, shut: false }); point(); }
     else {
-      // breathing + the bubble bobbing, all the time
-      tw({ bob: 3, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      if (bub) tw({ bb: -4, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      if (row.hello) {
-        // hello: a hop, a wave, then he points at the surprise
-        pose.pop = 0; place();
-        tw({ hop: 16, duration: 230, delay: 250, yoyo: true, ease: 'Quad.easeOut', onComplete: () => wave(2, point) });
-      } else { pose.r = -14; point(); }
-      // a blink every few seconds; a little wave now and then
-      // (timed with tweens, not scene.time: the menu's paced loop hands Phaser's clock no time, Nov 25)
-      const every = (ms, fn) => scene.tweens.add({ targets: { v: 0 }, v: 1, duration: ms, repeat: -1, onRepeat: () => { if (ok()) fn(); } });
-      every(3300, () => {
-        pose.blink = true; place(); M.mascotInfo.blinks++;
-        scene.tweens.add({ targets: { v: 0 }, v: 1, duration: 140, onComplete: () => { pose.blink = false; place(); } });
-      });
-      every(9000, () => wave(1));
-    }
-    // looking: eyes slide up to 5 units sideways / 3.5 up or down toward a point on the screen, back after 1.8 s
-    if (eyesP) {
-      let eyeTw = null, backTw = null, lastLook = 0;
+      let from = null, fromT = 0;                                // (a move cut short by a new one melts into it from here)
+      const shot = (name) => {
+        if (anim.shotOn) { from = Object.assign({}, info.pose); fromT = 0.16; }
+        anim.shot(name);
+        if (name !== 'hop') anim.nextIdle = Math.max(anim.nextIdle, 4);
+      };
+      if (row.hello) todo.push(0.25, 'hop', 'hi', point); else point();
+      anim.follow('pop', info.pointing ? 1 : 0);
+      let last = performance.now(), was = null, tilt0 = 0, hop0 = 0, wait = 0, shutWas = false;
+      const step = (dt) => {
+        if (wait > 0) wait -= dt;
+        else if (!anim.shotOn && todo.length) {
+          const next = todo.shift();
+          if (typeof next === 'number') wait = next; else if (typeof next === 'string') shot(next); else { next(); anim.play('idle'); }
+        }
+        const v = anim.step(dt);
+        if (fromT > 0) { fromT -= dt; const w = Math.max(0, fromT / 0.16), e = w * w * (3 - 2 * w); for (const k of ['hop', 'sq', 'tilt', 'l', 'r']) v[k] += ((from[k] || 0) - v[k]) * e; }
+        // a new move just started (ours or one of his own)
+        if (anim.shotOn !== was) {
+          was = anim.shotOn; info.shot = was ? was.name : null;
+          if (was) { if (!info.shotsSeen.includes(was.name)) info.shotsSeen.push(was.name); if (['hi', 'wave', 'tap'].includes(was.name)) info.waves++; }
+        }
+        // the antenna is on a spring: it stays behind when he leans or jumps, then swings past and settles
+        const dTilt = ((v.tilt || 0) - tilt0) / dt, dHop = ((v.hop || 0) - hop0) / dt; tilt0 = v.tilt || 0; hop0 = v.hop || 0;
+        const lim = (x, m) => Math.max(-m, Math.min(m, x));
+        info.antenna = anim.follow('ant', lim(-dTilt * 0.35, 24) + (v.ant || 0), 150, 7);
+        anim.follow('antK', 1 - lim(dHop * 0.0022, 0.28), 190, 9);
+        anim.follow('pop', info.pointing ? 1 : 0, 190, 15);
+        // the eyes: where the finger is, else where he feels like looking
+        if (performance.now() > lookUntil) { look = [0, 0]; info.eyes = [0, 0]; }
+        const own = performance.now() > lookUntil, L = anim.life, k = Math.min(1, dt * 16);
+        ex += ((own ? (v.lx || L.lookX * 2.5) : look[0]) - ex) * k; ey += ((own ? (v.ly || L.lookY * 2) : look[1]) - ey) * k;
+        return (info.pose = v);
+      };
+      const tick = () => {
+        if (!ok()) { scene.events.off('update', tick); return; }
+        const now = performance.now(), dt = Math.min(0.12, (now - last) / 1000); last = now;   // (real time: the paced menu loop skips pictures)
+        if (dt > 0 && !M.bopHold) move(dt);
+      };
+      const move = (dt) => {
+        const n = Math.ceil(dt / 0.02); let v; for (let i = 0; i < n; i++) v = step(dt / n);   // (small steps keep the springs calm)
+        const shut = anim.life.blink > 0.35;
+        if (shut && !shutWas) info.blinks++;
+        shutWas = shut;
+        place(v, { ex, ey, ant: info.antenna, antK: anim.springs.antK.a, pop: anim.springs.pop.a, bob: -2 + 2 * Math.sin(anim.t * 3.5), shut: shut || (v.shut || 0) > 0.5 });
+      };
+      scene.events.on('update', tick);
+      bodyP.once('destroy', () => { scene.events.off('update', tick); if (M.bopShot === shot) M.bopShot = null; });
+      M.bopShot = shot; M.bopStep = move;
+      place(BOP_CLIPS[anim.now](0), { ex: 0, ey: 0, ant: 0, antK: 1, pop: info.pointing ? 1 : 0, bob: 0, shut: false });
+      // looking: eyes slide up to 5 units sideways / 3.5 up or down toward a point on the screen, back after 1.8 s
+      let lastLook = 0;
       const lookAt = (x, y) => {
         if (!ok() || calm() || !bodyP.getBounds) return;
         const b = bodyP.getBounds(), cx = b.centerX, cy = b.top + b.height * (106 / 220);
         const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy);
         const near = d < b.width * 0.35;                        // (a finger on Bop himself: he looks at you, straight ahead)
-        const ex = near ? 0 : 5 * dx / d, ey = near ? 0 : 3.5 * dy / d;
-        if (eyeTw) eyeTw.stop(); if (backTw) backTw.stop();
-        eyeTw = tw({ ex, ey, duration: 140, ease: 'Sine.easeOut' });
-        backTw = scene.tweens.add({ targets: { v: 0 }, v: 1, duration: 1800, onComplete: () => { if (ok()) tw({ ex: 0, ey: 0, duration: 380, ease: 'Sine.easeInOut' }); M.mascotInfo.eyes = [0, 0]; } });
-        M.mascotInfo.looks++; M.mascotInfo.eyes = [Math.round(ex * 10) / 10, Math.round(ey * 10) / 10];
+        look = near ? [0, 0] : [5 * dx / d, 3.5 * dy / d]; lookUntil = performance.now() + 1800;
+        info.looks++; info.eyes = look.map(n => Math.round(n * 10) / 10);
       };
       const onDown = (p) => { if (!ok()) return off(); lookAt(p.x, p.y); };
       const onMove = (p) => {                                    // (a mouse that moves: he follows it, a few times a second)
@@ -1529,8 +1578,7 @@
       M.lookAt = lookAt;
     }
     const it = { label: row.label || 'Bop', attr: row.attr || 'mascot', onTap: () => {
-      if (!calm()) tw({ hop: 12, duration: 150, yoyo: true, ease: 'Quad.easeOut' });
-      wave(1);
+      if (M.bopShot && !calm()) M.bopShot('tap');                  // (he hops, laughs and waves)
       if (row.onTap) row.onTap();
     } };
     tappable(box, it, [], null);                                   // (nothing squishes: Bop hops instead)

@@ -43,6 +43,7 @@ of earlier runs, so everything you need is in this repo.
    (Dec 16: point 17, part 3 = the pages' sets (My House, Sticker Book, coloring, maze, Piano's menus) + every game's own beeps
    as named sounds, done: **point 17 is finished; only point 7, color by number, is left of the 20-point plan.**)
    (Dec 18: visual plan, Phase 4: **Bowling Buddies' curved shots**, done. Next unticked: Bop on the Animator, the film bars in the games that don't have them, then Phase 6's graphics settings.)
+   (Dec 19: visual plan, Phase 5: **Bop on the Animator**, done. Next unticked: the film bars in the games that don't have them, then Phase 6's graphics settings.)
    **NOW (Keith, Dec 16): `VISUAL_MODERNIZATION_ROADMAP.md` comes before everything else.** Make the existing games look and feel
    professionally made; **no new games, no coloring batches, color by number waits.** Each run: take the next unticked item there, build it, test
    it, before / after pictures (`tools/visual_shots.py`), speed (`tools/frametime.py`), tick it + add a line to its log. Say in the update
@@ -189,7 +190,10 @@ them alone unless Keith asks to bring traced art back.
   Going away = `html.ar-booted` (Dec 16, later, Keith: "a clean break ... the images shouldnt overlap"): NO fade. Bop + balls are hidden at
   once, the purple room (never see-through) slides up off the screen in 0.26 s; Calm / less motion = a plain cut. test_boot checks every frame.
 - **Leaving a page** (Dec 16): use `Arcade.goTo(url, { wait })` (shared.js, near the end) instead of `location.href = ...`: the purple room (`#ar-leave`, css/style.css, the loading cover's colors) grows from the last touch (or the middle), then the page changes after max(wait, 320) ms; `wait` defaults to 160 (time for the sound); Calm = no circle; Back (bfcache) removes it. `tests/test_leave.py`.
-- **Bop's eyes** (Dec 16): `Arcade.mascot` also has `face` (body without eyes) and `eyes` (the eyes alone, same 200x220 box); the hub's `mascot()` row draws those two when both are there, so `ArcadeMenus.lookAt(x, y)` can slide the eyes (touch, mouse, keyboard ring via setFocus). `__hubState().mascot` has `looks`, `eyes`, `drawn`. Calm = still. Checks in `tests/test_mascot.py`.
+- **Bop moves** (Dec 19): the hub's `mascot()` row (canvasmenu.js) runs an `Arcade.motion.Animator` (index.html loads motion.js): `BOP_CLIPS` (stand, idle = pointing), `BOP_SHOTS`
+  (hop, hi, tap, wave, dance, ooh, antenna; numbers explained above them), `BOP_IDLE` = the ones he does by himself; `place()` bends all his pieces round his feet. `Arcade.mascot` pieces:
+  `torso`, `foot`, `antenna`, `smile`, `ooh`, `eyes`, `shut`, arms; `body` + `lids` = the loading cover's. No tweens. Tests / `tools/preview_bop.py`: `ArcadeMenus.bopShot(name)`, `.bopHold`, `.bopStep(sec)`, `mascotInfo.shot / .pose / .shotsSeen`.
+- **Bop's eyes** (Dec 16): `Arcade.mascot.eyes` (the eyes alone, same 200x220 box) is a piece of its own, so `ArcadeMenus.lookAt(x, y)` can slide the eyes (touch, mouse, keyboard ring via setFocus). `__hubState().mascot` has `looks`, `eyes`, `drawn`. Calm = still. Checks in `tests/test_mascot.py`.
 - **Floating words** (Dec 16): every game's "+5" / "Great!" words are drawn by `Arcade.draw.popup(ctx, p, { life, size })` (shared.js, next to `draw.text`): pop in, settle, fade over the last third; Calm = fade only. A game keeps its own `popups` list (moves y, counts t) and calls it; a new game does the same. `tests/test_popup.py`.
 - **Menu polish + keys** (Dec 16, Keith live: "polished menus on all devices"): in `arcade/canvasmenu.js` the old screen fades out
   (`clear(fade)`, 180 ms, its taps switched off at once; `M.fading()` for tests) unless the new one is a title or Calm motion is on.

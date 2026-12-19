@@ -4,10 +4,14 @@
 //
 // Bop is our own character: a round, sunny-yellow buddy with a pink star on an antenna and a light
 // tummy. He's drawn in PIECES so the canvas menus can move them (see mascot() in
-// arcade/canvasmenu.js): the body (with the face), the eyelids (shown for a blink), and two arms that turn
+// arcade/canvasmenu.js): the body, the face, and two arms that turn
 // at the shoulder: `armL` points LEFT (it waves), `armR` points RIGHT (it points at the speech bubble).
 // All pieces share one grid: the body is 200 x 220; an arm is 80 x 40 with its shoulder at the end that
 // sits behind the body.
+//
+// (Dec 19, visual plan "Bop on the Animator") For the hub he comes in more pieces, so he can bend and bounce:
+// `torso` (the body without feet, antenna, eyes and mouth), `foot`, `antenna` (it whips behind him), `smile` and
+// `ooh` (two mouths), `eyes` and `shut` (open and closed). `body` is still all of him in one picture (the loading cover uses it).
 //
 // Arcade.mascot.bubble(svg) = a speech bubble (120 x 100, its tail on the left, toward Bop's hand) with a
 // picture in it (the hub puts today's surprise present in it).
@@ -26,41 +30,41 @@
   const YELLOW = '#ffd166', LIGHT = '#fff1b8', DEEP = '#f4a52c';
   const svg = (w, h, body) => `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
 
-  // the body + face (feet, antenna, round body with a shine, a lighter tummy, eyes, cheeks, smile)
-  // (Dec 16: built from two halves so the hub can move his eyes: `face` = all of it but the eyes, `eyes` = the two
-  // eyes with their shines on a see-through picture of the same size. `body` = both together, as before.)
+  // the body + face: each part once, then put together into `body` (everything) and the hub's separate pieces
+  // (torso, eyes and the mouths are all the same 200 x 220 size, so they can be laid exactly on top of each other)
   const EYES = `<ellipse cx="74" cy="106" rx="15" ry="19" fill="${INK}"/><ellipse cx="126" cy="106" rx="15" ry="19" fill="${INK}"/>` +
     `<circle cx="69" cy="98" r="6" fill="#fff"/><circle cx="121" cy="98" r="6" fill="#fff"/>` +
     `<circle cx="79" cy="114" r="2.5" fill="#fff"/><circle cx="131" cy="114" r="2.5" fill="#fff"/>`;
-  const faceParts = (withEyes) => (
-    `<defs><radialGradient id="bopg" cx="0.36" cy="0.3" r="0.75"><stop offset="0" stop-color="${LIGHT}"/>` +
+  const DEFS = `<defs><radialGradient id="bopg" cx="0.36" cy="0.3" r="0.75"><stop offset="0" stop-color="${LIGHT}"/>` +
     `<stop offset="0.55" stop-color="${YELLOW}"/><stop offset="1" stop-color="${DEEP}"/></radialGradient>` +
-    `<radialGradient id="bopb" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#ff8fa3"/><stop offset="1" stop-color="#e63950"/></radialGradient></defs>` +
-    // feet (behind the body)
-    `<ellipse cx="72" cy="198" rx="27" ry="15" fill="#ff9f1c" stroke="${INK}" stroke-width="7"/>` +
-    `<ellipse cx="128" cy="198" rx="27" ry="15" fill="#ff9f1c" stroke="${INK}" stroke-width="7"/>` +
-    // antenna + its star
-    `<path d="M100 46 Q96 30 104 18" fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>` +
-    `<path d="M104 2 L109 12 L120 13 L112 20 L114 31 L104 26 L94 31 L96 20 L88 13 L99 12 Z" fill="#ff5fa2" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>` +
-    // the body
-    `<circle cx="100" cy="118" r="76" fill="url(#bopg)" stroke="${INK}" stroke-width="8"/>` +
+    `<radialGradient id="bopb" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#ff8fa3"/><stop offset="1" stop-color="#e63950"/></radialGradient></defs>`;
+  const footAt = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="27" ry="15" fill="#ff9f1c" stroke="${INK}" stroke-width="7"/>`;
+  // antenna + its star
+  const ANT = `<path d="M100 46 Q96 30 104 18" fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>` +
+    `<path d="M104 2 L109 12 L120 13 L112 20 L114 31 L104 26 L94 31 L96 20 L88 13 L99 12 Z" fill="#ff5fa2" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>`;
+  // the round body with a shine and a lighter tummy
+  const ROUND = `<circle cx="100" cy="118" r="76" fill="url(#bopg)" stroke="${INK}" stroke-width="8"/>` +
     `<ellipse cx="70" cy="74" rx="20" ry="11" fill="#fff" opacity="0.7" transform="rotate(-30 70 74)"/>` +
-    // a lighter tummy
-    `<ellipse cx="100" cy="166" rx="34" ry="20" fill="#fff1b8" opacity="0.85"/>` +
-    // eyes with shines (left out of `face`: the hub slides them a few units to look at things)
-    (withEyes ? EYES : '') +
-    // cheeks
-    `<ellipse cx="52" cy="132" rx="13" ry="8" fill="#ff8fab"/><ellipse cx="148" cy="132" rx="13" ry="8" fill="#ff8fab"/>` +
-    // an open smile with a tongue
-    `<path d="M76 127 Q100 133 124 127 Q118 156 100 156 Q82 156 76 127 Z" fill="#c9184a" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>` +
-    `<path d="M88 146 Q100 138 112 146 Q106 153 100 153 Q94 153 88 146 Z" fill="#ff8fab"/>`);
-  const body = svg(200, 220, faceParts(true)), face = svg(200, 220, faceParts(false)), eyes = svg(200, 220, EYES);
+    `<ellipse cx="100" cy="166" rx="34" ry="20" fill="#fff1b8" opacity="0.85"/>`;
+  const CHEEKS = `<ellipse cx="52" cy="132" rx="13" ry="8" fill="#ff8fab"/><ellipse cx="148" cy="132" rx="13" ry="8" fill="#ff8fab"/>`;
+  // an open smile with a tongue
+  const SMILE = `<path d="M76 127 Q100 133 124 127 Q118 156 100 156 Q82 156 76 127 Z" fill="#c9184a" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>` +
+    `<path d="M88 146 Q100 138 112 146 Q106 153 100 153 Q94 153 88 146 Z" fill="#ff8fab"/>`;
+  // "ooh!": a round, surprised mouth
+  const OOH = `<ellipse cx="100" cy="142" rx="12" ry="14" fill="#c9184a" stroke="${INK}" stroke-width="6"/><ellipse cx="100" cy="149" rx="6" ry="4" fill="#ff8fab"/>`;
+  const body = svg(200, 220, DEFS + footAt(72, 198) + footAt(128, 198) + ANT + ROUND + EYES + CHEEKS + SMILE);
+  const torso = svg(200, 220, DEFS + ROUND + CHEEKS), eyes = svg(200, 220, EYES), smile = svg(200, 220, SMILE), ooh = svg(200, 220, OOH);
+  const foot = svg(64, 40, footAt(32, 20));
+  // (the antenna's own little picture: 60 x 60, it turns at (30, 50) = (100, 46) on the body)
+  const antenna = svg(60, 60, `<g transform="translate(-70 4)">${ANT}</g>`);
 
-  // the eyelids (a blink): body-colored covers over the eyes with a happy closed-eye line
+  // closed, happy eyes: `shut` = just the two lines (the hub hides the open eyes behind them); `lids` = the lines on
+  // body-colored covers, to lay over the whole `body` picture (the loading cover)
+  const LINES = `<path d="M60 108 Q74 118 88 108" fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>` +
+    `<path d="M112 108 Q126 118 140 108" fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>`;
   const lids = svg(200, 220,
-    `<ellipse cx="74" cy="106" rx="18" ry="22" fill="${YELLOW}"/><ellipse cx="126" cy="106" rx="18" ry="22" fill="${YELLOW}"/>` +
-    `<path d="M60 108 Q74 118 88 108" fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>` +
-    `<path d="M112 108 Q126 118 140 108" fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>`);
+    `<ellipse cx="74" cy="106" rx="18" ry="22" fill="${YELLOW}"/><ellipse cx="126" cy="106" rx="18" ry="22" fill="${YELLOW}"/>` + LINES);
+  const shut = svg(200, 220, LINES);
 
   // an arm pointing RIGHT: shoulder at the left end, a round mitten hand at the right
   const arm = (flip) => svg(80, 40,
@@ -119,5 +123,5 @@
   //  for the Winter Wonderland looks + places)
 
   window.Arcade = window.Arcade || {};
-  Arcade.mascot = { name: 'Bop', body, face, eyes, lids, armL: arm(true), armR: arm(false), bubble, dress };
+  Arcade.mascot = { name: 'Bop', body, torso, foot, antenna, smile, ooh, eyes, shut, lids, armL: arm(true), armR: arm(false), bubble, dress };
 })();

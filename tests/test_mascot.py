@@ -10,6 +10,8 @@ Checks, on the canvas hub:
   * once today's surprise is done, the bubble shows the opened present
   * his eyes follow the mouse / the keyboard ring (Dec 16) and drift back to the middle
   * Calm motion: no hello wave, he's already pointing, nothing blinks or bobs, eyes stay still
+  * he's on the Animator (Dec 19): poses blend (no jumps), he squashes and stretches in a hop, his antenna whips and
+    settles, he does little moves by himself when nobody touches anything, and moving him costs next to nothing
   * a hub with Bop on it is still a resting menu (pacing: not drawn every frame)
 Screenshots: tests/out/mascot-*.png
 """
@@ -86,6 +88,41 @@ with sync_playwright() as pw:
     check(not pace['quick'], f'the hub with Bop on it is a resting menu ({pace})')
     pg.screenshot(path=str(OUT / 'mascot-desktop.png'))
 
+    # ---- on the Animator (Dec 19): his clock is stopped and moved by hand, so every check is at an exact moment ----
+    check(bop(pg)['anim'], 'Bop moves with the shared Animator (arcade/motion.js)')
+    run = pg.evaluate('''() => {
+      const M = ArcadeMenus, I = M.mascotInfo, out = { by: {} };
+      M.bopHold = true;
+      for (const name of ['hop', 'wave', 'tap', 'dance', 'ooh', 'antenna']) {
+        for (let i = 0; i < 150; i++) M.bopStep(0.02);           // (3 s: whatever he was doing is over)
+        M.bopShot(name);
+        const o = out.by[name] = { hop: 0, flat: 0, tall: 0, jump: 0, ant: 0, l: -99, ooh: 0, tilt: 0 };
+        let before = null;
+        for (let i = 0; i < 130; i++) {
+          M.bopStep(0.02); const v = I.pose;
+          if (I.shot && I.shot !== name) break;                  // (a move of his own came next)
+          o.hop = Math.max(o.hop, v.hop); o.flat = Math.max(o.flat, v.sq); o.tall = Math.min(o.tall, v.sq);
+          o.l = Math.max(o.l, v.l); o.ooh = Math.max(o.ooh, v.ooh || 0); o.tilt = Math.max(o.tilt, Math.abs(v.tilt)); o.ant = Math.max(o.ant, Math.abs(I.antenna));
+          if (before) o.jump = Math.max(o.jump, Math.abs(v.l - before.l), Math.abs(v.r - before.r));
+          before = v;
+        }
+        o.end = I.pose.hop;
+      }
+      I.shotsSeen.length = 0;
+      for (let i = 0; i < 4000; i++) M.bopStep(0.02);            // (80 s on his own)
+      out.own = I.shotsSeen.slice();
+      const t0 = performance.now(); for (let i = 0; i < 1000; i++) M.bopStep(0.033); out.ms = (performance.now() - t0) / 1000;
+      M.bopHold = false; return out;
+    }''')
+    by = run['by']
+    check(by['hop']['hop'] > 12 and by['hop']['flat'] > 0.06 and by['hop']['tall'] < -0.03 and by['hop']['end'] == 0, f'a hop: crouch, up and stretched, squashed landing, back on the floor ({by["hop"]})')
+    check(by['wave']['l'] > 60 and by['tap']['l'] > 60, 'waving: his arm goes right up')
+    check(by['ooh']['ooh'] == 1 and by['dance']['tilt'] > 5, '"ooh!" has a round mouth, dancing leans from side to side')
+    check(by['antenna']['ant'] > 10 and by['dance']['ant'] > 3, f'his antenna whips about ({by["antenna"]["ant"]:.0f} degrees)')
+    check(max(o['jump'] for o in by.values()) < 25, f'his arms never jump from one pose to another ({max(o["jump"] for o in by.values()):.0f} degrees at most in a 50th of a second)')
+    check(len(run['own']) >= 3, f'left alone, he does little moves by himself ({run["own"]})')
+    check(run['ms'] < 1.5 * cmenu.SLOW, f'moving him costs next to nothing ({run["ms"]:.2f} ms a picture)')
+
     # drawing the hub again: no new hello
     waves = bop(pg)['waves']
     pg.evaluate("ArcadeMenus.tap('who')"); cmenu.wait_screen(pg, 'hub-players')
@@ -128,6 +165,7 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(4500)
     st = bop(pg)
     check(st['pointing'] and st['bubble'], 'Calm motion: Bop is already pointing at the bubble')
+    check(not st['anim'] and pg.evaluate('ArcadeMenus.bopStep') is None, 'Calm motion: nothing moves him')
     check(st['waves'] == 0 and st['blinks'] == 0, f'Calm motion: no waving, no blinking ({st})')
     it = cmenu.find(pg, 'mascot')
     pg.mouse.move(5, it['y'] + it['h'] * 0.45); pg.wait_for_timeout(300)

@@ -232,7 +232,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 
 ### Hub, My House, Sticker Book, Jukebox  [ ]
 - Has: Bop, seasons, tile previews, the pet, dancing stickers.
-- [ ] Bop and [x] the pet on the Animator (Dec 17: `house/pet.js` draws the pet in layers, tail wag + head on a spring). [x] Bop looks at the tile you touch (Dec 16: his eyes are their own picture and slide toward a touch, the mouse or the keyboard ring). [x] Smooth change from tile to game (Dec 16: `Arcade.goTo(url)` in shared.js grows the loading cover's purple room out of the touched spot, `#ar-leave` in css/style.css; `tests/test_leave.py`).
+- [x] Bop on the Animator (Dec 19: `BOP_CLIPS` / `BOP_SHOTS` in canvasmenu.js: hop with squash + stretch, an antenna on a spring, laughing, dancing, "ooh!", his own little moves; `tools/preview_bop.py`) and [x] the pet (Dec 17: `house/pet.js` draws the pet in layers, tail wag + head on a spring). [x] Bop looks at the tile you touch (Dec 16: his eyes are their own picture and slide toward a touch, the mouse or the keyboard ring). [x] Smooth change from tile to game (Dec 16: `Arcade.goTo(url)` in shared.js grows the loading cover's purple room out of the touched spot, `#ar-leave` in css/style.css; `tests/test_leave.py`).
 
 ---
 
@@ -301,5 +301,6 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 | Dec 18 | Help card keys text: plain & and · (canvas menus draw text as-is, so &amp;/&middot; showed); archery + bowl HUD hidden in g.state 'title' too | golf/golf.js, hoops/hoops.js, archery/archery.js, bowl/bowl.js | test_golf, test_hoops, test_archery, test_bowl, test_help |
 | Dec 18 | Idle hints: hoops still>5 tip card, golf S.waitT>6 hand, fishing still>7 cast card, archery drawPullHand (first arrow + still>6); fishing Done hit box +8/+26; bowl layerOn(): GL canvas under the 2D canvas (config.layer3D, needs shared alpha), copy kept for ar-bands | hoops, golf, fishing, archery, bowl | test_bowl, test_golf, test_hoops, test_archery, test_fishing, test_showme |
 | Dec 18 | Hoops: "Time's up!" (yellow) replaces "BUZZER!"; fishing Done hit box +10/+46; bowl 3D layer verified on main (draw 0.8 ms vs copy 132 ms at 1280, 0.6 vs 56 at 844x390) | hoops/hoops.js, fishing/fishing.js | test_hoops, test_hoops_arcade, test_fishing, test_bowl |
+| Dec 19 | Bop, the hub's mascot, on the Animator. Moving him costs 0.02 ms a picture; the hub still rests at 30 pictures a second | `arcade/canvasmenu.js`, `arcade/mascot.js`, `index.html` | `test_mascot` (new move checks) |
 
-Pictures: `docs/visual/2026-12-17-trail.jpg` (Treasure Trail before / after), `docs/visual/potion-quest.jpg`, `docs/visual/baseline-2026-12-16.jpg` (every game before), `docs/visual/2026-12-16.jpg` (before / after), `docs/visual/hero-poses.jpg`.
+Pictures: `docs/visual/2026-12-19-bop.jpg` (Bop's moves, one row each), `docs/visual/2026-12-17-trail.jpg` (Treasure Trail before / after), `docs/visual/potion-quest.jpg`, `docs/visual/baseline-2026-12-16.jpg` (every game before), `docs/visual/2026-12-16.jpg` (before / after), `docs/visual/hero-poses.jpg`.

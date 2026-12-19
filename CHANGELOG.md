@@ -2,6 +2,17 @@
 
 Newest first. Written for humans.
 
+## 2026-12-19 (Saturday) — Bop comes alive
+
+- **Bop, the arcade's mascot, now moves like the characters in the games.** He crouches before he hops, stretches on the
+  way up and squashes when he lands. His antenna whips behind him and wobbles to a stop, and his feet stay on the floor
+  while he breathes and leans.
+- **He does little things by himself** when nobody touches anything: he waves, dances from foot to foot, goes "ooh!" at the
+  present in his speech bubble (it jiggles), or looks up and wiggles his antenna.
+- **Tap him and he laughs**, eyes closed, with a hop and a wave. He also has proper closed eyes now when he blinks (there
+  used to be two faint yellow patches).
+- With Calm motion he stands still and points, as before. His season clothes move along with him.
+
 ## Dec 18, 2026: Coloring: Bop's stamp note no longer covers the top buttons
 
 - On an upright phone, "A stamp from Bop!" slid in over the My pictures and Music buttons at the top of Coloring. In Coloring and the Maze, a note now moves down just below any of the page's buttons it would cover.
