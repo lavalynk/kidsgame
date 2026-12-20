@@ -914,6 +914,7 @@
     }
     drawOllie(ctx, 80, 470, t);
     fx.draw(ctx);
+    g.filmBars(ctx);
     // the question card pops in and fades out (no hard switch)
     const qs = qOut > 0 ? 1 - qOut * 0.08 : 0.85 + 0.15 * (1 - Math.pow(1 - qIn, 3));
     ctx.save(); ctx.globalAlpha = Math.min(1, qIn * 2) * (1 - qOut);
@@ -1545,6 +1546,7 @@
     friends: (g) => friendsMenu(g),   // quiz race with friends on other phones (arcade/net.js)
     title: 'Bubble School',
     readyJingle: false,          // the first question is read out right away
+    film: { y: 200, name: (lv) => (lv.kind === 'trace' ? '' : lv.name) }, // (the film look at the start + the end: g.filmBars in shared.js)
     view: { w: W, h: H },
     background: '#1b5fbf',
     logo: Arcade.logo({

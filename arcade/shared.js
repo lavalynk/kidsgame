@@ -3176,6 +3176,44 @@
       }
     }
     g.film = Arcade.motion ? Arcade.motion.makeFilm(g) : { slow() {}, push() {}, tick: () => 1, apply() {}, hud() {}, world() {}, reset() {}, info: () => ({ rate: 1 }) };   // (slow motion + camera push-ins: arcade/motion.js)
+    // ---- The film look for a whole game (Dec 20, visual plan, Phase 5) ----
+    // config.film = { y, name, start } switches it on (name(level) = other words for the plate, '' = bars only, for a game
+    // that already shows the name; start: false = only the end); the game calls g.filmBars(ctx) once in its draw, just before its score.
+    //   start: dark bars + the place's name on a plate (y = where the plate's middle sits), only when the place is a NEW
+    //          one (not on Again, Show me or Friends). Nothing waits for it: the game already runs, and the first touch
+    //          or key sends it away.
+    //   end:   when the round is over the bars close in, until the results come. g.filmShut() = "my replay's own bars
+    //          were just there" (the bars then stay shut instead of sliding in a second time).
+    const FILM_SECS = 1.9;
+    const film = { on: false, name: '', t0: -1, until: 0, end: 0, last: null, overAt: -1, shutAt: -9, showing: '', starts: 0, ends: 0 };
+    function filmStart(lv) {
+      const id = lv ? lv.id : null;
+      const F = config.film;
+      film.on = !!F && F.start !== false && !demo && !!lv && id !== film.last && !/^fr-/.test(id || '');
+      if (!demo && id) film.last = id;
+      film.name = film.on ? String((F.name ? F.name(lv) : lv.name) || '').replace(/<[^>]*>/g, '').replace(/^\d+\.\s*/, '') : '';
+      film.end = FILM_SECS; film.until = FILM_SECS - 0.4; film.overAt = film.t0 = -1; film.showing = '';
+      if (film.on) film.starts++;
+    }
+    g.filmShut = () => { film.shutAt = performance.now() / 1000; };
+    g.filmInfo = () => Object.assign({}, film);
+    // is the name plate up right now? (a game can keep its own big words away until it has gone)
+    g.filmNaming = () => film.on && !!film.name && g.state === 'play' && g.time - Math.max(0, film.t0) < film.until + 0.2;
+    g.filmBars = (ctx) => {
+      film.showing = '';
+      if (g.state === 'play' && film.on) {
+        if (film.t0 < 0) film.t0 = g.time;      // (from its first picture: Potion Quest picks a hero first)
+        const t = g.time - film.t0;
+        // a touch or a key: the plate slides out now, the bars right behind it
+        if (t < film.until && t > 0.05 && (input.pointer.down || input.keys.size)) { film.until = t; film.end = t + 0.35; }
+        if (draw.filmIntro(ctx, g.W, g.H, t, Math.max(0, t - film.end), { name: film.name, until: film.until, y: (config.film || {}).y })) film.showing = 'start';
+        else if (t > film.end) film.on = false;
+      } else if (g.state === 'over' && config.film && !demo && !/^fr-/.test((currentLevel || {}).id || '')) {
+        const now = performance.now() / 1000;
+        if (film.overAt < 0) { film.overAt = now - film.shutAt < 0.4 ? now - 1 : now; film.ends++; }
+        if (draw.filmIntro(ctx, g.W, g.H, now - film.overAt, 0)) film.showing = 'end';
+      }
+    };
     g.juice = makeJuice(g);                                 // (game feel: see makeJuice above)
     g.cam = makeCam();                                      // (the following camera: see makeCam above)
 
@@ -4310,6 +4348,7 @@
       g.juice.reset();
       input.keys.clear(); input.pressed.clear();
       audio.resetMood();                    // music back to normal (setup may change it)
+      filmStart(lv);
       config.setup(g, lv);
       hide();
       g.state = 'play';

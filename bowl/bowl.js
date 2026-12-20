@@ -625,6 +625,7 @@
     else drawFlat(g, ctx, t);
     if (!layered) layerOff();
     drawSwoosh(g, ctx);
+    g.filmBars(ctx);
     if (g.state !== 'menu' && g.state !== 'title') drawHUD(g, ctx);   // (Dec 18: the frame balls peeked out above the menus)
   }
   // a curved ball's swoosh: a ribbon on the lane behind it, wide + bright at the ball, gone after a moment
@@ -1035,6 +1036,7 @@
     logo: Arcade.logo({
       badge: Arcade.badges.bowl,
       title: 'Bowling', title2: 'Buddies', colors: ['#ffffff', '#4cc9f0'], bg: '#9fd8ff' }),
+    film: { y: 165 }, // (the film look at the start + the end: g.filmBars in shared.js)
     view: { w: 960, h: H, flex: true, maxW: 1300 },     // (wide phones: the alley fills the screen, no bars at the sides)
     background: '#2a1e5c',
     littleSpeed: 1,

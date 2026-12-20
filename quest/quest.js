@@ -1819,6 +1819,7 @@
 
     // ---- on top: hearts, potions, score, the boss's bar, GO! ----
     if (g.state === 'play') g.film.hud(ctx);           // (these stay put while the camera leans in)
+    g.filmBars(ctx);
     const hk = G.juice.size('hearts'), pk = G.juice.size('potions'), sk = G.juice.size('score');   // (numbers that boing: g.juice.pop)
     const L = g.padSide === 'side' ? 34 : 118, R = g.padSide === 'side' ? W - 24 : W - 110;        // (the corner buttons lie beside the picture then)
     for (let i = 0; i < h.max; i++) Art.heart(ctx, L + i * 34, 32, hk, i < h.hearts);
@@ -1890,6 +1891,7 @@
       title: 'Potion', title2: 'Quest', colors: ['#bdefff', '#c77dff'], bg: '#7b5fd6',
       art: `<path d="M150 70 Q146 30 180 30 Q214 30 210 70 Z" fill="#7bd389" ${LINK}/><circle cx="170" cy="52" r="4" fill="#2b2b2b"/><circle cx="190" cy="52" r="4" fill="#2b2b2b"/>
             <g class="wobble"><path d="M62 40 H78 V60 Q100 72 94 98 Q70 114 46 98 Q40 72 62 60 Z" fill="#4cc9f0" ${LINK}/><rect x="58" y="30" width="24" height="12" rx="4" fill="#c68b59" ${LINK}/><circle cx="60" cy="84" r="6" fill="#fff"/></g>` }),
+    film: { y: 250 }, // (the film look at the start + the end: g.filmBars in shared.js)
     view: { w: 760, h: H, flex: true, maxW: 960 },        // (a narrower screen shows a bit less of the place, not smaller heroes)
     padsClear: true,                     // no button on top of the game (Dec 16, Keith)
     background: '#3b2a7a',

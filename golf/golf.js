@@ -1186,9 +1186,10 @@
     // cloud shadows, butterflies / gulls / fireflies and the time of day go over everything but the score
     drawAir(ctx, g.W, st, S.scene);
 
-    if (S.rp) { g.film.hud(ctx); drawReplayBars(ctx, g.W); return; }   // (the replay: film bars, no score)
+    if (S.rp) { g.film.hud(ctx); drawReplayBars(ctx, g.W); g.filmShut(); return; }   // (the replay: film bars, no score)
     // ---- the score, top middle: which hole, how many putts, par ----
     if (g.state === 'play') g.film.hud(ctx);           // (the score stays put while the camera leans in on a hole in one)
+    g.filmBars(ctx);
     const cx = g.W / 2;
     draw.box(ctx, cx - 170, 12, 340, 54, 27, 'rgba(255,255,255,0.92)', 4);
     // (flag + hole number)
@@ -1200,7 +1201,7 @@
     draw.text(ctx, 'Par ' + h.par, cx + 96, 41, { size: 24, color: '#4cc9f0' });
 
     // the hole's number, big, when it starts
-    if (S.intro > 0 && S.strokes === 0) {
+    if (S.intro > 0 && S.strokes === 0 && !g.filmNaming()) {   // (a new hole shows its name on the film plate instead)
       ctx.globalAlpha = Math.min(1, S.intro * 2);
       draw.text(ctx, 'Hole ' + (S.idx + 1), cx, 118, { size: 54, color: '#ffd166' });
       ctx.globalAlpha = 1;
@@ -1650,6 +1651,7 @@
       art: `<ellipse cx="170" cy="120" rx="60" ry="22" fill="#6fbf5e" ${LINK}/><ellipse cx="170" cy="120" rx="16" ry="7" fill="#2b2b2b"/>
             <path d="M170 120 V40" ${LINK}/><path d="M170 40 L210 52 L170 66 Z" fill="#ef476f" ${LINK}/>
             <g class="wobble"><circle cx="70" cy="104" r="20" fill="#fff" ${LINK}/><circle cx="63" cy="97" r="5" fill="#dfe7ee"/></g>` }),
+    film: { y: 118 }, // (the film look at the start + the end: g.filmBars in shared.js)
     view: { w: W, h: H, flex: true, maxW: 1200 },
     background: '#2f8f46',
     // (Dec 3, Keith's "new, catchier tunes": a "putt-putt... PLINK!" whistle hook that steps up each time, then a chorus that rolls up into the cup)

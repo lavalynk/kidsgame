@@ -528,8 +528,6 @@
       const x = ((c.x + t * c.v) % 1180 + 1180) % 1180 - 110;
       ctx.drawImage(cloudPic(), x - 80 * c.k, c.y - 40 * c.k, 160 * c.k, 80 * c.k);
     }
-    // the hearts at the top: one per snack, filled as they're eaten
-    drawHearts(g, ctx);
     // the animals (+ their bubbles)
     for (const an of S.animals) drawAnimal(g, ctx, an);
     drawGrass(ctx, t);
@@ -561,6 +559,9 @@
       ctx.save(); ctx.translate(d.x, d.y); ctx.scale(sq.sx, sq.sy); ctx.rotate(Math.sin(S.clock * 9) * 0.08);
       drawFood(ctx, d.food, 0, 0, FOOD * 1.18); ctx.restore();
     }
+    g.filmBars(ctx);
+    // the hearts at the top: one per snack, filled as they're eaten
+    drawHearts(g, ctx);
   }
   const popScale = (u) => { if (u >= 1) return 1; const c = 1.7; const v = u - 1; return Math.max(0.01, 1 + (c + 1) * v * v * v + c * v * v); };
   function drawFood(ctx, id, x, y, size) {
@@ -763,6 +764,7 @@
     logo: Arcade.logo({
       badge: Arcade.badges.feed,
       title: 'Feed the', title2: 'Animals', colors: ['#ffffff', '#ffd166'], bg: '#7bd389' }),
+    film: { y: 110 }, // (the film look at the start + the end: g.filmBars in shared.js)
     view: { w: W, h: H },
     background: '#3a7d44',
     littleSpeed: 1,

@@ -800,6 +800,7 @@
     ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.ellipse(BTN.x - 9, BTN.y - 10 + push, 9, 5, -0.5, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(BTN.x - 10, BTN.y - 4 + push); ctx.lineTo(BTN.x + 10, BTN.y - 4 + push); ctx.lineTo(BTN.x, BTN.y + 9 + push); ctx.fill();
     // HUD: coins left (big top middle, under the sign) and the prizes won
+    g.filmBars(ctx);
     drawHud(g, ctx);
     if (S.oops > 0) D.text(ctx, 'Oops!', S.cx, RAIL_Y + 150 - (1.2 - S.oops) * 30, { size: 40, color: '#ffd166' });
     if (S.luckyNew > 0) { D.text(ctx, 'Lucky claw!', W / 2, 200, { size: 46, color: '#ffd166' }); }
@@ -1070,6 +1071,7 @@
       badge: Arcade.badges.claw,
       title: 'Claw', title2: 'Catch', colors: ['#ffffff', '#ffd166'], bg: '#ff8fab',
       art: `<rect x="60" y="10" width="120" height="140" rx="16" fill="#ff8fab" ${CI}/><rect x="74" y="26" width="92" height="84" fill="#fff0f6" ${CI}/>` }),
+    film: { name: () => '' }, // (the film look at the start + the end: g.filmBars in shared.js)
     view: { w: W, h: H },
     background: '#2a1e66',
     littleSpeed: 1,

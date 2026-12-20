@@ -2516,8 +2516,9 @@
     drawReelBar(g, ctx);
     for (const p of popups) D.popup(ctx, p, { life: 1.5 });
     // first-time hint
-    if (phase === 'idle' && (caughtCount === 0 || still > 7) && !card && countdown <= 0) drawCastHint(g, ctx);   // (Dec 18: and after 7 s sitting still)
+    if (phase === 'idle' && (caughtCount === 0 || still > 7) && !card && countdown <= 0 && !g.filmNaming()) drawCastHint(g, ctx);   // (Dec 18: and after 7 s sitting still)
     if (g.state === 'play') g.film.hud(ctx);           // (the score stays put while the camera leans in)
+    g.filmBars(ctx);
     drawHUD(g, ctx);
     if (g.state === 'play') g.film.world(ctx);
     drawCard(g, ctx);
@@ -2864,6 +2865,7 @@
                 B: '6/2 8 10 8 6 8 10 8 | 6/2 8 11 8 6 8 11 8 | 7/2 9 12 9 7 9 12 9 | 12/6 r/2 12/8',
                 C: '4/4 6 8/8 | 3/4 5 8/8 | 4/4 6 9/8 | 7/16' } },   // the title/menu song
     title: 'Fishing Frenzy',
+    film: { y: 150 }, // (the film look at the start + the end: g.filmBars in shared.js)
     view: { w: W, h: H },
     padsClear: true,                     // no button on top of the game (Keith, Dec 16)
     background: '#8fd3ff',

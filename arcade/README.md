@@ -138,6 +138,11 @@ of all poses: `python3 tools/preview_hero_poses.py`. A big head needs arms that 
 - `g.film.slow(0.4, 0.8)` = slow motion, `g.film.push(x, y, 1.06, 0.5)` = the camera leans in. Rarely! Both off in Calm motion.
   Call `g.film.hud(ctx)` in your draw just before the score / hearts, so they don't lean with the world (the kit steps back in
   for the particles; `g.film.world(ctx)` if you draw more world after the score). Reference: `render()` in archery.js.
+- **The film look for a game without a countdown** (Dec 20): `config.film = { y }` (y = the middle of the name plate) + `g.filmBars(ctx)` in
+  your draw, just before the score. A NEW level opens with dark bars + its name; the game already runs underneath and the first touch or
+  key sends the film away; not on Again, Show me or Friends. When the round is over the bars close in until the results. `name: (lv) => ''`
+  = bars only, `start: false` = only the end, `g.filmNaming()` = the plate is up (keep your own big words away), `g.filmShut()` in a replay
+  that draws its own bars. Put the plate where it doesn't cover what you aim at. Test: `tests/test_film.py`.
 - `g.juice.rush(0..1, angle)` = wind lines while really fast (call it every step); `g.juice.buzz(ms)` = the phone buzzes (`stop()` and
   `shake()` already do it).
 - **Diagnostics:** add `?debug` to a game's address: live speed, drawing orders, switches. A game can add lines with

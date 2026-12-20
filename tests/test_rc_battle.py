@@ -90,10 +90,9 @@ with sync_playwright() as pw:
     check(HEARTS(pg, 'Grape') == 3 and pg.evaluate("__rcCars().find(c => c.name === 'Grape').shield") == 0, 'a shield blocks the hit (and is used up)')
 
     # ---- bubbles
-    pg.evaluate(PLACE, ['You', [-300, 0, 0, 0], 'Mango', [150, 0, 0, 0]])
-    pg.evaluate("__rcGive('bubble'); __rcBattle.use()")
-    check(pg.evaluate('__rcBattle.bubbles()') == 1, 'Space fires a bubble')
-    pg.evaluate('__rcStep(1.5)')
+    # (Dec 20: all in one go, so the live race can't move a car in between on a slow machine)
+    n = pg.evaluate("(a) => { (" + PLACE + ")(a); __rcGive('bubble'); __rcBattle.use(); const n = __rcBattle.bubbles(); __rcStep(1.5); return n; }", ['You', [-300, 0, 0, 0], 'Mango', [150, 0, 0, 0]])
+    check(n == 1, 'Space fires a bubble')
     check(HEARTS(pg, 'Mango') == 3, 'the bubble pops a heart off the car it chased')
     pg.evaluate(PLACE, ['You', [-300, 0, 0, 0], 'Mango', [150, 0, 0, 0]])
     pg.evaluate("__rcCars().find(c => c.name === 'Mango').ghost = 1.5; __rcGive('bubble'); __rcBattle.use(); __rcStep(1.2)")

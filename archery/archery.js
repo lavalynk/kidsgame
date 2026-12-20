@@ -2104,12 +2104,14 @@
     drawPull(g, ctx);
     if (canShoot && phase === 'ready' && g.state === 'play' && !replay && still > (arrows.length ? 6 : 1.5)) drawPullHand(ctx);
     for (const p of popups) D.popup(ctx, p, { life: 1.3 });
-    if (g.state === 'play') { ctx.restore(); g.film.hud(ctx); ctx.save(); ctx.translate(OX, 0); }   // (the score stays put while the camera leans in on a bullseye)
-    if (replay) { drawReplayBars(ctx); return; }   // (the replay: film bars, no score)
+    ctx.restore(); if (g.state === 'play') g.film.hud(ctx);
+    if (!replay) g.filmBars(ctx);
+    ctx.save(); ctx.translate(OX, 0);   // (the score stays put while the camera leans in on a bullseye)
+    if (replay) { drawReplayBars(ctx); g.filmShut(); return; }   // (the replay: film bars, no score)
     if (g.state !== 'menu' && g.state !== 'title') {   // (Dec 18: not behind the title's menus either)
       if (friendsGame) drawFriendsHUD(g, ctx); else drawHUD(g, ctx); }
     // level name at the start
-    if (banner > 0 && g.state === 'play') {
+    if (banner > 0 && g.state === 'play' && (L.practice || friendsGame)) {   // (the levels: the film plate says the name)
       ctx.globalAlpha = Math.min(1, banner * 2);
       const idx = LEVELS.indexOf(L);
       D.box(ctx, W / 2 - 200, 170, 400, 96, 24, 'rgba(255,255,255,0.92)', 5);
@@ -2338,6 +2340,7 @@
                 B: '8/4 11 8/2 6 4/4 | 9/4 12 9/2 7 5/4 | 10/4 12 10/2 12 13/4 | 12/8 r/8',
                 C: '10/8 7 | 9/8 11 | 8/8 6 | 5/4 7 9/8' } },   // the title/menu song
     title: 'Bullseye Adventure',
+    film: { y: 210 }, // (the film look at the start + the end: g.filmBars in shared.js)
     view: { w: W, h: H, flex: true, maxW: 1300 },     // (wide phones: the scenery fills the screen, the world stays in the middle)
     background: '#7fd0ff',
     music: (g) => (g.level ? THEMES[g.level.theme].music : THEMES.meadow.music),   // each place has its own song

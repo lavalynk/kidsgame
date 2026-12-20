@@ -864,7 +864,8 @@
     drawCabinet(ctx);
     drawHandBall(ctx, t);
     fx.draw(ctx);
-    if (replay) { g.film.hud(ctx); drawReplayBars(ctx); return; }
+    if (replay) { g.film.hud(ctx); drawReplayBars(ctx); g.filmShut(); return; }
+    g.filmBars(ctx);
     for (const q of popups) D.popup(ctx, q, { life: 1.1, size: 30 });   // (the kit's one look: pops in, settles, fades)
     drawScoreboard(ctx, t);
     if (bigText) {
@@ -2052,6 +2053,7 @@
                 B: '10/4 10/2 8 10/4 13 | 11/4 11/2 8 11/4 13 | 12/4 12/2 10 12/4 10/2 8 | 9/6 7/2 5/8',
                 C: '6/6 8/2 6/8 | 5/6 3/2 5/8 | 4/6 6/2 9/8 | 7/4 9 12/8' } },   // the title/menu song
     title: 'Hoop Heroes',
+    film: { y: 165 }, // (the film look at the start + the end: g.filmBars in shared.js)
     view: { w: 960, h: H, flex: true, maxW: 1300 },
     background: '#2a1e5c',
     // (Nov 30: a new head-nodding riff that repeats, and a chorus that climbs one step at a time)

@@ -103,10 +103,10 @@ with sync_playwright() as pw:
     open_game(pg, 'golf')
     pg.wait_for_function("__golfState().state === 'aim'", timeout=8000)
     before = pg.evaluate(INFO)
-    pg.evaluate('__golfShoot(0, 0.9)')
-    pg.wait_for_timeout(40)
+    # (Dec 20: watched every picture for a moment; one look 40 ms later came too late on a busy machine)
+    q = pg.evaluate("""() => new Promise(done => { const s = __game.juice.squash('ball'), best = [1, 1], t0 = performance.now(); __golfShoot(0, 0.9);
+        const look = () => { if (s.sx < best[0]) { best[0] = s.sx; best[1] = s.sy; } performance.now() - t0 < 300 ? requestAnimationFrame(look) : done(best); }; look(); })""")
     i = pg.evaluate(INFO)
-    q = pg.evaluate("(() => { const s = __game.juice.squash('ball'); return [s.sx, s.sy]; })()")
     check(i['dust'] > before['dust'] and q[0] < 0.9, f'Golf: a putt puffs dust and stretches the ball ({q[0]:.2f} x {q[1]:.2f})')
     pg.screenshot(path=str(OUT / 'juice-golf-putt.png'))
     pg.wait_for_function('["aim", "in"].includes(__golfState().state)', timeout=20000)

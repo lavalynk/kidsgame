@@ -493,6 +493,7 @@
 
     drawPaper(g, ctx);
     drawKeys(g, ctx);
+    g.filmBars(ctx);
     drawHud(g, ctx);
     drawPip(g, ctx);
     for (const p of popups) D.popup(ctx, { text: p.text, x: p.x, y: p.y - p.t * 40, t: p.t, color: p.color }, { life: 1.1, size: p.big ? 40 : 28 });
@@ -992,6 +993,7 @@
   Arcade.start({
     id: 'piano',
     title: 'Piano Star',
+    film: { start: false }, // (the film look at the start + the end: g.filmBars in shared.js)
     view: { w: W, h: H },
     background: '#5b43b0',
     trophies: [

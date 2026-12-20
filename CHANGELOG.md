@@ -2,6 +2,18 @@
 
 Newest first. Written for humans.
 
+## 2026-12-20 (Sunday) — Every game opens and closes like a little film
+
+- **A new place now opens like a film in nine more games:** Hoop Heroes, Putt-Putt Park, Bullseye Adventure, Fishing Frenzy,
+  Bowling Buddies, Claw Catch, Feed the Animals, Bubble School and Potion Quest. Dark bars slide in at the top and bottom and the
+  place's name comes by on a shiny purple sign ("Sunny Lanes", "Ruby Rookie", "Farm"). The racing, jumping, skiing and space
+  games already did this, so now all the games match.
+- **Nobody has to wait for it.** The game is already running, and the first touch sends the bars away (the touch still counts:
+  you can bowl right through it). Playing the same place again skips it.
+- **When a round is over, the bars close in** while the last sparkles finish, and then the results come. Piano Star has only this
+  part: at the start the bars would have covered the letters on the keys.
+- The name signs stay off the things children aim at: the hoop, the pins, the target and the food.
+
 ## 2026-12-19 (Saturday) — Bop comes alive
 
 - **Bop, the arcade's mascot, now moves like the characters in the games.** He crouches before he hops, stretches on the
