@@ -178,9 +178,23 @@ with sync_playwright() as pw:
     cm.tap_shown(pg, 'mute'); pg.wait_for_timeout(300)
     check(pg.evaluate("JSON.parse(localStorage.getItem('kidsArcade.sound')).muted") is True, 'all sound off is saved for the device')
     cm.tap_shown(pg, 'mute'); pg.wait_for_timeout(300)
-    cm.tap_shown(pg, 'gfx-fast'); pg.wait_for_timeout(300)
-    check(PS(pg)['gfx'] == 'fast' and cm.find(pg, 'gfx-fast')['label'] == 'Always fast', 'drawing quality: Always fast is saved')
+    # drawing quality (Dec 22: five choices)
+    check([x['attr'] for x in cm.items(pg) if x['attr'].startswith('gfx-')] == ['gfx-auto', 'gfx-low', 'gfx-medium', 'gfx-high', 'gfx-ultra'],
+          'drawing quality: Automatic / Low / Medium / High / Ultra')
+    cm.tap_shown(pg, 'gfx-medium'); pg.wait_for_timeout(300)
+    check(PS(pg)['gfx'] == 'medium' and cm.find(pg, 'gfx-medium')['label'] == 'Medium',
+          'drawing quality: Medium is saved')
+    cm.tap_shown(pg, 'gfx-ultra'); pg.wait_for_timeout(300)
+    check(PS(pg)['gfx'] == 'ultra', 'drawing quality: Ultra is saved')
+    gfx_row = [x for x in cm.items(pg) if x['attr'].startswith('gfx-')]
+    check(len(set(round(x['y']) for x in gfx_row)) == 1, f'the five quality buttons fit on one line ({[round(x["y"]) for x in gfx_row]})')
+    pg.screenshot(path=str(OUT / 'parent_corner_gfx.png'))
     cm.tap_shown(pg, 'gfx-auto'); pg.wait_for_timeout(300)
+    # old saves carry over: "Always fast" = Medium, "Always sharp" = High, anything odd = Automatic
+    old = pg.evaluate("""(() => { const out = []; for (const v of ['fast', 'sharp', 'nonsense']) { const d = Arcade.parent.load(); d.gfx = v;
+        localStorage.setItem('kidsArcade.parent', JSON.stringify(d)); out.push(Arcade.parent.load().gfx, Arcade.parent.liteStart()); }
+        Arcade.parent.setGfx('auto'); return out; })()""")
+    check(old == ['medium', 1, 'high', 0, 'auto', 0], f'old drawing choices carry over ({old})')
     pg.screenshot(path=str(OUT / 'parent_corner_device.png'))
     cm.tap(pg, 'help'); pg.wait_for_timeout(300)
     href = urllib.parse.unquote(pg.evaluate('__parentReport()'))
@@ -288,10 +302,31 @@ with sync_playwright() as pw:
         hd.evaluate("([g, s]) => { const d = Arcade.parent.load(); d.gfx = g; d.slow = s; Arcade.parent.save(d); }", [gfx, slow])
         hd.reload(); hd.wait_for_timeout(500)
         return hd.evaluate("(() => { const c = document.querySelector('canvas'); return c.width / c.getBoundingClientRect().width; })()")
-    r_sharp, r_fast, r_auto, r_slow = canvas_ratio('sharp'), canvas_ratio('fast'), canvas_ratio('auto'), canvas_ratio('auto', True)
-    check(abs(r_sharp - 2) < 0.05 and abs(r_auto - 2) < 0.05, f'sharp / automatic: every pixel is drawn ({r_sharp:.2f}, {r_auto:.2f})')
-    check(abs(r_fast - 1) < 0.05 and abs(r_slow - 1) < 0.05, f'fast / a device known to be slow: half the pixels each way ({r_fast:.2f}, {r_slow:.2f})')
-    check(abs(canvas_ratio('sharp', True) - 2) < 0.05, '"Always sharp" wins even on a slow device')
+    r_sharp, r_fast, r_auto, r_slow = canvas_ratio('high'), canvas_ratio('medium'), canvas_ratio('auto'), canvas_ratio('auto', True)
+    check(abs(r_sharp - 2) < 0.05 and abs(r_auto - 2) < 0.05, f'high / automatic: every pixel is drawn ({r_sharp:.2f}, {r_auto:.2f})')
+    check(abs(r_fast - 1) < 0.05 and abs(r_slow - 1) < 0.05, f'medium / a device known to be slow: half the pixels each way ({r_fast:.2f}, {r_slow:.2f})')
+    r_low = canvas_ratio('low')
+    check(abs(r_low - 0.7) < 0.05 and hd.evaluate('__game.lite()') == 2, f'low: the fewest pixels (lite 2, {r_low:.2f})')
+    check(abs(canvas_ratio('high', True) - 2) < 0.05, '"High" wins even on a slow device')
+    check(abs(canvas_ratio('fast') - 1) < 0.05 and abs(canvas_ratio('sharp') - 2) < 0.05, 'old saves ("fast" / "sharp") draw just as before')
+    r_ultra = canvas_ratio('ultra')
+    check(abs(r_ultra - 2) < 0.05 and hd.evaluate('__game.liteInfo().ultra') is True, f'ultra on a 2x screen: still 2 ({r_ultra:.2f})')
+    # more sparkles in Ultra (the same burst, counted)
+    def sparkles(gfx):
+        canvas_ratio(gfx)
+        return hd.evaluate("(() => { const p = new Arcade.Particles(); p.burst(100, 100, { count: 20 }); return p.list.length; })()")
+    sp = [sparkles(v) for v in ('low', 'high', 'ultra')]
+    check(sp[0] < sp[1] < sp[2], f'sparkles: Low fewer, Ultra more ({sp})')
+    hd.goto('about:blank')       # (one running game at a time: this machine is slow)
+    ux = b.new_context(viewport={'width': 1280, 'height': 760}, device_scale_factor=3)
+    up = ux.new_page(); up.on('pageerror', lambda e: errors.append(str(e)))
+    fresh(up, 'bike/index.html')
+    ratios = []
+    for v in ('high', 'ultra'):
+        up.evaluate("(g) => Arcade.parent.setGfx(g)", v); up.reload(); up.wait_for_timeout(500)
+        ratios.append(up.evaluate("(() => { const c = document.querySelector('canvas'); return c.width / c.getBoundingClientRect().width; })()"))
+    check(abs(ratios[0] - 2) < 0.05 and abs(ratios[1] - 3) < 0.05, f'a 3x screen: High draws 2 pixels a dot, Ultra 3 ({ratios})')
+    ux.close()
     # automatic: pretend the frames are slow (the kit's clock only sees the time between frames)
     fresh(hd, 'bike/index.html')
     hd.wait_for_function("window.ArcadeMenus && ArcadeMenus.isOpen && ArcadeMenus.list().length > 0", timeout=8000)   # (Dec 17: straight to the title menu)

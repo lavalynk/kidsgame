@@ -27,6 +27,9 @@
   const REPORT_EMAIL = '';
 
   const BREAK_HINT = 'After this much play in a row, a calm "Time for a break!" screen asks them to stretch and have a drink of water. Five minutes away from the arcade counts as the break; to keep playing sooner, a grown-up passes the number check.';
+  // Drawing quality (Dec 22, visual plan Phase 6): see GFX in arcade/parent.js. Old "Always fast" = Medium, "Always sharp" = High.
+  const GFX_CHOICES = [['auto', 'Automatic'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']];
+  const GFX_HINT = 'How sharp the action games are drawn. Automatic picks by itself and changes when a game runs slowly. Low and Medium draw fewer pixels and sparkles so older tablets and phones run smoothly. High is everything sharp. Ultra is extra sharp with more sparkles, for new, fast tablets only (it can make them warm).';
   const LIMITS = [0, 15, 30, 45, 60, 90, 120];       // minutes per day (0 = no limit)
   const BEDTIMES = [0, 1110, 1140, 1170, 1200, 1230, 1260];   // minutes after midnight: off, 6:30 pm ... 9 pm
   const bedName = (m) => m ? PA.clock(m) : 'No bedtime';
@@ -337,12 +340,11 @@
     const d = PA.load();
     const row2 = Arcade.h('div', { class: 'row' });
     const sel = Arcade.h('select', { 'data-gfx': '1', 'aria-label': 'Drawing quality' },
-      [['auto', 'Automatic' + (d.slow ? ' (now: fast, this device ran slowly)' : '')], ['fast', 'Always fast (older tablets)'], ['sharp', 'Always sharp']]
-        .map(([v, t]) => `<option value="${v}"${d.gfx === v ? ' selected' : ''}>${t}</option>`).join(''));
-    sel.addEventListener('change', () => { const x = PA.load(); x.gfx = sel.value; if (sel.value === 'auto') x.slow = false; PA.save(x); render(); });
+      GFX_CHOICES.map(([v, t]) => `<option value="${v}"${d.gfx === v ? ' selected' : ''}>${t}${v === 'auto' && d.slow ? ' (now: Medium, this device ran slowly)' : ''}</option>`).join(''));
+    sel.addEventListener('change', () => { PA.setGfx(sel.value); render(); });
     const l2 = Arcade.h('label', {}, 'Drawing quality '); l2.appendChild(sel); row2.appendChild(l2);
     card.appendChild(row2);
-    card.appendChild(Arcade.h('p', { class: 'hint' }, 'Fast draws the action games a little less sharp so they run smoothly on older tablets and phones. Automatic switches by itself when a game runs slowly.'));
+    card.appendChild(Arcade.h('p', { class: 'hint' }, GFX_HINT));
     // new or classic sound effects (Dec 14)
     const row5 = Arcade.h('div', { class: 'row' });
     const ssel = Arcade.h('select', { 'data-sounds': '1', 'aria-label': 'Sound effects' },
@@ -445,7 +447,7 @@
   //                  under them the open tab:
   //     a kid:   their name, 4 chips (today, last 7 days, stickers, trophies), two charts (one SVG picture each:
   //              the last 7 days, what they played), the time limit (buttons limit-<min>, + more), music + its volume
-  //     device:  all sound (mute), sound effects volume (sfx), drawing quality (gfx-auto / gfx-fast / gfx-sharp)
+  //     device:  all sound (mute), sound effects volume (sfx), drawing quality (gfx-auto / gfx-low / gfx-medium / gfx-high / gfx-ultra)
   //     help:    private by design, Report a problem (report), clear the play-time history (clear: tap twice)
   //   footer:    home
   // Reading is fine here: this page is for grown-ups.
@@ -599,10 +601,9 @@
         onTap: tapDo(() => { PA.setSounds(v); pageScreen(); [['coin', 0], ['star', 0.35]].forEach(([n, at]) => setTimeout(() => Arcade.sfx(n), at * 1000)); }) })) },
       { t: 'text', size: 18, text: SOUNDS_HINT },
       heading('Drawing quality'),
-      { t: 'buttons', items: [['auto', 'Automatic'], ['fast', 'Always fast'], ['sharp', 'Always sharp']].map(([v, label]) => ({ label, attr: 'gfx-' + v, color: d.gfx === v ? 'yellow' : 'white',
-        onTap: tapDo(() => { const x = PA.load(); x.gfx = v; if (v === 'auto') x.slow = false; PA.save(x); pageScreen(); }) })) },
-      { t: 'text', size: 18, text: 'Fast draws the action games a little less sharp so they run smoothly on older tablets and phones. Automatic switches by itself when a game runs slowly.' +
-        (d.gfx === 'auto' && d.slow ? ' (Right now: fast, this device ran slowly.)' : '') },
+      { t: 'buttons', items: GFX_CHOICES.map(([v, label]) => ({ label, attr: 'gfx-' + v, color: d.gfx === v ? 'yellow' : 'white',
+        onTap: tapDo(() => { PA.setGfx(v); pageScreen(); }) })) },
+      { t: 'text', size: 18, text: GFX_HINT + (d.gfx === 'auto' && d.slow ? ' (Right now: Medium, this device ran slowly.)' : '') },
       // Calm motion (Nov 22, accessibility pass): see Arcade.calm in arcade/shared.js
       heading('Motion'),
       { t: 'buttons', items: [['auto', 'Normal'], ['calm', 'Calm']].map(([v, label]) => ({ label, attr: 'motion-' + v, color: d.motion === v ? 'yellow' : 'white',

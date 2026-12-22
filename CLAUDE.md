@@ -46,6 +46,8 @@ of earlier runs, so everything you need is in this repo.
    (Dec 19: visual plan, Phase 5: **Bop on the Animator**, done. Next unticked: the film bars in the games that don't have them, then Phase 6's graphics settings.)
    (Dec 20: visual plan, Phase 5: **the film bars in the last ten games** (`config.film` + `g.filmBars(ctx)`), done. Next unticked: Phase 6's
    graphics settings (Auto / Low / Medium / High / Ultra).)
+   (Dec 22: visual plan, Phase 6: **graphics settings Auto / Low / Medium / High / Ultra** in the Parent corner, done. Next unticked: Phase 6's
+   split of `arcade/shared.js`, then Phase 7's picture tests.)
    **NOW (Keith, Dec 16): `VISUAL_MODERNIZATION_ROADMAP.md` comes before everything else.** Make the existing games look and feel
    professionally made; **no new games, no coloring batches, color by number waits.** Each run: take the next unticked item there, build it, test
    it, before / after pictures (`tools/visual_shots.py`), speed (`tools/frametime.py`), tick it + add a line to its log. Say in the update
@@ -776,12 +778,15 @@ them alone unless Keith asks to bring traced art back.
   The page is a canvas menu (Nov 21, "The canvas page" in parent/parent.js; the HTML cards are only the fallback): screen
   `parent-door` (button `hold`: a canvas HOLD button, `{ hold: 3000 }` in a buttons row, `ArcadeMenus.holding` = how full) and
   `parent` (top = round tabs `kid-<id>` / `device` / `help`; kid rows: chips, two SVG charts (`weekSVG`, `gamesSVG`), buttons
-  `limit-<min>`, `more`, `music`, slider `musicvol`; device: `mute`, slider `sfx`, `gfx-auto/fast/sharp`; help: `report`, `clear`
+  `limit-<min>`, `more`, `music`, slider `musicvol`; device: `mute`, slider `sfx`, `gfx-auto/low/medium/high/ultra`; help: `report`, `clear`
   (tap twice); footer `home`). Hooks `__parentView(id)` (what a kid's tab shows), `__parentReport()` (the mailto link).
   `tests/cmenu.py` `tap_shown(pg, attr)` scrolls the menu with the mouse wheel until the thing is in sight, then taps it.
 - **Lite drawing** (Nov 16, in the kit's `start()`): slow frames for a while -> the canvas is drawn with fewer pixels
   (`lite` 1, then 2) + fewer particles, and `Arcade.parent.markSlow()` remembers it. The Parent corner's Drawing quality
-  (`gfx`: auto / fast / sharp) overrides. `g.lite()` / `g.setLite(n)` for tests. Games need do nothing.
+  (`gfx`: auto / low / medium / high / ultra, Dec 22) overrides: `GFX` in arcade/parent.js = the lite level each starts at (low 2, medium 1,
+  high + ultra 0; only auto moves by itself); `Arcade.parent.liteStart()` / `.gfx()` / `.setGfx(v)` / `.ultra()`; old saves 'fast' = medium,
+  'sharp' = high (`gfxName()` in `load()`). Ultra = up to 3 pixels a dot (`ultra` in the kit's `resize()`) + `Particles.rich` (x1.3 sparkles,
+  MAX x1.5); `g.liteInfo().ultra / .gfx`. `g.lite()` / `g.setLite(n)` for tests. Games need do nothing. Test: the drawing-quality part of `tests/test_parent.py`.
   **Back up** (Dec 17): `watchSpeed()` ignores the first 1.5 s of play (`warm`), and goes one lite level back up after 6 s of quick frames with room to spare (`perf.work` = step + draw ms, averaged); slow again within 15 s = stays lite on that page (`upLock`, also after `g.setLite`). 20 s sharp = `Arcade.parent.markFast()` clears the slow mark. `g.liteInfo()`, `g.liteTest` (tests); test in `tests/test_frames.py`. **Even 30**: still slow (> 22 ms a frame for 3 s) at lite 2 = `half`: frame() skips a refresh when < 30 ms went by (fixed steps keep the speed); 8 s of small work = full speed again, once (`halfOut`; coming back = `halfLock`). `g.liteTest.half(on)`.
 - **Turbo Bike tracks** (`bike/bike.js`, Nov 17): 10 `TRACKS`, each a list of `PIECES` names + a `theme` (`THEMES`) + `par`
   + `diff` (the game's `levelDifficulty`, so adding a track never changes the old ones; never change an id). The 5 newer

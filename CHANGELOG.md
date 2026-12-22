@@ -2,6 +2,19 @@
 
 Newest first. Written for humans.
 
+## 2026-12-22 (Tuesday) — Five drawing quality choices for grown-ups
+
+- **Parent corner > Device > Drawing quality now has five buttons:** Automatic, Low, Medium, High and Ultra (it used to be
+  Automatic / Always fast / Always sharp).
+  - **Low** draws the action games with the fewest pixels and about half the sparkles, without glows or the shiny floor in
+    Bowling Buddies. For the oldest tablets.
+  - **Medium** is the old "Always fast". **High** is the old "Always sharp", with everything on.
+  - **Ultra** is extra sharp on the newest phones and tablets (up to 3 pixels for every dot on screens that have them) and
+    has a third more sparkles. It is only ever picked by a grown-up, never by the arcade itself, because it can make a
+    tablet warm.
+  - **Automatic** works as before: it starts sharp, steps down when a game runs slowly, and back up when it's fine again.
+- Nothing changes for anyone who already picked something: "Always fast" turns into Medium and "Always sharp" into High.
+
 ## 2026-12-20 (Sunday) — Every game opens and closes like a little film
 
 - **A new place now opens like a film in nine more games:** Hoop Heroes, Putt-Putt Park, Bullseye Adventure, Fishing Frenzy,

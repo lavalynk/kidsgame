@@ -29,7 +29,8 @@
 //     late:  { p1: { night: '2026-11-22', min: 15 } },  "15 more minutes" after bedtime, for one night
 //     extra: { p1: { day: '2026-11-16', min: 15 } },   "15 more minutes" given today
 //     time:  { p1: { '2026-11-16': { rc: 310, hub: 40 } } },   seconds per game per day
-//     gfx: 'auto' | 'fast' | 'sharp',            drawing quality (see the kit's "lite" mode in shared.js)
+//     gfx: 'auto' | 'low' | 'medium' | 'high' | 'ultra',   drawing quality (Dec 22; see GFX below and the kit's "lite"
+//                                                mode in shared.js). Older saves said 'fast' (= medium) or 'sharp' (= high).
 //     slow: true,                                the kit noticed this device is slow (gfx 'auto' then starts fast)
 //     sounds: 'new' | 'classic',                 Sound effects (Dec 14): the new ZzFX ones or the classic ones
 //     motion: 'auto' | 'calm',                   Calm motion (Nov 22): no bouncing menus, confetti or screen shake
@@ -67,7 +68,22 @@
     let d = null;
     try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) { d = null; }
     d = Object.assign({ limit: {}, extra: {}, bed: {}, late: {}, time: {}, brk: {}, run: {}, gfx: 'auto', slow: false, motion: 'auto', hear: 'on', sounds: 'new', buzz: 'on' }, d || {});
+    d.gfx = gfxName(d.gfx);
     return d;
+  }
+  // ---- Drawing quality (Dec 22, visual plan Phase 6) ----
+  // Five choices. Each one is a "lite" level for the games (shared.js): how many real pixels the game picture has and how
+  // many sparkles there are.
+  //   auto   = starts sharp (or Medium on a device the kit saw running slowly), then goes down + up by itself
+  //   low    = fewest pixels (0.7 a dot), half the sparkles, no glows or reflections   (lite 2)
+  //   medium = 1 pixel a dot, fewer sparkles, no glows                                  (lite 1: the old "Always fast")
+  //   high   = up to 2 pixels a dot, everything on                                       (lite 0: the old "Always sharp")
+  //   ultra  = up to 3 pixels a dot on very sharp screens + more sparkles; never chosen by itself
+  const GFX = { auto: -1, low: 2, medium: 1, high: 0, ultra: 0 };
+  function gfxName(v) {
+    if (v === 'fast') return 'medium';           // (saves from before Dec 22 keep exactly what they had)
+    if (v === 'sharp') return 'high';
+    return Object.prototype.hasOwnProperty.call(GFX, v) ? v : 'auto';
   }
   function save(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* private mode etc. */ } }
   // today as '2026-11-16' (the same clock as the Daily Surprise, so tests can pretend a day)
@@ -507,7 +523,13 @@
     bedtime, isBedtime, stayUp, clock, nowMin, night, WAKE,
     breakMin, setBreak, runSec, isBreak, endBreak, BREAKS,
     // drawing quality for the kit: true = draw fewer pixels (old tablets)
-    lite() { const d = load(); return d.gfx === 'fast' || (d.gfx !== 'sharp' && !!d.slow); },
+    lite() { return P.liteStart() > 0; },
+    // (Dec 22) the lite level a game starts with: 0 sharp, 1, 2 fewest pixels
+    liteStart() { const d = load(); const n = GFX[d.gfx]; return n >= 0 ? n : (d.slow ? 1 : 0); },
+    gfx() { return load().gfx; },             // 'auto' | 'low' | 'medium' | 'high' | 'ultra'
+    setGfx(v) { const d = load(); d.gfx = gfxName(v); if (d.gfx === 'auto') d.slow = false; save(d); },
+    ultra() { return load().gfx === 'ultra'; },
+    GFX_LEVELS: Object.keys(GFX),
     // the kit calls this when it measures slow frames
     markSlow() { const d = load(); if (!d.slow) { d.slow = true; save(d); } },
     // (Dec 17) ...and this when it later ran sharp for a good while: the device wasn't slow after all

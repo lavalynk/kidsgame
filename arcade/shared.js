@@ -1842,12 +1842,13 @@
     constructor() { this.list = []; }
     burst(x, y, o = {}) {
       // ("lite" drawing for slow devices: fewer sparkles, see the loop in start())
-      const n = Particles.lite ? Math.max(1, Math.round((o.count || 16) * 0.6)) : (o.count || 16);
+      // (Dec 22: Ultra drawing quality, chosen by hand in the Parent corner = a third more sparkles)
+      const n = Particles.lite ? Math.max(1, Math.round((o.count || 16) * 0.6)) : Particles.rich ? Math.round((o.count || 16) * 1.3) : (o.count || 16);
       for (let i = 0; i < n; i++) {
         const a = o.angle != null ? o.angle + (Math.random() - 0.5) * (o.spread || 1) : Math.random() * Math.PI * 2;
         const sp = (o.speed || 220) * (0.4 + Math.random() * 0.8);
         const colors = o.colors || PARTY;
-        if (this.list.length >= (Particles.lite ? Particles.MAX / 2 : Particles.MAX)) return;
+        if (this.list.length >= (Particles.lite ? Particles.MAX / 2 : Particles.rich ? Particles.MAX * 1.5 : Particles.MAX)) return;
         this.list.push(Object.assign(Particles.bin.pop() || {}, {
           x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
           life: (o.life || 0.9) * (0.6 + Math.random() * 0.6), age: 0,
@@ -1919,7 +1920,7 @@
     }
   }
 
-  Particles.bin = []; Particles.MAX = 360;
+  Particles.bin = []; Particles.MAX = 360; Particles.rich = false;
 
   // ------------------------------------------------------------------
   // Game feel ("juice", Nov 22, new plan point 3): little touches that make every action feel good.
@@ -3017,7 +3018,8 @@
     function resize() {
       redrawNow = true;                                  // (a resized canvas is blank: draw it again at once, even when paused)
       // how many real pixels we draw per screen dot: sharp screens get 2, "lite" (slow devices) 1 or less
-      const dpr = lite === 2 ? 0.7 : Math.min(lite ? 1 : 2, window.devicePixelRatio || 1);
+      // (Dec 22: Ultra = up to 3 on the sharpest phones and tablets; only when a grown-up picked it)
+      const dpr = lite === 2 ? 0.7 : Math.min(lite ? 1 : ultra ? 3 : 2, window.devicePixelRatio || 1);
       liteGlows();
       const fit = isPhone() ? PHONE_FIT : 1;             // phones: 90% of the screen
       // (minus the room the notch / rounded corners / home bar take: the stage's padding, see shared.css)
@@ -3121,8 +3123,12 @@
     // games start in lite right away. Grown-ups can force it on or off in the Parent corner.
     //   lite: 0 = sharp, 1 = fast, 2 = fastest
     const PA = window.Arcade && window.Arcade.parent;
-    let lite = PA && PA.lite() ? 1 : 0;
+    // Dec 22 (visual plan Phase 6): the Parent corner has five choices: Automatic / Low / Medium / High / Ultra
+    // (Arcade.parent.liteStart() = the lite level to start with; Low = 2, Medium = 1, High + Ultra = 0).
+    let lite = PA ? (PA.liteStart ? PA.liteStart() : (PA.lite() ? 1 : 0)) : 0;
     const autoLite = !PA || PA.load().gfx === 'auto';
+    const ultra = !!(PA && PA.ultra && PA.ultra());
+    Particles.rich = ultra;
     // Nov 24 (point 9 part 2): it used to wait for 150 slow frames, which on a tablet managing 10 a second was
     // 15 seconds of jerky play. Now it's TIME: the average of about the last 0.35 s, and after 2.5 s of playing
     // in a row slower than ~33 a second, one step down (then again after another 2.5 s if it's still slow).
@@ -3396,7 +3402,7 @@
     }
     g.lite = () => lite;                                    // (for tests and curious games)
     g.setLite = (n) => { lite = n; upLock = true; handLock = true; half = false; Particles.lite = n > 0; resize(); };   // (set by hand = it stays)
-    g.liteInfo = () => ({ lite, ups, upLock, fastT, workAvg, slowAvg, warm, half, halfLock });
+    g.liteInfo = () => ({ lite, ups, upLock, fastT, workAvg, slowAvg, warm, half, halfLock, ultra, auto: autoLite, gfx: PA ? PA.load().gfx : "auto" });
     g.liteTest = { watch: watchSpeed, half(on) { half = !!on; halfLock = false; halfOut = false; halfT = calmT = 0; }, set(n) { lite = n; upLock = false; handLock = false; half = halfLock = halfOut = false; halfT = calmT = 0; upAt = -1; warm = 0; fastT = slowT = sharpT = 0; slowAvg = 16; Particles.lite = n > 0; resize(); } };   // (tests: an automatic lite level)
     // In lite drawing the glows go too (Nov 24, point 9 part 2): a glow (shadowBlur) is a blur of everything drawn
     // with it, one of the slowest things a canvas does. While lite, the game's canvas simply ignores glows: the

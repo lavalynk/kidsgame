@@ -15,7 +15,7 @@ the numbers. An item is only ticked when it is built AND tested.
 | 3 | Characters and artwork | [~] Jungle Jump's 5 heroes |
 | 4 | Each game's graphics and physics | [~] Bowling and RC started |
 | 5 | Cinematic moments and interface animation | [~] (all but Potion Quest's boss entrances) |
-| 6 | Phones, graphics settings, performance | [ ] |
+| 6 | Phones, graphics settings, performance | [~] graphics settings, going back up, even 30, long-play test |
 | 7 | Full check and final polish | [ ] |
 
 ---
@@ -243,8 +243,13 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 - [x] Menus: less shine. Keith asked for "glossy" on Nov 23 and now for "not excessively glossy": keep the shapes, tone down the gradients, show him two versions first. (Dec 16: shown side by side, **Keith picked "Softer"**: `SOFT` in canvasmenu.js `gloss()` + `ballTex()`, "Glossy HTML buttons" in css/style.css, `svgGloss` shine. The old look only for comparison pictures: localStorage `kidsArcade.menuShine` = `glossy`.)
 
 ## 7. Phones and graphics settings (Phase 6)
-- [ ] Parent corner: Auto / Low / Medium / High / Ultra (now: Auto / Fast / Sharp; old choices must carry over).
+- [x] Parent corner: Auto / Low / Medium / High / Ultra (now: Auto / Fast / Sharp; old choices must carry over).
       Low = fewest pixels, no reflections, half the sparkles. Ultra = sharpest, all extras, only ever chosen by hand.
+      (Dec 22: `GFX` in arcade/parent.js: Low = lite 2 (0.7 pixels a dot, half the sparkles, no glows, no Bowling reflections),
+      Medium = lite 1 (= the old "Always fast"), High = lite 0 (= the old "Always sharp"), Ultra = up to 3 pixels a dot on 3x
+      screens + a third more sparkles; only Automatic moves by itself. Old saves carry over by themselves. Numbers on the test
+      computer (bike, 2x screen): Low 0.70 / Medium 1.00 / High 2.00 / Ultra 2.00 pixels a dot (3.00 on a 3x screen); one burst
+      of 20 sparkles = 12 (Low, Medium) / 20 (High) / 26 (Ultra). Tested in `tests/test_parent.py`.)
 - [x] Auto can go back UP after a hot or busy moment (now it only goes down). (Dec 17: `watchSpeed()` in shared.js) [x] 30 a second on purpose on weak devices, evenly, instead of a wobbly 40. (Dec 17: `half` in shared.js)
 - [ ] Split `arcade/shared.js` (280 KB) so a page loads only what it uses. [x] Long-play memory test (Dec 17: `tests/test_longplay.py`, the robots play Turbo Bike, Mini RC Racers, Space Defender, Snowy Slopes and Jungle Jump round after round for a minute each, sped up; memory grew 5 to 7 MB at most and no canvases or page elements piled up. The other helpers' games can join its `GAMES` list.)
 - [ ] Real devices: Keith's phone and tablet with `?debug`; write the numbers here. The test computer can't tell us heat or battery.
