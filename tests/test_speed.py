@@ -76,6 +76,19 @@ check(KB('zzfx.js') < 10 and KB('sounds.js') < 64, f'ZzFX + the sound recipes ar
 NKB = (ROOT / 'piano' / 'notes.js').stat().st_size // 1024
 check(NKB < 400, f'the piano notes are under 400 KB ({NKB} KB)')
 
+# ---- shared.js split (Dec 23, visual plan Phase 6): the game engine Arcade.start is arcade/kit.js, loaded only by game pages ----
+check(KB('shared.js') < 260, f'shared.js (every page) no longer carries the game engine ({KB("shared.js")} KB, was 357 KB)')
+kit_pages, no_kit = [], []
+for p in ['index.html'] + sorted(str(f.relative_to(ROOT)) for f in ROOT.glob('*/index.html')):
+    s = (ROOT / p).read_text()
+    if 'arcade/shared.js' not in s: continue
+    game_js = [f for f in (ROOT / p).parent.glob('*.js') if 'Arcade.start(' in f.read_text(errors='ignore')]
+    has = 'arcade/kit.js' in s
+    if game_js and not (has and s.find('arcade/shared.js') < s.find('arcade/kit.js')): no_kit.append(p)
+    if has and not game_js: kit_pages.append(p)
+check(not no_kit, f'every game page loads kit.js right after shared.js {no_kit}')
+check(not kit_pages, f'pages that are not games (hub, coloring, maze, house...) do not load kit.js {kit_pages}')
+
 # ---- a little web server (like GitHub Pages) ----
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass

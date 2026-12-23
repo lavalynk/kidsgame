@@ -188,7 +188,7 @@ with sync_playwright() as pw:
     ctx.close()
     b.close()
 
-sh = (ROOT / 'arcade' / 'shared.js').read_text()
+sh = (ROOT / 'arcade' / 'shared.js').read_text() + (ROOT / 'arcade' / 'kit.js').read_text()   # (Arcade.start moved to kit.js, Dec 23)
 check("audio.sfx(result.win ? 'win' : 'nicetry')" in sh, 'the end of a round that is not a win plays the happy "Nice try!" cue')
 src = (ROOT / 'rc' / 'rc.js').read_text()
 i = src.find('function say(text)')

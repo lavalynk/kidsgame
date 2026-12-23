@@ -8,7 +8,8 @@ mygame/mygame.js    (the game)
 ```
 
 `index.html` loads `../css/style.css`, `../arcade/shared.css`, `../arcade/shared.js`,
-then the game script. The game calls `Arcade.start({...})` once.
+`../arcade/kit.js` (right after shared.js: the game engine, `Arcade.start`; Dec 23 it moved out of
+shared.js so the hub, coloring, maze and the other pages that aren't games load ~140 KB less), then the game script. The game calls `Arcade.start({...})` once.
 **`bike/bike.js` is the complete reference example. Copy its structure.**
 
 ## Arcade.start(config)

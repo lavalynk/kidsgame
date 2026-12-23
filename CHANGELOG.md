@@ -2,6 +2,16 @@
 
 Newest first. Written for humans.
 
+## 2026-12-23 (Wednesday) — The arcade's front page loads faster
+
+- **The hub, the coloring book, the maze, My House, the Sticker Book, the Jukebox and the Parent corner now load about
+  40% less program code.** The arcade's shared "kit" file used to carry the whole game engine (the game loop, touch
+  buttons, level picker, results screen and so on) to every page, even the ones that aren't games. The engine is now its
+  own file that only the 16 arcade games load. On a slow phone line that's 43 KB less to download before the hub
+  shows, and less for an older tablet to read through every time a page opens.
+- **Nothing looks or plays differently.** The games load the same code as before, just from two files instead of one.
+  Offline play picks up the new file by itself.
+
 ## 2026-12-22 (Tuesday) — Five drawing quality choices for grown-ups
 
 - **Parent corner > Device > Drawing quality now has five buttons:** Automatic, Low, Medium, High and Ultra (it used to be

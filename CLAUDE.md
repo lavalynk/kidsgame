@@ -48,6 +48,8 @@ of earlier runs, so everything you need is in this repo.
    graphics settings (Auto / Low / Medium / High / Ultra).)
    (Dec 22: visual plan, Phase 6: **graphics settings Auto / Low / Medium / High / Ultra** in the Parent corner, done. Next unticked: Phase 6's
    split of `arcade/shared.js`, then Phase 7's picture tests.)
+   (Dec 23: visual plan, Phase 6: **the split of `arcade/shared.js`**, part 1 = the game engine `Arcade.start` is `arcade/kit.js`, done
+   (only game pages load it). Next unticked: Phase 7's picture tests, then GitHub's slow-machine tests.)
    **NOW (Keith, Dec 16): `VISUAL_MODERNIZATION_ROADMAP.md` comes before everything else.** Make the existing games look and feel
    professionally made; **no new games, no coloring batches, color by number waits.** Each run: take the next unticked item there, build it, test
    it, before / after pictures (`tools/visual_shots.py`), speed (`tools/frametime.py`), tick it + add a line to its log. Say in the update
@@ -216,6 +218,12 @@ them alone unless Keith asks to bring traced art back.
   Not on Start over (`startLevel(lv, true)`) or Friends levels (`fr-`). A game can delay it with `controlsCard: (g) => false` and
   call `g.showControls()` later (Potion Quest: after "Pick your hero"). Headless tests skip it (`navigator.webdriver`) unless
   localStorage `kidsArcade.testControls` is set (`tests/test_controls.py`).
+- **`arcade/kit.js` = `Arcade.start`** (Dec 23, visual plan Phase 6): the game engine (loop, canvas, input, pads, menus, results,
+  Show me, Star Road screens...) moved out of shared.js unchanged. A game page loads `../arcade/kit.js` RIGHT AFTER shared.js (a new
+  game page must too); pages that aren't games don't. kit.js borrows shared.js's helpers from `Arcade._kit` (built at the end of
+  shared.js): a new outer helper that start() needs must be added to BOTH the `_kit` list there and the `const { ... } = Arcade._kit`
+  line at the top of kit.js. When this file says "shared.js" about anything inside `start()` (Show me, the Star Road screens,
+  `finish()`, `showControls()`, `config.film`...), it is in kit.js now. `tests/test_speed.py` checks who loads it.
 - **Speed + battery** (Nov 24, new plan point 9): `arcade/rexui.min.js` is OUR small build (`tools/make_rexui.py`, entry
   `tools/rexui/entry.mjs`: only roundRectangle, roundRectangleCanvas, sizer, fixWidthSizer, overlapSizer, scrollablePanel,
   slider; a menu that needs another Rex part must add its Factory import there and rebuild) and `phaser.min.js` is Phaser's
