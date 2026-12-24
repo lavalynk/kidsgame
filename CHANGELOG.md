@@ -4,7 +4,7 @@ Newest first. Written for humans.
 
 ## 2026-12-24 (Thursday) — A picture check for every game
 
-- **The test computer now takes 49 pictures of the arcade every time and compares them with saved ones:** the front page
+- **The test computer now takes 48 pictures of the arcade every time and compares them with saved ones:** the front page
   (also on an upright phone), the coloring book, the maze, and for every game its title screen, the first level a moment
   after it starts, and (in 12 games) the first level after six seconds of a pretend child playing.
 - **Why:** until now the tests checked that games *work* (the ball goes in, the race finishes), but not that they still

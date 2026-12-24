@@ -50,7 +50,7 @@ of earlier runs, so everything you need is in this repo.
    split of `arcade/shared.js`, then Phase 7's picture tests.)
    (Dec 23: visual plan, Phase 6: **the split of `arcade/shared.js`**, part 1 = the game engine `Arcade.start` is `arcade/kit.js`, done
    (only game pages load it). Next unticked: Phase 7's picture tests, then GitHub's slow-machine tests.)
-   (Dec 24: visual plan, Phase 7: **picture tests** (`tests/test_pictures.py`, 49 fixed scenes on a pretend clock), done. Next unticked:
+   (Dec 24: visual plan, Phase 7: **picture tests** (`tests/test_pictures.py`, 48 fixed scenes on a pretend clock), done. Next unticked:
    GitHub's slow-machine tests, then every game on 9 phone shapes / offline / Calm / friends / old saves.)
    **NOW (Keith, Dec 16): `VISUAL_MODERNIZATION_ROADMAP.md` comes before everything else.** Make the existing games look and feel
    professionally made; **no new games, no coloring batches, color by number waits.** Each run: take the next unticked item there, build it, test

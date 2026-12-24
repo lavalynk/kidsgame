@@ -4,7 +4,7 @@ How a scene is made the same every time:
   * the page's clock is Playwright's pretend clock (page.clock): it stands still, and the test moves it on in steps of
     100 ms. The game loop, timers and animations only see that clock, so a slow computer (GitHub) draws the same frames.
   * Math.random is a seeded one (SEED_JS below), seeded again right before a level starts.
-  * the season is off (no snow or petals on the hub) and the date is always the same day (the Daily Surprise).
+  * no sound (its clock is the real one, see SEED_JS), the season is off (no snow or petals on the hub) and the date is always the same day (the Daily Surprise).
 Each scene is a screenshot at 960 x 600 (or a phone), made smaller and compared with tests/pictures/<scene>.jpg:
 a pixel "differs" when a color is off by more than NEAR. Lone differing pixels are edges drawn a hair differently
 (another computer's fonts, JPEG fuzz), so first every differing pixel without differing neighbors all round is
@@ -13,12 +13,13 @@ dropped (a 3 x 3 'erode'): what is left are real patches. A scene fails when the
 (something changed all over, like a different font).
 
 Run:   python3 tests/test_pictures.py                  every scene
+       SLOWCPU=6 python3 tests/test_pictures.py    the same on a pretend slow computer (it must still match)
        python3 tests/test_pictures.py hoops rc         just these games' scenes (hub, coloring, maze count as games)
        python3 tests/test_pictures.py --update hoops   save new pictures for these (after a change that SHOULD look
                                                        different: look at tests/out/pictures/sheet.jpg first!)
 A failed scene puts  now | saved | difference  side by side in tests/out/pictures/sheet.jpg (red = what changed).
 """
-import sys, os, pathlib, json
+import sys, os, pathlib, json, datetime
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 from playwright.sync_api import sync_playwright
 
@@ -32,7 +33,8 @@ LIMIT = 0.002              # ... a scene fails when patches of those cover more 
 SPREAD = 0.03              # ... or single ones more than 3%
 # (Dec 24, measured: the same scene on this computer twice = 0% patches, at most 0.6% single pixels (the robots);
 #  a 120 x 60 box painted on Hoop Heroes = 0.9% patches)
-T0 = 1766570000000         # the pretend clock's start (always the same day)
+T0 = datetime.datetime(2026, 6, 15, 10, 0, tzinfo=datetime.timezone.utc)   # the pretend clock's start (always the same day)
+START = T0 + datetime.timedelta(seconds=30)                                # a level always starts at this pretend moment
 
 SEED_JS = """(() => {
   let s = 1;   // mulberry32: the same 'random' numbers every run
@@ -40,6 +42,9 @@ SEED_JS = """(() => {
     t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   window.__seed = (n) => { s = n; };
   try { localStorage.setItem('kidsArcade.testSeason', 'off'); } catch (e) { /* skip */ }
+  // no sound: the music is planned on the sound card's own clock (real time, not the pretend one), and its little
+  // random wobbles would use up 'random' numbers at different moments on a slow and a fast computer
+  window.AudioContext = window.webkitAudioContext = undefined;
 })();"""
 
 GAMES = ['abc', 'archery', 'bike', 'bowl', 'claw', 'feed', 'fishing', 'golf', 'hoops', 'jungle', 'piano', 'quest',
@@ -70,23 +75,38 @@ for _g in GAMES:
     if _g in ROBOTS: SCENES[f'{_g}-robot'] = (_g, f'{_g}/index.html', 'robot', (960, 600))
 
 
-def tick(pg, ms):
-    """Move the page's pretend clock on, 100 ms at a time (every animation frame in between runs)."""
-    for _ in range(max(1, ms // 100)): pg.clock.run_for(100)
+def quiet(pg):
+    """Wait (for real, the pretend clock standing still) until every file the page asked for has arrived, and a moment
+    more for pictures to be unpacked. So a file always arrives at the same pretend moment, on a fast or a slow computer."""
+    for _ in range(300):
+        if not pg._waiting: break
+        pg.wait_for_timeout(10)
+    pg.wait_for_timeout(25)
 
 
 def until(pg, js, most=20000):
-    """Move the clock on until js is true (pictures load for real meanwhile, so give them a moment too)."""
+    """Move the clock on until js is true."""
     for _ in range(most // 100):
+        quiet(pg)
         if pg.evaluate(js): return True
-        pg.clock.run_for(100); pg.wait_for_timeout(5)
+        pg.clock.run_for(100)
     return False
+
+
+def tick(pg, ms):
+    """Move the page's pretend clock on, 100 ms at a time (every animation frame in between runs)."""
+    for _ in range(max(1, ms // 100)): quiet(pg); pg.clock.run_for(100)
 
 
 def shoot(browser, name):
     folder, page, kind, (w, h) = SCENES[name]
     pg = browser.new_page(viewport={'width': w, 'height': h}, device_scale_factor=1)
     errors = []; pg.on('pageerror', lambda e: errors.append(str(e)))
+    if os.environ.get('SLOWCPU'):        # (try a slow computer: SLOWCPU=6 python3 tests/test_pictures.py: must still match)
+        pg.context.new_cdp_session(pg).send('Emulation.setCPUThrottlingRate', {'rate': float(os.environ['SLOWCPU'])})
+    pg._waiting = set()                  # (files asked for and not here yet, see quiet())
+    pg.on('request', lambda r: pg._waiting.add(r))
+    pg.on('requestfinished', lambda r: pg._waiting.discard(r)); pg.on('requestfailed', lambda r: pg._waiting.discard(r))
     pg.add_init_script(SEED_JS)
     pg.clock.install(time=T0); pg.clock.pause_at(T0)
     pg.goto((ROOT / page).as_uri())
@@ -96,6 +116,10 @@ def shoot(browser, name):
     else:
         ok = ok and until(pg, "!!window.__game && ['title', 'menu', 'tap'].includes(__game.state)")
         tick(pg, 500)
+        # (a level always starts at the same pretend moment: the animation frames then fall on the same times)
+        quiet(pg)
+        assert pg.evaluate('Date.now()') < START.timestamp() * 1000, 'the menu took more than 30 pretend seconds'
+        pg.clock.pause_at(START)
         pg.evaluate("""() => { __seed(7); const g = __game, L = g.config.levels;
                        const ls = typeof L === 'function' ? L(g) : L; g.play(ls[0]); }""")
         if folder in AFTER_START: tick(pg, 300); pg.evaluate(AFTER_START[folder])
