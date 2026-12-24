@@ -24,7 +24,7 @@ SHARED_FILES = {'index.html', 'sw.js', 'manifest.webmanifest', 'tests/cmenu.py',
 QUIET_DIRS = ('docs/',)
 # tests that walk many games and take game folder names on their command line to do just those
 GAME_ARGS = {'test_canvas_menus', 'test_controls', 'test_help', 'test_orientation', 'test_phones', 'test_rotate',
-             'test_showme', 'test_speed', 'test_touch'}
+             'test_showme', 'test_speed', 'test_touch', 'test_pictures'}
 VER = re.compile(r"(\?v=|VERSION = ')\d{8,14}")
 
 

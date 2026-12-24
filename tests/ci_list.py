@@ -93,7 +93,7 @@ OWNER_PREFIX = [   # (first match wins: the longer names first)
 ]
 def owner(n): return next((o for pre, o in OWNER_PREFIX if n.startswith(pre)), 'tests')
 
-PARTS = {'test_phones': 4}        # (test_phones walks every page on 18 screen shapes: 25-40 minutes in one job)
+PARTS = {'test_phones': 4, 'test_pictures': 2}        # (test_phones walks every page on 18 screen shapes: 25-40 minutes in one job)
 jobs = []
 for n in names:
     k = 1 if n in args else PARTS.get(n, 1)

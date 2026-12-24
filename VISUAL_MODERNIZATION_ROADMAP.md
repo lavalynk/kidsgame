@@ -255,7 +255,7 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 - [ ] Real devices: Keith's phone and tablet with `?debug`; write the numbers here. The test computer can't tell us heat or battery.
 
 ## 8. Full check (Phase 7)
-- [ ] Picture tests: compare each game's fixed scene with a saved one, so nothing breaks unseen. [ ] Every game on 9 phone shapes, offline, Calm motion, friends, old saves.
+- [x] Picture tests: compare each game's fixed scene with a saved one, so nothing breaks unseen. (Dec 24: `tests/test_pictures.py`, 49 scenes: the hub (+ an upright phone), coloring, maze, and every game's title, level 1 after 2.5 s, and 6 s of its pretend child (12 games). The page runs on Playwright's pretend clock (moved on 100 ms at a time) with a seeded Math.random, so a scene is the same frame on any computer, fast or slow; saved pictures in `tests/pictures/` (320 x 200 JPEG, 0.9 MB). Compared at 160 x 100: lone differing pixels are ignored, a patch of change over 0.2% (~50 x 50 px) fails; `--update <game>` after a change that should look different; a failure puts now / saved / where in `tests/out/pictures/sheet.jpg`.) [ ] Every game on 9 phone shapes, offline, Calm motion, friends, old saves.
 - [ ] GitHub's tests: a few fail now and then on its slow computers; make those wait for the game instead of the clock.
 
 ---
@@ -311,3 +311,4 @@ Ordered by how much there is to win. "Has" = already there before this plan.
 | Dec 23 | Phase 6: shared.js split: `Arcade.start` -> `arcade/kit.js` (game pages only); shared.js 357 -> 216 KB | `arcade/shared.js`, `arcade/kit.js` (new), the 16 game pages, `sw.js` | `test_speed` (split checks), canvas menus, home, hub, controls, Show me, film, countdown, looks, offline, offline update, sound launch; every page at 1280 + 390 wide, no errors |
 
 Pictures: `docs/visual/2026-12-20-film.jpg` (the film look in eight games), `docs/visual/2026-12-19-bop.jpg` (Bop's moves, one row each), `docs/visual/2026-12-17-trail.jpg` (Treasure Trail before / after), `docs/visual/potion-quest.jpg`, `docs/visual/baseline-2026-12-16.jpg` (every game before), `docs/visual/2026-12-16.jpg` (before / after), `docs/visual/hero-poses.jpg`.
+| Dec 24 | Phase 7: picture tests (49 fixed scenes on a pretend clock) | `tests/test_pictures.py`, `tests/pictures/`, `tests/ci_list.py`, `tests/ci_pick.py` | `test_pictures` (new) |

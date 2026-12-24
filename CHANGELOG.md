@@ -2,6 +2,19 @@
 
 Newest first. Written for humans.
 
+## 2026-12-24 (Thursday) — A picture check for every game
+
+- **The test computer now takes 49 pictures of the arcade every time and compares them with saved ones:** the front page
+  (also on an upright phone), the coloring book, the maze, and for every game its title screen, the first level a moment
+  after it starts, and (in 12 games) the first level after six seconds of a pretend child playing.
+- **Why:** until now the tests checked that games *work* (the ball goes in, the race finishes), but not that they still
+  *look* right. If a change ever makes a game draw wrong (a missing picture, a button in the wrong place, a background gone
+  black) this check now goes red and shows a side-by-side picture with the changed part in red.
+- To make that fair, each picture is taken on a pretend clock that only moves when the test says so, with the same "random"
+  numbers every time, so a slow computer and a fast one see exactly the same moment of the game. Tiny differences (a letter
+  drawn a hair differently on another computer) don't count; anything about the size of a coin or bigger does.
+- Nothing in the games changed today.
+
 ## 2026-12-23 (Wednesday) — The arcade's front page loads faster
 
 - **The hub, the coloring book, the maze, My House, the Sticker Book, the Jukebox and the Parent corner now load about
